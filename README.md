@@ -16,11 +16,14 @@ gives a long press the two system actions a launcher is allowed to offer.
 - Long press: haptic, then a sheet with **App info** and **Uninstall**
 - Live updates: installing, removing or updating an app refreshes the grid without a restart
 - Offers to take the home role when it is not the default yet
+- An app drawer: every app alphabetical with sticky letter headers, a search field at the top and
+  an alphabet strip on the right edge that follows the finger
+- A setting that makes the drawer the home screen, so there is no wallpaper page behind it
 
 ## What is not here yet
 
-Themesets, widgets, hidden widgets, the drawer and JSON apps. Those are later steps and none of
-them exist in this build.
+Themesets, widgets, hidden widgets and JSON apps. Those are later steps and none of them exist in
+this build.
 
 ## Design rules
 
@@ -50,8 +53,20 @@ GitHub Actions builds both artefacts on every push and pull request: see
 
 ## Install
 
-Download the debug APK from the latest release and open it on the phone, then set uncomplace as
-the home app; the app asks you itself on first launch.
+Download the APK and open it on the phone, then set uncomplace as the home app; the app asks you
+itself on first launch.
+
+- **Release APK**, R8-shrunk, about 2.8 MB:
+  [`latest/download/app-release.apk`](https://github.com/Jeff9James/uncomplace/releases/latest/download/app-release.apk)
+- **Debug APK**, about 14 MB, for a stack trace that reads:
+  [`latest/download/app-debug.apk`](https://github.com/Jeff9James/uncomplace/releases/latest/download/app-debug.apk)
+
+Both are built by GitHub Actions on every push to `main`, signed with the test key below, and
+published under those two fixed names, so the links never change.
+
+One exception, once: the v0.1.0 debug APK was signed with the runner's throwaway key rather than
+the committed one. Installing a build over that one needs a single uninstall first. Every build
+from v0.2.0 on installs over the last without one.
 
 ## Signing
 
