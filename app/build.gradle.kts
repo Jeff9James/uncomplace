@@ -14,8 +14,8 @@ android {
         applicationId = "app.uncomplace"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
     }
 
     signingConfigs {
@@ -48,6 +48,9 @@ android {
 
     buildFeatures {
         compose = true
+        // The version comes from the build, not from a constant somebody has to remember to
+        // bump. It is how a screenshot from a phone says which build it is.
+        buildConfig = true
     }
 
     compileOptions {

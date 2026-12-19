@@ -96,6 +96,29 @@ class InsetScreenshotTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/insets-settings.png")
     }
 
+    /** The whole settings page in one frame, so the version on the Perf header is visible. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h1500dp-xhdpi")
+    fun settingsFullPage() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsStore(context)
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        SettingsScreen(
+                            settings = settings,
+                            frameStats = FrameStats(),
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-full.png")
+    }
+
     private fun render(drawerIsHome: Boolean, file: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val settings = SettingsStore(context).apply { updateDrawerIsHome(drawerIsHome) }

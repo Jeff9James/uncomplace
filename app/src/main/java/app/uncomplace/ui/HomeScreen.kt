@@ -55,6 +55,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import android.util.Log
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -67,6 +73,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
@@ -111,6 +118,19 @@ fun HomeScreen(
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
     val gestureEnd = gestures.asPaddingValues().calculateRightPadding(layoutDirection)
+    val topInset = barsPadding.calculateTopPadding()
+
+    // A status bar inset of zero on a device that has a status bar is a bug, not a state. Say so
+    // instead of drawing under the clock and letting it look like a design choice.
+    LaunchedEffect(topInset) {
+        if (topInset == 0.dp) {
+            Log.w(
+                "uncomplace",
+                "systemBars top inset is 0dp: the window is not reporting its status bar inset, " +
+                    "so content will draw under it. Check edge-to-edge and the decor insets.",
+            )
+        }
+    }
 
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val autoColumns = when {
@@ -312,16 +332,35 @@ fun HomeScreen(
     }
 }
 
-/** The pill at the bottom of the screen that moves between the home screen and the drawer. */
+/**
+ * The pill at the bottom of the screen that moves between the home screen and the drawer.
+ *
+ * Long press shows the build. The settings mark is the usual way to find that out, and when the
+ * mark has been broken the version was the one thing nobody could report, so the pill answers it
+ * without opening anything.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeBar(
     @StringRes labelRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
-        onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = ripple(),
+            onClick = onClick,
+            onLongClick = {
+                Toast.makeText(
+                    context,
+                    "uncomplace ${BuildInfo.VERSION_LABEL}",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            },
+        ),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
         contentColor = MaterialTheme.colorScheme.onSurface,

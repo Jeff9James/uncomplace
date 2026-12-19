@@ -14,19 +14,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.systemGestures
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.HomeScreen
-import app.uncomplace.ui.LocalSystemBars
-import app.uncomplace.ui.LocalSystemGestures
 import app.uncomplace.ui.HomeViewModel
 import app.uncomplace.ui.theme.UncomplaceTheme
 
@@ -53,25 +48,24 @@ class MainActivity : ComponentActivity() {
             },
         )
 
+        // enableEdgeToEdge() above turns off the decor's fit-to-system-windows, and this states
+        // the same thing where a reader will look for it. The insets themselves are never
+        // captured here: every screen reads the live WindowInsets objects in composition, so a
+        // late or changed inset reaches the layout on the next frame instead of being frozen at
+        // whatever onCreate happened to see.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            // The window's real insets, handed down once so every screen lays itself out
-            // against the same numbers, and a screenshot test can hand over simulated ones.
-            CompositionLocalProvider(
-                LocalSystemBars provides WindowInsets.systemBars,
-                LocalSystemGestures provides WindowInsets.systemGestures,
-            ) {
-                UncomplaceTheme {
-                    val state by viewModel.uiState.collectAsStateWithLifecycle()
-                    HomeScreen(
-                        state = state,
-                        settings = viewModel.settings,
-                        frameStats = frameStats,
-                        onLaunch = ::launchApp,
-                        onSetAsDefault = ::requestDefaultLauncher,
-                        onOpenAppInfo = ::openAppInfo,
-                        onUninstall = ::uninstall,
-                    )
-                }
+            UncomplaceTheme {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                HomeScreen(
+                    state = state,
+                    settings = viewModel.settings,
+                    frameStats = frameStats,
+                    onLaunch = ::launchApp,
+                    onSetAsDefault = ::requestDefaultLauncher,
+                    onOpenAppInfo = ::openAppInfo,
+                    onUninstall = ::uninstall,
+                )
             }
         }
         StartupTiming.awaitFirstFrame(window.decorView)

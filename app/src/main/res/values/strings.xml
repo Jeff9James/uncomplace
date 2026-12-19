@@ -37,5 +37,7 @@
     <string name="all_apps">All apps</string>
     <string name="drawer_search">Search apps</string>
     <string name="home">Home</string>
+    <string name="perf_inset_top">Status bar inset</string>
+    <string name="perf_inset_bottom">Navigation bar inset</string>
     <string name="about_free">Free, no ads, no paid tier, open source.</string>
 </resources>

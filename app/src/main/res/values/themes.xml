@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!--
       The window is transparent and shows the wallpaper: everything the user sees is drawn by
       Compose on top of it. No action bar, no window background, no splash surface.
@@ -11,5 +11,12 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!--
+          The window runs into the cutout, so the status bar inset Android reports is the one that
+          clears the camera, not a shorter one the notch then covers. Ignored below API 28.
+        -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
     </style>
 </resources>

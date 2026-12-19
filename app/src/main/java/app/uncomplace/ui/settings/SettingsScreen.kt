@@ -56,7 +56,8 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val bars = systemBarsInsets()
-    val navBarBottom = bars.asPaddingValues().calculateBottomPadding()
+    val barsPadding = bars.asPaddingValues()
+    val navBarBottom = barsPadding.calculateBottomPadding()
 
     Scaffold(
         // The insets are applied explicitly here for the same reason as on the home screen:
@@ -196,12 +197,32 @@ fun SettingsScreen(
                 }
             }
 
-            item { SectionHeader(stringResource(R.string.section_performance)) }
+            // The version rides on the section header, so a screenshot of this page answers
+            // "which build is this" without scrolling to About.
+            item {
+                SectionHeader(
+                    stringResource(R.string.section_performance) + " · " + BuildInfo.VERSION_LABEL,
+                )
+            }
             item { ValueRow(stringResource(R.string.perf_cold_start), coldStartText()) }
             item { ValueRow(stringResource(R.string.perf_average), msText(frameStats.averageFrameMs)) }
             item { ValueRow(stringResource(R.string.perf_p95), msText(frameStats.p95FrameMs)) }
             item { ValueRow(stringResource(R.string.perf_jank), percentText(frameStats.jankPercent)) }
             item { ValueRow(stringResource(R.string.perf_refresh), "${frameStats.refreshHz} Hz") }
+            // The insets the window actually reports, so a screenshot from a phone answers the
+            // question "what did the app see" without a cable.
+            item {
+                ValueRow(
+                    stringResource(R.string.perf_inset_top),
+                    "${barsPadding.calculateTopPadding().value.toInt()} dp",
+                )
+            }
+            item {
+                ValueRow(
+                    stringResource(R.string.perf_inset_bottom),
+                    "${barsPadding.calculateBottomPadding().value.toInt()} dp",
+                )
+            }
 
             item { SectionHeader(stringResource(R.string.section_about)) }
             item {
@@ -212,7 +233,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                     Text(
-                        text = "uncomplace ${BuildInfo.VERSION_NAME}",
+                        text = "uncomplace ${BuildInfo.VERSION_LABEL}",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
