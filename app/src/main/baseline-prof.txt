@@ -1,9 +1,8 @@
 HSPLapp/uncomplace/MainActivity;->onCreate(Landroid/os/Bundle;)V
-HSPLapp/uncomplace/MainActivity;-><init>()V
+HSPLapp/uncomplace/MainActivity;->onResume()V
+HSPLapp/uncomplace/MainActivity;->onPause()V
 HSPLapp/uncomplace/ui/HomeViewModel;-><init>(Landroid/app/Application;)V
-HSPLappapp/uncomplace/data/LauncherRepository;-><init>(Landroid/content/Context;)V
+HSPLapp/uncomplace/data/LauncherRepository;->loadApps()Ljava/util/List;
 HSPLapp/uncomplace/perf/AppIconCache;->install(Landroid/content/Context;)V
-HSPLandroidx/compose/runtime/ComposerImpl;-><init>*)
-HSPLandroidx/compose/ui/platform/AndroidComposeView;-><init>*)
+HSPLapp/uncomplace/perf/StartupTiming;->markProcessStart()V
 HSPLandroidx/activity/ComponentActivity;->onCreate(Landroid/os/Bundle;)V
-HSPLandroidx/lifecycle/ViewModelProvider;-><init>*)
