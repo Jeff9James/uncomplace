@@ -8,10 +8,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -40,132 +42,154 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Renders two themes side by side, sharp (ROND 0, tile 0dp) and soft (ROND 100, tile 40dp), so
- * the type scale and the tile geometry can be checked without a device. Run with:
+ * Renders the two themes without a device, so the type scale and the tile geometry can be
+ * checked against the screen the user actually looks at. Run with:
  *
  *     ./gradlew testDebugUnitTest --tests '*TypeScaleScreenshotTest*' -PrecordRoborazzi
  *
- * The image lands in docs/screenshots/.
+ * Images land in docs/screenshots/.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w900dp-h1500dp-xxhdpi")
 class TypeScaleScreenshotTest {
 
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
-    fun twoThemes() {
+    @Config(sdk = [34], qualifiers = "w900dp-h560dp-xxhdpi")
+    fun homeScreens() {
         composeRule.setContent {
             Row(modifier = Modifier.fillMaxSize().background(Color(0xFF07070A))) {
-                ThemePane(ThemeDefinition("sharp", "Sharp", 0f, 0), Modifier.weight(1f))
-                ThemePane(ThemeDefinition("soft", "Soft", 40f, 100), Modifier.weight(1f))
+                HomePane(ThemeDefinition("sharp", "Sharp", 0f, 0), Modifier.weight(1f))
+                HomePane(ThemeDefinition("soft", "Soft", 40f, 100), Modifier.weight(1f))
             }
         }
         composeRule.onRoot().captureRoboImage("../docs/screenshots/type-two-themes.png")
     }
 
-    /** Decisive check: the same glyphs at the display master, ROND 0 above and ROND 100 below. */
     @Test
-    fun rondAxis() {
+    @Config(sdk = [34], qualifiers = "w900dp-h400dp-xxhdpi")
+    fun specimen() {
         composeRule.setContent {
-            Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0E0E12))) {
-                AxisRow(0)
-                AxisRow(100)
+            Row(modifier = Modifier.fillMaxSize().background(Color(0xFF07070A))) {
+                SpecimenPane(ThemeDefinition("sharp", "Sharp", 0f, 0), Modifier.weight(1f))
+                SpecimenPane(ThemeDefinition("soft", "Soft", 40f, 100), Modifier.weight(1f))
             }
         }
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/type-rond-axis.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/type-specimen.png")
+    }
+}
+
+/** A home screen as it actually renders: clock, date, section header, app grid. */
+@Composable
+private fun HomePane(theme: ThemeDefinition, modifier: Modifier = Modifier) {
+    Themed(theme, modifier) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 24.dp)) {
+            Text(
+                text = theme.name.uppercase() + " · ROND " + theme.roundness +
+                    " · TILE " + theme.tileCornerRadiusDp.toInt() + "DP",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFF8E8A96),
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "8:41",
+                style = MaterialTheme.typography.displayLarge,
+                color = Color(0xFFF5F3F7),
+            )
+            Text(
+                text = "Saturday 19 December",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFFC9C5D0),
+            )
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "ALL APPS",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFFC9C5D0),
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppCell(theme, "Google Play Store", 0xFF34A853)
+                AppCell(theme, "Digital Wellbeing", 0xFF4285F4)
+                AppCell(theme, "WhatsApp", 0xFF25D366)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppCell(theme, "Instagram", 0xFFE1306C)
+                AppCell(theme, "Settings", 0xFF9AA0A6)
+                AppCell(theme, "Clock", 0xFFFBBC04)
+            }
+        }
     }
 }
 
 @Composable
-private fun AxisRow(rond: Int) {
-    val theme = ThemeDefinition("axis", "Axis", 0f, rond)
-    CompositionLocalProvider(LocalThemeDefinition provides theme) {
-        MaterialExpressiveTheme(
-            colorScheme = darkColorScheme(),
-            typography = AlloType.typography(theme),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                Text(
-                    text = "ROND $rond",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF8E8A96),
-                )
-                Text(
-                    text = "acegst 1234",
-                    style = MaterialTheme.typography.displayMedium,
-                    color = Color(0xFFF5F3F7),
-                    maxLines = 1,
-                )
-            }
+private fun AppCell(theme: ThemeDefinition, label: String, color: Long) {
+    Surface(
+        modifier = Modifier.size(width = 116.dp, height = 116.dp),
+        shape = RoundedCornerShape(theme.tileCornerRadiusDp.dp),
+        color = Color(0xFF1B1A20),
+    ) {
+        AppTile(SampleApp(label, color), {}, {}, iconSizeDp = 52, labelLines = 2)
+    }
+}
+
+/** The type on its own, at sizes where the axes can be read. */
+@Composable
+private fun SpecimenPane(theme: ThemeDefinition, modifier: Modifier = Modifier) {
+    Themed(theme, modifier) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp)) {
+            Text(
+                text = "ROND " + theme.roundness,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFF8E8A96),
+            )
+            Text(
+                text = "uncomplace",
+                style = MaterialTheme.typography.displayLarge,
+                color = Color(0xFFF5F3F7),
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(
+                text = "0123456789",
+                style = MaterialTheme.typography.displayLarge,
+                color = Color(0xFFF5F3F7),
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "At display size the difference between ROND 0 and ROND 100 is a " +
+                    "softening of terminals and shoulders, not a different face.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color(0xFF9A96A2),
+            )
         }
     }
 }
 
 @Composable
-private fun ThemePane(theme: ThemeDefinition, modifier: Modifier = Modifier) {
+private fun Themed(
+    theme: ThemeDefinition,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     CompositionLocalProvider(LocalThemeDefinition provides theme) {
         MaterialExpressiveTheme(
             colorScheme = darkColorScheme(),
             typography = AlloType.typography(theme),
-        ) {
-            Column(
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF0E0E12))
-                    .padding(horizontal = 10.dp, vertical = 20.dp),
-            ) {
-                Text(
-                    text = "ROND ${theme.roundness} · TILE ${theme.tileCornerRadiusDp.toInt()}DP",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFF8E8A96),
+            content = {
+                Surface(
+                    modifier = modifier.fillMaxSize(),
+                    color = Color(0xFF0E0E12),
+                    content = content,
                 )
-                Text(
-                    text = "uncomplace",
-                    style = MaterialTheme.typography.displayLarge,
-                    color = Color(0xFFF5F3F7),
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                Text(
-                    text = "8:41 · 0123456789",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = Color(0xFFF5F3F7),
-                )
-                Text(
-                    text = "ALL APPS",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color(0xFFC9C5D0),
-                    modifier = Modifier.padding(top = 14.dp, bottom = 8.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        "Google Play Store" to 0xFF34A853,
-                        "WhatsApp" to 0xFF25D366,
-                    ).forEach { (label, color) ->
-                        Surface(
-                            modifier = Modifier.width(104.dp),
-                            shape = RoundedCornerShape(theme.tileCornerRadiusDp.dp),
-                            color = Color(0xFF1B1A20),
-                        ) {
-                            AppTile(SampleApp(label, color), {}, {}, iconSizeDp = 52, labelLines = 2)
-                        }
-                    }
-                }
-                Text(
-                    text = "Instagram",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color(0xFFF5F3F7),
-                    modifier = Modifier.padding(top = 18.dp),
-                )
-                Text(
-                    text = "Search apps",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color(0xFFC9C5D0),
-                )
-            }
-        }
+            },
+        )
     }
 }
 

@@ -77,12 +77,14 @@ See `MAX_FONT_SCALE` in `ui/theme/Theme.kt`.
 
 Two themes, same layout, rendered by Robolectric + Roborazzi on the JVM:
 
-- [`screenshots/type-two-themes.png`](screenshots/type-two-themes.png): sharp (ROND 0, tile 0dp)
-  beside soft (ROND 100, tile 40dp). The tile corners go square to pill, the type's terminals
-  soften, and every row, gap and label position is identical between the panes. "Google Play
-  Store" reads in full in both, on two lines.
-- [`screenshots/type-rond-axis.png`](screenshots/type-rond-axis.png): the same glyphs at the
-  display master, ROND 0 above and ROND 100 below, for reading the axis on its own.
+- [`screenshots/type-two-themes.png`](screenshots/type-two-themes.png): the home screen itself,
+  sharp (ROND 0, tile 0dp) beside soft (ROND 100, tile 40dp). Same app names, same positions,
+  same labels; the tile corners go square to pill and the type softens with them. "Google Play
+  Store" and "Digital Wellbeing" read in full in both.
+- [`screenshots/type-specimen.png`](screenshots/type-specimen.png): the same wordmark and digit
+  run at the display master in both themes, with the honest reading of the axis printed on the
+  image: at display size ROND 0 to ROND 100 is a softening of terminals and shoulders, not a
+  different face.
 
 Regenerate with:
 
