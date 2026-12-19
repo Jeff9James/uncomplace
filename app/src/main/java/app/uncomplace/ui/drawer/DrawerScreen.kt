@@ -318,7 +318,9 @@ private fun AlphabetIndex(
             Text(
                 text = letter,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // onSurface, like every other label over the wallpaper: the strip is small text,
+                // so it is the first thing to drop under 4.5:1 if it uses the dimmer role.
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.height(16.dp),
             )
         }

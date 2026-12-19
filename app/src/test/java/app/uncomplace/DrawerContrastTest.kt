@@ -3,6 +3,7 @@ package app.uncomplace
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import app.uncomplace.ui.drawer.DrawerScrim
+import app.uncomplace.ui.theme.UncomplaceDarkColors
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -16,6 +17,12 @@ class DrawerContrastTest {
 
     private val label = Color(0xFFF5F3F7) // onSurface, what app names are drawn in
 
+    /** The alphabet strip is small text, so it gets the same treatment as the app names. */
+    private val alphabetLetter = UncomplaceDarkColors.onSurface
+
+    /** What the drawer used before: the dimmer role, kept here to show why it was dropped. */
+    private val dimLabel = UncomplaceDarkColors.onSurfaceVariant
+
     @Test
     fun appNamesClearFourPointFiveToOneOverAnyWallpaper() {
         listOf("white" to Color.White, "black" to Color.Black).forEach { (name, wallpaper) ->
@@ -27,6 +34,27 @@ class DrawerContrastTest {
                 ratio >= 4.5f,
             )
         }
+    }
+
+    @Test
+    fun theAlphabetStripClearsFourPointFiveToOneToo() {
+        listOf("white" to Color.White, "black" to Color.Black).forEach { (name, wallpaper) ->
+            val background = wallpaper.scrimmed(DrawerScrim.alpha)
+            val ratio = contrast(alphabetLetter, background)
+            assertTrue(
+                "alphabet strip letters are ${"%.2f".format(ratio)}:1 over a $name wallpaper",
+                ratio >= 4.5f,
+            )
+        }
+    }
+
+    @Test
+    fun theDimmerRoleIsBelowTheBarOnABrightWallpaper() {
+        val background = Color.White.scrimmed(DrawerScrim.alpha)
+        assertTrue(
+            "onSurfaceVariant now passes, so the note about it needing a heavier scrim is stale",
+            contrast(dimLabel, background) < 4.5f,
+        )
     }
 
     @Test
