@@ -1,0 +1,133 @@
+package app.uncomplace
+
+import android.app.ActivityOptions
+import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Rect as AndroidRect
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.ui.HomeScreen
+import app.uncomplace.ui.HomeViewModel
+import app.uncomplace.ui.theme.UncomplaceTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: HomeViewModel by viewModels()
+
+    private val requestHomeRole =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            viewModel.refreshDefaultLauncher()
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        // A home screen has nowhere to go back to, so back does nothing here.
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = Unit
+            },
+        )
+
+        setContent {
+            UncomplaceTheme {
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                HomeScreen(
+                    state = state,
+                    onLaunch = ::launchApp,
+                    onSetAsDefault = ::requestDefaultLauncher,
+                    onOpenAppInfo = ::openAppInfo,
+                    onUninstall = ::uninstall,
+                )
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshDefaultLauncher()
+    }
+
+    /**
+     * Opens the app out of the icon that was tapped: the system scales the app up from the
+     * tile's bounds, so the launch reads as the icon growing rather than a new screen landing.
+     */
+    private fun launchApp(app: InstalledApp, bounds: AndroidRect) {
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            component = app.componentName
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            sourceBounds = bounds
+        }
+        val options = scaleUpOptions(bounds)
+        try {
+            if (options != null) startActivity(intent, options) else startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // The app disappeared between the tap and the launch; there is nothing to open.
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun scaleUpOptions(bounds: AndroidRect): Bundle? =
+        runCatching {
+            ActivityOptions.makeScaleUpAnimation(
+                window.decorView,
+                bounds.left,
+                bounds.top,
+                bounds.width(),
+                bounds.height(),
+            ).toBundle()
+        }.getOrNull()
+
+    private fun openAppInfo(app: InstalledApp) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = "package:${app.packageName}".toUri()
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startSettings(intent)
+    }
+
+    private fun uninstall(app: InstalledApp) {
+        val intent = Intent(Intent.ACTION_DELETE).apply {
+            data = "package:${app.packageName}".toUri()
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startSettings(intent)
+    }
+
+    private fun requestDefaultLauncher() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(RoleManager::class.java)
+            if (roleManager != null &&
+                roleManager.isRoleAvailable(RoleManager.ROLE_HOME) &&
+                !roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+            ) {
+                requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                return
+            }
+        }
+        startSettings(Intent(Settings.ACTION_HOME_SETTINGS))
+    }
+
+    private fun startSettings(intent: Intent) {
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // No settings surface on this device; nothing else to do from here.
+        }
+    }
+}

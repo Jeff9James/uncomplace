@@ -1,0 +1,55 @@
+# Interaction rules
+
+Every interaction in this launcher is specified here before it is written, with the exact
+duration, curve, spring, threshold or delay that ships, and the file that rule came from.
+
+Two sources, and they do not overlap:
+
+- **Material 3 Expressive** owns component structure, layout and design tokens. If a component
+  exists in Material, the launcher uses it instead of assembling one.
+- **Emil Kowalski's skills** own timing and feel: curves, durations, springs, press behaviour,
+  gesture thresholds, choreography and what should not animate at all.
+
+Where they disagree, Material keeps the structure and these rules win the timing.
+
+Source: [github.com/emilkowalski/skills](https://github.com/emilkowalski/skills), MIT, commit
+`82d613b20ae1ef6e8c1951232d8f8edabf784f95` (2026-12-17). Files read for this screen:
+`skills/animate/SKILL.md`, `skills/gestures/SKILL.md`, `skills/choreograph/SKILL.md`,
+`skills/animation-performance/SKILL.md`, `skills/mobile-native/SKILL.md`.
+
+Tokens derived from those files live in `app/src/main/java/app/uncomplace/ui/theme/Motion.kt`.
+
+## Tokens
+
+| Token | Value | Why | Source |
+| --- | --- | --- | --- |
+| `Motion.EaseOut` | `cubic-bezier(0.23, 1, 0.32, 1)` | Built-in ease-out is too weak; this is the strong UI curve | `animate/SKILL.md` §5 Easing |
+| `Motion.EaseInOut` | `cubic-bezier(0.77, 0, 0.175, 1)` | For something travelling across the screen | `animate/SKILL.md` §5 Easing |
+| `Motion.EaseSheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | iOS-like sheet curve, kept for the surfaces that slide in from an edge | `gestures/SKILL.md` "Sheets without springs" |
+| `Motion.PRESS_MS` | `110 ms` | Button press feedback sits in the 100–160 ms band | `animate/SKILL.md` §5 Duration |
+| `Motion.SMALL_MS` | `180 ms` | Small surfaces, 125–200 ms band | `animate/SKILL.md` §5 Duration |
+| `Motion.MEDIUM_MS` | `240 ms` | Content arriving; UI stays under 300 ms | `animate/SKILL.md` §5 Duration |
+| `Motion.STAGGER_MS` | `30 ms` | Product-UI stagger band is 30–80 ms | `choreograph/SKILL.md` "Overlap: the stagger" |
+| `Motion.releaseSpec()` | spring, damping 0.62, stiffness 780 | The finger applied force, so the return is physical, not timed | `animate/SKILL.md` §5 "Reach for a spring instead"; `gestures/SKILL.md` Release phase |
+| `Motion.enterSpec()` | 240 ms, strong ease-out | Content arriving never uses ease-in and never exceeds 300 ms | `animate/SKILL.md` §5 |
+
+## Interactions on the home screen
+
+| Interaction | Rule applied | Value | Source |
+| --- | --- | --- | --- |
+| App icon touch-down | Press feedback lands on touch-down, not release, and is visible immediately | scale to `0.94` over `110 ms`, strong ease-out | `animate/SKILL.md` §5 Duration + `mobile-native/SKILL.md` §5 "Feedback on release instead of press" |
+| App icon release | Release is a spring, not a fixed duration, so it reads as physical | spring, damping `0.62`, stiffness `780` | `animate/SKILL.md` §5; `gestures/SKILL.md` Release phase |
+| Press scale | Never `scale(0)`; nothing appears from nothing | pressed scale is `0.94`, not `0` | `animate/SKILL.md` §4 Properties |
+| Press scale rendering | Transform on the layer, never a layout property | `Modifier.graphicsLayer` reading the animation state; no recomposition per frame | `animation-performance/SKILL.md` Hard Rule 1 (transform/opacity only) |
+| Tap ripple | Material owns the component; the ripple keeps the M3 colour token and is not re-timed | M3 default | split rule: Material wins on component structure |
+| App launch | Spatial consistency: the app grows out of the icon that was tapped | `ActivityOptions.makeScaleUpAnimation` seeded with the tile's bounds, plus `Intent.sourceBounds` | `animate/SKILL.md` §2 Purpose ("spatial consistency — showing where something came from") |
+| First paint of the grid | One entrance per container. The container fades; its icons do not arrive one by one | single `240 ms` strong ease-out fade, no per-tile stagger | `choreograph/SKILL.md` Hard Rule 1 + Rule 2 ("never stagger on high-frequency UI"); `animate/SKILL.md` §5 |
+| Long press on an icon | Platform threshold, deliberately unchanged; the response is haptic so the press is confirmed before the sheet | system long-press timeout, `HapticFeedbackType.LongPress` | `gestures/SKILL.md` "Hold gestures are asymmetric" (the deliberate phase is honest, the response immediate) |
+| Long-press sheet | A surface that slides in from an edge keeps the sheet curve; Material supplies the sheet itself | M3 `ModalBottomSheet`, default motion scheme | `gestures/SKILL.md` "Sheets without springs"; split rule: Material wins on component structure |
+| App bar collapse on scroll | A 100+/day surface gets no decorative motion added; the only motion is the scroll the finger produces | platform scroll + M3 scroll behaviour | `animate/SKILL.md` §1 frequency gate |
+| Grid scrolling | Nothing animates that is not transform or opacity; no snap, no custom fling | platform fling and Android 12+ stretch overscroll | `animation-performance/SKILL.md` Hard Rule 1 |
+| Clock ticking | A value that changes 1,440 times a day does not animate | text swap at the minute boundary, no transition | `animate/SKILL.md` §1 ("100+ times/day: no animation, ever") |
+| List change (install/uninstall) | Siblings close the gap while the item leaves, not after | `Modifier.animateItem()` | `choreograph/SKILL.md` "An element that leaves must stop taking up space immediately" |
+| Reduced motion | Fewer and gentler, never zero: movement is dropped, the fade stays | `Animatable.snapTo` instead of animate; `MotionScheme.standard()` instead of expressive | `animate/SKILL.md` §7 Reduced motion; `gestures/SKILL.md` "Reduced motion" |
+| Edge-to-edge content | Content is padded out of the system bars, the wallpaper runs underneath them | `enableEdgeToEdge()` + Scaffold insets | `mobile-native/SKILL.md` §7 "Content stops at the notch" |
+| Label legibility over wallpaper | Not a motion rule; recorded because it is the same class of decision — a scrim instead of a card behind every icon | vertical gradient, `0.46 → 0.14 → 0.34` black | no skill cited; design decision |

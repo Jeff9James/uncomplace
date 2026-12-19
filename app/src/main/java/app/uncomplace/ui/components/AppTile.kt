@@ -1,0 +1,128 @@
+package app.uncomplace.ui.components
+
+import android.graphics.Rect as AndroidRect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.Motion
+
+/**
+ * One app on the home screen: its real icon, its label, and the two things a finger can do
+ * to it. Press feedback lands on touch-down rather than on release, and it is drawn on the
+ * layer so a press never recomposes the grid.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AppTile(
+    app: InstalledApp,
+    onClick: (AndroidRect) -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val reducedMotion = LocalReducedMotion.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale = remember { Animatable(1f) }
+    var bounds by remember { mutableStateOf(AndroidRect()) }
+
+    LaunchedEffect(pressed, reducedMotion) {
+        when {
+            reducedMotion -> scale.snapTo(1f)
+            pressed -> scale.animateTo(PRESSED_SCALE, Motion.pressSpec())
+            else -> scale.animateTo(1f, Motion.releaseSpec())
+        }
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                val position = coordinates.positionInWindow()
+                val size = coordinates.size
+                bounds = AndroidRect(
+                    position.x.toInt(),
+                    position.y.toInt(),
+                    (position.x + size.width).toInt(),
+                    (position.y + size.height).toInt(),
+                )
+            }
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+            }
+            .clip(RoundedCornerShape(24.dp))
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = MaterialTheme.colorScheme.onSurface),
+                onClickLabel = app.label,
+                onLongClickLabel = app.label,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongClick()
+                },
+                onClick = { onClick(bounds) },
+            )
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+    ) {
+        Image(
+            bitmap = app.icon,
+            contentDescription = null,
+            modifier = Modifier.size(52.dp),
+        )
+        Spacer(Modifier.height(7.dp))
+        Text(
+            text = app.label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                shadow = Shadow(
+                    color = Color.Black.copy(alpha = 0.45f),
+                    offset = Offset(0f, 1f),
+                    blurRadius = 6f,
+                ),
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+private const val PRESSED_SCALE = 0.94f
