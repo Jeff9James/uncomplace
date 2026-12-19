@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -36,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,6 +47,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,11 +61,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.SettingsMarkBandHeight
 import app.uncomplace.ui.systemBarsInsets
 import app.uncomplace.ui.systemGestureInsets
+import android.graphics.Bitmap
 import java.text.Collator
 import kotlinx.coroutines.launch
+
+/**
+ * The scrim between the wallpaper and the drawer's content.
+ *
+ * Sized so that `onSurface` labels keep at least 4.5:1 against a pure white wallpaper and a pure
+ * black one; `DrawerContrastTest` checks both rather than trusting the eye. Nothing dimmer than
+ * `onSurface` is drawn directly over the wallpaper.
+ */
+val DrawerScrim = Color.Black.copy(alpha = 0.58f)
 
 private sealed interface DrawerEntry {
     data class Header(val letter: String) : DrawerEntry
@@ -82,6 +100,7 @@ fun DrawerScreen(
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
+    blurWallpaper: Boolean = true,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -91,6 +110,16 @@ fun DrawerScreen(
     val layoutDirection = LocalLayoutDirection.current
     val navBarBottom = bars.asPaddingValues().calculateBottomPadding()
     val gestureEnd = gestures.asPaddingValues().calculateRightPadding(layoutDirection)
+
+    // The wallpaper behind the drawer: captured and blurred once, then drawn as a bitmap. The
+    // capture happens off the main thread, so opening the drawer never waits on it.
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    val backdropWidthPx = with(density) { configuration.screenWidthDp.dp.roundToPx() }
+    val backdrop by produceState<Bitmap?>(initialValue = null, blurWallpaper, backdropWidthPx) {
+        value = WallpaperBackdrop.get(context, backdropWidthPx, blurWallpaper)
+    }
 
     val entries = remember(apps, query) { buildEntries(apps, query) }
     val letters = remember(entries) {
@@ -102,6 +131,18 @@ fun DrawerScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface),
     ) {
+        backdrop?.let { image ->
+            Image(
+                bitmap = image.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // The scrim that makes labels readable over any wallpaper. See DrawerScrim and the
+        // contrast test that pins it.
+        Box(modifier = Modifier.fillMaxSize().background(DrawerScrim))
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -149,10 +190,12 @@ fun DrawerScreen(
                             Text(
                                 text = entry.letter,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                // onSurface, not onSurfaceVariant: over a wallpaper the dimmer
+                                // role drops under the contrast the scrim is sized for.
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surface)
+                                    .background(DrawerScrim)
                                     .padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
                             )
                         }
@@ -200,6 +243,9 @@ private fun DrawerRow(
     var bounds by remember { mutableStateOf(AndroidRect()) }
     ListItem(
         onClick = { onLaunch(app, bounds) },
+        // Transparent, so the wallpaper the drawer sits on is visible behind the rows. The scrim
+        // above the wallpaper is what keeps the labels readable, not an opaque row.
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.onGloballyPositioned { coordinates ->
             val position = coordinates.positionInWindow()
             val size = coordinates.size

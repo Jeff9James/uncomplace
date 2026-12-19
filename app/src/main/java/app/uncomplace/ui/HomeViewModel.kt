@@ -1,6 +1,9 @@
 package app.uncomplace.ui
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -11,6 +14,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.uncomplace.data.LauncherRepository
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.perf.AppIconCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,8 +60,21 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         ) = reload()
     }
 
+    /** The drawer's backdrop is a cached capture, so it has to be dropped when it goes stale. */
+    private val wallpaperCallback = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_WALLPAPER_CHANGED) {
+                WallpaperBackdrop.invalidate()
+            }
+        }
+    }
+
     init {
         launcherApps?.registerCallback(packageCallback)
+        getApplication<Application>().registerReceiver(
+            wallpaperCallback,
+            IntentFilter(Intent.ACTION_WALLPAPER_CHANGED),
+        )
         reload()
         refreshDefaultLauncher()
     }
@@ -85,6 +102,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        runCatching { getApplication<Application>().unregisterReceiver(wallpaperCallback) }
         launcherApps?.unregisterCallback(packageCallback)
         super.onCleared()
     }

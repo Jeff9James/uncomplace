@@ -8,6 +8,7 @@ import android.graphics.Paint
 import androidx.compose.foundation.Canvas as ComposeCanvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.WallpaperBackdrop
+import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.HomeScreen
 import app.uncomplace.ui.HomeUiState
@@ -94,6 +97,24 @@ class InsetScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/insets-settings.png")
+    }
+
+    /** The drawer on a real wallpaper, blurred and sharp, so the backdrop can be judged. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w900dp-h780dp-xhdpi")
+    fun drawerOnWallpaper() {
+        // The drawer asks for the window width in pixels, so the seeded wallpaper is that wide.
+        val widthPx = with(composeRule.density) { 900.dp.roundToPx() }
+        WallpaperBackdrop.seedForTest(sampleWallpaper(widthPx))
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            Row(modifier = Modifier.fillMaxSize().background(Color(0xFF07070A))) {
+                WallpaperPane(blur = true, Modifier.weight(1f))
+                WallpaperPane(blur = false, Modifier.weight(1f))
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(2_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/drawer-wallpaper.png")
     }
 
     /** The whole settings page in one frame, so the version on the Perf header is visible. */
@@ -261,6 +282,73 @@ private fun SimulatedNavBar(modifier: Modifier = Modifier) {
                 .background(Color(0xFFEDEBF1).copy(alpha = 0.85f), CircleShape),
         )
     }
+}
+
+@Composable
+private fun WallpaperPane(blur: Boolean, modifier: Modifier = Modifier) {
+    UncomplaceTheme {
+        Column(modifier = modifier.fillMaxSize()) {
+            Text(
+                text = if (blur) "BLURRED (DEFAULT)" else "SHARP",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF8E8A96),
+                modifier = Modifier.padding(start = 12.dp, top = 8.dp),
+            )
+            DrawerScreen(
+                apps = SampleApps,
+                iconSizeDp = 40,
+                labelLines = 2,
+                onLaunch = { _, _ -> },
+                modifier = Modifier.weight(1f),
+                blurWallpaper = blur,
+            )
+        }
+    }
+}
+
+/** A wallpaper with a bright sky, a dark foreground and hard edges, which is what blur is for. */
+private fun sampleWallpaper(width: Int): Bitmap {
+    val height = (width * 20) / 9
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val sky = Paint().apply {
+        shader = android.graphics.LinearGradient(
+            0f, 0f, 0f, height.toFloat(),
+            intArrayOf(0xFFF6E7C1.toInt(), 0xFFE07A5F.toInt(), 0xFF1D1B26.toInt()),
+            floatArrayOf(0f, 0.45f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+    }
+    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), sky)
+    // A bright disc and a hard edge: the things a blur has to soften and a scrim has to survive.
+    canvas.drawCircle(
+        width * 0.72f,
+        height * 0.22f,
+        220f,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF3C4.toInt() },
+    )
+    canvas.drawRect(
+        0f,
+        height * 0.62f,
+        width.toFloat(),
+        height.toFloat(),
+        Paint().apply { color = 0xFF12121A.toInt() },
+    )
+    canvas.drawRect(
+        width * 0.1f,
+        height * 0.68f,
+        width * 0.9f,
+        height * 0.7f,
+        Paint().apply { color = 0xFFF2F2F2.toInt() },
+    )
+    // Fine stripes: the detail a blur has to destroy, so the two states can be told apart.
+    val stripe = Paint().apply { color = 0x66FFFFFF }
+    var x = 0f
+    while (x < width) {
+        canvas.drawRect(x, height * 0.05f, x + 24f, height * 0.55f, stripe)
+        x += 60f
+    }
+    return bitmap
 }
 
 private val SampleApps: List<InstalledApp> = listOf(

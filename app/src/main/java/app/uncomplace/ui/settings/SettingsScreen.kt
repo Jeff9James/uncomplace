@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.SettingsRing
@@ -96,7 +97,10 @@ fun SettingsScreen(
                         )
                     },
                     trailingContent = {
-                        Switch(checked = false, onCheckedChange = null, enabled = false)
+                        Switch(
+                            checked = settings.wallpaperBlur,
+                            onCheckedChange = settings::updateWallpaperBlur,
+                        )
                     },
                 ) {
                     Text(
@@ -215,6 +219,18 @@ fun SettingsScreen(
                 ValueRow(
                     stringResource(R.string.perf_inset_top),
                     "${barsPadding.calculateTopPadding().value.toInt()} dp",
+                )
+            }
+            // The drawer's backdrop is built once, off the main thread. This is that cost, so it
+            // can be reported from a phone rather than guessed at.
+            item {
+                ValueRow(
+                    stringResource(R.string.perf_backdrop),
+                    if (WallpaperBackdrop.lastBuildMs < 0) {
+                        "-"
+                    } else {
+                        "${WallpaperBackdrop.lastBuildMs} ms"
+                    },
                 )
             }
             item {

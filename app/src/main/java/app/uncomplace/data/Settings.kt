@@ -27,6 +27,10 @@ class SettingsStore(context: Context) {
     var labelLines by mutableIntStateOf(prefs.getInt(KEY_LABEL_LINES, DEFAULT_LABEL_LINES))
         private set
 
+    /** When on, the drawer's wallpaper backdrop is blurred. On by default. */
+    var wallpaperBlur by mutableStateOf(prefs.getBoolean(KEY_WALLPAPER_BLUR, true))
+        private set
+
     /** When on, the app drawer is the home screen: there is no wallpaper page behind it. */
     var drawerIsHome by mutableStateOf(prefs.getBoolean(KEY_DRAWER_IS_HOME, false))
         private set
@@ -46,6 +50,11 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_DRAWER_IS_HOME, value).apply()
     }
 
+    fun updateWallpaperBlur(value: Boolean) {
+        wallpaperBlur = value
+        prefs.edit().putBoolean(KEY_WALLPAPER_BLUR, value).apply()
+    }
+
     fun updateLabelLines(value: Int) {
         labelLines = value.coerceIn(1, 2)
         prefs.edit().putInt(KEY_LABEL_LINES, labelLines).apply()
@@ -63,5 +72,6 @@ class SettingsStore(context: Context) {
         private const val KEY_COLUMNS = "gridColumns"
         private const val KEY_LABEL_LINES = "labelLines"
         private const val KEY_DRAWER_IS_HOME = "drawerIsHome"
+        private const val KEY_WALLPAPER_BLUR = "wallpaperBlur"
     }
 }

@@ -106,3 +106,15 @@ launcher is on screen more than any other app, so it looks like itself on every 
 
 The gate is `ThemeColorRoleTest`: it reads the roles out of the composed theme and fails if any
 role a Material component draws from is still the Material baseline value.
+
+## The drawer's wallpaper backdrop
+
+| Rule | Value | Why |
+| --- | --- | --- |
+| The wallpaper is captured once, downscaled, blurred once and cached | `Bitmap` at screen width, cached in `WallpaperBackdrop`; dropped on `ACTION_WALLPAPER_CHANGED` | A live `RenderEffect` over a wallpaper redrawn on scroll re-runs the blur every frame |
+| The blur is a real box blur, twice, at a sixth of the size | radius `8` at 1/6 scale (about 48px at full size), then scaled back up | Runs on a background thread, once; the drawer then draws one bitmap per frame |
+| Both states come from one capture | the sharp cached bitmap is the unblurred state | Switching the toggle does not read the wallpaper again |
+| The scrim | `DrawerScrim` = black at `0.58` alpha | Pins `onSurface` labels at 4.5:1 or better over a pure white wallpaper and a pure black one; `DrawerContrastTest` computes both |
+| Rows are transparent | `ListItemDefaults.colors(containerColor = Color.Transparent)` | The wallpaper is the point; the scrim, not an opaque row, keeps the labels readable |
+| Nothing dimmer than `onSurface` is drawn over the wallpaper | letter headers use `onSurface`, not `onSurfaceVariant` | `onSurfaceVariant` would need a scrim near `0.68`, which hides the wallpaper |
+| The backdrop's build time is reported | `Drawer backdrop` row on the performance page | It is the one number that can only come from a phone |

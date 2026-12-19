@@ -165,6 +165,7 @@ fun HomeScreen(
                 labelLines = settings.labelLines,
                 onLaunch = onLaunch,
                 bottomInset = navBarBottom,
+                blurWallpaper = settings.wallpaperBlur,
             )
         } else {
             Scaffold(
@@ -283,6 +284,7 @@ fun HomeScreen(
                             onLaunch(app, bounds)
                         },
                         bottomInset = 72.dp,
+                        blurWallpaper = settings.wallpaperBlur,
                     )
                     HomeBar(
                         labelRes = R.string.home,
