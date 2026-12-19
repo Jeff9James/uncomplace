@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +70,14 @@ fun AppTile(
             else -> scale.animateTo(1f, Motion.releaseSpec())
         }
     }
+
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(
+        shadow = Shadow(
+            color = Color.Black.copy(alpha = 0.45f),
+            offset = Offset(0f, 1f),
+            blurRadius = 6f,
+        ),
+    )
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -107,21 +117,23 @@ fun AppTile(
             modifier = Modifier.size(52.dp),
         )
         Spacer(Modifier.height(7.dp))
-        Text(
-            text = app.label,
-            style = MaterialTheme.typography.labelLarge.copy(
-                shadow = Shadow(
-                    color = Color.Black.copy(alpha = 0.45f),
-                    offset = Offset(0f, 1f),
-                    blurRadius = 6f,
-                ),
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // Two lines of height are reserved for every label, whether the name needs one line or
+        // two, so the grid never goes uneven and a long name is never abbreviated to fit one line.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(with(LocalDensity.current) { (labelStyle.lineHeight * 2).toDp() }),
+        ) {
+            Text(
+                text = app.label,
+                style = labelStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
