@@ -53,6 +53,12 @@ GitHub Actions builds both artefacts on every push and pull request: see
 Download the debug APK from the latest release and open it on the phone, then set uncomplace as
 the home app; the app asks you itself on first launch.
 
+## Signing
+
+`keystore/uncomplace-test.jks` is a **public test key**, committed so that every build, local or
+CI, upgrades over the last one without an uninstall. It is not a release key: anything that goes
+to Play must be signed with a private upload key that is never committed.
+
 ## Licence
 
 Apache 2.0. See [LICENSE](LICENSE).
