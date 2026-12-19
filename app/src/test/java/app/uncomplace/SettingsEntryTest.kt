@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.WidgetStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.HomeScreen
 import app.uncomplace.ui.HomeUiState
@@ -51,6 +52,7 @@ class SettingsEntryTest {
                             isDefaultLauncher = true,
                         ),
                         settings = SettingsStore(context),
+                        widgets = WidgetStore(context),
                         frameStats = FrameStats(),
                         onLaunch = { _, _ -> },
                         onSetAsDefault = {},

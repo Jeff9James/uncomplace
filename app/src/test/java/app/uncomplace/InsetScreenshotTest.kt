@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.perf.FrameStats
@@ -157,6 +158,7 @@ class InsetScreenshotTest {
                                 isDefaultLauncher = true,
                             ),
                             settings = settings,
+                            widgets = WidgetStore(context),
                             frameStats = FrameStats(),
                             onLaunch = { _, _ -> },
                             onSetAsDefault = {},

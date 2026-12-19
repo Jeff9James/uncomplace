@@ -2,7 +2,8 @@ package app.uncomplace.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -17,21 +18,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.uncomplace.R
 import app.uncomplace.ui.theme.Motion
 
 /**
  * The uncomplace mark as the way into settings: a ring, not a gear. The mark that names the
  * app is the door into its own settings.
  *
- * Visual is 20dp; the tap target is 48dp and the ripple lives inside the target, not the
- * visual. The ring is drawn with a soft dark under-stroke so it keeps its edge on a light
- * wallpaper as well as a dark one, where the bar's foreground colour alone would disappear.
+ * Visual is 22dp; the tap target is 48dp and the ripple lives inside the target, not the visual.
+ * The mark is koboyo's blockprint settings cog, used under their licence (free for commercial
+ * use, no attribution). See docs/ICON-LICENCE.md.
  */
 @Composable
 fun SettingsRing(
@@ -61,21 +60,11 @@ fun SettingsRing(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(modifier = Modifier.size(20.dp)) {
-            val stroke = 1.5.dp.toPx()
-            val radius = (size.minDimension - stroke) / 2f
-            drawCircle(
-                color = Color.Black.copy(alpha = 0.22f),
-                radius = radius + stroke * 0.35f,
-                style = Stroke(width = stroke),
-                center = Offset(size.width / 2f, size.height / 2f),
-            )
-            drawCircle(
-                color = foreground.copy(alpha = alpha),
-                radius = radius,
-                style = Stroke(width = stroke),
-                center = Offset(size.width / 2f, size.height / 2f),
-            )
-        }
+        Icon(
+            painter = painterResource(R.drawable.ic_settings_cog),
+            contentDescription = null,
+            tint = foreground.copy(alpha = alpha),
+            modifier = Modifier.size(22.dp),
+        )
     }
 }

@@ -27,6 +27,14 @@ class SettingsStore(context: Context) {
     var labelLines by mutableIntStateOf(prefs.getInt(KEY_LABEL_LINES, DEFAULT_LABEL_LINES))
         private set
 
+    /** When off, widgets are hidden until a long press on empty space brings them back. */
+    var widgetsVisible by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_VISIBLE, true))
+        private set
+
+    /** When on, the widget stack also appears on the app drawer. */
+    var widgetsOnDrawer by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_ON_DRAWER, false))
+        private set
+
     /** When on, the drawer's wallpaper backdrop is blurred. On by default. */
     var wallpaperBlur by mutableStateOf(prefs.getBoolean(KEY_WALLPAPER_BLUR, true))
         private set
@@ -48,6 +56,16 @@ class SettingsStore(context: Context) {
     fun updateDrawerIsHome(value: Boolean) {
         drawerIsHome = value
         prefs.edit().putBoolean(KEY_DRAWER_IS_HOME, value).apply()
+    }
+
+    fun updateWidgetsVisible(value: Boolean) {
+        widgetsVisible = value
+        prefs.edit().putBoolean(KEY_WIDGETS_VISIBLE, value).apply()
+    }
+
+    fun updateWidgetsOnDrawer(value: Boolean) {
+        widgetsOnDrawer = value
+        prefs.edit().putBoolean(KEY_WIDGETS_ON_DRAWER, value).apply()
     }
 
     fun updateWallpaperBlur(value: Boolean) {
@@ -73,5 +91,7 @@ class SettingsStore(context: Context) {
         private const val KEY_LABEL_LINES = "labelLines"
         private const val KEY_DRAWER_IS_HOME = "drawerIsHome"
         private const val KEY_WALLPAPER_BLUR = "wallpaperBlur"
+        private const val KEY_WIDGETS_VISIBLE = "widgetsVisible"
+        private const val KEY_WIDGETS_ON_DRAWER = "widgetsOnDrawer"
     }
 }

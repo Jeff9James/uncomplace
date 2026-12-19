@@ -38,6 +38,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +68,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
@@ -76,13 +80,19 @@ import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.WidgetStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.settings.SettingsScreen
+import app.uncomplace.ui.widgets.LauncherWidgetView
+import app.uncomplace.ui.widgets.WidgetHeader
+import app.uncomplace.ui.widgets.WidgetPickerSheet
+import app.uncomplace.ui.widgets.rememberWidgetHost
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.Motion
 import java.time.LocalDateTime
@@ -99,11 +109,13 @@ import kotlinx.coroutines.delay
 fun HomeScreen(
     state: HomeUiState,
     settings: SettingsStore,
+    widgets: WidgetStore,
     frameStats: FrameStats,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onSetAsDefault: () -> Unit,
     onOpenAppInfo: (InstalledApp) -> Unit,
     onUninstall: (InstalledApp) -> Unit,
+    onBindWidget: (Int, AppWidgetProviderInfo) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -111,6 +123,15 @@ fun HomeScreen(
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showDrawer by remember { mutableStateOf(false) }
+
+    // Widgets: hosted here, added through the picker, and hidden rather than deleted when the
+    // user turns them off, so a long press on empty space can bring the same ones back.
+    val widgetHost = rememberWidgetHost()
+    var showWidgetPicker by remember { mutableStateOf(false) }
+    var widgetsPeeking by remember { mutableStateOf(false) }
+    val widgetsShown = settings.widgetsVisible || widgetsPeeking
+    val homeWidgets = if (widgetsShown) widgets.onHome() else emptyList()
+    val drawerWidgets = if (widgetsShown && settings.widgetsOnDrawer) widgets.onDrawer() else emptyList()
 
     val bars = systemBarsInsets()
     val gestures = systemGestureInsets()
@@ -166,6 +187,18 @@ fun HomeScreen(
                 onLaunch = onLaunch,
                 bottomInset = navBarBottom,
                 blurWallpaper = settings.wallpaperBlur,
+                widgets = drawerWidgets,
+                widgetHost = widgetHost,
+                onLongPressEmptySpace = {
+                    if (settings.widgetsVisible) showWidgetPicker = true else widgetsPeeking = true
+                },
+                onRemoveWidget = { widget ->
+                    widgets.remove(widget.appWidgetId)
+                    widgetHost.deleteAppWidgetId(widget.appWidgetId)
+                },
+                onMoveWidget = { widget ->
+                    widgets.setOnDrawer(widget.appWidgetId, !widget.onDrawer)
+                },
             )
         } else {
             Scaffold(
@@ -193,7 +226,21 @@ fun HomeScreen(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer { alpha = contentAlpha.value },
+                        .graphicsLayer { alpha = contentAlpha.value }
+                        // Empty space: a long press brings hidden widgets back, or offers the
+                        // picker when they are already showing.
+                        .pointerInput(settings.widgetsVisible) {
+                            detectTapGestures(
+                                onTap = { widgetsPeeking = false },
+                                onLongPress = {
+                                    if (settings.widgetsVisible) {
+                                        showWidgetPicker = true
+                                    } else {
+                                        widgetsPeeking = true
+                                    }
+                                },
+                            )
+                        },
                     contentPadding = PaddingValues(
                         start = 12.dp,
                         end = 12.dp,
@@ -206,6 +253,21 @@ fun HomeScreen(
                     if (!state.isDefaultLauncher) {
                         item(key = "home-role", span = { GridItemSpan(maxLineSpan) }) {
                             SetAsHomeCard(onSetAsDefault = onSetAsDefault)
+                        }
+                    }
+                    if (homeWidgets.isNotEmpty()) {
+                        item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
+                            WidgetStack(
+                                host = widgetHost,
+                                widgets = homeWidgets,
+                                onRemove = { widget ->
+                                    widgets.remove(widget.appWidgetId)
+                                    widgetHost.deleteAppWidgetId(widget.appWidgetId)
+                                },
+                                onMove = { widget ->
+                                    widgets.setOnDrawer(widget.appWidgetId, !widget.onDrawer)
+                                },
+                            )
                         }
                     }
                     if (state.isLoading) {
@@ -285,6 +347,22 @@ fun HomeScreen(
                         },
                         bottomInset = 72.dp,
                         blurWallpaper = settings.wallpaperBlur,
+                        widgets = drawerWidgets,
+                        widgetHost = widgetHost,
+                        onLongPressEmptySpace = {
+                            if (settings.widgetsVisible) {
+                                showWidgetPicker = true
+                            } else {
+                                widgetsPeeking = true
+                            }
+                        },
+                        onRemoveWidget = { widget ->
+                            widgets.remove(widget.appWidgetId)
+                            widgetHost.deleteAppWidgetId(widget.appWidgetId)
+                        },
+                        onMoveWidget = { widget ->
+                            widgets.setOnDrawer(widget.appWidgetId, !widget.onDrawer)
+                        },
                     )
                     HomeBar(
                         labelRes = R.string.home,
@@ -313,9 +391,22 @@ fun HomeScreen(
                     settings = settings,
                     frameStats = frameStats,
                     onBack = { showSettings = false },
+                    onAddWidget = {
+                        showSettings = false
+                        showWidgetPicker = true
+                    },
                 )
             }
         }
+    }
+
+    if (showWidgetPicker) {
+        WidgetPickerSheet(
+            host = widgetHost,
+            onBound = { placed -> widgets.add(placed) },
+            onNeedsSystemBind = { appWidgetId, provider -> onBindWidget(appWidgetId, provider) },
+            onDismiss = { showWidgetPicker = false },
+        )
     }
 
     actionsTarget?.let { app ->
@@ -331,6 +422,32 @@ fun HomeScreen(
                 onUninstall(app)
             },
         )
+    }
+}
+
+/** The widgets on the home screen, each with the row that names it and lets it go. */
+@Composable
+private fun WidgetStack(
+    host: AppWidgetHost,
+    widgets: List<PlacedWidget>,
+    onRemove: (PlacedWidget) -> Unit,
+    onMove: (PlacedWidget) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+    ) {
+        widgets.forEach { widget ->
+            WidgetHeader(
+                label = widget.label,
+                onRemove = { onRemove(widget) },
+                onMoveToDrawer = { onMove(widget) },
+            )
+            LauncherWidgetView(host = host, widget = widget)
+            Spacer(Modifier.height(8.dp))
+        }
     }
 }
 

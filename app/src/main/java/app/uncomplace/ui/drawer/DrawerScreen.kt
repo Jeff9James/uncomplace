@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,10 +61,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import android.appwidget.AppWidgetHost
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.SettingsMarkBandHeight
 import app.uncomplace.ui.systemBarsInsets
+import app.uncomplace.ui.widgets.LauncherWidgetView
+import app.uncomplace.ui.widgets.WidgetHeader
 import app.uncomplace.ui.systemGestureInsets
 import android.graphics.Bitmap
 import java.text.Collator
@@ -107,6 +112,11 @@ fun DrawerScreen(
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     blurWallpaper: Boolean = true,
+    widgets: List<PlacedWidget> = emptyList(),
+    widgetHost: AppWidgetHost? = null,
+    onLongPressEmptySpace: () -> Unit = {},
+    onRemoveWidget: (PlacedWidget) -> Unit = {},
+    onMoveWidget: (PlacedWidget) -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -154,8 +164,16 @@ fun DrawerScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
-            // The band the settings mark sits in, so the field never runs under the mark.
-            Spacer(Modifier.height(SettingsMarkBandHeight))
+            // The band the settings mark sits in, so the field never runs under the mark. It is
+            // also the drawer's empty space: a long press here brings hidden widgets back.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(SettingsMarkBandHeight)
+                    .pointerInput(onLongPressEmptySpace) {
+                        detectTapGestures(onLongPress = { onLongPressEmptySpace() })
+                    },
+            )
             TextField(
                 value = query,
                 onValueChange = { query = it },
@@ -190,6 +208,18 @@ fun DrawerScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                if (widgets.isNotEmpty() && widgetHost != null) {
+                    items(widgets, key = { "widget-${it.appWidgetId}" }) { widget ->
+                        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                            WidgetHeader(
+                                label = widget.label,
+                                onRemove = { onRemoveWidget(widget) },
+                                onMoveToDrawer = { onMoveWidget(widget) },
+                            )
+                            LauncherWidgetView(host = widgetHost, widget = widget)
+                        }
+                    }
+                }
                 entries.forEach { entry ->
                     when (entry) {
                         is DrawerEntry.Header -> stickyHeader(key = "h-${entry.letter}") {

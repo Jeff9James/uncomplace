@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +55,7 @@ fun SettingsScreen(
     settings: SettingsStore,
     frameStats: FrameStats,
     onBack: () -> Unit,
+    onAddWidget: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val bars = systemBarsInsets()
@@ -130,6 +132,66 @@ fun SettingsScreen(
                         onValueChange = { settings.updateIconSizeDp(it.toInt()) },
                         valueRange = SettingsStore.MIN_ICON_SIZE.toFloat()..SettingsStore.MAX_ICON_SIZE.toFloat(),
                         steps = 7,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.section_widgets)) }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.setting_widgets_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = settings.widgetsVisible,
+                            onCheckedChange = settings::updateWidgetsVisible,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.setting_widgets),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.setting_widgets_drawer_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = settings.widgetsOnDrawer,
+                            onCheckedChange = settings::updateWidgetsOnDrawer,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.setting_widgets_drawer),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable(onClick = onAddWidget),
+                    trailingContent = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add),
+                            contentDescription = null,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.setting_add_widget),
+                        style = MaterialTheme.typography.bodyLarge,
                     )
                 }
             }

@@ -3,6 +3,9 @@ package app.uncomplace.ui
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.IntentFilter
 import android.app.role.RoleManager
 import android.content.Intent
@@ -13,7 +16,9 @@ import android.os.UserHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.uncomplace.data.LauncherRepository
+import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.perf.AppIconCache
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +33,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = LauncherRepository(application)
     val settings = SettingsStore(application)
+    val widgets = WidgetStore(application)
     private val launcherApps: LauncherApps? = application.getSystemService(LauncherApps::class.java)
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -77,6 +83,25 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         )
         reload()
         refreshDefaultLauncher()
+    }
+
+    /**
+     * A widget the system has not let us bind yet. The picker hands the id over, the activity
+     * shows the system's allow dialog, and the answer comes back here.
+     */
+    private val pendingWidgets = mutableMapOf<Int, PlacedWidget>()
+
+    fun rememberPendingWidget(appWidgetId: Int, provider: ComponentName, label: String) {
+        pendingWidgets[appWidgetId] = PlacedWidget(appWidgetId, provider, label, onDrawer = false)
+    }
+
+    fun completeWidgetBind(resultCode: Int, data: Intent?) {
+        val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1) ?: -1
+        val placed = pendingWidgets.remove(id)
+            ?: pendingWidgets.entries.firstOrNull()?.let { entry -> pendingWidgets.remove(entry.key) }
+        if (resultCode == Activity.RESULT_OK && placed != null) {
+            widgets.add(placed)
+        }
     }
 
     fun reload() {

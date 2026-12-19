@@ -1,6 +1,8 @@
 package app.uncomplace
 
 import android.app.ActivityOptions
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -29,6 +31,11 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
     private val frameStats = FrameStats()
+
+    private val widgetBindResult =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            viewModel.completeWidgetBind(result.resultCode, result.data)
+        }
 
     private val requestHomeRole =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -60,11 +67,13 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(
                     state = state,
                     settings = viewModel.settings,
+                    widgets = viewModel.widgets,
                     frameStats = frameStats,
                     onLaunch = ::launchApp,
                     onSetAsDefault = ::requestDefaultLauncher,
                     onOpenAppInfo = ::openAppInfo,
                     onUninstall = ::uninstall,
+                    onBindWidget = ::requestWidgetBind,
                 )
             }
         }
@@ -136,6 +145,22 @@ class MainActivity : ComponentActivity() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         startSettings(intent)
+    }
+
+    /**
+     * A third-party launcher cannot bind a widget on its own, so when the direct attempt is
+     * refused the system's own allow dialog is the next step, and its answer comes back through
+     * [widgetBindResult].
+     */
+    private fun requestWidgetBind(appWidgetId: Int, provider: AppWidgetProviderInfo) {
+        val label = runCatching { provider.loadLabel(packageManager).toString() }
+            .getOrDefault(provider.provider.packageName)
+        viewModel.rememberPendingWidget(appWidgetId, provider.provider, label)
+        val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider.provider)
+        }
+        runCatching { widgetBindResult.launch(intent) }
     }
 
     private fun requestDefaultLauncher() {
