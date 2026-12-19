@@ -1,0 +1,80 @@
+# Type scale
+
+One font, one family, three axes. Every text style in uncomplace comes from Allo.
+
+## The font
+
+- **File:** `app/src/main/res/font/allo_variable.ttf` (2,461,008 bytes), the variable TTF.
+- **Family name inside the file:** `Allo Variable`.
+- **Licence:** SIL Open Font License 1.1, committed verbatim at `app/src/main/res/raw/allo_ofl.txt`
+  (so it ships inside the APK, as the OFL requires) and at `docs/licenses/Allo-OFL.txt`.
+- **Not bundled:** the static OTFs (`Allo-Regular.otf`, `Allo-Bold.otf`, ...) and the webfont
+  `AlloVariableFriendly.woff2`, which has the ROND axis removed and so cannot do the theme
+  mapping.
+
+Axes, read out of the `fvar` table of the file itself, not from documentation:
+
+| Axis | Min | Default | Max |
+| --- | --- | --- | --- |
+| `opsz` | 9 | 14 | 32 |
+| `wght` | 100 | 400 | 900 |
+| `ROND` | 0 | 50 | 100 |
+
+## The rules
+
+1. **Only these three axes and tracking vary.** There is no second family anywhere, including
+   fallback: every Material slot is filled with Allo.
+2. **`opsz` is the render size, clamped to 32.** Above 32sp it stays at 32 because that is the
+   display master; the render size is never passed straight through. In code:
+   `FontVariation.Setting("opsz", min(sizeSp, 32f))`.
+3. **`ROND` follows the theme's tile corner radius.** The number lives in the themeset JSON, not
+   in the type code, so a new theme changes geometry and type roundness together.
+4. **`ss02` is on everywhere.** Serifed I, tailed l, footed 1, slashed zero. In a launcher, an
+   `I` that cannot be told from an `l` is a bug.
+5. **`tnum` is on everywhere.** Clocks and counters do not jitter as digits change width.
+6. **`case` on section headers only**, which is what makes an uppercase label look drawn rather
+   than shifted.
+7. **One Font resource.** Roles differ by `FontVariation.Settings` on that single resource, never
+   by a second file or a second family.
+
+## Role scale
+
+| Role | Size / weight | Tracking | Features | Material slot |
+| --- | --- | --- | --- | --- |
+| Icon label | 12 / 500 | +0.01em | ss02, tnum | `labelLarge` |
+| Drawer row | 16 / 500 | 0 | ss02, tnum | `bodyLarge` |
+| Section header | 12 / 700 | +0.08em | ss02, tnum, case | `labelMedium` |
+| Search | 18 / 450 | 0 | ss02, tnum | `titleMedium` |
+| Sheet title | 22 / 600 | -0.01em | ss02, tnum | `titleLarge` |
+| Widget display | 48-96 / 300 | -0.02em | ss02, tnum | `displayLarge` (48), `displayMedium` (96) |
+
+Every other Material slot is also filled with Allo at a sensible weight and size, so no component
+can fall back to Roboto.
+
+## ROND and the tile radius
+
+The mapping is per themeset, in `app/src/main/assets/themes/`:
+
+| Themeset | File | Tile corner radius | ROND |
+| --- | --- | --- | --- |
+| Sharp | `sharp.json` | 0dp | 0 |
+| Default | `default.json` | 24dp | 50 |
+| Soft | `soft.json` | 40dp | 100 |
+
+`ThemeRepository` reads them, `LocalThemeDefinition` carries the active one, `AlloType.typography`
+builds the type from its `roundness`, and `AppTile` takes its clip from its `tileCornerRadiusDp`.
+Two numbers in one file, one code path. Step 2 adds themes by adding JSON.
+
+## System font scale
+
+**Capped at 1.5x**, not left uncapped. The reason is geometric: an icon label reserves exactly two
+lines of height so grid rows stay uniform, and at 200% a two-line reservation no longer holds a
+real app name in a 4-column cell. Everything else derives from `sp`, so the whole interface scales
+up to 1.5x and stays inside its boxes; past that the cap holds the layout together.
+See `MAX_FONT_SCALE` in `ui/theme/Theme.kt`.
+
+## Not yet done
+
+A rendered screenshot of two themes at different ROND values showing the same layout holding. It
+needs a JVM-side Compose renderer (Paparazzi or Roborazzi) because there is no device in this
+environment, and it is tracked as open rather than claimed.

@@ -1,24 +1,119 @@
 package app.uncomplace.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
+import app.uncomplace.R
+import kotlin.math.min
 
 /**
- * Material 3 expressive type, tightened where the launcher reads it at a glance: the clock
- * wants a little less air between digits, app labels want none.
+ * Allo, one variable font file, every role.
+ *
+ * Three axes are varied and nothing else: `opsz` from the role's own size (clamped to the
+ * display master at 32), `wght` per role, and `ROND` from the themeset so the type's roundness
+ * follows the icon tile geometry. Tracking is the only other thing that changes between roles.
+ * There is no second family anywhere in the app.
+ *
+ * `ss02` is on everywhere (serifed I, tailed l, footed 1, slashed zero) and `tnum` on every
+ * number so clocks and counters do not jitter as digits change.
  */
-val UncomplaceTypography: Typography = Typography().let { base ->
-    base.copy(
-        displayLarge = base.displayLarge.copy(
-            fontWeight = FontWeight.Medium,
-            letterSpacing = (-1.5).sp,
-        ),
-        titleMedium = base.titleMedium.copy(
-            fontWeight = FontWeight.Medium,
-        ),
-        labelLarge = base.labelLarge.copy(
-            letterSpacing = 0.sp,
+object AlloType {
+
+    /** Alternate glyphs that make a launcher legible: serifed I, tailed l, footed 1, slashed 0. */
+    const val FEATURES = "ss02, tnum"
+
+    /** Section headers also get the case feature, which is what makes uppercase look drawn. */
+    const val FEATURES_HEADER = "ss02, tnum, case"
+
+    /** The display master. Above this size Allo stops gaining optical detail. */
+    private const val OPSZ_MAX = 32f
+
+    private const val FAMILY_NAME = "Allo Variable"
+
+    /**
+     * One font entry: the same resource every time, with the axis settings this role needs.
+     * Never a second file, never a static OTF.
+     */
+    fun family(weight: Int, sizeSp: Float, roundness: Int): FontFamily = FontFamily(
+        Font(
+            resId = R.font.allo_variable,
+            weight = FontWeight(weight),
+            style = FontStyle.Normal,
+            variationSettings = FontVariation.Settings(
+                FontVariation.weight(weight),
+                FontVariation.Setting("opsz", min(sizeSp, OPSZ_MAX)),
+                FontVariation.Setting("ROND", roundness.toFloat()),
+            ),
         ),
     )
+
+    fun role(
+        weight: Int,
+        sizeSp: Float,
+        roundness: Int,
+        trackingEm: Float,
+        features: String = FEATURES,
+        lineHeightRatio: Float = 1.25f,
+    ): TextStyle = TextStyle(
+        fontFamily = family(weight, sizeSp, roundness),
+        fontWeight = FontWeight(weight),
+        fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * lineHeightRatio).sp,
+        letterSpacing = (sizeSp * trackingEm).sp,
+        fontFeatureSettings = features,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
+
+    /**
+     * The role scale, mapped onto Material's slots so every component that asks the theme for a
+     * text style gets Allo at the right weight, size, optical size and roundness.
+     */
+    fun typography(theme: ThemeDefinition): Typography {
+        val rond = theme.roundness
+        val base = Typography()
+        return base.copy(
+            // Widget display and the clock: 48-96 at the display master, light.
+            displayLarge = role(300, 48f, rond, trackingEm = -0.02f),
+            displayMedium = role(300, 96f, rond, trackingEm = -0.025f, lineHeightRatio = 1.05f),
+            displaySmall = role(300, 36f, rond, trackingEm = -0.015f),
+            headlineLarge = role(300, 32f, rond, trackingEm = -0.015f),
+            headlineMedium = role(400, 28f, rond, trackingEm = -0.01f),
+            headlineSmall = role(400, 24f, rond, trackingEm = -0.005f),
+            // Sheet title: 22 / 600.
+            titleLarge = role(600, 22f, rond, trackingEm = -0.01f),
+            // Search field: 18 / 450.
+            titleMedium = role(450, 18f, rond, trackingEm = 0f),
+            titleSmall = role(500, 14f, rond, trackingEm = 0f),
+            // Drawer row: 16 / 500.
+            bodyLarge = role(500, 16f, rond, trackingEm = 0f),
+            bodyMedium = role(400, 14f, rond, trackingEm = 0f),
+            bodySmall = role(400, 12f, rond, trackingEm = 0.005f),
+            // Icon label: 12 / 500.
+            labelLarge = role(500, 12f, rond, trackingEm = 0.01f, lineHeightRatio = 1.2f),
+            // Section header: 12 / 700, uppercase, case feature.
+            labelMedium = role(
+                weight = 700,
+                sizeSp = 12f,
+                roundness = rond,
+                trackingEm = 0.08f,
+                features = FEATURES_HEADER,
+            ),
+            labelSmall = role(600, 11f, rond, trackingEm = 0.04f),
+        )
+    }
+
+    /** Exposed for the record in docs/TYPE-SCALE.md and for a font-scale check. */
+    const val OPTICAL_SIZE_MAX = OPSZ_MAX
+
+    /** The variable font's registered family name, as it is inside the file. */
+    const val FAMILY = FAMILY_NAME
 }

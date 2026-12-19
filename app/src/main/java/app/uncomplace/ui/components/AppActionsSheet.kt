@@ -52,7 +52,7 @@ fun AppActionsSheet(
                     Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                 },
             ) {
-                Text(app.label, style = MaterialTheme.typography.titleMedium)
+                Text(app.label, style = MaterialTheme.typography.titleLarge)
             }
             HorizontalDivider()
             ListItem(

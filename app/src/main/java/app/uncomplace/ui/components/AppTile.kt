@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.LocalThemeDefinition
 import app.uncomplace.ui.theme.Motion
 
 /**
@@ -57,6 +58,8 @@ fun AppTile(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    val themeDefinition = LocalThemeDefinition.current
+    val tileShape = RoundedCornerShape(themeDefinition.tileCornerRadiusDp.dp)
     val reducedMotion = LocalReducedMotion.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
@@ -97,7 +100,7 @@ fun AppTile(
                 scaleX = scale.value
                 scaleY = scale.value
             }
-            .clip(RoundedCornerShape(24.dp))
+            .clip(tileShape)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = MaterialTheme.colorScheme.onSurface),
