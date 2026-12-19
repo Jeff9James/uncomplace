@@ -10,6 +10,7 @@ import android.os.UserHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.uncomplace.data.LauncherRepository
+import app.uncomplace.perf.AppIconCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,9 +30,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val packageCallback = object : LauncherApps.Callback() {
         override fun onPackageAdded(packageName: String, user: UserHandle) = reload()
 
-        override fun onPackageRemoved(packageName: String, user: UserHandle) = reload()
+        override fun onPackageRemoved(packageName: String, user: UserHandle) {
+            AppIconCache.clear()
+            reload()
+        }
 
-        override fun onPackageChanged(packageName: String, user: UserHandle) = reload()
+        override fun onPackageChanged(packageName: String, user: UserHandle) {
+            // The icon may have been replaced with the update, so drop the decoded bitmaps.
+            AppIconCache.clear()
+            reload()
+        }
 
         override fun onPackagesAvailable(
             packageNames: Array<out String>,

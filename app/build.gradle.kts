@@ -18,10 +18,17 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        // The release build is signed with the local debug keystore so it installs on a phone
+        // without a Play account. Replace with an upload key before anything goes to Play.
+        getByName("debug")
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -56,6 +63,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.profileinstaller)
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)

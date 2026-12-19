@@ -18,6 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.perf.FrameStats
+import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.HomeScreen
 import app.uncomplace.ui.HomeViewModel
 import app.uncomplace.ui.theme.UncomplaceTheme
@@ -25,6 +27,7 @@ import app.uncomplace.ui.theme.UncomplaceTheme
 class MainActivity : ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
+    private val frameStats = FrameStats()
 
     private val requestHomeRole =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -32,6 +35,7 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        StartupTiming.markProcessStart()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -48,6 +52,7 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 HomeScreen(
                     state = state,
+                    frameStats = frameStats,
                     onLaunch = ::launchApp,
                     onSetAsDefault = ::requestDefaultLauncher,
                     onOpenAppInfo = ::openAppInfo,
@@ -55,12 +60,28 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        StartupTiming.awaitFirstFrame(window.decorView)
     }
 
     override fun onResume() {
         super.onResume()
         viewModel.refreshDefaultLauncher()
+        frameStats.start(refreshRateHz())
     }
+
+    override fun onPause() {
+        frameStats.stop()
+        super.onPause()
+    }
+
+    private fun refreshRateHz(): Float = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display?.refreshRate ?: 60f
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.refreshRate
+        }
+    }.getOrDefault(60f)
 
     /**
      * Opens the app out of the icon that was tapped: the system scales the app up from the

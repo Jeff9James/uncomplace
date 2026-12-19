@@ -74,13 +74,17 @@ fun AppTile(
         }
     }
 
-    val labelStyle = MaterialTheme.typography.labelLarge.copy(
-        shadow = Shadow(
-            color = Color.Black.copy(alpha = 0.45f),
-            offset = Offset(0f, 1f),
-            blurRadius = 6f,
-        ),
-    )
+    // Allocated once per typography, not on every recomposition of every tile.
+    val baseLabel = MaterialTheme.typography.labelLarge
+    val labelStyle = remember(baseLabel) {
+        baseLabel.copy(
+            shadow = Shadow(
+                color = Color.Black.copy(alpha = 0.45f),
+                offset = Offset(0f, 1f),
+                blurRadius = 6f,
+            ),
+        )
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

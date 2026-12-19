@@ -28,6 +28,7 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -50,8 +51,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
+import app.uncomplace.ui.components.PerfSheet
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.Motion
 import java.time.LocalDateTime
@@ -66,6 +69,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun HomeScreen(
     state: HomeUiState,
+    frameStats: FrameStats,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onSetAsDefault: () -> Unit,
     onOpenAppInfo: (InstalledApp) -> Unit,
@@ -75,6 +79,7 @@ fun HomeScreen(
     val reducedMotion = LocalReducedMotion.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
+    var showPerf by remember { mutableStateOf(false) }
 
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val columns = when {
@@ -104,6 +109,15 @@ fun HomeScreen(
                 LargeFlexibleTopAppBar(
                     title = { Text(timeText) },
                     subtitle = { Text(dateText) },
+                    actions = {
+                        TextButton(onClick = { showPerf = true }) {
+                            Text(
+                                text = stringResource(R.string.perf),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
@@ -150,6 +164,10 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showPerf) {
+        PerfSheet(stats = frameStats, onDismiss = { showPerf = false })
     }
 
     actionsTarget?.let { app ->

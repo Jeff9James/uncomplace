@@ -7,4 +7,13 @@
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
     <string name="apps_empty">No apps found on this device yet.</string>
+    <string name="perf">Perf</string>
+    <string name="perf_title">Performance on this phone</string>
+    <string name="perf_body">Measured here, since this app started. Cold start is process start to the first frame drawn; the frame figures are the last 180 frames.</string>
+    <string name="perf_cold_start">Cold start</string>
+    <string name="perf_average">Average frame</string>
+    <string name="perf_p95">95th percentile frame</string>
+    <string name="perf_jank">Janky frames</string>
+    <string name="perf_frames">Frames / janky</string>
+    <string name="perf_refresh">Display refresh</string>
 </resources>

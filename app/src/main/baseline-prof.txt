@@ -1,0 +1,9 @@
+HSPLapp/uncomplace/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLapp/uncomplace/MainActivity;-><init>()V
+HSPLapp/uncomplace/ui/HomeViewModel;-><init>(Landroid/app/Application;)V
+HSPLappapp/uncomplace/data/LauncherRepository;-><init>(Landroid/content/Context;)V
+HSPLapp/uncomplace/perf/AppIconCache;->install(Landroid/content/Context;)V
+HSPLandroidx/compose/runtime/ComposerImpl;-><init>*)
+HSPLandroidx/compose/ui/platform/AndroidComposeView;-><init>*)
+HSPLandroidx/activity/ComponentActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLandroidx/lifecycle/ViewModelProvider;-><init>*)
