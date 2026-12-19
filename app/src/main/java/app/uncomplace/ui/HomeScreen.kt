@@ -187,26 +187,26 @@ fun HomeScreen(
                 }
             }
         }
-    }
+        BackHandler(enabled = showSettings) { showSettings = false }
 
-    BackHandler(enabled = showSettings) { showSettings = false }
-
-    AnimatedVisibility(
-        visible = showSettings,
-        enter = slideInHorizontally(
-            animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
-        ) { fullWidth -> fullWidth } + fadeIn(tween(Motion.SMALL_MS)),
-        exit = slideOutHorizontally(
-            animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
-        ) { fullWidth -> fullWidth } + fadeOut(tween(Motion.SMALL_MS)),
-    ) {
-        Surface(color = MaterialTheme.colorScheme.surface) {
-            SettingsScreen(
-                settings = settings,
-                frameStats = frameStats,
-                onBack = { showSettings = false },
-            )
+        AnimatedVisibility(
+            visible = showSettings,
+            enter = slideInHorizontally(
+                animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
+            ) { fullWidth -> fullWidth } + fadeIn(tween(Motion.SMALL_MS)),
+            exit = slideOutHorizontally(
+                animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
+            ) { fullWidth -> fullWidth } + fadeOut(tween(Motion.SMALL_MS)),
+        ) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                SettingsScreen(
+                    settings = settings,
+                    frameStats = frameStats,
+                    onBack = { showSettings = false },
+                )
+            }
         }
+
     }
 
     actionsTarget?.let { app ->
