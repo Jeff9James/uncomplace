@@ -64,11 +64,11 @@ import app.uncomplace.R
 import android.appwidget.AppWidgetHost
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.PlacedWidget
+import app.uncomplace.data.WidgetSlot
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.SettingsMarkBandHeight
 import app.uncomplace.ui.systemBarsInsets
-import app.uncomplace.ui.widgets.LauncherWidgetView
-import app.uncomplace.ui.widgets.WidgetHeader
+import app.uncomplace.ui.widgets.WidgetSlotView
 import app.uncomplace.ui.systemGestureInsets
 import android.graphics.Bitmap
 import java.text.Collator
@@ -112,11 +112,14 @@ fun DrawerScreen(
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     blurWallpaper: Boolean = true,
-    widgets: List<PlacedWidget> = emptyList(),
+    slots: List<WidgetSlot> = emptyList(),
     widgetHost: AppWidgetHost? = null,
     onLongPressEmptySpace: () -> Unit = {},
     onRemoveWidget: (PlacedWidget) -> Unit = {},
-    onMoveWidget: (PlacedWidget) -> Unit = {},
+    onMoveSlot: (WidgetSlot) -> Unit = {},
+    onAddToStack: (WidgetSlot) -> Unit = {},
+    onEditStack: (WidgetSlot) -> Unit = {},
+    onActiveChange: (WidgetSlot, Int) -> Unit = { _, _ -> },
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -208,16 +211,18 @@ fun DrawerScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                if (widgets.isNotEmpty() && widgetHost != null) {
-                    items(widgets, key = { "widget-${it.appWidgetId}" }) { widget ->
-                        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                            WidgetHeader(
-                                label = widget.label,
-                                onRemove = { onRemoveWidget(widget) },
-                                onMoveToDrawer = { onMoveWidget(widget) },
-                            )
-                            LauncherWidgetView(host = widgetHost, widget = widget)
-                        }
+                if (slots.isNotEmpty() && widgetHost != null) {
+                    items(slots, key = { "slot-${it.id}" }) { slot ->
+                        WidgetSlotView(
+                            slot = slot,
+                            host = widgetHost,
+                            onRemove = onRemoveWidget,
+                            onMoveSurface = onMoveSlot,
+                            onAddToStack = onAddToStack,
+                            onEditStack = onEditStack,
+                            onActiveChange = { index -> onActiveChange(slot, index) },
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
                     }
                 }
                 entries.forEach { entry ->

@@ -141,19 +141,19 @@ fun SettingsScreen(
                 ListItem(
                     supportingContent = {
                         Text(
-                            text = stringResource(R.string.setting_widgets_note),
+                            text = stringResource(R.string.setting_widgets_home_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
                     trailingContent = {
                         Switch(
-                            checked = settings.widgetsVisible,
-                            onCheckedChange = settings::updateWidgetsVisible,
+                            checked = settings.widgetsOnHome,
+                            onCheckedChange = settings::updateWidgetsOnHome,
                         )
                     },
                 ) {
                     Text(
-                        text = stringResource(R.string.setting_widgets),
+                        text = stringResource(R.string.setting_widgets_home),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

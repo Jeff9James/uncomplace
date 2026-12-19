@@ -92,7 +92,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val pendingWidgets = mutableMapOf<Int, PlacedWidget>()
 
     fun rememberPendingWidget(appWidgetId: Int, provider: ComponentName, label: String) {
-        pendingWidgets[appWidgetId] = PlacedWidget(appWidgetId, provider, label, onDrawer = false)
+        pendingWidgets[appWidgetId] = PlacedWidget(appWidgetId, provider, label)
     }
 
     fun completeWidgetBind(resultCode: Int, data: Intent?) {

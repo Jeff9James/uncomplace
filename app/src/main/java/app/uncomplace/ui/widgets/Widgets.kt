@@ -151,7 +151,6 @@ fun WidgetPickerSheet(
                                         appWidgetId = appWidgetId,
                                         provider = info.provider,
                                         label = label,
-                                        onDrawer = false,
                                     ),
                                 )
                                 onDismiss()
@@ -171,39 +170,6 @@ fun WidgetPickerSheet(
                 }
             }
         }
-    }
-}
-
-/** The row that names a widget and lets it go. */
-@Composable
-fun WidgetHeader(
-    label: String,
-    onRemove: () -> Unit,
-    onMoveToDrawer: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    ListItem(
-        modifier = modifier.fillMaxWidth(),
-        supportingContent = {
-            Text(
-                text = stringResource(R.string.widget_remove),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onRemove),
-            )
-        },
-        trailingContent = {
-            onMoveToDrawer?.let { move ->
-                Text(
-                    text = stringResource(R.string.widget_move),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(onClick = move),
-                )
-            }
-        },
-    ) {
-        Text(text = label, style = MaterialTheme.typography.labelMedium)
     }
 }
 

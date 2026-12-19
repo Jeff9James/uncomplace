@@ -118,3 +118,16 @@ role a Material component draws from is still the Material baseline value.
 | Rows are transparent | `ListItemDefaults.colors(containerColor = Color.Transparent)` | The wallpaper is the point; the scrim, not an opaque row, keeps the labels readable |
 | Nothing dimmer than `onSurface` is drawn over the wallpaper | letter headers use `onSurface`, not `onSurfaceVariant` | `onSurfaceVariant` would need a scrim near `0.68`, which hides the wallpaper |
 | The backdrop's build time is reported | `Drawer backdrop` row on the performance page | It is the one number that can only come from a phone |
+
+## Widgets
+
+| Rule | Value | Why |
+| --- | --- | --- |
+| The host listens only while the screen is started | `startListening()` on `ON_START`, `stopListening()` on `ON_STOP` | A host listening in the background keeps receiving updates for a screen nobody is looking at |
+| Widgets are hidden per surface, never deleted | `widgetsOnHome` and `widgetsOnDrawer`, each defaulting to on and off respectively | Hiding is not the same as removing, and the user asked for the two surfaces separately |
+| Hidden widgets come back on a hold | long press on empty space on that surface sets a peek for that surface; a tap clears it | The peek does not silently change the setting |
+| Binding is the system's decision | `bindAppWidgetIdIfAllowed`, then `ACTION_APPWIDGET_BIND` when refused, and the answer is stored | A third-party launcher cannot bind on its own |
+| A stack is swiped, not tapped | horizontal drag of `56dp` or more moves one widget along, wrapping at the ends | The widget keeps its own touches; only real travel changes what is showing |
+| A stack remembers its order and what is showing | `activeIndex` and the widget order are persisted with the slot | A stack that resets on reboot is worse than no stack |
+| A widget can leave a stack | `pullOut` gives it a slot of its own on the same surface | Stacking has to be undoable |
+| An id is never invented or lost | ids come from `AppWidgetHost.allocateAppWidgetId()`, are stored with the slot, and are deleted from the host when removed | A lost id orphans the widget; an invented one asks the system to draw nothing |

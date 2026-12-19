@@ -27,11 +27,11 @@ class SettingsStore(context: Context) {
     var labelLines by mutableIntStateOf(prefs.getInt(KEY_LABEL_LINES, DEFAULT_LABEL_LINES))
         private set
 
-    /** When off, widgets are hidden until a long press on empty space brings them back. */
-    var widgetsVisible by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_VISIBLE, true))
+    /** Widgets on the home screen. Off hides them until a long press brings them back. */
+    var widgetsOnHome by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_ON_HOME, true))
         private set
 
-    /** When on, the widget stack also appears on the app drawer. */
+    /** Widgets on the app drawer, the same way: off hides them there until a long press. */
     var widgetsOnDrawer by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_ON_DRAWER, false))
         private set
 
@@ -58,9 +58,9 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_DRAWER_IS_HOME, value).apply()
     }
 
-    fun updateWidgetsVisible(value: Boolean) {
-        widgetsVisible = value
-        prefs.edit().putBoolean(KEY_WIDGETS_VISIBLE, value).apply()
+    fun updateWidgetsOnHome(value: Boolean) {
+        widgetsOnHome = value
+        prefs.edit().putBoolean(KEY_WIDGETS_ON_HOME, value).apply()
     }
 
     fun updateWidgetsOnDrawer(value: Boolean) {
@@ -91,7 +91,7 @@ class SettingsStore(context: Context) {
         private const val KEY_LABEL_LINES = "labelLines"
         private const val KEY_DRAWER_IS_HOME = "drawerIsHome"
         private const val KEY_WALLPAPER_BLUR = "wallpaperBlur"
-        private const val KEY_WIDGETS_VISIBLE = "widgetsVisible"
+        private const val KEY_WIDGETS_ON_HOME = "widgetsOnHome"
         private const val KEY_WIDGETS_ON_DRAWER = "widgetsOnDrawer"
     }
 }
