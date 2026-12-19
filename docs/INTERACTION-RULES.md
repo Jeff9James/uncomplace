@@ -73,3 +73,20 @@ strip; these rules own the timing.
 | Drawer scrolling | Nothing animates that is not transform or opacity; no snap, no custom fling | platform fling and Android 12+ stretch overscroll | `animation-performance/SKILL.md` Hard Rule 1 |
 | Sticky letter headers | A header that changes while the finger is scrolling does not animate; it swaps at the boundary | no transition | `animate/SKILL.md` §1 frequency gate (a surface scrolled many times a day) |
 | Flipping "Drawer is the home screen" | Two surfaces are replaced, not morphed: the drawer is already the thing on screen when it becomes home, so there is nothing to animate | none; the M3 switch carries its own motion | no skill cited; design decision |
+## Insets and touch targets
+
+Not motion, but the same class of decision, and recorded because it shipped wrong once: the
+status bar band is owned by the system, so anything drawn there is both covered by the clock and
+untappable. Every value below is applied on the real screens, not only in the render harness.
+
+| Rule | Value | Where |
+| --- | --- | --- |
+| Insets are read once, from the window, and handed down | `WindowInsets.systemBars` and `WindowInsets.systemGestures`, provided in `MainActivity` through `LocalSystemBars` and `LocalSystemGestures` | `ui/Insets.kt` |
+| The launcher's top bar starts below the status bar | top bar `windowInsets` = system bars, `Top + Horizontal`; the Scaffold's own content insets are zero so nothing is counted twice | `ui/HomeScreen.kt`, `ui/settings/SettingsScreen.kt` |
+| The grid clears both bars | top padding = app bar height; bottom padding = `76dp` + navigation bar inset | `ui/HomeScreen.kt` |
+| The all-apps / home pill clears the gesture bar | `28dp` + navigation bar inset from the bottom | `ui/HomeScreen.kt` |
+| The drawer's search field and list clear the bars | container padded by system bars `Top + Horizontal`; list bottom = `28dp` + navigation bar inset + whatever the host reserves for the pill | `ui/drawer/DrawerScreen.kt` |
+| The settings mark sits in the launcher's own band, not the system's | band height `56dp`, starting at the status bar inset | `ui/HomeScreen.kt`, `ui/drawer/DrawerScreen.kt` |
+| The settings mark keeps clear of the back-gesture strip | `12dp` + the right `systemGestures` inset (24dp on gesture navigation, 0 on three-button), so the 48dp target spans 36dp to 84dp from the right edge | `ui/HomeScreen.kt` |
+| The alphabet strip keeps clear of the same strip | `2dp` + the right `systemGestures` inset | `ui/drawer/DrawerScreen.kt` |
+| Edge-to-edge stays on | the wallpaper still runs behind both bars; the fix is padding, never turning edge-to-edge off | `themes.xml`, `enableEdgeToEdge()` |

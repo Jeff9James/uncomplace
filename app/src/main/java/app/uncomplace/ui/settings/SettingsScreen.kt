@@ -2,11 +2,16 @@ package app.uncomplace.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +39,7 @@ import app.uncomplace.data.SettingsStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.SettingsRing
+import app.uncomplace.ui.systemBarsInsets
 import java.util.Locale
 
 /**
@@ -49,11 +55,19 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    val bars = systemBarsInsets()
+    val navBarBottom = bars.asPaddingValues().calculateBottomPadding()
 
     Scaffold(
+        // The insets are applied explicitly here for the same reason as on the home screen:
+        // nothing on this page may sit under the status bar or the gesture bar.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
+                windowInsets = bars.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -69,6 +83,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
+            contentPadding = PaddingValues(bottom = navBarBottom + 24.dp),
         ) {
             item { SectionHeader(stringResource(R.string.section_appearance)) }
             item {

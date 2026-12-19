@@ -21,12 +21,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -60,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -102,6 +105,13 @@ fun HomeScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showDrawer by remember { mutableStateOf(false) }
 
+    val bars = systemBarsInsets()
+    val gestures = systemGestureInsets()
+    val layoutDirection = LocalLayoutDirection.current
+    val barsPadding = bars.asPaddingValues()
+    val navBarBottom = barsPadding.calculateBottomPadding()
+    val gestureEnd = gestures.asPaddingValues().calculateRightPadding(layoutDirection)
+
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val autoColumns = when {
         windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_EXPANDED_DP) -> 6
@@ -134,15 +144,22 @@ fun HomeScreen(
                 iconSizeDp = settings.iconSizeDp,
                 labelLines = settings.labelLines,
                 onLaunch = onLaunch,
+                bottomInset = navBarBottom,
             )
         } else {
             Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 containerColor = Color.Transparent,
+                // Every inset is applied by hand below, so the bar and the body cannot
+                // disagree about who owns the status bar band.
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
                     LargeFlexibleTopAppBar(
                         title = { Text(timeText) },
                         subtitle = { Text(dateText) },
+                        windowInsets = bars.only(
+                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                        ),
                         colors = TopAppBarDefaults.topAppBarColors(
                             containerColor = Color.Transparent,
                             scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
@@ -160,7 +177,7 @@ fun HomeScreen(
                         start = 12.dp,
                         end = 12.dp,
                         top = innerPadding.calculateTopPadding() + 4.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 76.dp,
+                        bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
                     ),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -197,17 +214,20 @@ fun HomeScreen(
                 onClick = { showDrawer = true },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 28.dp),
+                    .padding(bottom = 28.dp + navBarBottom),
             )
         }
 
-        // The mark that names the app is the door into its settings. It sits in the status bar
-        // band, 16dp from the right edge, centred on the time's cap height, and it is a sibling
-        // of the surface below rather than an action inside it, so the clock never reflows.
+        // The mark that names the app is the door into its settings. It sits in the launcher's
+        // own top band, under the status bar inset rather than inside the system's status bar,
+        // because the system owns that band and eats touches there. It is a sibling of the
+        // surface below rather than an action inside it, so the clock never reflows, and it
+        // keeps clear of the right edge: on gesture navigation that edge is the back strip.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .height(SettingsMarkBandHeight)
                 .zIndex(1f),
         ) {
             SettingsRing(
@@ -215,7 +235,7 @@ fun HomeScreen(
                 onClick = { showSettings = true },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 16.dp),
+                    .padding(end = MARK_END_DP.dp + gestureEnd),
             )
         }
 
@@ -242,14 +262,14 @@ fun HomeScreen(
                             showDrawer = false
                             onLaunch(app, bounds)
                         },
-                        bottomInset = 64.dp,
+                        bottomInset = 72.dp,
                     )
                     HomeBar(
                         labelRes = R.string.home,
                         onClick = { showDrawer = false },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 28.dp),
+                            .padding(bottom = 28.dp + navBarBottom),
                     )
                 }
             }
@@ -410,3 +430,6 @@ private fun formatDate(date: LocalDateTime): String =
 private const val WIDTH_COMPACT_DP = 360
 private const val WIDTH_MEDIUM_DP = 600
 private const val WIDTH_EXPANDED_DP = 840
+
+/** Space between the settings mark and the screen edge, before the gesture strip is added. */
+private const val MARK_END_DP = 12

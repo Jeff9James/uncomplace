@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -49,6 +54,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.ui.SettingsMarkBandHeight
+import app.uncomplace.ui.systemBarsInsets
+import app.uncomplace.ui.systemGestureInsets
 import java.text.Collator
 import kotlinx.coroutines.launch
 
@@ -78,6 +86,11 @@ fun DrawerScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val bars = systemBarsInsets()
+    val gestures = systemGestureInsets()
+    val layoutDirection = LocalLayoutDirection.current
+    val navBarBottom = bars.asPaddingValues().calculateBottomPadding()
+    val gestureEnd = gestures.asPaddingValues().calculateRightPadding(layoutDirection)
 
     val entries = remember(apps, query) { buildEntries(apps, query) }
     val letters = remember(entries) {
@@ -89,14 +102,19 @@ fun DrawerScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+        ) {
+            // The band the settings mark sits in, so the field never runs under the mark.
+            Spacer(Modifier.height(SettingsMarkBandHeight))
             TextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 placeholder = { Text(stringResource(R.string.drawer_search)) },
                 leadingIcon = {
                     Icon(
@@ -121,7 +139,7 @@ fun DrawerScreen(
                 contentPadding = PaddingValues(
                     start = 12.dp,
                     end = 28.dp,
-                    bottom = 28.dp + bottomInset,
+                    bottom = 28.dp + navBarBottom + bottomInset,
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -163,7 +181,9 @@ fun DrawerScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 2.dp),
+                    // The right edge is the system back strip on gesture navigation; a drag
+                    // target there would lose to the system.
+                    .padding(end = 2.dp + gestureEnd),
             )
         }
     }

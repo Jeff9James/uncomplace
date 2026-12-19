@@ -1,0 +1,271 @@
+package app.uncomplace
+
+import android.content.ComponentName
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import androidx.compose.foundation.Canvas as ComposeCanvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.SettingsStore
+import app.uncomplace.perf.FrameStats
+import app.uncomplace.ui.HomeScreen
+import app.uncomplace.ui.HomeUiState
+import app.uncomplace.ui.LocalSystemBars
+import app.uncomplace.ui.LocalSystemGestures
+import app.uncomplace.ui.settings.SettingsScreen
+import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.UncomplaceTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The real home screen and the real drawer, rendered with a simulated status bar, navigation bar
+ * and back-gesture strip, at the metrics of a 360dp-wide phone: a Galaxy M17e class device is
+ * 720x1600 at 2x, and One UI reports a 24dp status bar and a 24dp gesture bar there.
+ *
+ * The insets are injected through the app's own composition locals, so this exercises the same
+ * layout code the phone runs, not a copy of it. Run with:
+ *
+ *     ./gradlew testDebugUnitTest --tests '*InsetScreenshotTest*' -PrecordRoborazzi
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+class InsetScreenshotTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun homeClearsTheSystemBars() = render(drawerIsHome = false, file = "insets-home.png")
+
+    @Test
+    fun drawerClearsTheSystemBars() = render(drawerIsHome = true, file = "insets-drawer.png")
+
+    @Test
+    fun settingsClearsTheSystemBars() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsStore(context)
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        SettingsScreen(
+                            settings = settings,
+                            frameStats = FrameStats(),
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/insets-settings.png")
+    }
+
+    private fun render(drawerIsHome: Boolean, file: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsStore(context).apply { updateDrawerIsHome(drawerIsHome) }
+        // The clock ticks on a coroutine loop; hold the test clock so the loop suspends instead
+        // of the capture waiting on it forever.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                apps = SampleApps,
+                                isLoading = false,
+                                isDefaultLauncher = true,
+                            ),
+                            settings = settings,
+                            frameStats = FrameStats(),
+                            onLaunch = { _, _ -> },
+                            onSetAsDefault = {},
+                            onOpenAppInfo = {},
+                            onUninstall = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/$file")
+    }
+}
+
+private val StatusBarHeight = 24.dp
+private val NavBarHeight = 24.dp
+private val GestureSideWidth = 24.dp
+
+/** A phone's system bars, drawn on top, with the insets the phone would report. */
+@Composable
+private fun SimulatedDevice(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val status = with(density) { StatusBarHeight.roundToPx() }
+    val nav = with(density) { NavBarHeight.roundToPx() }
+    val side = with(density) { GestureSideWidth.roundToPx() }
+    CompositionLocalProvider(
+        LocalSystemBars provides WindowInsets(left = 0, top = status, right = 0, bottom = nav),
+        LocalSystemGestures provides WindowInsets(left = side, top = 0, right = side, bottom = nav),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF07070A))) {
+            content()
+            SimulatedStatusBar(
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(StatusBarHeight),
+            )
+            SimulatedNavBar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(NavBarHeight),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SimulatedStatusBar(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.background(Color.Black.copy(alpha = 0.34f))) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "9:08",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFFEDEBF1),
+            )
+            Spacer(Modifier.weight(1f))
+            ComposeCanvas(modifier = Modifier.size(width = 54.dp, height = 11.dp)) {
+                val barWidth = size.width * 0.09f
+                // Signal: four bars, tallest last.
+                repeat(4) { index ->
+                    val height = size.height * (0.35f + index * 0.2f)
+                    drawRect(
+                        color = Color(0xFFEDEBF1),
+                        topLeft = Offset(index * barWidth * 1.5f, size.height - height),
+                        size = Size(barWidth, height),
+                    )
+                }
+                // Wi-Fi: two arcs.
+                val wifiCenter = Offset(size.width * 0.42f, size.height * 0.92f)
+                repeat(2) { ring ->
+                    drawArc(
+                        color = Color(0xFFEDEBF1),
+                        startAngle = 200f,
+                        sweepAngle = 140f,
+                        useCenter = false,
+                        topLeft = Offset(
+                            wifiCenter.x - size.height * (0.35f + ring * 0.3f),
+                            wifiCenter.y - size.height * (0.35f + ring * 0.3f),
+                        ),
+                        size = Size(
+                            size.height * (0.7f + ring * 0.6f),
+                            size.height * (0.7f + ring * 0.6f),
+                        ),
+                        style = Stroke(width = size.height * 0.1f),
+                    )
+                }
+                // Battery: body plus a nub.
+                drawRoundRect(
+                    color = Color(0xFFEDEBF1),
+                    topLeft = Offset(size.width * 0.68f, size.height * 0.1f),
+                    size = Size(size.width * 0.26f, size.height * 0.8f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5f),
+                    style = Stroke(width = size.height * 0.1f),
+                )
+                drawRoundRect(
+                    color = Color(0xFFEDEBF1),
+                    topLeft = Offset(size.width * 0.95f, size.height * 0.36f),
+                    size = Size(size.width * 0.05f, size.height * 0.3f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(1f),
+                )
+            }
+        }
+        // The front camera: a waterdrop cutout, drawn where the phone has one.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 2.dp)
+                .size(width = 11.dp, height = 11.dp)
+                .background(Color.Black, CircleShape),
+        )
+    }
+}
+
+@Composable
+private fun SimulatedNavBar(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.background(Color.Black.copy(alpha = 0.12f))) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(width = 108.dp, height = 4.dp)
+                .background(Color(0xFFEDEBF1).copy(alpha = 0.85f), CircleShape),
+        )
+    }
+}
+
+private val SampleApps: List<InstalledApp> = listOf(
+    SampleApp("Adobe Lightroom", 0xFF001E36),
+    SampleApp("Amazon", 0xFFFF9900),
+    SampleApp("Digital Wellbeing", 0xFF4285F4),
+    SampleApp("Google Play Store", 0xFF34A853),
+    SampleApp("Instagram", 0xFFE1306C),
+    SampleApp("Keep Notes", 0xFFFBBC04),
+    SampleApp("Maps", 0xFF34A853),
+    SampleApp("Obsidian", 0xFF7C3AED),
+    SampleApp("PhonePe", 0xFF5F259F),
+    SampleApp("Photos", 0xFF4285F4),
+    SampleApp("Settings", 0xFF9AA0A6),
+    SampleApp("WhatsApp", 0xFF25D366),
+)
+
+private fun SampleApp(label: String, color: Long): InstalledApp = InstalledApp(
+    componentName = ComponentName("app.uncomplace.sample", label.replace(" ", "")),
+    label = label,
+    icon = sampleIcon(color),
+    isSystemApp = false,
+)
+
+private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
+    .also { bitmap ->
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
+        canvas.drawRoundRect(0f, 0f, 144f, 144f, 36f, 36f, paint)
+    }
+    .asImageBitmap()
