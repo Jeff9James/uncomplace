@@ -1,6 +1,13 @@
 package app.uncomplace.ui
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import android.graphics.Rect as AndroidRect
 import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
@@ -11,10 +18,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,8 +37,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -51,10 +61,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.SettingsStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
-import app.uncomplace.ui.components.PerfSheet
+import app.uncomplace.ui.components.SettingsRing
+import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.Motion
 import java.time.LocalDateTime
@@ -69,6 +81,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun HomeScreen(
     state: HomeUiState,
+    settings: SettingsStore,
     frameStats: FrameStats,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onSetAsDefault: () -> Unit,
@@ -79,15 +92,16 @@ fun HomeScreen(
     val reducedMotion = LocalReducedMotion.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
-    var showPerf by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    val columns = when {
+    val autoColumns = when {
         windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_EXPANDED_DP) -> 6
         windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_MEDIUM_DP) -> 5
         windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_COMPACT_DP) -> 4
         else -> 3
     }
+    val columns = if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
 
     val now by rememberNow()
     val timeText = remember(now) { formatTime(context, now) }
@@ -102,6 +116,22 @@ fun HomeScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         WallpaperScrim()
+        // The mark that names the app is the door into its settings. It sits in the status bar
+        // band, 16dp from the right edge, centred on the time's cap height, and it is a sibling
+        // of the app bar rather than an action inside it, so the clock and date never reflow.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars),
+        ) {
+            SettingsRing(
+                contentDescriptionText = stringResource(R.string.settings_content_description),
+                onClick = { showSettings = true },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 16.dp),
+            )
+        }
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             containerColor = Color.Transparent,
@@ -109,15 +139,6 @@ fun HomeScreen(
                 LargeFlexibleTopAppBar(
                     title = { Text(timeText) },
                     subtitle = { Text(dateText) },
-                    actions = {
-                        TextButton(onClick = { showPerf = true }) {
-                            Text(
-                                text = stringResource(R.string.perf),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
@@ -159,6 +180,8 @@ fun HomeScreen(
                         app = app,
                         onClick = { bounds -> onLaunch(app, bounds) },
                         onLongClick = { actionsTarget = app },
+                        iconSizeDp = settings.iconSizeDp,
+                        labelLines = settings.labelLines,
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -166,8 +189,24 @@ fun HomeScreen(
         }
     }
 
-    if (showPerf) {
-        PerfSheet(stats = frameStats, onDismiss = { showPerf = false })
+    BackHandler(enabled = showSettings) { showSettings = false }
+
+    AnimatedVisibility(
+        visible = showSettings,
+        enter = slideInHorizontally(
+            animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
+        ) { fullWidth -> fullWidth } + fadeIn(tween(Motion.SMALL_MS)),
+        exit = slideOutHorizontally(
+            animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
+        ) { fullWidth -> fullWidth } + fadeOut(tween(Motion.SMALL_MS)),
+    ) {
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            SettingsScreen(
+                settings = settings,
+                frameStats = frameStats,
+                onBack = { showSettings = false },
+            )
+        }
     }
 
     actionsTarget?.let { app ->

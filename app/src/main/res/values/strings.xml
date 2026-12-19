@@ -16,4 +16,21 @@
     <string name="perf_jank">Janky frames</string>
     <string name="perf_frames">Frames / janky</string>
     <string name="perf_refresh">Display refresh</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_content_description">uncomplace settings</string>
+    <string name="back">Back</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_layout">Layout</string>
+    <string name="section_behaviour">Behaviour</string>
+    <string name="section_performance">Performance</string>
+    <string name="section_about">About</string>
+    <string name="setting_wallpaper_blur">Wallpaper blur</string>
+    <string name="setting_wallpaper_blur_note">Arrives with themesets in step 2.</string>
+    <string name="setting_icon_size">Icon size</string>
+    <string name="setting_columns">Grid columns</string>
+    <string name="setting_columns_auto">Auto</string>
+    <string name="setting_label_lines">Label lines</string>
+    <string name="setting_search">Search bar on home</string>
+    <string name="setting_search_note">Arrives with search in step 2.</string>
+    <string name="about_free">Free, no ads, no paid tier, open source.</string>
 </resources>

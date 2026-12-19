@@ -1,0 +1,245 @@
+package app.uncomplace.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.uncomplace.BuildInfo
+import app.uncomplace.R
+import app.uncomplace.data.SettingsStore
+import app.uncomplace.perf.FrameStats
+import app.uncomplace.perf.StartupTiming
+import app.uncomplace.ui.components.SettingsRing
+import java.util.Locale
+
+/**
+ * The settings page. Full screen, back returns home. Section headers use the 12/700 uppercase
+ * role from docs/TYPE-SCALE.md; everything else is Material components on the launcher's type
+ * scale, so the page carries the same ROND as the home screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    settings: SettingsStore,
+    frameStats: FrameStats,
+    onBack: () -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            item { SectionHeader(stringResource(R.string.section_appearance)) }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.setting_wallpaper_blur_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(checked = false, onCheckedChange = null, enabled = false)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.setting_wallpaper_blur),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.setting_icon_size),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            text = "${settings.iconSizeDp} dp",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Slider(
+                        value = settings.iconSizeDp.toFloat(),
+                        onValueChange = { settings.updateIconSizeDp(it.toInt()) },
+                        valueRange = SettingsStore.MIN_ICON_SIZE.toFloat()..SettingsStore.MAX_ICON_SIZE.toFloat(),
+                        steps = 7,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.section_layout)) }
+            item {
+                ChoiceRow(
+                    label = stringResource(R.string.setting_columns),
+                    options = listOf(
+                        SettingsStore.COLUMNS_AUTO to stringResource(R.string.setting_columns_auto),
+                        4 to "4",
+                        5 to "5",
+                        6 to "6",
+                    ),
+                    selected = settings.gridColumns,
+                    onSelect = settings::updateGridColumns,
+                )
+            }
+            item {
+                ChoiceRow(
+                    label = stringResource(R.string.setting_label_lines),
+                    options = listOf(
+                        1 to "1",
+                        2 to "2",
+                    ),
+                    selected = settings.labelLines,
+                    onSelect = settings::updateLabelLines,
+                )
+            }
+
+            item { SectionHeader(stringResource(R.string.section_behaviour)) }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.setting_search_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(checked = false, onCheckedChange = null, enabled = false)
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.setting_search),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.section_performance)) }
+            item { ValueRow(stringResource(R.string.perf_cold_start), coldStartText()) }
+            item { ValueRow(stringResource(R.string.perf_average), msText(frameStats.averageFrameMs)) }
+            item { ValueRow(stringResource(R.string.perf_p95), msText(frameStats.p95FrameMs)) }
+            item { ValueRow(stringResource(R.string.perf_jank), percentText(frameStats.jankPercent)) }
+            item { ValueRow(stringResource(R.string.perf_refresh), "${frameStats.refreshHz} Hz") }
+
+            item { SectionHeader(stringResource(R.string.section_about)) }
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    SettingsRing(
+                        contentDescriptionText = stringResource(R.string.settings_content_description),
+                        onClick = {},
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    Text(
+                        text = "uncomplace ${BuildInfo.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.about_free),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = { uriHandler.openUri(BuildInfo.REPO_URL) }) {
+                        Text(BuildInfo.REPO_URL)
+                    }
+                }
+            }
+            item { HorizontalDivider() }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun ChoiceRow(
+    label: String,
+    options: List<Pair<Int, String>>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (value, text) ->
+                FilterChip(
+                    selected = selected == value,
+                    onClick = { onSelect(value) },
+                    label = { Text(text) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ValueRow(label: String, value: String) {
+    ListItem(
+        supportingContent = { Text(value, style = MaterialTheme.typography.bodyLarge) },
+    ) {
+        Text(label, style = MaterialTheme.typography.titleSmall)
+    }
+}
+
+private fun coldStartText(): String =
+    if (StartupTiming.firstFrameMs < 0.0) "-" else msText(StartupTiming.firstFrameMs)
+
+private fun msText(value: Double): String = String.format(Locale.US, "%.1f ms", value)
+
+private fun percentText(value: Double): String = String.format(Locale.US, "%.1f%%", value)

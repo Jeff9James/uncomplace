@@ -14,21 +14,31 @@ android {
         applicationId = "app.uncomplace"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
-        // The release build is signed with the local debug keystore so it installs on a phone
-        // without a Play account. Replace with an upload key before anything goes to Play.
-        getByName("debug")
+        // A committed test key, used for BOTH debug and release, so an upgrade installs over the
+        // previous build without an uninstall and without a Play account. It is public on
+        // purpose and is not an upload key: replace it before anything goes to Play.
+        create("test") {
+            storeFile = rootProject.file("keystore/uncomplace-test.jks")
+            storePassword = "uncomplace"
+            keyAlias = "uncomplace"
+            keyPassword = "uncomplace"
+        }
     }
 
     buildTypes {
+        debug {
+            // Same key as release, so switching between the two never needs an uninstall.
+            signingConfig = signingConfigs.getByName("test")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("test")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

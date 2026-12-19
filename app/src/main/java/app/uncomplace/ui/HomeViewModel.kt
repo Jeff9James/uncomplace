@@ -10,6 +10,7 @@ import android.os.UserHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.uncomplace.data.LauncherRepository
+import app.uncomplace.data.SettingsStore
 import app.uncomplace.perf.AppIconCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.withContext
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = LauncherRepository(application)
+    val settings = SettingsStore(application)
     private val launcherApps: LauncherApps? = application.getSystemService(LauncherApps::class.java)
 
     private val _uiState = MutableStateFlow(HomeUiState())

@@ -56,6 +56,8 @@ fun AppTile(
     onClick: (AndroidRect) -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    iconSizeDp: Int = 52,
+    labelLines: Int = 2,
 ) {
     val haptics = LocalHapticFeedback.current
     val themeDefinition = LocalThemeDefinition.current
@@ -121,7 +123,7 @@ fun AppTile(
         Image(
             bitmap = app.icon,
             contentDescription = null,
-            modifier = Modifier.size(52.dp),
+            modifier = Modifier.size(iconSizeDp.dp),
         )
         Spacer(Modifier.height(7.dp))
         // Two lines of height are reserved for every label, whether the name needs one line or
@@ -129,13 +131,13 @@ fun AppTile(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(with(LocalDensity.current) { (labelStyle.lineHeight * 2).toDp() }),
+                .height(with(LocalDensity.current) { (labelStyle.lineHeight * labelLines).toDp() }),
         ) {
             Text(
                 text = app.label,
                 style = labelStyle,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
+                maxLines = labelLines,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),

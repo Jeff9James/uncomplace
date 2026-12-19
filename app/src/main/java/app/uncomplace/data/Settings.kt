@@ -1,0 +1,56 @@
+package app.uncomplace.data
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+
+/**
+ * The launcher's own preferences. Small on purpose: everything here is a number the home
+ * screen reads directly, persisted so it survives a restart.
+ */
+class SettingsStore(context: Context) {
+
+    private val prefs = context.applicationContext
+        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Icon size in dp, 40 to 72. */
+    var iconSizeDp by mutableIntStateOf(prefs.getInt(KEY_ICON_SIZE, DEFAULT_ICON_SIZE))
+        private set
+
+    /** 0 means "decide from the window size class". */
+    var gridColumns by mutableIntStateOf(prefs.getInt(KEY_COLUMNS, COLUMNS_AUTO))
+        private set
+
+    /** 1 or 2. Two is the default: a launcher that abbreviates names looks unfinished. */
+    var labelLines by mutableIntStateOf(prefs.getInt(KEY_LABEL_LINES, DEFAULT_LABEL_LINES))
+        private set
+
+    fun updateIconSizeDp(value: Int) {
+        iconSizeDp = value.coerceIn(MIN_ICON_SIZE, MAX_ICON_SIZE)
+        prefs.edit().putInt(KEY_ICON_SIZE, iconSizeDp).apply()
+    }
+
+    fun updateGridColumns(value: Int) {
+        gridColumns = if (value == COLUMNS_AUTO) COLUMNS_AUTO else value.coerceIn(3, 6)
+        prefs.edit().putInt(KEY_COLUMNS, gridColumns).apply()
+    }
+
+    fun updateLabelLines(value: Int) {
+        labelLines = value.coerceIn(1, 2)
+        prefs.edit().putInt(KEY_LABEL_LINES, labelLines).apply()
+    }
+
+    companion object {
+        const val COLUMNS_AUTO = 0
+        const val MIN_ICON_SIZE = 40
+        const val MAX_ICON_SIZE = 72
+        const val DEFAULT_ICON_SIZE = 52
+        const val DEFAULT_LABEL_LINES = 2
+
+        private const val PREFS = "uncomplace.settings"
+        private const val KEY_ICON_SIZE = "iconSizeDp"
+        private const val KEY_COLUMNS = "gridColumns"
+        private const val KEY_LABEL_LINES = "labelLines"
+    }
+}

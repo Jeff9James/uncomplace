@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 HomeScreen(
                     state = state,
+                    settings = viewModel.settings,
                     frameStats = frameStats,
                     onLaunch = ::launchApp,
                     onSetAsDefault = ::requestDefaultLauncher,

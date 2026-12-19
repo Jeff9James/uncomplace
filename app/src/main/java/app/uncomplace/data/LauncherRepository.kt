@@ -55,6 +55,6 @@ class LauncherRepository(private val context: Context) {
         }.getOrNull()
 
     private companion object {
-        const val ICON_DP = 56
+        const val ICON_DP = 72
     }
 }
