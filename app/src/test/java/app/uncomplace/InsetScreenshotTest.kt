@@ -12,13 +12,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,7 +44,11 @@ import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WallpaperBackdrop
+import app.uncomplace.ui.components.WidgetOfferHeader
+import app.uncomplace.ui.components.WidgetOfferList
 import app.uncomplace.ui.drawer.DrawerScreen
+import app.uncomplace.ui.systemBarsInsets
+import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.HomeScreen
 import app.uncomplace.ui.HomeUiState
@@ -117,6 +127,74 @@ class InsetScreenshotTest {
         composeRule.mainClock.advanceTimeBy(2_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/drawer-wallpaper.png")
     }
+
+    /** The per-app widget sheet: header, then a card per widget with its size and description. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h900dp-xhdpi")
+    fun appWidgetsSheet() {
+        val offers = listOf(
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Clock",
+                label = "Analogue",
+                sizeLabel = "3x3",
+                columns = 3,
+                rows = 3,
+                description = "A face, hands and nothing else.",
+                preview = samplePreview(0xFFE07A5F),
+            ),
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Clock",
+                label = "Digital",
+                sizeLabel = "3x1",
+                columns = 3,
+                rows = 1,
+                description = "Time in words, one line.",
+                preview = null,
+            ),
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Clock",
+                label = "World clock",
+                sizeLabel = "3x2",
+                columns = 3,
+                rows = 2,
+                description = "Four cities and their hours.",
+                preview = samplePreview(0xFF4285F4),
+            ),
+        )
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    Surface(color = MaterialTheme.colorScheme.surface) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .windowInsetsPadding(
+                                    systemBarsInsets().only(WindowInsetsSides.Top),
+                                ),
+                        ) {
+                            WidgetOfferHeader(
+                                appLabel = "Clock",
+                                appIcon = samplePreview(0xFF9AA0A6),
+                                count = offers.size,
+                            )
+                            WidgetOfferList(offers = offers, onPick = {})
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/widget-sheet.png")
+    }
+
+    private fun samplePreview(color: Long): androidx.compose.ui.graphics.ImageBitmap = Bitmap
+        .createBitmap(96, 64, Bitmap.Config.ARGB_8888)
+        .also { bitmap ->
+            Canvas(bitmap).drawRect(0f, 0f, 96f, 64f, Paint().apply { this.color = color.toInt() })
+        }
+        .asImageBitmap()
 
     /** The whole settings page in one frame, so the version on the Perf header is visible. */
     @Test

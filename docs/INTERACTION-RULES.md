@@ -131,3 +131,13 @@ role a Material component draws from is still the Material baseline value.
 | A stack remembers its order and what is showing | `activeIndex` and the widget order are persisted with the slot | A stack that resets on reboot is worse than no stack |
 | A widget can leave a stack | `pullOut` gives it a slot of its own on the same surface | Stacking has to be undoable |
 | An id is never invented or lost | ids come from `AppWidgetHost.allocateAppWidgetId()`, are stored with the slot, and are deleted from the host when removed | A lost id orphans the widget; an invented one asks the system to draw nothing |
+
+## Adding a widget, the way his launcher does it
+
+| Rule | Value | Why |
+| --- | --- | --- |
+| The real entry point is the icon | long press an app, then Widgets in its menu | That is where he looks for it; Settings stays as the secondary way in |
+| The app's sheet is per app | header with the app's icon, its name and the count of its widgets, then one card per widget | A flat list of every widget on the device says nothing about which app it belongs to |
+| A card shows the provider's own preview | `AppWidgetProviderInfo.previewImage` at the widget's aspect; a size-shaped box with the cells when the provider ships none | Android offers no live preview without binding the widget first |
+| The size label is computed, not guessed | `ceil((dp + 30) / 70)` per axis, shown as `3x1` | The same arithmetic the platform documents, so it matches what other launchers show |
+| The description comes from the provider | `loadDescription` on Android 12+, the app's name before that | Better an honest short line than a made-up one |

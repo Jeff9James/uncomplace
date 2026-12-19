@@ -27,6 +27,10 @@ class SettingsStore(context: Context) {
     var labelLines by mutableIntStateOf(prefs.getInt(KEY_LABEL_LINES, DEFAULT_LABEL_LINES))
         private set
 
+    /** Package names pinned to the front of the home screen's app list. */
+    var pinnedApps by mutableStateOf(prefs.getStringSet(KEY_PINNED, emptySet()) ?: emptySet())
+        private set
+
     /** Widgets on the home screen. Off hides them until a long press brings them back. */
     var widgetsOnHome by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_ON_HOME, true))
         private set
@@ -56,6 +60,13 @@ class SettingsStore(context: Context) {
     fun updateDrawerIsHome(value: Boolean) {
         drawerIsHome = value
         prefs.edit().putBoolean(KEY_DRAWER_IS_HOME, value).apply()
+    }
+
+    fun togglePinned(packageName: String) {
+        val next = pinnedApps.toMutableSet()
+        if (!next.add(packageName)) next.remove(packageName)
+        pinnedApps = next
+        prefs.edit().putStringSet(KEY_PINNED, next).apply()
     }
 
     fun updateWidgetsOnHome(value: Boolean) {
@@ -92,6 +103,7 @@ class SettingsStore(context: Context) {
         private const val KEY_DRAWER_IS_HOME = "drawerIsHome"
         private const val KEY_WALLPAPER_BLUR = "wallpaperBlur"
         private const val KEY_WIDGETS_ON_HOME = "widgetsOnHome"
+        private const val KEY_PINNED = "pinnedApps"
         private const val KEY_WIDGETS_ON_DRAWER = "widgetsOnDrawer"
     }
 }

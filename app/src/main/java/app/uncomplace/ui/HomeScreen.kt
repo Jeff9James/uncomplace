@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -67,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -89,7 +91,14 @@ import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.settings.SettingsScreen
+import app.uncomplace.ui.components.AppWidgetsSheet
+import app.uncomplace.ui.components.WidgetAppsSheet
 import app.uncomplace.ui.widgets.StackEditorDialog
+import app.uncomplace.ui.widgets.WidgetOffer
+import app.uncomplace.ui.widgets.appIcon
+import app.uncomplace.ui.widgets.placeWidget
+import app.uncomplace.ui.widgets.widgetOffers
+import app.uncomplace.ui.widgets.widgetOffersByApp
 import app.uncomplace.ui.widgets.WidgetPickerSheet
 import app.uncomplace.ui.widgets.WidgetSlotView
 import app.uncomplace.ui.widgets.rememberWidgetHost
@@ -131,6 +140,12 @@ fun HomeScreen(
     var pickerTargetSlot by remember { mutableStateOf<String?>(null) }
     var editingSlot by remember { mutableStateOf<WidgetSlot?>(null) }
     var homePeek by remember { mutableStateOf(false) }
+    var selection by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var widgetAppPackage by remember { mutableStateOf<String?>(null) }
+    var widgetAppLabel by remember { mutableStateOf("") }
+    var widgetAppIcon by remember { mutableStateOf<ImageBitmap?>(null) }
+    var widgetOffers by remember { mutableStateOf<List<WidgetOffer>>(emptyList()) }
+    var showWidgetApps by remember { mutableStateOf(false) }
     var drawerPeek by remember { mutableStateOf(false) }
     val homeSlots = if (settings.widgetsOnHome || homePeek) widgets.onHome() else emptyList()
     val drawerSlots = if (settings.widgetsOnDrawer || drawerPeek) widgets.onDrawer() else emptyList()
@@ -163,6 +178,17 @@ fun HomeScreen(
         else -> 3
     }
     val columns = if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
+
+    // Pinned apps first, in the order they were already in; sortedBy is stable, so nothing else
+    // moves when one is pinned.
+    val orderedApps = remember(state.apps, settings.pinnedApps) {
+        val pinned = settings.pinnedApps
+        if (pinned.isEmpty()) {
+            state.apps
+        } else {
+            state.apps.sortedBy { app -> if (app.componentName.packageName in pinned) 0 else 1 }
+        }
+    }
 
     val now by rememberNow()
     val timeText = remember(now) { formatTime(context, now) }
@@ -303,10 +329,17 @@ fun HomeScreen(
                             EmptyRow()
                         }
                     }
-                    items(state.apps, key = { it.componentName.flattenToString() }) { app ->
+                    items(orderedApps, key = { it.componentName.flattenToString() }) { app ->
                         AppTile(
                             app = app,
-                            onClick = { bounds -> onLaunch(app, bounds) },
+                            selected = app.componentName.packageName in selection,
+                            onClick = { bounds ->
+                                if (selection.isEmpty()) {
+                                    onLaunch(app, bounds)
+                                } else {
+                                    selection = selection.toggle(app.componentName.packageName)
+                                }
+                            },
                             onLongClick = { actionsTarget = app },
                             iconSizeDp = settings.iconSizeDp,
                             labelLines = settings.labelLines,
@@ -422,7 +455,7 @@ fun HomeScreen(
                     onBack = { showSettings = false },
                     onAddWidget = {
                         showSettings = false
-                        showWidgetPicker = true
+                        showWidgetApps = true
                     },
                 )
             }
@@ -461,9 +494,23 @@ fun HomeScreen(
     }
 
     actionsTarget?.let { app ->
+        val packageName = app.componentName.packageName
+        val hasWidgets = remember(app) {
+            runCatching { widgetOffers(context, packageName).isNotEmpty() }.getOrDefault(false)
+        }
         AppActionsSheet(
             app = app,
+            hasWidgets = hasWidgets,
+            isPinned = packageName in settings.pinnedApps,
             onDismiss = { actionsTarget = null },
+            onSelect = {
+                selection = setOf(packageName)
+                actionsTarget = null
+            },
+            onAddToHome = {
+                settings.togglePinned(packageName)
+                actionsTarget = null
+            },
             onOpenAppInfo = {
                 actionsTarget = null
                 onOpenAppInfo(app)
@@ -472,7 +519,99 @@ fun HomeScreen(
                 actionsTarget = null
                 onUninstall(app)
             },
+            onWidgets = {
+                actionsTarget = null
+                widgetAppPackage = packageName
+                widgetAppLabel = app.label
+                widgetAppIcon = app.icon
+                widgetOffers = widgetOffers(context, packageName)
+            },
         )
+    }
+
+    widgetAppPackage?.let { packageName ->
+        AppWidgetsSheet(
+            appLabel = widgetAppLabel,
+            appIcon = widgetAppIcon,
+            offers = widgetOffers,
+            onPick = { offer ->
+                placeWidget(
+                    context = context,
+                    host = widgetHost,
+                    offer = offer,
+                    onBound = { placed -> widgets.add(placed, onDrawer = settings.drawerIsHome) },
+                    onNeedsSystemBind = onBindWidget,
+                )
+                widgetAppPackage = null
+            },
+            onDismiss = { widgetAppPackage = null },
+        )
+    }
+
+    if (showWidgetApps) {
+        val apps = remember { widgetOffersByApp(context) }
+        WidgetAppsSheet(
+            apps = apps,
+            onPickApp = { packageName ->
+                val offers = apps.firstOrNull { it.first == packageName }?.second.orEmpty()
+                widgetAppPackage = packageName
+                widgetAppLabel = offers.firstOrNull()?.appLabel ?: packageName
+                widgetAppIcon = appIcon(context, packageName)
+                widgetOffers = offers
+                showWidgetApps = false
+            },
+            onDismiss = { showWidgetApps = false },
+        )
+    }
+
+    if (selection.isNotEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            SelectionBar(
+                count = selection.size,
+                onUninstall = {
+                    state.apps
+                        .filter { it.componentName.packageName in selection }
+                        .forEach(onUninstall)
+                    selection = emptySet()
+                },
+                onCancel = { selection = emptySet() },
+                modifier = Modifier.padding(bottom = 88.dp + navBarBottom),
+            )
+        }
+    }
+}
+
+/** What a selection shows: how many, and the two things that can be done with them. */
+@Composable
+private fun SelectionBar(
+    count: Int,
+    onUninstall: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 3.dp,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.selection_count, count),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            TextButton(onClick = onUninstall) {
+                Text(stringResource(R.string.selection_uninstall))
+            }
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.selection_cancel))
+            }
+        }
     }
 }
 
@@ -616,3 +755,7 @@ private const val WIDTH_EXPANDED_DP = 840
 
 /** Space between the settings mark and the screen edge, before the gesture strip is added. */
 private const val MARK_END_DP = 12
+
+/** Selection is a set of package names, because that is what the actions take. */
+private fun Set<String>.toggle(packageName: String): Set<String> =
+    if (contains(packageName)) this - packageName else this + packageName

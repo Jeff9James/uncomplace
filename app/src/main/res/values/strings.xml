@@ -55,6 +55,16 @@
     <string name="widget_move_up">Up</string>
     <string name="widget_move_down">Down</string>
     <string name="widget_stack_title">Edit stack</string>
+    <string name="app_select">Select</string>
+    <string name="app_add_to_home">Add to Home</string>
+    <string name="app_remove_from_home">Remove from Home</string>
+    <string name="app_widgets">Widgets</string>
+    <string name="app_tab_new">New</string>
+    <string name="widget_apps_title">Widgets, by app</string>
+    <string name="widget_count">%1$d</string>
+    <string name="selection_count">%1$d selected</string>
+    <string name="selection_uninstall">Uninstall</string>
+    <string name="selection_cancel">Cancel</string>
     <string name="widget_move">Move</string>
     <string name="widget_missing">%1$s is no longer available</string>
     <string name="widget_reveal">Long press empty space to show widgets</string>
