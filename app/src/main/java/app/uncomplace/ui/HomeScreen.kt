@@ -1,16 +1,18 @@
 package app.uncomplace.ui
 
 import android.content.Context
+import android.graphics.Rect as AndroidRect
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import android.graphics.Rect as AndroidRect
-import android.text.format.DateFormat
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -67,6 +71,7 @@ import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.SettingsRing
+import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.Motion
@@ -75,8 +80,9 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 /**
- * The home screen. Wallpaper underneath, the clock in a large flexible app bar, and every
- * launchable app on the device in a grid that reflows by window size class.
+ * The home screen, and the two surfaces it can be: the wallpaper page with the app grid, or,
+ * when the theme says so, the drawer itself. The status bar mark and the settings page sit
+ * above both.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -94,6 +100,7 @@ fun HomeScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var showDrawer by remember { mutableStateOf(false) }
 
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val autoColumns = when {
@@ -116,16 +123,91 @@ fun HomeScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        WallpaperScrim()
+        // With the drawer as the home screen there is no wallpaper page behind anything.
+        if (!settings.drawerIsHome) {
+            WallpaperScrim()
+        }
+
+        if (settings.drawerIsHome) {
+            DrawerScreen(
+                apps = state.apps,
+                iconSizeDp = settings.iconSizeDp,
+                labelLines = settings.labelLines,
+                onLaunch = onLaunch,
+            )
+        } else {
+            Scaffold(
+                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+                containerColor = Color.Transparent,
+                topBar = {
+                    LargeFlexibleTopAppBar(
+                        title = { Text(timeText) },
+                        subtitle = { Text(dateText) },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                        ),
+                        scrollBehavior = scrollBehavior,
+                    )
+                },
+            ) { innerPadding ->
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = contentAlpha.value },
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = innerPadding.calculateTopPadding() + 4.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 76.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (!state.isDefaultLauncher) {
+                        item(key = "home-role", span = { GridItemSpan(maxLineSpan) }) {
+                            SetAsHomeCard(onSetAsDefault = onSetAsDefault)
+                        }
+                    }
+                    if (state.isLoading) {
+                        item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
+                            LoadingRow()
+                        }
+                    } else if (state.apps.isEmpty()) {
+                        item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                            EmptyRow()
+                        }
+                    }
+                    items(state.apps, key = { it.componentName.flattenToString() }) { app ->
+                        AppTile(
+                            app = app,
+                            onClick = { bounds -> onLaunch(app, bounds) },
+                            onLongClick = { actionsTarget = app },
+                            iconSizeDp = settings.iconSizeDp,
+                            labelLines = settings.labelLines,
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+            }
+
+            HomeBar(
+                labelRes = R.string.all_apps,
+                onClick = { showDrawer = true },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 28.dp),
+            )
+        }
+
         // The mark that names the app is the door into its settings. It sits in the status bar
         // band, 16dp from the right edge, centred on the time's cap height, and it is a sibling
-        // of the app bar rather than an action inside it, so the clock and date never reflow.
+        // of the surface below rather than an action inside it, so the clock never reflows.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
-                // Above the app bar: the bar paints a surface once it collapses, and the mark
-                // has to stay on top of it.
                 .zIndex(1f),
         ) {
             SettingsRing(
@@ -136,61 +218,43 @@ fun HomeScreen(
                     .padding(end = 16.dp),
             )
         }
-        Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            containerColor = Color.Transparent,
-            topBar = {
-                LargeFlexibleTopAppBar(
-                    title = { Text(timeText) },
-                    subtitle = { Text(dateText) },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                    ),
-                    scrollBehavior = scrollBehavior,
-                )
-            },
-        ) { innerPadding ->
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = contentAlpha.value },
-                contentPadding = PaddingValues(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = innerPadding.calculateTopPadding() + 4.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 28.dp,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+
+        if (!settings.drawerIsHome) {
+            BackHandler(enabled = showDrawer) { showDrawer = false }
+
+            AnimatedVisibility(
+                visible = showDrawer,
+                enter = slideInVertically(
+                    animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
+                ) { height -> height } + fadeIn(tween(Motion.SMALL_MS)),
+                exit = slideOutVertically(
+                    animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
+                ) { height -> height } + fadeOut(tween(Motion.SMALL_MS)),
             ) {
-                if (!state.isDefaultLauncher) {
-                    item(key = "home-role", span = { GridItemSpan(maxLineSpan) }) {
-                        SetAsHomeCard(onSetAsDefault = onSetAsDefault)
-                    }
-                }
-                if (state.isLoading) {
-                    item(key = "loading", span = { GridItemSpan(maxLineSpan) }) {
-                        LoadingRow()
-                    }
-                } else if (state.apps.isEmpty()) {
-                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                        EmptyRow()
-                    }
-                }
-                items(state.apps, key = { it.componentName.flattenToString() }) { app ->
-                    AppTile(
-                        app = app,
-                        onClick = { bounds -> onLaunch(app, bounds) },
-                        onLongClick = { actionsTarget = app },
+                // The bar rides up with the drawer, so there is always a visible way back out
+                // and the last row of apps never sits underneath it.
+                Box(modifier = Modifier.fillMaxSize()) {
+                    DrawerScreen(
+                        apps = state.apps,
                         iconSizeDp = settings.iconSizeDp,
                         labelLines = settings.labelLines,
-                        modifier = Modifier.animateItem(),
+                        onLaunch = { app, bounds ->
+                            showDrawer = false
+                            onLaunch(app, bounds)
+                        },
+                        bottomInset = 64.dp,
+                    )
+                    HomeBar(
+                        labelRes = R.string.home,
+                        onClick = { showDrawer = false },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 28.dp),
                     )
                 }
             }
         }
+
         BackHandler(enabled = showSettings) { showSettings = false }
 
         AnimatedVisibility(
@@ -210,7 +274,6 @@ fun HomeScreen(
                 )
             }
         }
-
     }
 
     actionsTarget?.let { app ->
@@ -225,6 +288,28 @@ fun HomeScreen(
                 actionsTarget = null
                 onUninstall(app)
             },
+        )
+    }
+}
+
+/** The pill at the bottom of the screen that moves between the home screen and the drawer. */
+@Composable
+private fun HomeBar(
+    @StringRes labelRes: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Text(
+            text = stringResource(labelRes),
+            style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
         )
     }
 }

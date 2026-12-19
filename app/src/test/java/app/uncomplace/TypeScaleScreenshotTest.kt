@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.ui.components.AppTile
+import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.theme.AlloType
 import app.uncomplace.ui.theme.LocalThemeDefinition
 import app.uncomplace.ui.theme.ThemeDefinition
@@ -67,6 +68,18 @@ class TypeScaleScreenshotTest {
             }
         }
         composeRule.onRoot().captureRoboImage("../docs/screenshots/type-two-themes.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w900dp-h780dp-xxhdpi")
+    fun drawer() {
+        composeRule.setContent {
+            Row(modifier = Modifier.fillMaxSize().background(Color(0xFF07070A))) {
+                DrawerPane(ThemeDefinition("sharp", "Sharp", 0f, 0), Modifier.weight(1f))
+                DrawerPane(ThemeDefinition("soft", "Soft", 40f, 100), Modifier.weight(1f))
+            }
+        }
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/drawer.png")
     }
 
     @Test
@@ -136,6 +149,34 @@ private fun AppCell(theme: ThemeDefinition, label: String, color: Long) {
         AppTile(SampleApp(label, color), {}, {}, iconSizeDp = 52, labelLines = 2)
     }
 }
+
+/** The drawer: search field, sticky letter headers, one row per app, alphabet strip. */
+@Composable
+private fun DrawerPane(theme: ThemeDefinition, modifier: Modifier = Modifier) {
+    Themed(theme, modifier) {
+        DrawerScreen(
+            apps = SampleDrawerApps,
+            iconSizeDp = 40,
+            labelLines = 2,
+            onLaunch = { _, _ -> },
+        )
+    }
+}
+
+private val SampleDrawerApps: List<InstalledApp> = listOf(
+    SampleApp("Adobe Lightroom", 0xFF001E36),
+    SampleApp("Amazon", 0xFFFF9900),
+    SampleApp("Digital Wellbeing", 0xFF4285F4),
+    SampleApp("Google Play Store", 0xFF34A853),
+    SampleApp("Instagram", 0xFFE1306C),
+    SampleApp("Keep Notes", 0xFFFBBC04),
+    SampleApp("Maps", 0xFF34A853),
+    SampleApp("Obsidian", 0xFF7C3AED),
+    SampleApp("PhonePe", 0xFF5F259F),
+    SampleApp("Photos", 0xFF4285F4),
+    SampleApp("Settings", 0xFF9AA0A6),
+    SampleApp("WhatsApp", 0xFF25D366),
+)
 
 /** The type on its own, at sizes where the axes can be read. */
 @Composable

@@ -54,3 +54,22 @@ Tokens derived from those files live in `app/src/main/java/app/uncomplace/ui/the
 | Reduced motion | Fewer and gentler, never zero: movement is dropped, the fade stays | `Animatable.snapTo` instead of animate; `MotionScheme.standard()` instead of expressive | `animate/SKILL.md` §7 Reduced motion; `gestures/SKILL.md` "Reduced motion" |
 | Edge-to-edge content | Content is padded out of the system bars, the wallpaper runs underneath them | `enableEdgeToEdge()` + Scaffold insets | `mobile-native/SKILL.md` §7 "Content stops at the notch" |
 | Label legibility over wallpaper | Not a motion rule; recorded because it is the same class of decision — a scrim instead of a card behind every icon | vertical gradient, `0.46 → 0.14 → 0.34` black | no skill cited; design decision |
+## Interactions on the drawer
+
+The drawer is a full-width surface attached to the bottom edge, and it is the whole screen when
+"Drawer is the home screen" is on. Same split as above: Material owns the rows, the field and the
+strip; these rules own the timing.
+
+| Interaction | Rule applied | Value | Source |
+| --- | --- | --- | --- |
+| Drawer opens (home bar, or the home screen's all-apps pill) | A surface that slides in from an edge keeps the sheet curve; content arriving stays inside the UI duration cap | slide up `240 ms`, `cubic-bezier(0.32, 0.72, 0, 1)`, plus a `180 ms` fade | `gestures/SKILL.md` "Sheets without springs: the iOS sheet curve"; `animate/SKILL.md` §5 Duration ("UI duration over 300 ms with no reason → 150–250 ms") |
+| Drawer closes | Same surface, same curve, same duration; it is a tween on state, so it can be caught mid-flight and reversed | slide down `240 ms` EaseSheet + `180 ms` fade | `gestures/SKILL.md` "Never use a keyframe animation on anything a gesture can touch" |
+| Sheet duration, deviation recorded | The skill's `500 ms` figure is written for the CSS/iOS sheet. This drawer is a Material surface on Android and the same skill caps UI at 300 ms, so the duration comes down and the curve is kept | `240 ms`, not `500 ms` | `gestures/SKILL.md` "Sheets without springs" read against `animate/SKILL.md` §5 Duration |
+| The bar rides with the drawer | One entrance per container: the pill is inside the sheet, so it arrives with it instead of fading in on its own | no separate transition | `choreograph/SKILL.md` Hard Rule 1 |
+| Alphabet strip drag | Track phase: the list is the finger, no easing, no duration, no spring | jump to the letter under the finger on every boundary, `scrollToItem`, unanimated | `gestures/SKILL.md` Track phase rules ("1:1 means 1:1 … No easing. No duration. No spring.") |
+| Alphabet strip tap | A tap is the same gesture with no travel; it does not get an animation the drag does not have | immediate jump, unanimated | same |
+| Drawer row press | Material owns the component; the ripple keeps the M3 colour token and is not re-timed | M3 `ListItem` default | split rule: Material wins on component structure |
+| Search field | Material owns the component | M3 `TextField` default, no custom motion | same |
+| Drawer scrolling | Nothing animates that is not transform or opacity; no snap, no custom fling | platform fling and Android 12+ stretch overscroll | `animation-performance/SKILL.md` Hard Rule 1 |
+| Sticky letter headers | A header that changes while the finger is scrolling does not animate; it swaps at the boundary | no transition | `animate/SKILL.md` §1 frequency gate (a surface scrolled many times a day) |
+| Flipping "Drawer is the home screen" | Two surfaces are replaced, not morphed: the drawer is already the thing on screen when it becomes home, so there is nothing to animate | none; the M3 switch carries its own motion | no skill cited; design decision |

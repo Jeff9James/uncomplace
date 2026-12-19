@@ -32,5 +32,10 @@
     <string name="setting_label_lines">Label lines</string>
     <string name="setting_search">Search bar on home</string>
     <string name="setting_search_note">Arrives with search in step 2.</string>
+    <string name="setting_drawer_is_home">Drawer is the home screen</string>
+    <string name="setting_drawer_is_home_note">Land straight in the app drawer, with no wallpaper page behind it.</string>
+    <string name="all_apps">All apps</string>
+    <string name="drawer_search">Search apps</string>
+    <string name="home">Home</string>
     <string name="about_free">Free, no ads, no paid tier, open source.</string>
 </resources>

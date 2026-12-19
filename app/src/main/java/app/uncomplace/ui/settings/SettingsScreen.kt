@@ -129,6 +129,27 @@ fun SettingsScreen(
                 )
             }
             item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.setting_drawer_is_home_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = settings.drawerIsHome,
+                            onCheckedChange = settings::updateDrawerIsHome,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.setting_drawer_is_home),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item {
                 ChoiceRow(
                     label = stringResource(R.string.setting_label_lines),
                     options = listOf(

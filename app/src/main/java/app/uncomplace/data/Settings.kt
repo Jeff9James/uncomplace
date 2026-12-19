@@ -3,6 +3,7 @@ package app.uncomplace.data
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
@@ -26,6 +27,10 @@ class SettingsStore(context: Context) {
     var labelLines by mutableIntStateOf(prefs.getInt(KEY_LABEL_LINES, DEFAULT_LABEL_LINES))
         private set
 
+    /** When on, the app drawer is the home screen: there is no wallpaper page behind it. */
+    var drawerIsHome by mutableStateOf(prefs.getBoolean(KEY_DRAWER_IS_HOME, false))
+        private set
+
     fun updateIconSizeDp(value: Int) {
         iconSizeDp = value.coerceIn(MIN_ICON_SIZE, MAX_ICON_SIZE)
         prefs.edit().putInt(KEY_ICON_SIZE, iconSizeDp).apply()
@@ -34,6 +39,11 @@ class SettingsStore(context: Context) {
     fun updateGridColumns(value: Int) {
         gridColumns = if (value == COLUMNS_AUTO) COLUMNS_AUTO else value.coerceIn(3, 6)
         prefs.edit().putInt(KEY_COLUMNS, gridColumns).apply()
+    }
+
+    fun updateDrawerIsHome(value: Boolean) {
+        drawerIsHome = value
+        prefs.edit().putBoolean(KEY_DRAWER_IS_HOME, value).apply()
     }
 
     fun updateLabelLines(value: Int) {
@@ -52,5 +62,6 @@ class SettingsStore(context: Context) {
         private const val KEY_ICON_SIZE = "iconSizeDp"
         private const val KEY_COLUMNS = "gridColumns"
         private const val KEY_LABEL_LINES = "labelLines"
+        private const val KEY_DRAWER_IS_HOME = "drawerIsHome"
     }
 }
