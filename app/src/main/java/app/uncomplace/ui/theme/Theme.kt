@@ -1,10 +1,8 @@
 package app.uncomplace.ui.theme
 
-import android.os.Build
 import android.provider.Settings
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -23,13 +21,10 @@ const val MAX_FONT_SCALE = 1.5f
 fun UncomplaceTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
 
-    // The home screen sits on top of the wallpaper, so it always runs a dark surface palette.
-    // On Android 12+ the accent colours come from the user's own wallpaper.
-    val colorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        dynamicDarkColorScheme(context)
-    } else {
-        UncomplaceDarkColors
-    }
+    // One palette, on every phone. The launcher used to take its accents from the wallpaper on
+    // Android 12+, which made the settings page look like a different app from the home screen.
+    // See Color.kt.
+    val colorScheme = UncomplaceDarkColors
 
     val themeDefinition = remember(context) { ThemeRepository(context).loadDefault() }
 

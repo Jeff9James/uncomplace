@@ -90,3 +90,19 @@ untappable. Every value below is applied on the real screens, not only in the re
 | The settings mark keeps clear of the back-gesture strip | `12dp` + the right `systemGestures` inset (24dp on gesture navigation, 0 on three-button), so the 48dp target spans 36dp to 84dp from the right edge | `ui/HomeScreen.kt` |
 | The alphabet strip keeps clear of the same strip | `2dp` + the right `systemGestures` inset | `ui/drawer/DrawerScreen.kt` |
 | Edge-to-edge stays on | the wallpaper still runs behind both bars; the fix is padding, never turning edge-to-edge off | `themes.xml`, `enableEdgeToEdge()` |
+
+## Colour
+
+One palette, named role by role in `ui/theme/Color.kt`, and no wallpaper-derived colour. The
+launcher is on screen more than any other app, so it looks like itself on every phone.
+
+| Rule | Value |
+| --- | --- |
+| The accent | `primary` `#FF9E64` orange, `onPrimary` `#2A1200`, `primaryContainer` `#5A2A00`, `onPrimaryContainer` `#FFDCC6` |
+| Selected chips and other secondary containers | `secondaryContainer` `#3A2208` with `onSecondaryContainer` `#FFDCC6`, so a selection reads orange, not blue-grey |
+| Surfaces | `background` `#08080B` through `surfaceContainerHighest` `#2A2730`, every one of them near-black (luminance under 0.04) |
+| Slider | active track and handle `primary`, inactive track `secondaryContainer`; no component is coloured by hand |
+| Sheet, dialog and ripple | drawn from `surfaceContainerLow`, `onSurface` and the local content colour, so they inherit the same palette |
+
+The gate is `ThemeColorRoleTest`: it reads the roles out of the composed theme and fails if any
+role a Material component draws from is still the Material baseline value.

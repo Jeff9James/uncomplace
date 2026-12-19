@@ -42,6 +42,20 @@ jobs:
           fi
           ls "$SDK/platforms"
 
+      # The tests gate the release: the press test that proves the settings mark opens settings,
+      # and the colour-role test that proves no Material component falls back to the baseline.
+      # The screenshots are recorded, not pixel-compared, so a rendering difference between
+      # machines cannot fail a build; the images are uploaded below.
+      - name: Unit tests
+        run: ./gradlew --stacktrace testDebugUnitTest -Proborazzi.test.record=true
+
+      - name: Upload the rendered screens
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncomplace-renders
+          path: docs/screenshots/*.png
+          if-no-files-found: warn
+
       - name: Assemble APK and AAB
         run: ./gradlew --stacktrace assembleDebug assembleRelease bundleRelease
 
