@@ -73,8 +73,30 @@ real app name in a 4-column cell. Everything else derives from `sp`, so the whol
 up to 1.5x and stays inside its boxes; past that the cap holds the layout together.
 See `MAX_FONT_SCALE` in `ui/theme/Theme.kt`.
 
-## Not yet done
+## Proof, rendered without a device
 
-A rendered screenshot of two themes at different ROND values showing the same layout holding. It
-needs a JVM-side Compose renderer (Paparazzi or Roborazzi) because there is no device in this
-environment, and it is tracked as open rather than claimed.
+Two themes, same layout, rendered by Robolectric + Roborazzi on the JVM:
+
+- [`screenshots/type-two-themes.png`](screenshots/type-two-themes.png): sharp (ROND 0, tile 0dp)
+  beside soft (ROND 100, tile 40dp). The tile corners go square to pill, the type's terminals
+  soften, and every row, gap and label position is identical between the panes. "Google Play
+  Store" reads in full in both, on two lines.
+- [`screenshots/type-rond-axis.png`](screenshots/type-rond-axis.png): the same glyphs at the
+  display master, ROND 0 above and ROND 100 below, for reading the axis on its own.
+
+Regenerate with:
+
+```bash
+./gradlew testDebugUnitTest --tests '*TypeScaleScreenshotTest*' -PrecordRoborazzi
+```
+
+Honest reading of the axis: at 96sp the difference between ROND 0 and ROND 100 is a softening of
+terminals and shoulders, not a different typeface. It is a refinement, and 0 and 100 are the
+extremes. If it should read stronger, the axis has nothing left to give.
+
+## Label height
+
+Labels use `minLines = maxLines = 2` rather than a hand-computed box height. A fixed box of
+`lineHeight * 2` was clipping to one line because Allo's natural line box is taller than a tight
+ratio; `minLines` reserves the height from the text itself, so rows stay uniform and long names
+wrap instead of abbreviating.

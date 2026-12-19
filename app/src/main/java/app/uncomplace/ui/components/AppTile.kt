@@ -126,23 +126,18 @@ fun AppTile(
             modifier = Modifier.size(iconSizeDp.dp),
         )
         Spacer(Modifier.height(7.dp))
-        // Two lines of height are reserved for every label, whether the name needs one line or
-        // two, so the grid never goes uneven and a long name is never abbreviated to fit one line.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(with(LocalDensity.current) { (labelStyle.lineHeight * labelLines).toDp() }),
-        ) {
-            Text(
-                text = app.label,
-                style = labelStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = labelLines,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        // minLines reserves the same height on every tile whether the name needs one line or
+        // two, so the grid never goes uneven and a long name is never abbreviated to one line.
+        Text(
+            text = app.label,
+            style = labelStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+            minLines = labelLines,
+            maxLines = labelLines,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

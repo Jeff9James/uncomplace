@@ -98,7 +98,9 @@ object AlloType {
             bodyMedium = role(400, 14f, rond, trackingEm = 0f),
             bodySmall = role(400, 12f, rond, trackingEm = 0.005f),
             // Icon label: 12 / 500.
-            labelLarge = role(500, 12f, rond, trackingEm = 0.01f, lineHeightRatio = 1.2f),
+            // 1.45, not 1.2: Allo's natural line box is taller than a tight ratio, and a
+            // two-line label that does not fit its reserved height ellipsises on line one.
+            labelLarge = role(500, 12f, rond, trackingEm = 0.01f, lineHeightRatio = 1.45f),
             // Section header: 12 / 700, uppercase, case feature.
             labelMedium = role(
                 weight = 700,
