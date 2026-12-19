@@ -59,6 +59,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
@@ -122,7 +123,10 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars),
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                // Above the app bar: the bar paints a surface once it collapses, and the mark
+                // has to stay on top of it.
+                .zIndex(1f),
         ) {
             SettingsRing(
                 contentDescriptionText = stringResource(R.string.settings_content_description),
