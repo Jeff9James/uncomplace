@@ -80,7 +80,8 @@ fun HomeScreen(
     val columns = when {
         windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_EXPANDED_DP) -> 6
         windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_MEDIUM_DP) -> 5
-        else -> 4
+        windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_COMPACT_DP) -> 4
+        else -> 3
     }
 
     val now by rememberNow()
@@ -260,5 +261,6 @@ private fun formatTime(context: Context, time: LocalDateTime): String {
 private fun formatDate(date: LocalDateTime): String =
     date.format(DateTimeFormatter.ofPattern("EEEE d MMMM"))
 
+private const val WIDTH_COMPACT_DP = 360
 private const val WIDTH_MEDIUM_DP = 600
 private const val WIDTH_EXPANDED_DP = 840

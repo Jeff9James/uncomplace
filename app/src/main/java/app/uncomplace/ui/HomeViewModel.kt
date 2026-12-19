@@ -2,7 +2,9 @@ package app.uncomplace.ui
 
 import android.app.Application
 import android.app.role.RoleManager
+import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.UserHandle
 import androidx.lifecycle.AndroidViewModel
@@ -58,12 +60,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshDefaultLauncher() {
-        val roleManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            getApplication<Application>().getSystemService(RoleManager::class.java)
+        val app = getApplication<Application>()
+        val isDefault = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            app.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
         } else {
-            null
+            // Before Android 10 there is no home role to query: ask the package manager
+            // which activity currently answers the home intent instead.
+            val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val resolved = app.packageManager
+                .resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            resolved?.activityInfo?.packageName == app.packageName
         }
-        val isDefault = roleManager?.isRoleHeld(RoleManager.ROLE_HOME) == true
         _uiState.update { it.copy(isDefaultLauncher = isDefault) }
     }
 

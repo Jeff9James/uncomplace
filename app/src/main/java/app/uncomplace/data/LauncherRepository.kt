@@ -29,6 +29,7 @@ class LauncherRepository(private val context: Context) {
         val collator = Collator.getInstance()
 
         return service.getActivityList(null, user)
+            .filterNot { activity -> activity.componentName.packageName == context.packageName }
             .mapNotNull { activity -> activity.toInstalledApp(iconPixels, densityDpi) }
             .sortedWith { first, second -> collator.compare(first.label, second.label) }
     }

@@ -13,9 +13,10 @@ Two sources, and they do not overlap:
 Where they disagree, Material keeps the structure and these rules win the timing.
 
 Source: [github.com/emilkowalski/skills](https://github.com/emilkowalski/skills), MIT, commit
-`82d613b20ae1ef6e8c1951232d8f8edabf784f95` (2026-12-17). Files read for this screen:
-`skills/animate/SKILL.md`, `skills/gestures/SKILL.md`, `skills/choreograph/SKILL.md`,
-`skills/animation-performance/SKILL.md`, `skills/mobile-native/SKILL.md`.
+`82d613b20ae1ef6e8c1951232d8f8edabf784f95` (2026-12-17), vendored unmodified in
+[`emil-skills/`](emil-skills/). Files read for this screen, and the ones every source below
+points at: `docs/emil-skills/animate/SKILL.md`, `gestures/SKILL.md`, `choreograph/SKILL.md`,
+`animation-performance/SKILL.md`, `mobile-native/SKILL.md`.
 
 Tokens derived from those files live in `app/src/main/java/app/uncomplace/ui/theme/Motion.kt`.
 
