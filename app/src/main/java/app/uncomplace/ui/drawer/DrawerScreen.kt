@@ -78,6 +78,12 @@ import kotlinx.coroutines.launch
  */
 val DrawerScrim = Color.Black.copy(alpha = 0.58f)
 
+/**
+ * The wash behind a sticky letter while it is pinned. Lighter than the scrim on purpose: a header
+ * is a label, not a surface, and a slab of the full scrim cuts the drawer into slices.
+ */
+private val HeaderWash = Color.Black.copy(alpha = 0.30f)
+
 private sealed interface DrawerEntry {
     data class Header(val letter: String) : DrawerEntry
     data class App(val app: InstalledApp) : DrawerEntry
@@ -177,9 +183,9 @@ fun DrawerScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
+                // No horizontal content padding: the sticky letter headers run edge to edge, so
+                // the inset lives on the rows and on the header's own text instead.
                 contentPadding = PaddingValues(
-                    start = 12.dp,
-                    end = 28.dp,
                     bottom = 28.dp + navBarBottom + bottomInset,
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -187,6 +193,9 @@ fun DrawerScreen(
                 entries.forEach { entry ->
                     when (entry) {
                         is DrawerEntry.Header -> stickyHeader(key = "h-${entry.letter}") {
+                            // A thin full-width wash, not a slab: enough to hold the letter
+                            // legible while the list scrolls under it, light enough that it does
+                            // not slice the drawer into bands.
                             Text(
                                 text = entry.letter,
                                 style = MaterialTheme.typography.labelMedium,
@@ -195,8 +204,13 @@ fun DrawerScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(DrawerScrim)
-                                    .padding(start = 4.dp, top = 12.dp, bottom = 4.dp),
+                                    .background(HeaderWash)
+                                    .padding(
+                                        start = 16.dp,
+                                        end = 40.dp,
+                                        top = 10.dp,
+                                        bottom = 3.dp,
+                                    ),
                             )
                         }
 
@@ -246,7 +260,9 @@ private fun DrawerRow(
         // Transparent, so the wallpaper the drawer sits on is visible behind the rows. The scrim
         // above the wallpaper is what keeps the labels readable, not an opaque row.
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.onGloballyPositioned { coordinates ->
+        modifier = Modifier
+            .padding(start = 12.dp, end = 28.dp)
+            .onGloballyPositioned { coordinates ->
             val position = coordinates.positionInWindow()
             val size = coordinates.size
             bounds = AndroidRect(

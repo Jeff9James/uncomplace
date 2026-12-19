@@ -306,7 +306,11 @@ private fun WallpaperPane(blur: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** A wallpaper with a bright sky, a dark foreground and hard edges, which is what blur is for. */
+/**
+ * A stand-in wallpaper with something to see over its whole height: a warm sky, a bright disc,
+ * coarse stripes and soft blobs. The stripes are what a blur has to destroy, and nothing in it is
+ * a flat black slab, so the proof image cannot be mistaken for a half-drawn screen.
+ */
 private fun sampleWallpaper(width: Int): Bitmap {
     val height = (width * 20) / 9
     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -314,40 +318,41 @@ private fun sampleWallpaper(width: Int): Bitmap {
     val sky = Paint().apply {
         shader = android.graphics.LinearGradient(
             0f, 0f, 0f, height.toFloat(),
-            intArrayOf(0xFFF6E7C1.toInt(), 0xFFE07A5F.toInt(), 0xFF1D1B26.toInt()),
-            floatArrayOf(0f, 0.45f, 1f),
+            intArrayOf(
+                0xFFF6E7C1.toInt(),
+                0xFFE07A5F.toInt(),
+                0xFF6B4A5A.toInt(),
+                0xFF3A2F3E.toInt(),
+            ),
+            floatArrayOf(0f, 0.42f, 0.75f, 1f),
             android.graphics.Shader.TileMode.CLAMP,
         )
     }
     canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), sky)
-    // A bright disc and a hard edge: the things a blur has to soften and a scrim has to survive.
-    canvas.drawCircle(
-        width * 0.72f,
-        height * 0.22f,
-        220f,
-        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF3C4.toInt() },
-    )
-    canvas.drawRect(
-        0f,
-        height * 0.62f,
-        width.toFloat(),
-        height.toFloat(),
-        Paint().apply { color = 0xFF12121A.toInt() },
-    )
-    canvas.drawRect(
-        width * 0.1f,
-        height * 0.68f,
-        width * 0.9f,
-        height * 0.7f,
-        Paint().apply { color = 0xFFF2F2F2.toInt() },
-    )
-    // Fine stripes: the detail a blur has to destroy, so the two states can be told apart.
+
+    // Coarse stripes over the upper two thirds: detail for the blur to remove.
     val stripe = Paint().apply { color = 0x66FFFFFF }
     var x = 0f
     while (x < width) {
-        canvas.drawRect(x, height * 0.05f, x + 24f, height * 0.55f, stripe)
+        canvas.drawRect(x, 0f, x + 24f, height * 0.66f, stripe)
         x += 60f
     }
+
+    // A bright disc and two soft blobs, spread down the height so no region is empty.
+    canvas.drawCircle(
+        width * 0.74f,
+        height * 0.16f,
+        width * 0.12f,
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFF3C4.toInt() },
+    )
+    canvas.drawOval(
+        android.graphics.RectF(width * -0.1f, height * 0.52f, width * 0.6f, height * 0.72f),
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88F2A65A.toInt() },
+    )
+    canvas.drawOval(
+        android.graphics.RectF(width * 0.45f, height * 0.78f, width * 1.1f, height * 0.95f),
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x774A6B8A.toInt() },
+    )
     return bitmap
 }
 
