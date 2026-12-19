@@ -63,7 +63,7 @@ class TypeScaleScreenshotTest {
                 ThemePane(ThemeDefinition("soft", "Soft", 40f, 100), Modifier.weight(1f))
             }
         }
-        composeRule.onRoot().captureRoboImage("docs/screenshots/type-two-themes.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/type-two-themes.png")
     }
 
     /** Decisive check: the same glyphs at the display master, ROND 0 above and ROND 100 below. */
@@ -75,7 +75,7 @@ class TypeScaleScreenshotTest {
                 AxisRow(100)
             }
         }
-        composeRule.onRoot().captureRoboImage("docs/screenshots/type-rond-axis.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/type-rond-axis.png")
     }
 }
 
