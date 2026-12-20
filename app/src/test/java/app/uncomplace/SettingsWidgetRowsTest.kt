@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 /**
  * Drawer widgets are only a real setting when the app drawer is a surface of its own. The row stays
  * on the page either way, disabled with a reason rather than hidden, and the reason names the same
- * option the option above it is called: "App drawer is the home screen".
+ * option the option above it is called: "Make App Drawer the home screen".
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
@@ -39,7 +39,7 @@ class SettingsWidgetRowsTest {
         composeRule.onNodeWithText("Widgets on the app drawer").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("widgets-on-drawer-switch").performScrollTo().assertIsNotEnabled()
         composeRule.onNodeWithText(
-            "Turn on \"App drawer is the home screen\" first. Until the app drawer is a " +
+            "Turn on \"Make App Drawer the home screen\" first. Until the app drawer is a " +
                 "surface of its own, widgets have nowhere to sit there.",
         ).performScrollTo().assertIsDisplayed()
     }
@@ -49,7 +49,7 @@ class SettingsWidgetRowsTest {
         val settings = settings().apply { updateDrawerIsHome(true) }
         show(settings)
 
-        composeRule.onNodeWithText("App drawer is the home screen").performScrollTo()
+        composeRule.onNodeWithText("Make App Drawer the home screen").performScrollTo()
             .assertIsDisplayed()
         composeRule.onNodeWithTag("widgets-on-drawer-switch").performScrollTo().assertIsEnabled()
         composeRule.onNodeWithText(
