@@ -14,7 +14,7 @@ android {
         applicationId = "app.uncomplace"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
+        versionCode = 14
         versionName = "0.3.5"
     }
 

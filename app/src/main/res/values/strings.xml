@@ -42,7 +42,7 @@
     <string name="setting_widgets_home_note">Off hides them. Holding empty space brings them back.</string>
     <string name="setting_widgets_drawer">Widgets on the app drawer</string>
     <string name="setting_widgets_drawer_note">Off hides them there. Holding empty space brings them back.</string>
-    <string name="setting_widgets_drawer_needs_drawer_home">Turn on \"Make App Drawer the home screen\" first. Until the app drawer is a surface of its own, widgets have nowhere to sit there.</string>
+    <string name="setting_widgets_drawer_needs_drawer_home">The app drawer is only a place for widgets once \"Make App Drawer the home screen\" is on.</string>
     <string name="widget_picker_title">Add a widget</string>
     <string name="widget_picker_empty">No widgets are offered by the apps on this device.</string>
     <string name="widget_remove">Remove</string>
