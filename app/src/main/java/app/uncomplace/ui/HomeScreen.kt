@@ -485,30 +485,10 @@ fun HomeScreen(
             },
             onWidgets = {
                 actionsTarget = null
-                widgetAppPackage = packageName
-                widgetAppLabel = app.label
-                widgetAppIcon = app.icon
-                widgetOffers = widgetOffers(context, packageName)
+                pickerTargetSlot = null
+                pickerGroups = listOf(packageName to widgetOffers(context, packageName))
+                showWidgetPicker = true
             },
-        )
-    }
-
-    widgetAppPackage?.let { packageName ->
-        AppWidgetsSheet(
-            appLabel = widgetAppLabel,
-            appIcon = widgetAppIcon,
-            offers = widgetOffers,
-            onPick = { offer ->
-                placeWidget(
-                    context = context,
-                    host = widgetHost,
-                    offer = offer,
-                    onBound = { placed -> widgets.add(placed) },
-                    onNeedsSystemBind = onBindWidget,
-                )
-                widgetAppPackage = null
-            },
-            onDismiss = { widgetAppPackage = null },
         )
     }
 

@@ -50,6 +50,7 @@ import app.uncomplace.ui.components.WidgetOfferHeader
 import app.uncomplace.ui.components.WidgetOfferList
 import app.uncomplace.ui.systemBarsInsets
 import app.uncomplace.ui.widgets.StackEditorDialog
+import app.uncomplace.ui.widgets.WidgetPickerSheet
 import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.HomeScreen
@@ -196,6 +197,78 @@ class InsetScreenshotTest {
             Canvas(bitmap).drawRect(0f, 0f, 96f, 64f, Paint().apply { this.color = color.toInt() })
         }
         .asImageBitmap()
+
+    /**
+     * The One UI-style widget picker: app header, widgets grouped by name, each size drawn as a
+     * preview at its own shape, size under it, in a masonry flow.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h900dp-xhdpi")
+    fun widgetPickerSheet() {
+        val offers = listOf(
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Battery",
+                label = "Battery status (circles)",
+                sizeLabel = "2x1",
+                columns = 2,
+                rows = 1,
+                description = "",
+                preview = samplePreview(0xFF34A853),
+            ),
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Battery",
+                label = "Battery status (circles)",
+                sizeLabel = "2x2",
+                columns = 2,
+                rows = 2,
+                description = "",
+                preview = samplePreview(0xFF34A853),
+            ),
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Battery",
+                label = "Battery status (list)",
+                sizeLabel = "4x1",
+                columns = 4,
+                rows = 1,
+                description = "",
+                preview = samplePreview(0xFF4285F4),
+            ),
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Battery",
+                label = "Battery status (list)",
+                sizeLabel = "4x2",
+                columns = 4,
+                rows = 2,
+                description = "",
+                preview = samplePreview(0xFF4285F4),
+            ),
+            WidgetOffer(
+                info = AppWidgetProviderInfo(),
+                appLabel = "Battery",
+                label = "Battery ring",
+                sizeLabel = "1x1",
+                columns = 1,
+                rows = 1,
+                description = "",
+                preview = null,
+            ),
+        )
+        composeRule.setContent {
+            UncomplaceTheme {
+                WidgetPickerSheet(
+                    groups = listOf("com.android.battery" to offers),
+                    onPick = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/widget-picker.png")
+    }
 
     /** The whole settings page in one frame, so the version on the Perf header is visible. */
     @Test
