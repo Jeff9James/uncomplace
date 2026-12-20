@@ -36,9 +36,20 @@ class ThemesetStore(private val context: Context) {
 
     fun all(): List<Themeset> = builtIns + userThemes
 
+    /**
+     * Applies a themeset, and writes its grid into the launcher's own settings so the rows on the
+     * settings page and the grid on the home screen say the same thing. The rows still win after
+     * that: a theme is a starting point the user can then adjust.
+     */
     fun select(id: String) {
         selectedId = id
         prefs.edit().putString(KEY_SELECTED, id).apply()
+        val theme = current
+        val settings = SettingsStore(context)
+        settings.updateGridColumns(theme.grid.columns)
+        settings.updateIconSizeDp(theme.grid.iconSizeDp)
+        settings.updateLabelLines(theme.grid.labelLines)
+        settings.updateWallpaperBlur(theme.wallpaper.blur)
     }
 
     /**

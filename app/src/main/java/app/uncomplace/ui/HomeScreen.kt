@@ -47,6 +47,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -107,7 +108,10 @@ import app.uncomplace.ui.widgets.WidgetPickerSheet
 import app.uncomplace.ui.widgets.WidgetArea
 import app.uncomplace.ui.widgets.WidgetSlotSheet
 import app.uncomplace.ui.widgets.rememberWidgetHost
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.LocalThemeset
 import app.uncomplace.ui.theme.Motion
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -181,7 +185,10 @@ fun HomeScreen(
         windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_COMPACT_DP) -> 4
         else -> 3
     }
+    val themeset = LocalThemeset.current
     val columns = if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
+    val iconSizeDp = themeset.grid.iconSizeDp
+    val labelLines = themeset.grid.labelLines
 
     // Pinned apps first, in the order they were already in; sortedBy is stable, so nothing else
     // moves when one is pinned.
@@ -197,6 +204,7 @@ fun HomeScreen(
     val now by rememberNow()
     val timeText = remember(now) { formatTime(context, now) }
     val dateText = remember(now) { formatDate(now) }
+    val shortDateText = remember(now) { formatShortDate(now) }
 
     // One fade on first paint, not a stagger per tile: a hundred icons arriving one by one
     // reads as slow, not as considered.
@@ -209,10 +217,10 @@ fun HomeScreen(
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.
         // With it off the window stays transparent and the system's own wallpaper shows through.
-        if (settings.wallpaperBlur) {
+        if (themeset.wallpaper.blur) {
             BlurredWallpaper()
         }
-        WallpaperScrim()
+        WallpaperScrim(themeset.wallpaper.scrim)
 
         Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -221,18 +229,59 @@ fun HomeScreen(
                 // disagree about who owns the status bar band.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
-                    LargeFlexibleTopAppBar(
-                        title = { Text(timeText) },
-                        subtitle = { Text(dateText) },
-                        windowInsets = bars.only(
-                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                        ),
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-                        ),
-                        scrollBehavior = scrollBehavior,
-                    )
+                    val timeStyle = when (themeset.clock.style) {
+                        "mono" -> MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = FontFamily.Monospace,
+                        )
+                        "compact" -> MaterialTheme.typography.titleLarge
+                        else -> MaterialTheme.typography.displayMedium
+                    }
+                    if (themeset.clock.style == "compact") {
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    text = if (themeset.clock.showDate) {
+                                        "$timeText · $shortDateText"
+                                    } else {
+                                        timeText
+                                    },
+                                    style = timeStyle,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    // Clear of the settings mark, which sits at the end of the
+                                    // band above this row.
+                                    modifier = Modifier.padding(end = 56.dp),
+                                )
+                            },
+                            windowInsets = bars.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                            ),
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = Color.Transparent,
+                                scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(
+                                    alpha = 0.88f,
+                                ),
+                            ),
+                            scrollBehavior = scrollBehavior,
+                        )
+                    } else {
+                        LargeFlexibleTopAppBar(
+                            title = { Text(timeText, style = timeStyle) },
+                            subtitle = {
+                                if (themeset.clock.showDate) Text(dateText)
+                            },
+                            windowInsets = bars.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                            ),
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = Color.Transparent,
+                                scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(
+                                    alpha = 0.88f,
+                                ),
+                            ),
+                            scrollBehavior = scrollBehavior,
+                        )
+                    }
                 },
             ) { innerPadding ->
                 LazyVerticalGrid(
@@ -305,8 +354,8 @@ fun HomeScreen(
                                 }
                             },
                             onLongClick = { actionsTarget = app },
-                            iconSizeDp = settings.iconSizeDp,
-                            labelLines = settings.labelLines,
+                            iconSizeDp = iconSizeDp,
+                            labelLines = labelLines,
                             modifier = Modifier.animateItem(),
                         )
                     }
@@ -545,15 +594,15 @@ private fun BlurredWallpaper() {
  * photo without drawing a card behind every icon.
  */
 @Composable
-private fun WallpaperScrim() {
+private fun WallpaperScrim(strength: Float) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.46f),
-                    0.32f to Color.Black.copy(alpha = 0.14f),
-                    1f to Color.Black.copy(alpha = 0.34f),
+                    0f to Color.Black.copy(alpha = strength * 1.3f),
+                    0.32f to Color.Black.copy(alpha = strength * 0.4f),
+                    1f to Color.Black.copy(alpha = strength),
                 ),
             ),
     )
@@ -632,6 +681,10 @@ private fun formatTime(context: Context, time: LocalDateTime): String {
 
 private fun formatDate(date: LocalDateTime): String =
     date.format(DateTimeFormatter.ofPattern("EEEE d MMMM"))
+
+/** The compact clock's date: short enough to sit beside the time without being cut off. */
+private fun formatShortDate(date: LocalDateTime): String =
+    date.format(DateTimeFormatter.ofPattern("EEE d MMM"))
 
 private const val WIDTH_COMPACT_DP = 360
 private const val WIDTH_MEDIUM_DP = 600

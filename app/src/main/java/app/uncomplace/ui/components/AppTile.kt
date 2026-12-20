@@ -193,7 +193,9 @@ fun AppTile(
             style = labelStyle,
             color = MaterialTheme.colorScheme.onSurface,
             minLines = labelLines,
-            maxLines = labelLines,
+            // A name is never abbreviated, whatever the theme asks for: a launcher that shortens
+            // names looks unfinished. The theme's number reserves the space, it does not cap it.
+            maxLines = labelLines.coerceAtLeast(2),
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),

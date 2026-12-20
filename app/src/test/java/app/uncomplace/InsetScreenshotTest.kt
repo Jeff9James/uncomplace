@@ -350,6 +350,51 @@ class InsetScreenshotTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/app-mark.png")
     }
 
+    /**
+     * The same home screen under two themesets, which is the proof that a theme is the whole look
+     * and not a colour swap: palette, icon shape, icon size, label lines and clock style all come
+     * from the JSON.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun homeUnderCyberpunk() = renderTheme("cyberpunk", "home-cyberpunk.png")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun homeUnderHackerTerminal() = renderTheme("hacker-terminal", "home-hacker-terminal.png")
+
+    private fun renderTheme(themeId: String, file: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        app.uncomplace.data.ThemesetStore(context).select(themeId)
+        val settings = SettingsStore(context)
+        val widgets = WidgetStore(context)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                apps = SampleApps,
+                                isLoading = false,
+                                isDefaultLauncher = true,
+                            ),
+                            settings = settings,
+                            widgets = widgets,
+                            frameStats = FrameStats(),
+                            onLaunch = { _, _ -> },
+                            onSetAsDefault = {},
+                            onOpenAppInfo = {},
+                            onUninstall = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/$file")
+    }
+
     private fun render(file: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val settings = SettingsStore(context)
