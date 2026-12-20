@@ -2,6 +2,7 @@ package app.uncomplace.data
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.os.Process
@@ -51,6 +52,8 @@ class LauncherRepository(private val context: Context) {
                 label = (label ?: componentName.packageName).toString().trim(),
                 icon = icon,
                 isSystemApp = (applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                isAdaptive = runCatching { getIcon(densityDpi) is AdaptiveIconDrawable }
+                    .getOrDefault(false),
             )
         }.getOrNull()
 

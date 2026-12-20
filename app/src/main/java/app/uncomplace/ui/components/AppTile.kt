@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -134,11 +135,30 @@ fun AppTile(
             .padding(horizontal = 4.dp, vertical = 10.dp),
     ) {
         Box {
-            Image(
-                bitmap = app.icon,
-                contentDescription = null,
-                modifier = Modifier.size(iconSizeDp.dp),
-            )
+            // Every icon goes through the same mask, so the grid has one outline whatever the
+            // apps ship. Legacy artwork is inset inside it, because its own edges would otherwise
+            // run into the mask and leave the app looking like it came from another launcher.
+            Box(
+                modifier = Modifier
+                    .size(iconSizeDp.dp)
+                    .clip(IconMask)
+                    .background(
+                        if (app.isAdaptive) {
+                            Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = app.icon,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(if (app.isAdaptive) 0.dp else LegacyIconInset),
+                )
+            }
             if (selected) {
                 Icon(
                     painter = painterResource(R.drawable.ic_check),

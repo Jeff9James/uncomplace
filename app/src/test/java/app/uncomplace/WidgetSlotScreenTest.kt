@@ -109,5 +109,6 @@ class WidgetSlotScreenTest {
         label = label,
         icon = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).asImageBitmap(),
         isSystemApp = false,
+        isAdaptive = true,
     )
 }

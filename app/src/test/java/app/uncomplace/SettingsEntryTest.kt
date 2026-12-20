@@ -82,4 +82,5 @@ private fun EntryApp(label: String, color: Long): InstalledApp = InstalledApp(
         Canvas(bitmap).drawRect(0f, 0f, 96f, 96f, Paint().apply { this.color = color.toInt() })
     }.asImageBitmap(),
     isSystemApp = false,
+        isAdaptive = true,
 )
