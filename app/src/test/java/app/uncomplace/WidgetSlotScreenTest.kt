@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +22,7 @@ import app.uncomplace.ui.HomeUiState
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.UncomplaceTheme
 import app.uncomplace.ui.widgets.WidgetSlotSheet
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -74,7 +76,12 @@ class WidgetSlotScreenTest {
         }
         composeRule.waitForIdle()
 
+        val slot = composeRule.onAllNodesWithTag("widget-slot")[0].getUnclippedBoundsInRoot()
         assertEquals(1, composeRule.onAllNodesWithTag("widget-slot").fetchSemanticsNodes().size)
+        // A widget that was added but measures to nothing is indistinguishable from one that was
+        // never added, which is exactly the bug this guards: the slot keeps its height.
+        val slotHeight = slot.bottom - slot.top
+        assertTrue("the widget slot is $slotHeight tall", slotHeight > 48.dp)
         composeRule.onNodeWithText("Clock").assertDoesNotExist()
         composeRule.onNodeWithText("Remove").assertDoesNotExist()
         composeRule.onNodeWithText("Stack").assertDoesNotExist()
@@ -109,6 +116,6 @@ class WidgetSlotScreenTest {
         label = label,
         icon = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).asImageBitmap(),
         isSystemApp = false,
-        isAdaptive = true,
+        artworkCoverage = 1f,
     )
 }

@@ -111,5 +111,5 @@ private fun LayoutApp(label: String): InstalledApp = InstalledApp(
     label = label,
     icon = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888).asImageBitmap(),
     isSystemApp = false,
-        isAdaptive = true,
+        artworkCoverage = 1f,
 )

@@ -22,7 +22,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import android.widget.FrameLayout
@@ -32,6 +35,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.uncomplace.R
 import app.uncomplace.data.PlacedWidget
+
+/** A slot never measures to nothing, even before its widget has drawn once. */
+private val FALLBACK_WIDGET_HEIGHT = 72.dp
 
 /** The host id is ours alone; the system uses it to tell one launcher's widgets from another's. */
 private const val WIDGET_HOST_ID = 0x0C0FFEE
@@ -83,9 +89,19 @@ fun LauncherWidgetView(
     // The view outlives a recomposition, so it reads the row's current handle rather than the one
     // that happened to exist when it was created.
     val currentHandle = rememberUpdatedState(handle)
+    // The slot has to be the size the widget asked for before the widget has drawn anything.
+    // Without this the row measures to zero until the provider's first update arrives, which on
+    // a fresh placement looks exactly like a widget that was never added.
+    val density = LocalDensity.current
+    val heightDp = remember(widget.appWidgetId, info) {
+        val minHeight = info?.minHeight ?: 0
+        with(density) { minHeight.dp.coerceAtLeast(FALLBACK_WIDGET_HEIGHT) }
+    }
 
     AndroidView(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = heightDp),
         factory = { viewContext ->
             val child = runCatching { host.createView(viewContext, widget.appWidgetId, info) }
                 .getOrElse { missingWidgetView(viewContext, widget.label) }
@@ -94,7 +110,7 @@ fun LauncherWidgetView(
                     child,
                     FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT,
                     ),
                 )
                 onLift = { currentHandle.value.lift() }
@@ -115,82 +131,6 @@ private fun missingWidgetView(context: Context, label: String) =
         val padding = (16 * context.resources.displayMetrics.density).toInt()
         setPadding(padding, padding, padding, padding)
     }
-
-/**
- * The picker: every widget the installed apps offer.
- *
- * Binding is the system's decision, not ours: a third-party launcher cannot bind a widget on its
- * own, so when the direct attempt is refused the caller is handed the ids and shows the system's
- * allow dialog.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun WidgetPickerSheet(
-    host: AppWidgetHost,
-    onBound: (PlacedWidget) -> Unit,
-    onNeedsSystemBind: (appWidgetId: Int, provider: AppWidgetProviderInfo) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    val manager = remember(context) { AppWidgetManager.getInstance(context) }
-    val providers = remember(context) {
-        runCatching { manager.installedProviders }
-            .getOrDefault(emptyList())
-            .sortedBy { info -> info.loadLabel(context.packageManager).toString().lowercase() }
-    }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.widget_picker_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
-            )
-            if (providers.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.widget_picker_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(20.dp),
-                )
-            }
-            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                items(providers, key = { it.provider.flattenToString() }) { info ->
-                    val label = info.loadLabel(context.packageManager).toString()
-                    ListItem(
-                        modifier = Modifier.clickable {
-                            val appWidgetId = host.allocateAppWidgetId()
-                            val bound = runCatching {
-                                manager.bindAppWidgetIdIfAllowed(appWidgetId, info.provider)
-                            }.getOrDefault(false)
-                            if (bound) {
-                                onBound(
-                                    PlacedWidget(
-                                        appWidgetId = appWidgetId,
-                                        provider = info.provider,
-                                        label = label,
-                                    ),
-                                )
-                                onDismiss()
-                            } else {
-                                onNeedsSystemBind(appWidgetId, info)
-                            }
-                        },
-                        supportingContent = {
-                            Text(
-                                text = info.provider.packageName,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        },
-                    ) {
-                        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** True when the widget's provider is still installed; a stale id cannot be drawn. */
 fun PlacedWidget.isAvailable(context: Context): Boolean = runCatching {

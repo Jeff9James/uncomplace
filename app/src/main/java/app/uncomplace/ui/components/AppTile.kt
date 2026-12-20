@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.data.IconArtwork
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.LocalThemeDefinition
@@ -136,27 +138,26 @@ fun AppTile(
     ) {
         Box {
             // Every icon goes through the same mask, so the grid has one outline whatever the
-            // apps ship. Legacy artwork is inset inside it, because its own edges would otherwise
-            // run into the mask and leave the app looking like it came from another launcher.
+            // apps ship. Artwork that reaches its own edges is scaled to cover the mask, so its
+            // own corners are cut away by our shape instead of sitting inside it as a second
+            // square. Only a glyph floating in padding keeps an inset, over a neutral fill.
+            val fillsMask = app.artworkCoverage >= IconArtwork.FILLS_EDGES_THRESHOLD
             Box(
                 modifier = Modifier
                     .size(iconSizeDp.dp)
                     .clip(IconMask)
                     .background(
-                        if (app.isAdaptive) {
-                            Color.Transparent
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest
-                        },
+                        if (fillsMask) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     bitmap = app.icon,
                     contentDescription = null,
+                    contentScale = if (fillsMask) ContentScale.Crop else ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(if (app.isAdaptive) 0.dp else LegacyIconInset),
+                        .padding(if (fillsMask) 0.dp else LegacyIconInset),
                 )
             }
             if (selected) {

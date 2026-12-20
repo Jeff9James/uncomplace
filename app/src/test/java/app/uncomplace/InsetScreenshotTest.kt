@@ -551,7 +551,7 @@ private fun SampleApp(label: String, color: Long): InstalledApp = InstalledApp(
     label = label,
     icon = sampleIcon(color),
     isSystemApp = false,
-        isAdaptive = true,
+        artworkCoverage = 1f,
 )
 
 private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)

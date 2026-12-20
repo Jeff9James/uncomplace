@@ -13,10 +13,10 @@ data class InstalledApp(
     val icon: ImageBitmap,
     val isSystemApp: Boolean,
     /**
-     * True when the app ships an adaptive icon. Both kinds are drawn through the launcher's own
-     * mask; this only decides whether the artwork needs the legacy inset inside it.
+     * How much of its own bitmap the icon's artwork covers, 0 to 1. Full-bleed art is scaled to
+     * cover the mask so its own corners are cut away; artwork with padding keeps an inset.
      */
-    val isAdaptive: Boolean,
+    val artworkCoverage: Float,
 ) {
     val packageName: String get() = componentName.packageName
 }

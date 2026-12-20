@@ -96,6 +96,7 @@ import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.ui.widgets.appIcon
 import app.uncomplace.ui.widgets.placeWidget
 import app.uncomplace.ui.widgets.widgetOffers
+import app.uncomplace.ui.widgets.widgetOffersByApp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -140,6 +141,7 @@ fun HomeScreen(
     // deleted, so a long press on the surface they are hidden on brings the same ones back.
     val widgetHost = rememberWidgetHost()
     var showWidgetPicker by remember { mutableStateOf(false) }
+    var pickerGroups by remember { mutableStateOf(emptyList<Pair<String, List<WidgetOffer>>>()) }
     var pickerTargetSlot by remember { mutableStateOf<String?>(null) }
     var editingSlot by remember { mutableStateOf<WidgetSlot?>(null) }
     var menuSlot by remember { mutableStateOf<WidgetSlot?>(null) }
@@ -243,9 +245,18 @@ fun HomeScreen(
                         .pointerInput(settings.widgetsOnHome) {
                             detectTapGestures(
                                 onTap = { homePeek = false },
-                                // Empty space reveals hidden widgets and does nothing else: the
-                                // only way to add one is an app's own icon.
-                                onLongPress = { if (!settings.widgetsOnHome) homePeek = true },
+                                // Empty space does the one thing it can: it brings hidden widgets
+                                // back when the setting is off, and opens the widget picker when
+                                // they are showing.
+                                onLongPress = {
+                                    if (settings.widgetsOnHome) {
+                                        pickerTargetSlot = null
+                                        pickerGroups = widgetOffersByApp(context)
+                                        showWidgetPicker = true
+                                    } else {
+                                        homePeek = true
+                                    }
+                                },
                             )
                         },
                     contentPadding = PaddingValues(
@@ -363,16 +374,21 @@ fun HomeScreen(
 
     if (showWidgetPicker) {
         WidgetPickerSheet(
-            host = widgetHost,
-            onBound = { placed ->
+            groups = pickerGroups,
+            onPick = { offer ->
                 val target = pickerTargetSlot
-                if (target != null) {
-                    widgets.addToStack(target, placed)
-                } else {
-                    widgets.add(placed)
-                }
+                placeWidget(
+                    context = context,
+                    host = widgetHost,
+                    offer = offer,
+                    onBound = { placed ->
+                        if (target != null) widgets.addToStack(target, placed) else widgets.add(placed)
+                    },
+                    onNeedsSystemBind = onBindWidget,
+                )
+                showWidgetPicker = false
+                pickerTargetSlot = null
             },
-            onNeedsSystemBind = { appWidgetId, provider -> onBindWidget(appWidgetId, provider) },
             onDismiss = {
                 showWidgetPicker = false
                 pickerTargetSlot = null
