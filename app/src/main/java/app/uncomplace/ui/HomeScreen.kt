@@ -315,7 +315,7 @@ fun HomeScreen(
                         bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
                     ),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
                     if (!state.isDefaultLauncher) {
                         item(key = "home-role", span = { GridItemSpan(maxLineSpan) }) {

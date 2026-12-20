@@ -2,15 +2,41 @@
   "schemaVersion": 1,
   "id": "pixelated",
   "name": "Pixelated",
-  "icon": { "shape": "square", "legacyInsetDp": 0, "tint": false },
+  "icon": {
+    "shape": "square",
+    "legacyInsetDp": 0,
+    "tint": false
+  },
   "palette": {
     "mode": "static",
-    "background": "#12100E", "surface": "#1E1A16", "onSurface": "#F2E9DC",
-    "primary": "#E8B04B", "onPrimary": "#2A1E08"
+    "background": "#12100E",
+    "surface": "#1E1A16",
+    "onSurface": "#F2E9DC",
+    "primary": "#E8B04B",
+    "onPrimary": "#2A1E08"
   },
-  "type": { "roundness": 0 },
-  "grid": { "columns": 0, "iconSizeDp": 56, "labelLines": 1, "tileCornerRadiusDp": 0, "spacingDp": 6 },
-  "clock": { "style": "mono", "showDate": true },
-  "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
-  "wallpaper": { "blur": false, "scrim": 0.45 }
+  "type": {
+    "roundness": 0,
+    "labelStyle": "upper"
+  },
+  "grid": {
+    "columns": 0,
+    "iconSizeDp": 56,
+    "labelLines": 1,
+    "tileCornerRadiusDp": 0,
+    "spacingDp": 6,
+    "rowSpacingDp": 10
+  },
+  "clock": {
+    "style": "mono",
+    "showDate": true
+  },
+  "widgets": {
+    "cornerRadiusDp": 0,
+    "showStackDots": true
+  },
+  "wallpaper": {
+    "blur": false,
+    "scrim": 0.45
+  }
 }

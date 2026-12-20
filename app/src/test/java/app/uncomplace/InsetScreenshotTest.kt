@@ -430,11 +430,11 @@ class InsetScreenshotTest {
      */
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
-    fun homeUnderCyberpunk() = renderTheme("cyberpunk", "home-cyberpunk.png")
+    fun homeUnderPixelated() = renderTheme("pixelated", "home-pixelated.png")
 
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
-    fun homeUnderHackerTerminal() = renderTheme("hacker-terminal", "home-hacker-terminal.png")
+    fun homeUnderTuiRetro() = renderTheme("tui-retro", "home-tui-retro.png")
 
     private fun renderTheme(themeId: String, file: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()

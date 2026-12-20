@@ -46,13 +46,15 @@ data class Themeset(
             .put("primary", palette.primary.toHex())
             .put("onPrimary", palette.onPrimary.toHex()))
         .put("type", JSONObject()
-            .put("roundness", type.roundness))
+            .put("roundness", type.roundness)
+            .put("labelStyle", type.labelStyle))
         .put("grid", JSONObject()
             .put("columns", grid.columns)
             .put("iconSizeDp", grid.iconSizeDp)
             .put("labelLines", grid.labelLines)
             .put("tileCornerRadiusDp", grid.tileCornerRadiusDp.toDouble())
-            .put("spacingDp", grid.spacingDp.toDouble()))
+            .put("spacingDp", grid.spacingDp.toDouble())
+            .put("rowSpacingDp", grid.rowSpacingDp.toDouble()))
         .put("clock", JSONObject()
             .put("style", clock.style)
             .put("showDate", clock.showDate))
@@ -84,11 +86,13 @@ data class Themeset(
                 "background": "#RRGGBB", "surface": "#RRGGBB", "onSurface": "#RRGGBB",
                 "primary": "#RRGGBB", "onPrimary": "#RRGGBB"
               },
-              "type": { "roundness": "0-100, the Allo ROND axis" },
+              "type": { "roundness": "0-100, the Allo ROND axis",
+                        "labelStyle": "normal | mono | upper | wide" },
               "grid": {
                 "columns": "0 = automatic, else 3-6",
                 "iconSizeDp": "40-72", "labelLines": "1-2",
-                "tileCornerRadiusDp": "0-48", "spacingDp": "0-16"
+                "tileCornerRadiusDp": "0-48", "spacingDp": "0-16",
+                "rowSpacingDp": "0-24"
               },
               "clock": { "style": "large | compact | mono", "showDate": true },
               "widgets": { "cornerRadiusDp": "0-32", "showStackDots": true },
@@ -151,6 +155,8 @@ data class Themeset(
                 type = TypeStyle(
                     roundness = (type?.optInt("roundness") ?: fallback.type.roundness)
                         .coerceIn(0, 100),
+                    labelStyle = type?.optString("labelStyle")
+                        ?.takeIf { it in TypeStyle.LABEL_STYLES } ?: fallback.type.labelStyle,
                 ),
                 grid = GridStyle(
                     columns = (grid?.optInt("columns") ?: fallback.grid.columns)
@@ -165,6 +171,10 @@ data class Themeset(
                     ).toFloat().coerceIn(0f, 48f),
                     spacingDp = grid.optDoubleOr("spacingDp", fallback.grid.spacingDp.toDouble())
                         .toFloat().coerceIn(0f, 16f),
+                    rowSpacingDp = grid.optDoubleOr(
+                        "rowSpacingDp",
+                        fallback.grid.rowSpacingDp.toDouble(),
+                    ).toFloat().coerceIn(0f, 24f),
                 ),
                 clock = ClockStyle(
                     style = clock?.optString("style")
@@ -223,7 +233,15 @@ data class Palette(
     val onPrimary: Color = Color(0xFF3A1A05),
 )
 
-data class TypeStyle(val roundness: Int = 50)
+data class TypeStyle(
+    val roundness: Int = 50,
+    /** How app names are set: normal, mono, upper, or wide (letter-spaced). */
+    val labelStyle: String = "normal",
+) {
+    companion object {
+        val LABEL_STYLES = setOf("normal", "mono", "upper", "wide")
+    }
+}
 
 data class GridStyle(
     val columns: Int = 0,
@@ -231,6 +249,8 @@ data class GridStyle(
     val labelLines: Int = 2,
     val tileCornerRadiusDp: Float = 24f,
     val spacingDp: Float = 2f,
+    /** Space between rows of the grid: the theme's rhythm. */
+    val rowSpacingDp: Float = 2f,
 )
 
 data class ClockStyle(val style: String = "large", val showDate: Boolean = true) {

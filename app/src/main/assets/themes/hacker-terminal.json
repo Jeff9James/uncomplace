@@ -2,15 +2,41 @@
   "schemaVersion": 1,
   "id": "hacker-terminal",
   "name": "Hacker terminal",
-  "icon": { "shape": "square", "legacyInsetDp": 8, "tint": true },
+  "icon": {
+    "shape": "square",
+    "legacyInsetDp": 8,
+    "tint": true
+  },
   "palette": {
     "mode": "static",
-    "background": "#000000", "surface": "#04140A", "onSurface": "#39FF6A",
-    "primary": "#39FF6A", "onPrimary": "#00170A"
+    "background": "#000000",
+    "surface": "#04140A",
+    "onSurface": "#39FF6A",
+    "primary": "#39FF6A",
+    "onPrimary": "#00170A"
   },
-  "type": { "roundness": 0 },
-  "grid": { "columns": 0, "iconSizeDp": 40, "labelLines": 1, "tileCornerRadiusDp": 0, "spacingDp": 8 },
-  "clock": { "style": "mono", "showDate": true },
-  "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
-  "wallpaper": { "blur": true, "scrim": 0.85 }
+  "type": {
+    "roundness": 0,
+    "labelStyle": "mono"
+  },
+  "grid": {
+    "columns": 0,
+    "iconSizeDp": 40,
+    "labelLines": 1,
+    "tileCornerRadiusDp": 0,
+    "spacingDp": 8,
+    "rowSpacingDp": 16
+  },
+  "clock": {
+    "style": "mono",
+    "showDate": true
+  },
+  "widgets": {
+    "cornerRadiusDp": 0,
+    "showStackDots": true
+  },
+  "wallpaper": {
+    "blur": true,
+    "scrim": 0.85
+  }
 }

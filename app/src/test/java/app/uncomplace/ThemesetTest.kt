@@ -36,6 +36,20 @@ class ThemesetTest {
     }
 
     @Test
+    fun eachThemeHasSomethingBeyondItsColour() {
+        val themes = ThemesetStore(context).builtIns
+        val treatments = themes.map { it.type.labelStyle to it.grid.rowSpacingDp }
+        // At least four of the seven differ from the default rhythm or label treatment, which is
+        // what makes a theme a look rather than a palette.
+        val distinctive = themes.count {
+            it.type.labelStyle != "normal" || it.grid.rowSpacingDp != 2f ||
+                it.clock.style != "large" || it.icon.shape != "squircle" || it.icon.tint
+        }
+        assertTrue("distinctive themes: $distinctive of ${themes.size}", distinctive >= 6)
+        assertTrue("label treatments: $treatments", treatments.toSet().size >= 4)
+    }
+
+    @Test
     fun aThemesetWithOnlyAnIdStillApplies() {
         val theme = Themeset.fromJson("""{"id":"mine"}""")
         assertEquals("mine", theme.id)

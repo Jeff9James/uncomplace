@@ -42,10 +42,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.uncomplace.R
 import app.uncomplace.data.IconArtwork
 import app.uncomplace.data.InstalledApp
@@ -73,6 +75,10 @@ fun AppTile(
 ) {
     val haptics = LocalHapticFeedback.current
     val themeDefinition = LocalThemeDefinition.current
+    // The theme's label treatment: one of the few things a theme can change that is visible in
+    // the grid itself rather than in a menu.
+    val labelTreatment = LocalThemeset.current.type.labelStyle
+    val labelText = if (labelTreatment == "upper") app.label.uppercase() else app.label
     val tileShape = RoundedCornerShape(themeDefinition.tileCornerRadiusDp.dp)
     val reducedMotion = LocalReducedMotion.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -90,8 +96,13 @@ fun AppTile(
 
     // Allocated once per typography, not on every recomposition of every tile.
     val baseLabel = MaterialTheme.typography.labelLarge
-    val labelStyle = remember(baseLabel) {
-        baseLabel.copy(
+    val labelStyle = remember(baseLabel, labelTreatment) {
+        val treated = when (labelTreatment) {
+            "mono" -> baseLabel.copy(fontFamily = FontFamily.Monospace)
+            "wide" -> baseLabel.copy(letterSpacing = 0.12.em)
+            else -> baseLabel
+        }
+        treated.copy(
             shadow = Shadow(
                 color = Color.Black.copy(alpha = 0.45f),
                 offset = Offset(0f, 1f),
@@ -189,7 +200,7 @@ fun AppTile(
         // minLines reserves the same height on every tile whether the name needs one line or
         // two, so the grid never goes uneven and a long name is never abbreviated to one line.
         Text(
-            text = app.label,
+            text = labelText,
             style = labelStyle,
             color = MaterialTheme.colorScheme.onSurface,
             minLines = labelLines,

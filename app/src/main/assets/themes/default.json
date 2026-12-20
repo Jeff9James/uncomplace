@@ -2,15 +2,42 @@
   "schemaVersion": 1,
   "id": "default",
   "name": "Default",
-  "icon": { "shape": "squircle", "roundness": 4, "legacyInsetDp": 4, "tint": false },
+  "icon": {
+    "shape": "squircle",
+    "roundness": 4,
+    "legacyInsetDp": 4,
+    "tint": false
+  },
   "palette": {
     "mode": "static",
-    "background": "#101014", "surface": "#1B1A20", "onSurface": "#EDEBF1",
-    "primary": "#FF9E64", "onPrimary": "#3A1A05"
+    "background": "#101014",
+    "surface": "#1B1A20",
+    "onSurface": "#EDEBF1",
+    "primary": "#FF9E64",
+    "onPrimary": "#3A1A05"
   },
-  "type": { "roundness": 50 },
-  "grid": { "columns": 0, "iconSizeDp": 52, "labelLines": 2, "tileCornerRadiusDp": 24, "spacingDp": 2 },
-  "clock": { "style": "large", "showDate": true },
-  "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
-  "wallpaper": { "blur": true, "scrim": 0.35 }
+  "type": {
+    "roundness": 50,
+    "labelStyle": "normal"
+  },
+  "grid": {
+    "columns": 0,
+    "iconSizeDp": 52,
+    "labelLines": 2,
+    "tileCornerRadiusDp": 24,
+    "spacingDp": 2,
+    "rowSpacingDp": 2
+  },
+  "clock": {
+    "style": "large",
+    "showDate": true
+  },
+  "widgets": {
+    "cornerRadiusDp": 0,
+    "showStackDots": true
+  },
+  "wallpaper": {
+    "blur": true,
+    "scrim": 0.35
+  }
 }
