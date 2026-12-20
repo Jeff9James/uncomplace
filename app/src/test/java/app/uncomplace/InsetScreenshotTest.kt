@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas as ComposeCanvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,8 @@ import app.uncomplace.ui.HomeUiState
 import app.uncomplace.ui.LocalSystemBars
 import app.uncomplace.ui.LocalSystemGestures
 import app.uncomplace.ui.settings.SettingsScreen
+import app.uncomplace.ui.settings.ThemePickerScreen
+import app.uncomplace.ui.components.AppMark
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -303,6 +306,48 @@ class InsetScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/widgets-stack-editor.png")
+    }
+
+    /** The themeset library, as the picker shows it: every theme, and which one is applied. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h900dp-xhdpi")
+    fun themeLibrary() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    ThemePickerScreen(
+                        store = app.uncomplace.data.ThemesetStore(context),
+                        onBack = {},
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/themes.png")
+    }
+
+    /** The app's own mark, at the size it is drawn on the About page and as the launcher icon. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h400dp-xhdpi")
+    fun appMark() {
+        composeRule.setContent {
+            UncomplaceTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppMark(size = 96.dp)
+                        AppMark(size = 48.dp)
+                        AppMark(size = 24.dp)
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/app-mark.png")
     }
 
     private fun render(file: String) {

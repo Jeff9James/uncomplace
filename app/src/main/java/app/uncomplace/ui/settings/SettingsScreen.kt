@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -28,6 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -39,8 +44,9 @@ import app.uncomplace.R
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.perf.FrameStats
+import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
-import app.uncomplace.ui.components.SettingsRing
+import app.uncomplace.ui.components.AppMark
 import app.uncomplace.ui.systemBarsInsets
 import java.util.Locale
 
@@ -57,9 +63,16 @@ fun SettingsScreen(
     onBack: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    var showThemes by remember { mutableStateOf(false) }
+    val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
+
+    if (showThemes && themesetStore != null) {
+        ThemePickerScreen(store = themesetStore, onBack = { showThemes = false })
+        return
+    }
 
     Scaffold(
         // The insets are applied explicitly here for the same reason as on the home screen:
@@ -89,6 +102,30 @@ fun SettingsScreen(
             contentPadding = PaddingValues(bottom = navBarBottom + 24.dp),
         ) {
             item { SectionHeader(stringResource(R.string.section_appearance)) }
+            item {
+                val themesetStore = LocalThemesetStore.current
+                ListItem(
+                    modifier = Modifier.clickable { showThemes = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.theme_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = themesetStore?.current?.name.orEmpty(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.theme_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
             item {
                 ListItem(
                     supportingContent = {
@@ -245,11 +282,7 @@ fun SettingsScreen(
             item { SectionHeader(stringResource(R.string.section_about)) }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    SettingsRing(
-                        contentDescriptionText = stringResource(R.string.settings_content_description),
-                        onClick = {},
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
+                    AppMark(modifier = Modifier.padding(bottom = 12.dp), size = 56.dp)
                     Text(
                         text = "uncomplace ${BuildInfo.VERSION_LABEL}",
                         style = MaterialTheme.typography.bodyLarge,

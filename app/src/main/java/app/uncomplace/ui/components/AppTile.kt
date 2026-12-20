@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -49,7 +50,9 @@ import app.uncomplace.R
 import app.uncomplace.data.IconArtwork
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.LocalIconShape
 import app.uncomplace.ui.theme.LocalThemeDefinition
+import app.uncomplace.ui.theme.LocalThemeset
 import app.uncomplace.ui.theme.Motion
 
 /**
@@ -142,10 +145,12 @@ fun AppTile(
             // own corners are cut away by our shape instead of sitting inside it as a second
             // square. Only a glyph floating in padding keeps an inset, over a neutral fill.
             val fillsMask = app.artworkCoverage >= IconArtwork.FILLS_EDGES_THRESHOLD
+            val iconShape = LocalIconShape.current
+            val themeset = LocalThemeset.current
             Box(
                 modifier = Modifier
                     .size(iconSizeDp.dp)
-                    .clip(IconMask)
+                    .clip(iconShape)
                     .background(
                         if (fillsMask) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
                     ),
@@ -157,7 +162,14 @@ fun AppTile(
                     contentScale = if (fillsMask) ContentScale.Crop else ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(if (fillsMask) 0.dp else LegacyIconInset),
+                        .padding(
+                            if (fillsMask) 0.dp else themeset.icon.legacyInsetDp.dp,
+                        ),
+                    colorFilter = if (themeset.icon.tint) {
+                        ColorFilter.tint(MaterialTheme.colorScheme.primary)
+                    } else {
+                        null
+                    },
                 )
             }
             if (selected) {

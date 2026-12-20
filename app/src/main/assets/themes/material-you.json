@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "material-you",
+  "name": "Material You",
+  "icon": { "shape": "squircle", "roundness": 4, "legacyInsetDp": 4, "tint": false },
+  "palette": { "mode": "dynamic" },
+  "type": { "roundness": 60 },
+  "grid": { "columns": 0, "iconSizeDp": 52, "labelLines": 2, "tileCornerRadiusDp": 26, "spacingDp": 2 },
+  "clock": { "style": "large", "showDate": true },
+  "widgets": { "cornerRadiusDp": 16, "showStackDots": true },
+  "wallpaper": { "blur": true, "scrim": 0.35 }
+}

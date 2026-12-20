@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "cyberpunk",
+  "name": "Cyberpunk",
+  "icon": { "shape": "rounded", "cornerRadiusDp": 12, "legacyInsetDp": 2, "tint": false },
+  "palette": {
+    "mode": "static",
+    "background": "#0A0410", "surface": "#170B24", "onSurface": "#F3E7FF",
+    "primary": "#FF2E88", "onPrimary": "#20000C"
+  },
+  "type": { "roundness": 70 },
+  "grid": { "columns": 0, "iconSizeDp": 52, "labelLines": 2, "tileCornerRadiusDp": 14, "spacingDp": 2 },
+  "clock": { "style": "compact", "showDate": true },
+  "widgets": { "cornerRadiusDp": 14, "showStackDots": true },
+  "wallpaper": { "blur": true, "scrim": 0.55 }
+}
