@@ -20,10 +20,24 @@ gives a long press the two system actions a launcher is allowed to offer.
   an alphabet strip on the right edge that follows the finger
 - A setting that makes the drawer the home screen, so there is no wallpaper page behind it
 
+## Themes
+
+A theme is the whole look of the home screen, as raw JSON: the icon mask, the palette, the type's
+roundness and label treatment, the grid's density, the clock and the scrim. Eight ship with the
+app, the theme screen applies, pastes, copies and shows the schema, and the picker draws each
+theme's own home screen beside its name so a theme can be judged without applying it. See
+[`docs/THEMES.md`](docs/THEMES.md) for what each one is and what makes the square ones square.
+
+## Widgets
+
+A widget picker in a bottom sheet, grouped by widget name, with the provider's preview at the
+shape it asks for and its size in cells underneath. A widget that is added is drawn on the home
+screen, and widgets can be stacked.
+
 ## What is not here yet
 
-Themesets, widgets, hidden widgets and JSON apps. Those are later steps and none of them exist in
-this build.
+Live widget renderings in the picker (the previews are the pictures the providers ship), every
+size a provider offers rather than the smallest, hidden widgets per surface, and JSON apps.
 
 ## Design rules
 

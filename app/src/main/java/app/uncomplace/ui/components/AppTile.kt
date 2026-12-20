@@ -9,10 +9,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,12 +44,19 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import app.uncomplace.R
 import app.uncomplace.data.IconArtwork
 import app.uncomplace.data.InstalledApp
@@ -79,6 +88,7 @@ fun AppTile(
     // the grid itself rather than in a menu.
     val labelTreatment = LocalThemeset.current.type.labelStyle
     val labelText = if (labelTreatment == "upper") app.label.uppercase() else app.label
+    val measurer = rememberTextMeasurer()
     val tileShape = RoundedCornerShape(themeDefinition.tileCornerRadiusDp.dp)
     val reducedMotion = LocalReducedMotion.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -150,7 +160,11 @@ fun AppTile(
             )
             .padding(horizontal = 4.dp, vertical = 10.dp),
     ) {
-        Box {
+        BoxWithConstraints {
+            // A theme can ask for an icon wider than the cell a dense grid leaves it. An icon
+            // clipped by its own cell stops being the mask's shape (a 58dp icon in a 53dp cell
+            // draws as an oval), so the cell's width is the ceiling.
+            val iconSide = minOf(iconSizeDp.dp, maxWidth)
             // Every icon goes through the same mask, so the grid has one outline whatever the
             // apps ship. Artwork that reaches its own edges is scaled to cover the mask, so its
             // own corners are cut away by our shape instead of sitting inside it as a second
@@ -160,7 +174,7 @@ fun AppTile(
             val themeset = LocalThemeset.current
             Box(
                 modifier = Modifier
-                    .size(iconSizeDp.dp)
+                    .size(iconSide)
                     .clip(iconShape)
                     .background(
                         if (fillsMask) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -197,21 +211,99 @@ fun AppTile(
             }
         }
         Spacer(Modifier.height(7.dp))
-        // minLines reserves the same height on every tile whether the name needs one line or
-        // two, so the grid never goes uneven and a long name is never abbreviated to one line.
-        Text(
-            text = labelText,
-            style = labelStyle,
-            color = MaterialTheme.colorScheme.onSurface,
-            minLines = labelLines,
-            // A name is never abbreviated, whatever the theme asks for: a launcher that shortens
-            // names looks unfinished. The theme's number reserves the space, it does not cap it.
-            maxLines = labelLines.coerceAtLeast(2),
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // A name is never broken mid-word. A theme that reserves one line gets exactly one line:
+        // the label shrinks until the name fits the cell, and only if it is still too wide at the
+        // floor does it cut with an ellipsis. A two-line theme shrinks the same way and may wrap
+        // between words, which is what a two-line label is for. minLines reserves the same height
+        // on every tile whether the name needs it or not, so the grid never goes uneven.
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val availableWidth = constraints.maxWidth
+            // A label wraps only at a space. A name that is one word gets one line and an
+            // ellipsis, because there is no space in it to break at and breaking inside a word
+            // is what makes a launcher look broken.
+            val lines = if (labelLines <= 1 || !labelText.contains(' ')) 1 else 2
+            val fittedStyle = remember(labelText, labelStyle, availableWidth, lines) {
+                fitLabelToWidth(measurer, labelText, labelStyle, availableWidth, lines)
+            }
+            Text(
+                text = labelText,
+                style = fittedStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                // The row height is reserved by the container, not by minLines: minLines with an
+                // ellipsis truncates the second line to a few characters.
+                maxLines = lines,
+                // A single-line label never soft-wraps: wrapping is what turned "Instagram" into
+                // "Instagra" and "m" on the Windows XP grid.
+                softWrap = lines > 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(
+                        min = with(LocalDensity.current) {
+                            (fittedStyle.lineHeight * labelLines.coerceAtLeast(1)).toDp()
+                        },
+                    ),
+            )
+        }
     }
 }
 
 private const val PRESSED_SCALE = 0.94f
+
+/** The smallest a label is allowed to shrink to before it is cut with an ellipsis. */
+private const val MIN_LABEL_SP = 8f
+
+/** How much the label shrinks per attempt while it is being fitted to its cell. */
+private const val LABEL_STEP_SP = 0.5f
+
+/**
+ * The label's style at the largest size at or below the role's own size where the name fits the
+ * cell it has.
+ *
+ * A single-line label is measured whole, because one line is all it will get. A two-line label is
+ * measured at its longest word: the whole name always needs the second line, but a word that does
+ * not fit a line is what breaks mid-word, and shrinking to fit the longest word is what prevents
+ * that. The role's size is a maximum, never a minimum: the floor is [MIN_LABEL_SP], and past that
+ * the ellipsis does the rest.
+ */
+private fun fitLabelToWidth(
+    measurer: TextMeasurer,
+    text: String,
+    style: TextStyle,
+    availableWidthPx: Int,
+    lines: Int,
+): TextStyle {
+    if (availableWidthPx <= 0 || text.isBlank()) return style
+    var size = style.fontSize.value
+    while (size > MIN_LABEL_SP) {
+        // The real layout, at the real width, is what decides: measuring the longest word alone
+        // misses the letter spacing and the trailing space that push a name over the edge, and
+        // those are exactly what broke "Instagram" in two.
+        val laid = measurer.measure(
+            text = AnnotatedString(text),
+            style = style.copy(fontSize = size.sp),
+            maxLines = lines,
+            softWrap = lines > 1,
+            constraints = Constraints(maxWidth = availableWidthPx),
+        )
+        // Either fault is a reason to try a size smaller: a word split across two lines, or a
+        // name that does not fit the lines it has and would be cut short.
+        if (!laid.breaksInsideAWord(text) && !laid.hasVisualOverflow) break
+        size -= LABEL_STEP_SP
+    }
+    return style.copy(fontSize = size.coerceAtLeast(MIN_LABEL_SP).sp)
+}
+
+/**
+ * True when the layout put part of a word on the next line. A break is inside a word when the
+ * character before it and the character after it are both part of the name rather than spaces.
+ */
+private fun TextLayoutResult.breaksInsideAWord(text: String): Boolean {
+    for (line in 0 until lineCount - 1) {
+        val end = getLineEnd(line, visibleEnd = false)
+        if (end <= 0 || end >= text.length) continue
+        if (!text[end - 1].isWhitespace() && !text[end].isWhitespace()) return true
+    }
+    return false
+}
