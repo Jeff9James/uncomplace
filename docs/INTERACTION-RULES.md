@@ -124,19 +124,27 @@ role a Material component draws from is still the Material baseline value.
 | Rule | Value | Why |
 | --- | --- | --- |
 | The host listens only while the screen is started | `startListening()` on `ON_START`, `stopListening()` on `ON_STOP` | A host listening in the background keeps receiving updates for a screen nobody is looking at |
+| One add places a widget on both surfaces | `add(widget)` creates one slot; there is no surface on a slot. `widgetsOnHome` (default on) and `widgetsOnDrawer` (default off) decide where the slot is drawn | One add, two placements, no second step: the widget is not a home widget or a drawer widget, it is a widget |
 | Widgets are hidden per surface, never deleted | `widgetsOnHome` and `widgetsOnDrawer`, each defaulting to on and off respectively | Hiding is not the same as removing, and the user asked for the two surfaces separately |
+| The drawer row needs a drawer | the "Widgets on the app drawer" switch is disabled, not hidden, while `drawerIsHome` is off, and its description says why | A row that vanishes leaves him wondering where it went; a disabled row that names the option that unlocks it does not |
+| A widget moves by drag, and only by drag | no Move action in any menu: the slot header has Remove, Stack and Edit stack, and the stack editor's rows are dragged rather than nudged up and down | Two ways to move one thing is how a launcher starts to feel assembled |
 | Hidden widgets come back on a hold | long press on empty space on that surface sets a peek for that surface; a tap clears it | The peek does not silently change the setting |
 | Binding is the system's decision | `bindAppWidgetIdIfAllowed`, then `ACTION_APPWIDGET_BIND` when refused, and the answer is stored | A third-party launcher cannot bind on its own |
 | A stack is swiped, not tapped | horizontal drag of `56dp` or more moves one widget along, wrapping at the ends | The widget keeps its own touches; only real travel changes what is showing |
 | A stack remembers its order and what is showing | `activeIndex` and the widget order are persisted with the slot | A stack that resets on reboot is worse than no stack |
 | A widget can leave a stack | `pullOut` gives it a slot of its own on the same surface | Stacking has to be undoable |
+| A widget is repositioned by dragging its row | long press, then drag: `detectDragGesturesAfterLongPress`, translation written straight from the drag delta, drop at the furthest neighbour whose midpoint was passed | Track phase is the finger: no easing, no duration, no spring (`docs/emil-skills/gestures/SKILL.md`, "Track phase rules", "1:1 means 1:1") |
+| The release finishes the motion | `spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)` from where the finger left to the slot it lands in, then the list reorders | "Custom drags finish with a spring" and "Snap-back is fast" (`gestures/SKILL.md`, "Release phase rules"); reordering before the spring lands is the jump-on-release the skill names as a bug |
+| A cancelled drag springs back fast | `StiffnessMedium` back to `0f` | Same release rules: a slow snap-back feels like the UI disagreeing in slow motion |
+| The lift threshold is the platform's | whatever `detectDragGesturesAfterLongPress` uses (500ms), not a number of ours | Every other long press on the phone uses it, including the app icon's |
+| Deviation: no velocity seed on release | the spring is seeded with position only; Compose's long-press drag detector reports no velocity | `gestures/SKILL.md` seeds the release spring with the gesture's velocity. Recorded as a deviation: the drop is distance-only, so a fast flick that crosses no midpoint is a cancel, not a move |
 | An id is never invented or lost | ids come from `AppWidgetHost.allocateAppWidgetId()`, are stored with the slot, and are deleted from the host when removed | A lost id orphans the widget; an invented one asks the system to draw nothing |
 
 ## Adding a widget, the way his launcher does it
 
 | Rule | Value | Why |
 | --- | --- | --- |
-| The real entry point is the icon | long press an app, then Widgets in its menu | That is where he looks for it; Settings stays as the secondary way in |
+| The only entry point is the icon | long press an app icon, then Widgets in its menu; there is no settings row and no flat list | That is where he looks for it, and one door is the whole point |
 | The app's sheet is per app | header with the app's icon, its name and the count of its widgets, then one card per widget | A flat list of every widget on the device says nothing about which app it belongs to |
 | A card shows the provider's own preview | `AppWidgetProviderInfo.previewImage` at the widget's aspect; a size-shaped box with the cells when the provider ships none | Android offers no live preview without binding the widget first |
 | The size label is computed, not guessed | `ceil((dp + 30) / 70)` per axis, shown as `3x1` | The same arithmetic the platform documents, so it matches what other launchers show |
@@ -148,4 +156,6 @@ role a Material component draws from is still the Material baseline value.
 | --- | --- | --- |
 | A widget is added from the app's icon | long press the icon, then Widgets | The icon is where he looks; a settings row was a second door to the same room and it is gone |
 | The drawer's icons open the same sheet | `onLongPressApp` on a drawer row, same `AppActionsSheet` as the grid | An app that is not on the home screen still has to reach its widgets |
-| Empty space still opens the flat picker | long press on empty space, when widgets are showing | It is the only way to a widget whose app has no launcher icon, and it is a gesture, not a settings row |
+| Empty space does one thing | a long press on empty space reveals hidden widgets, and nothing else | It used to open the flat picker as well, which made empty space a second door to adding |
+| The flat picker is gone | `WidgetPickerSheet` is no longer reachable from empty space on either surface | One add path, as asked. The cost, accepted: a widget whose app has no launcher icon cannot be added at all |
+| Adding to an existing stack is the one picker left | the Stack button in a slot's header opens the same list, and the widget joins that stack | Recorded as a deviation: it is an edit of a widget already on the screen, not a second way to add one. Say the word and it goes |

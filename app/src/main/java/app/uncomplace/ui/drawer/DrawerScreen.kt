@@ -73,7 +73,7 @@ import app.uncomplace.data.WidgetSlot
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.SettingsMarkBandHeight
 import app.uncomplace.ui.systemBarsInsets
-import app.uncomplace.ui.widgets.WidgetSlotView
+import app.uncomplace.ui.widgets.WidgetArea
 import app.uncomplace.ui.systemGestureInsets
 import android.graphics.Bitmap
 import java.text.Collator
@@ -122,10 +122,10 @@ fun DrawerScreen(
     widgetHost: AppWidgetHost? = null,
     onLongPressEmptySpace: () -> Unit = {},
     onRemoveWidget: (PlacedWidget) -> Unit = {},
-    onMoveSlot: (WidgetSlot) -> Unit = {},
     onAddToStack: (WidgetSlot) -> Unit = {},
     onEditStack: (WidgetSlot) -> Unit = {},
     onActiveChange: (WidgetSlot, Int) -> Unit = { _, _ -> },
+    onReorder: (Int, Int) -> Unit = { _, _ -> },
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -218,15 +218,15 @@ fun DrawerScreen(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (slots.isNotEmpty() && widgetHost != null) {
-                    items(slots, key = { "slot-${it.id}" }) { slot ->
-                        WidgetSlotView(
-                            slot = slot,
+                    item(key = "widget-area") {
+                        WidgetArea(
+                            slots = slots,
                             host = widgetHost,
                             onRemove = onRemoveWidget,
-                            onMoveSurface = onMoveSlot,
                             onAddToStack = onAddToStack,
                             onEditStack = onEditStack,
-                            onActiveChange = { index -> onActiveChange(slot, index) },
+                            onActiveChange = onActiveChange,
+                            onReorder = onReorder,
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
                     }

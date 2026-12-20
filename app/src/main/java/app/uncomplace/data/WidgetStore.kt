@@ -17,17 +17,20 @@ data class PlacedWidget(
 )
 
 /**
- * A place on a surface that holds one widget or a stack of them.
+ * A place that holds one widget or a stack of them.
  *
  * A stack is several widgets in one slot: one showing, the rest behind it, swiped through. The
  * slot keeps its order and which one is showing, so a stack comes back the way it was left after
  * a reboot, and it is a normal slot of one before anything is added to it.
+ *
+ * There is no surface on a slot. One add puts a widget on the home screen and on the app drawer
+ * together; whether either surface shows widgets at all is a setting, not a property of the
+ * widget.
  */
 data class WidgetSlot(
     val id: String,
     val widgets: List<PlacedWidget>,
     val activeIndex: Int,
-    val onDrawer: Boolean,
 ) {
     val isStack: Boolean get() = widgets.size > 1
     val active: PlacedWidget? get() = widgets.getOrNull(activeIndex.coerceIn(0, widgets.lastIndex))
@@ -48,19 +51,10 @@ class WidgetStore(context: Context) {
     var slots by mutableStateOf(read())
         private set
 
-    fun onHome(): List<WidgetSlot> = slots.filterNot { it.onDrawer }
-
-    fun onDrawer(): List<WidgetSlot> = slots.filter { it.onDrawer }
-
-    /** A new slot holding one widget. */
-    fun add(widget: PlacedWidget, onDrawer: Boolean = false) {
+    /** A new slot holding one widget. It shows on every surface that shows widgets. */
+    fun add(widget: PlacedWidget) {
         if (slots.any { slot -> slot.widgets.any { it.appWidgetId == widget.appWidgetId } }) return
-        slots = slots + WidgetSlot(
-            id = newId(),
-            widgets = listOf(widget),
-            activeIndex = 0,
-            onDrawer = onDrawer,
-        )
+        slots = slots + WidgetSlot(id = newId(), widgets = listOf(widget), activeIndex = 0)
         write()
     }
 
@@ -87,10 +81,13 @@ class WidgetStore(context: Context) {
         write()
     }
 
-    fun moveToSurface(slotId: String, onDrawer: Boolean) {
-        slots = slots.map { slot ->
-            if (slot.id == slotId) slot.copy(onDrawer = onDrawer) else slot
-        }
+    /** Drag to reorder: the slot at [from] takes the place of the slot at [to]. */
+    fun moveSlot(from: Int, to: Int) {
+        if (from == to || from !in slots.indices || to !in slots.indices) return
+        val reordered = slots.toMutableList()
+        val moved = reordered.removeAt(from)
+        reordered.add(to, moved)
+        slots = reordered
         write()
     }
 
@@ -129,7 +126,7 @@ class WidgetStore(context: Context) {
             activeIndex = 0,
         )
         slots = slots.map { if (it.id == source.id) trimmed else it } +
-            WidgetSlot(newId(), listOf(widget), 0, source.onDrawer)
+            WidgetSlot(newId(), listOf(widget), 0)
         write()
     }
 
@@ -155,7 +152,7 @@ class WidgetStore(context: Context) {
             val widgetsArray = entry.optJSONArray("widgets")
             if (widgetsArray == null) {
                 val widget = parseWidget(entry) ?: continue
-                slots += WidgetSlot(newId(), listOf(widget), 0, entry.optBoolean("onDrawer"))
+                slots += WidgetSlot(newId(), listOf(widget), 0)
                 continue
             }
             val widgets = (0 until widgetsArray.length()).mapNotNull { position ->
@@ -166,7 +163,6 @@ class WidgetStore(context: Context) {
                 id = entry.optString("id").ifBlank { newId() },
                 widgets = widgets,
                 activeIndex = entry.optInt("active").coerceIn(0, widgets.lastIndex),
-                onDrawer = entry.optBoolean("onDrawer"),
             )
         }
         return slots
@@ -198,7 +194,6 @@ class WidgetStore(context: Context) {
                 JSONObject()
                     .put("id", slot.id)
                     .put("active", slot.activeIndex)
-                    .put("onDrawer", slot.onDrawer)
                     .put("widgets", widgets),
             )
         }

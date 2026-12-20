@@ -15,9 +15,11 @@ import org.robolectric.annotation.Config
 /**
  * Widgets are ids the system binds plus a place to draw them. If the store forgets an id the
  * widget is orphaned in the system and the user has to add it again; if it invents one, the
- * launcher asks the system to draw something that does not exist. Stacks add a second promise:
- * the order and the widget showing have to survive a restart, and a widget has to be able to
- * leave a stack again.
+ * launcher asks the system to draw something that does not exist.
+ *
+ * There is no surface on a slot: one add puts a widget on every surface that shows widgets, and
+ * order is the only placement a widget has. Stacks add a second promise: the order and the widget
+ * showing have to survive a restart, and a widget has to be able to leave a stack again.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -26,16 +28,40 @@ class WidgetStoreTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun widgetsSurviveARestartAndKeepTheirSurface() {
+    fun oneAddPlacesAWidgetOnEverySurfaceAndSurvivesARestart() {
         val store = WidgetStore(context)
         store.add(widget(11, "Clock"))
-        store.add(widget(12, "Notes"), onDrawer = true)
 
         val reloaded = WidgetStore(context)
-        assertEquals(1, reloaded.onHome().size)
-        assertEquals(1, reloaded.onDrawer().size)
-        assertEquals("Clock", reloaded.onHome().single().active?.label)
-        assertEquals(12, reloaded.onDrawer().single().active?.appWidgetId)
+        assertEquals(1, reloaded.slots.size)
+        assertEquals("Clock", reloaded.slots.single().active?.label)
+        assertEquals(11, reloaded.slots.single().active?.appWidgetId)
+    }
+
+    @Test
+    fun theOrderOfWidgetsIsWhatIsPersisted() {
+        val store = WidgetStore(context)
+        store.add(widget(11, "Clock"))
+        store.add(widget(12, "Weather"))
+        store.add(widget(13, "Notes"))
+
+        store.moveSlot(from = 2, to = 0)
+
+        val reloaded = WidgetStore(context)
+        assertEquals(listOf(13, 11, 12), reloaded.slots.map { it.active!!.appWidgetId })
+    }
+
+    @Test
+    fun aMoveOutOfRangeChangesNothing() {
+        val store = WidgetStore(context)
+        store.add(widget(11, "Clock"))
+        store.add(widget(12, "Weather"))
+
+        store.moveSlot(from = 0, to = 5)
+        store.moveSlot(from = -1, to = 1)
+        store.moveSlot(from = 1, to = 1)
+
+        assertEquals(listOf(11, 12), WidgetStore(context).slots.map { it.active!!.appWidgetId })
     }
 
     @Test
@@ -56,7 +82,7 @@ class WidgetStoreTest {
     }
 
     @Test
-    fun reorderingAndPullingOutArePersisted() {
+    fun reorderingAStackAndPullingAWidgetOutArePersisted() {
         val store = WidgetStore(context)
         store.add(widget(31, "Clock"))
         val slotId = store.slots.single().id
@@ -71,8 +97,11 @@ class WidgetStoreTest {
         store.pullOut(32)
         val reloaded = WidgetStore(context)
         assertEquals(2, reloaded.slots.size)
-        assertEquals(listOf(31), reloaded.onHome().single { it.active?.appWidgetId == 31 }
-            .widgets.map { it.appWidgetId })
+        assertEquals(
+            listOf(31),
+            reloaded.slots.single { slot -> slot.widgets.any { it.appWidgetId == 31 } }
+                .widgets.map { it.appWidgetId },
+        )
         assertTrue(reloaded.slots.any { it.widgets.singleOrNull()?.appWidgetId == 32 })
     }
 
@@ -89,28 +118,49 @@ class WidgetStoreTest {
         val store = WidgetStore(context)
         store.add(widget(51, "Clock"))
         val slotId = store.slots.single().id
-        store.add(widget(51, "Clock"), onDrawer = true)
+        store.add(widget(51, "Clock"))
         store.addToStack(slotId, widget(51, "Clock"))
         assertEquals(1, WidgetStore(context).slots.size)
         assertEquals(1, WidgetStore(context).slots.single().widgets.size)
     }
 
+    /**
+     * Two formats came before this one: a flat list of widgets, then slots that each remembered
+     * which surface they were on. Both are read, and neither is written again, so an update never
+     * throws anyone's widgets away.
+     */
     @Test
-    fun widgetsFromBeforeStacksBecomeSlotsOfOne() {
-        val legacy = """
+    fun widgetsFromOlderFormatsBecomeSlotsOfOne() {
+        val beforeStacks = """
             [{"id":61,"provider":"app.uncomplace.test/Clock","label":"Clock","onDrawer":false},
              {"id":62,"provider":"app.uncomplace.test/Notes","label":"Notes","onDrawer":true}]
         """.trimIndent()
         context.getSharedPreferences("uncomplace.settings", Context.MODE_PRIVATE)
             .edit()
-            .putString("placedWidgets", legacy)
+            .putString("placedWidgets", beforeStacks)
             .remove("widgetSlots")
             .commit()
 
         val reloaded = WidgetStore(context)
         assertEquals(2, reloaded.slots.size)
-        assertEquals("Clock", reloaded.onHome().single().active?.label)
-        assertEquals("Notes", reloaded.onDrawer().single().active?.label)
+        assertEquals(listOf(61, 62), reloaded.slots.map { it.active!!.appWidgetId })
+    }
+
+    @Test
+    fun aSlotThatRememberedItsSurfaceStillLoads() {
+        val withSurface = """
+            [{"id":"aaaa1111","active":0,"onDrawer":true,"widgets":[
+                {"id":71,"provider":"app.uncomplace.test/Clock","label":"Clock","onDrawer":true}]}]
+        """.trimIndent()
+        context.getSharedPreferences("uncomplace.settings", Context.MODE_PRIVATE)
+            .edit()
+            .putString("widgetSlots", withSurface)
+            .remove("placedWidgets")
+            .commit()
+
+        val reloaded = WidgetStore(context)
+        assertEquals(1, reloaded.slots.size)
+        assertEquals("Clock", reloaded.slots.single().active?.label)
     }
 
     private fun widget(id: Int, label: String) = PlacedWidget(

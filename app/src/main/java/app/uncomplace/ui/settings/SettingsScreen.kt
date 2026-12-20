@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
@@ -160,14 +161,25 @@ fun SettingsScreen(
                 ListItem(
                     supportingContent = {
                         Text(
-                            text = stringResource(R.string.setting_widgets_drawer_note),
+                            text = stringResource(
+                                if (settings.drawerIsHome) {
+                                    R.string.setting_widgets_drawer_note
+                                } else {
+                                    R.string.setting_widgets_drawer_needs_drawer_home
+                                },
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
                     trailingContent = {
+                        // The drawer only exists as a surface for widgets when the drawer is the
+                        // home screen, so the switch is disabled rather than hidden: the row
+                        // stays, and says why it cannot be used yet.
                         Switch(
                             checked = settings.widgetsOnDrawer,
                             onCheckedChange = settings::updateWidgetsOnDrawer,
+                            enabled = settings.drawerIsHome,
+                            modifier = Modifier.testTag("widgets-on-drawer-switch"),
                         )
                     },
                 ) {

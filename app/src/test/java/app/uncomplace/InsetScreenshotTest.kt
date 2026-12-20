@@ -48,6 +48,7 @@ import app.uncomplace.ui.components.WidgetOfferHeader
 import app.uncomplace.ui.components.WidgetOfferList
 import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.systemBarsInsets
+import app.uncomplace.ui.widgets.StackEditorDialog
 import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.HomeScreen
@@ -217,6 +218,120 @@ class InsetScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-full.png")
+    }
+
+    /**
+     * The two widget rows as they now stand: the drawer row disabled while the drawer is not the
+     * home screen, with the reason naming the option exactly as the row below it is labelled.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h1500dp-xhdpi")
+    fun widgetsSettingsRows() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsStore(context).apply {
+            updateDrawerIsHome(false)
+            updateWidgetsOnHome(true)
+        }
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    SettingsScreen(settings = settings, frameStats = FrameStats(), onBack = {})
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/widgets-settings.png")
+    }
+
+    /** Widgets on the home screen: header and Remove / Stack, and no Move button anywhere. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun widgetsOnTheHomeScreen() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsStore(context).apply {
+            updateWidgetsOnHome(true)
+            updateDrawerIsHome(false)
+        }
+        val widgets = WidgetStore(context)
+        widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
+        widgets.add(
+            app.uncomplace.data.PlacedWidget(
+                appWidgetId = 901,
+                provider = ComponentName("app.uncomplace.test", "Clock"),
+                label = "Clock",
+            ),
+        )
+        widgets.add(
+            app.uncomplace.data.PlacedWidget(
+                appWidgetId = 902,
+                provider = ComponentName("app.uncomplace.test", "Weather"),
+                label = "Weather",
+            ),
+        )
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                apps = SampleApps,
+                                isLoading = false,
+                                isDefaultLauncher = true,
+                            ),
+                            settings = settings,
+                            widgets = widgets,
+                            frameStats = FrameStats(),
+                            onLaunch = { _, _ -> },
+                            onSetAsDefault = {},
+                            onOpenAppInfo = {},
+                            onUninstall = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/widgets-home.png")
+    }
+
+    /** The stack editor: order is dragged now, so the only button left is Pull out. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun stackEditorHasNoMoveButtons() {
+        val slot = app.uncomplace.data.WidgetSlot(
+            id = "render",
+            widgets = listOf(
+                app.uncomplace.data.PlacedWidget(
+                    911,
+                    ComponentName("app.uncomplace.test", "Clock"),
+                    "Clock",
+                ),
+                app.uncomplace.data.PlacedWidget(
+                    912,
+                    ComponentName("app.uncomplace.test", "Weather"),
+                    "Weather",
+                ),
+                app.uncomplace.data.PlacedWidget(
+                    913,
+                    ComponentName("app.uncomplace.test", "Notes"),
+                    "Notes",
+                ),
+            ),
+            activeIndex = 0,
+        )
+        composeRule.setContent {
+            UncomplaceTheme {
+                StackEditorDialog(
+                    slot = slot,
+                    onMove = { _, _ -> },
+                    onPullOut = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/widgets-stack-editor.png")
     }
 
     private fun render(drawerIsHome: Boolean, file: String) {

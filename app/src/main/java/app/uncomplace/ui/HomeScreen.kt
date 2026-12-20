@@ -98,7 +98,7 @@ import app.uncomplace.ui.widgets.appIcon
 import app.uncomplace.ui.widgets.placeWidget
 import app.uncomplace.ui.widgets.widgetOffers
 import app.uncomplace.ui.widgets.WidgetPickerSheet
-import app.uncomplace.ui.widgets.WidgetSlotView
+import app.uncomplace.ui.widgets.WidgetArea
 import app.uncomplace.ui.widgets.rememberWidgetHost
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.Motion
@@ -144,8 +144,10 @@ fun HomeScreen(
     var widgetAppIcon by remember { mutableStateOf<ImageBitmap?>(null) }
     var widgetOffers by remember { mutableStateOf<List<WidgetOffer>>(emptyList()) }
     var drawerPeek by remember { mutableStateOf(false) }
-    val homeSlots = if (settings.widgetsOnHome || homePeek) widgets.onHome() else emptyList()
-    val drawerSlots = if (settings.widgetsOnDrawer || drawerPeek) widgets.onDrawer() else emptyList()
+    // One list of widgets, shown on whichever surfaces have them turned on. Peek is per surface
+    // and only ever reveals; it never opens a picker.
+    val homeSlots = if (settings.widgetsOnHome || homePeek) widgets.slots else emptyList()
+    val drawerSlots = if (settings.widgetsOnDrawer || drawerPeek) widgets.slots else emptyList()
 
     val bars = systemBarsInsets()
     val gestures = systemGestureInsets()
@@ -216,24 +218,19 @@ fun HomeScreen(
                 slots = drawerSlots,
                 widgetHost = widgetHost,
                 onLongPressEmptySpace = {
-                    if (settings.widgetsOnDrawer) {
-                        pickerTargetSlot = null
-                        showWidgetPicker = true
-                    } else {
-                        drawerPeek = true
-                    }
+                    if (!settings.widgetsOnDrawer) drawerPeek = true
                 },
                 onRemoveWidget = { widget ->
                     widgets.remove(widget.appWidgetId)
                     widgetHost.deleteAppWidgetId(widget.appWidgetId)
                 },
-                onMoveSlot = { slot -> widgets.moveToSurface(slot.id, !slot.onDrawer) },
                 onAddToStack = { slot ->
                     pickerTargetSlot = slot.id
                     showWidgetPicker = true
                 },
                 onEditStack = { slot -> editingSlot = slot },
                 onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
+                onReorder = { from, to -> widgets.moveSlot(from, to) },
             )
         } else {
             Scaffold(
@@ -267,14 +264,9 @@ fun HomeScreen(
                         .pointerInput(settings.widgetsOnHome) {
                             detectTapGestures(
                                 onTap = { homePeek = false },
-                                onLongPress = {
-                                    if (settings.widgetsOnHome) {
-                                        pickerTargetSlot = null
-                                        showWidgetPicker = true
-                                    } else {
-                                        homePeek = true
-                                    }
-                                },
+                                // Empty space reveals hidden widgets and does nothing else: the
+                                // only way to add one is an app's own icon.
+                                onLongPress = { if (!settings.widgetsOnHome) homePeek = true },
                             )
                         },
                     contentPadding = PaddingValues(
@@ -293,29 +285,21 @@ fun HomeScreen(
                     }
                     if (homeSlots.isNotEmpty()) {
                         item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                homeSlots.forEach { slot ->
-                                    WidgetSlotView(
-                                        slot = slot,
-                                        host = widgetHost,
-                                        onRemove = { widget ->
-                                            widgets.remove(widget.appWidgetId)
-                                            widgetHost.deleteAppWidgetId(widget.appWidgetId)
-                                        },
-                                        onMoveSurface = { moved ->
-                                            widgets.moveToSurface(moved.id, !moved.onDrawer)
-                                        },
-                                        onAddToStack = { target ->
-                                            pickerTargetSlot = target.id
-                                            showWidgetPicker = true
-                                        },
-                                        onEditStack = { edited -> editingSlot = edited },
-                                        onActiveChange = { index ->
-                                            widgets.setActive(slot.id, index)
-                                        },
-                                    )
-                                }
-                            }
+                            WidgetArea(
+                                slots = homeSlots,
+                                host = widgetHost,
+                                onRemove = { widget ->
+                                    widgets.remove(widget.appWidgetId)
+                                    widgetHost.deleteAppWidgetId(widget.appWidgetId)
+                                },
+                                onAddToStack = { target ->
+                                    pickerTargetSlot = target.id
+                                    showWidgetPicker = true
+                                },
+                                onEditStack = { edited -> editingSlot = edited },
+                                onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
+                                onReorder = { from, to -> widgets.moveSlot(from, to) },
+                            )
                         }
                     }
                     if (state.isLoading) {
@@ -409,24 +393,19 @@ fun HomeScreen(
                         slots = drawerSlots,
                         widgetHost = widgetHost,
                         onLongPressEmptySpace = {
-                            if (settings.widgetsOnDrawer) {
-                                pickerTargetSlot = null
-                                showWidgetPicker = true
-                            } else {
-                                drawerPeek = true
-                            }
+                            if (!settings.widgetsOnDrawer) drawerPeek = true
                         },
                         onRemoveWidget = { widget ->
                             widgets.remove(widget.appWidgetId)
                             widgetHost.deleteAppWidgetId(widget.appWidgetId)
                         },
-                        onMoveSlot = { slot -> widgets.moveToSurface(slot.id, !slot.onDrawer) },
                         onAddToStack = { slot ->
                             pickerTargetSlot = slot.id
                             showWidgetPicker = true
                         },
                         onEditStack = { slot -> editingSlot = slot },
                         onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
+                        onReorder = { from, to -> widgets.moveSlot(from, to) },
                     )
                     HomeBar(
                         labelRes = R.string.home,
@@ -468,7 +447,7 @@ fun HomeScreen(
                 if (target != null) {
                     widgets.addToStack(target, placed)
                 } else {
-                    widgets.add(placed, onDrawer = settings.drawerIsHome)
+                    widgets.add(placed)
                 }
             },
             onNeedsSystemBind = { appWidgetId, provider -> onBindWidget(appWidgetId, provider) },
@@ -537,7 +516,7 @@ fun HomeScreen(
                     context = context,
                     host = widgetHost,
                     offer = offer,
-                    onBound = { placed -> widgets.add(placed, onDrawer = settings.drawerIsHome) },
+                    onBound = { placed -> widgets.add(placed) },
                     onNeedsSystemBind = onBindWidget,
                 )
                 widgetAppPackage = null

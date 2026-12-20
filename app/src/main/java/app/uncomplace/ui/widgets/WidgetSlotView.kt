@@ -42,7 +42,6 @@ fun WidgetSlotView(
     slot: WidgetSlot,
     host: AppWidgetHost,
     onRemove: (PlacedWidget) -> Unit,
-    onMoveSurface: (WidgetSlot) -> Unit,
     onAddToStack: (WidgetSlot) -> Unit,
     onEditStack: (WidgetSlot) -> Unit,
     onActiveChange: (Int) -> Unit,
@@ -58,13 +57,6 @@ fun WidgetSlotView(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = { onRemove(active) }) {
                         Text(stringResource(R.string.widget_remove))
-                    }
-                    TextButton(onClick = { onMoveSurface(slot) }) {
-                        Text(
-                            stringResource(
-                                if (slot.onDrawer) R.string.widget_to_home else R.string.widget_to_drawer,
-                            ),
-                        )
                     }
                     TextButton(onClick = { onAddToStack(slot) }) {
                         Text(stringResource(R.string.widget_add_to_stack))
