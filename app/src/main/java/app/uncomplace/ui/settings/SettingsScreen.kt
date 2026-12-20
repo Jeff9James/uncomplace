@@ -1,6 +1,5 @@
 package app.uncomplace.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,7 +54,6 @@ fun SettingsScreen(
     settings: SettingsStore,
     frameStats: FrameStats,
     onBack: () -> Unit,
-    onAddWidget: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val bars = systemBarsInsets()
@@ -179,23 +177,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            item {
-                ListItem(
-                    modifier = Modifier.clickable(onClick = onAddWidget),
-                    trailingContent = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add),
-                            contentDescription = null,
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.setting_add_widget),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-
             item { SectionHeader(stringResource(R.string.section_layout)) }
             item {
                 ChoiceRow(

@@ -141,3 +141,11 @@ role a Material component draws from is still the Material baseline value.
 | A card shows the provider's own preview | `AppWidgetProviderInfo.previewImage` at the widget's aspect; a size-shaped box with the cells when the provider ships none | Android offers no live preview without binding the widget first |
 | The size label is computed, not guessed | `ceil((dp + 30) / 70)` per axis, shown as `3x1` | The same arithmetic the platform documents, so it matches what other launchers show |
 | The description comes from the provider | `loadDescription` on Android 12+, the app's name before that | Better an honest short line than a made-up one |
+
+## One door per thing
+
+| Rule | Value | Why |
+| --- | --- | --- |
+| A widget is added from the app's icon | long press the icon, then Widgets | The icon is where he looks; a settings row was a second door to the same room and it is gone |
+| The drawer's icons open the same sheet | `onLongPressApp` on a drawer row, same `AppActionsSheet` as the grid | An app that is not on the home screen still has to reach its widgets |
+| Empty space still opens the flat picker | long press on empty space, when widgets are showing | It is the only way to a widget whose app has no launcher icon, and it is a gesture, not a settings row |

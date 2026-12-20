@@ -159,48 +159,6 @@ private fun TabRow() {
 }
 
 /**
- * Every app that offers widgets, so the Settings entry has somewhere to start that is not a flat
- * list of every widget on the device.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun WidgetAppsSheet(
-    apps: List<Pair<String, List<WidgetOffer>>>,
-    onPickApp: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
-        ) {
-            Text(
-                text = stringResource(R.string.widget_apps_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
-            )
-            HorizontalDivider()
-            apps.forEach { (packageName, offers) ->
-                ListItem(
-                    onClick = { onPickApp(packageName) },
-                    trailingContent = {
-                        Text(
-                            text = offers.size.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                ) {
-                    Text(text = offers.first().appLabel, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-        }
-    }
-}
-
-/**
  * The widgets one app offers: its name and icon at the top, the count on the right, and a card
  * per widget with the provider's own preview, the widget's name, the cells it wants and a line
  * about what it does.

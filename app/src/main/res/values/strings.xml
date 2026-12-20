@@ -42,7 +42,6 @@
     <string name="setting_widgets_home_note">Off hides them. Holding empty space brings them back.</string>
     <string name="setting_widgets_drawer">Widgets on the app drawer</string>
     <string name="setting_widgets_drawer_note">Off hides them there. Holding empty space brings them back.</string>
-    <string name="setting_add_widget">Add a widget</string>
     <string name="widget_picker_title">Add a widget</string>
     <string name="widget_picker_empty">No widgets are offered by the apps on this device.</string>
     <string name="widget_remove">Remove</string>
@@ -60,7 +59,6 @@
     <string name="app_remove_from_home">Remove from Home</string>
     <string name="app_widgets">Widgets</string>
     <string name="app_tab_new">New</string>
-    <string name="widget_apps_title">Widgets, by app</string>
     <string name="widget_count">%1$d</string>
     <string name="selection_count">%1$d selected</string>
     <string name="selection_uninstall">Uninstall</string>

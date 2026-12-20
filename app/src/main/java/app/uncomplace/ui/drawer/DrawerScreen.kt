@@ -3,7 +3,9 @@ package app.uncomplace.ui.drawer
 import android.graphics.Rect as AndroidRect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -109,6 +114,7 @@ fun DrawerScreen(
     iconSizeDp: Int,
     labelLines: Int,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
+    onLongPressApp: (InstalledApp) -> Unit = {},
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     blurWallpaper: Boolean = true,
@@ -255,6 +261,7 @@ fun DrawerScreen(
                                 iconSizeDp = iconSizeDp,
                                 labelLines = labelLines,
                                 onLaunch = onLaunch,
+                                onLongPress = onLongPressApp,
                             )
                         }
                     }
@@ -283,20 +290,33 @@ fun DrawerScreen(
 
 /** One app in the drawer: a row, which is what a list wants. */
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun DrawerRow(
     app: InstalledApp,
     iconSizeDp: Int,
     labelLines: Int,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
+    onLongPress: (InstalledApp) -> Unit,
 ) {
     var bounds by remember { mutableStateOf(AndroidRect()) }
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     ListItem(
-        onClick = { onLaunch(app, bounds) },
         // Transparent, so the wallpaper the drawer sits on is visible behind the rows. The scrim
         // above the wallpaper is what keeps the labels readable, not an opaque row.
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier
             .padding(start = 12.dp, end = 28.dp)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                onClick = { onLaunch(app, bounds) },
+                onLongClickLabel = app.label,
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress(app)
+                },
+            )
             .onGloballyPositioned { coordinates ->
             val position = coordinates.positionInWindow()
             val size = coordinates.size

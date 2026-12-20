@@ -92,13 +92,11 @@ import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
-import app.uncomplace.ui.components.WidgetAppsSheet
 import app.uncomplace.ui.widgets.StackEditorDialog
 import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.ui.widgets.appIcon
 import app.uncomplace.ui.widgets.placeWidget
 import app.uncomplace.ui.widgets.widgetOffers
-import app.uncomplace.ui.widgets.widgetOffersByApp
 import app.uncomplace.ui.widgets.WidgetPickerSheet
 import app.uncomplace.ui.widgets.WidgetSlotView
 import app.uncomplace.ui.widgets.rememberWidgetHost
@@ -145,7 +143,6 @@ fun HomeScreen(
     var widgetAppLabel by remember { mutableStateOf("") }
     var widgetAppIcon by remember { mutableStateOf<ImageBitmap?>(null) }
     var widgetOffers by remember { mutableStateOf<List<WidgetOffer>>(emptyList()) }
-    var showWidgetApps by remember { mutableStateOf(false) }
     var drawerPeek by remember { mutableStateOf(false) }
     val homeSlots = if (settings.widgetsOnHome || homePeek) widgets.onHome() else emptyList()
     val drawerSlots = if (settings.widgetsOnDrawer || drawerPeek) widgets.onDrawer() else emptyList()
@@ -213,6 +210,7 @@ fun HomeScreen(
                 iconSizeDp = settings.iconSizeDp,
                 labelLines = settings.labelLines,
                 onLaunch = onLaunch,
+                onLongPressApp = { app -> actionsTarget = app },
                 bottomInset = navBarBottom,
                 blurWallpaper = settings.wallpaperBlur,
                 slots = drawerSlots,
@@ -402,6 +400,10 @@ fun HomeScreen(
                             showDrawer = false
                             onLaunch(app, bounds)
                         },
+                        onLongPressApp = { app ->
+                            showDrawer = false
+                            actionsTarget = app
+                        },
                         bottomInset = 72.dp,
                         blurWallpaper = settings.wallpaperBlur,
                         slots = drawerSlots,
@@ -453,10 +455,6 @@ fun HomeScreen(
                     settings = settings,
                     frameStats = frameStats,
                     onBack = { showSettings = false },
-                    onAddWidget = {
-                        showSettings = false
-                        showWidgetApps = true
-                    },
                 )
             }
         }
@@ -545,22 +543,6 @@ fun HomeScreen(
                 widgetAppPackage = null
             },
             onDismiss = { widgetAppPackage = null },
-        )
-    }
-
-    if (showWidgetApps) {
-        val apps = remember { widgetOffersByApp(context) }
-        WidgetAppsSheet(
-            apps = apps,
-            onPickApp = { packageName ->
-                val offers = apps.firstOrNull { it.first == packageName }?.second.orEmpty()
-                widgetAppPackage = packageName
-                widgetAppLabel = offers.firstOrNull()?.appLabel ?: packageName
-                widgetAppIcon = appIcon(context, packageName)
-                widgetOffers = offers
-                showWidgetApps = false
-            },
-            onDismiss = { showWidgetApps = false },
         )
     }
 
