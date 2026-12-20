@@ -4,7 +4,7 @@
   "name": "Glassmorphism",
   "icon": {
     "shape": "squircle",
-    "roundness": 2.6,
+    "roundness": 2.1,
     "legacyInsetDp": 2,
     "tint": false
   },
@@ -17,27 +17,27 @@
     "onPrimary": "#06263A"
   },
   "type": {
-    "roundness": 90,
+    "roundness": 95,
     "labelStyle": "wide"
   },
   "grid": {
-    "columns": 0,
-    "iconSizeDp": 56,
+    "columns": 4,
+    "iconSizeDp": 58,
     "labelLines": 2,
     "tileCornerRadiusDp": 32,
-    "spacingDp": 4,
-    "rowSpacingDp": 12
+    "spacingDp": 6,
+    "rowSpacingDp": 14
   },
   "clock": {
     "style": "large",
     "showDate": true
   },
   "widgets": {
-    "cornerRadiusDp": 24,
+    "cornerRadiusDp": 32,
     "showStackDots": true
   },
   "wallpaper": {
     "blur": true,
-    "scrim": 0.3
+    "scrim": 0.08
   }
 }

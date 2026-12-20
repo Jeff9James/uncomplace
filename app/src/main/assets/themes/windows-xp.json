@@ -4,7 +4,7 @@
   "name": "Windows XP",
   "icon": {
     "shape": "rounded",
-    "cornerRadiusDp": 8,
+    "cornerRadiusDp": 6,
     "legacyInsetDp": 2,
     "tint": false
   },
@@ -17,27 +17,27 @@
     "onPrimary": "#FFFFFF"
   },
   "type": {
-    "roundness": 20,
+    "roundness": 12,
     "labelStyle": "normal"
   },
   "grid": {
-    "columns": 0,
-    "iconSizeDp": 48,
-    "labelLines": 2,
-    "tileCornerRadiusDp": 6,
-    "spacingDp": 2,
-    "rowSpacingDp": 4
+    "columns": 5,
+    "iconSizeDp": 40,
+    "labelLines": 1,
+    "tileCornerRadiusDp": 2,
+    "spacingDp": 0,
+    "rowSpacingDp": 6
   },
   "clock": {
     "style": "compact",
     "showDate": true
   },
   "widgets": {
-    "cornerRadiusDp": 6,
+    "cornerRadiusDp": 4,
     "showStackDots": true
   },
   "wallpaper": {
     "blur": false,
-    "scrim": 0.25
+    "scrim": 0.22
   }
 }

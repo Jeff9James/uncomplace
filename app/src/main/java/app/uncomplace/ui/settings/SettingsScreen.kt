@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
+import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.perf.FrameStats
@@ -61,6 +62,7 @@ fun SettingsScreen(
     settings: SettingsStore,
     frameStats: FrameStats,
     onBack: () -> Unit,
+    previewApps: List<InstalledApp> = emptyList(),
 ) {
     val uriHandler = LocalUriHandler.current
     var showThemes by remember { mutableStateOf(false) }
@@ -70,7 +72,11 @@ fun SettingsScreen(
     val navBarBottom = barsPadding.calculateBottomPadding()
 
     if (showThemes && themesetStore != null) {
-        ThemePickerScreen(store = themesetStore, onBack = { showThemes = false })
+        ThemePickerScreen(
+            store = themesetStore,
+            apps = previewApps,
+            onBack = { showThemes = false },
+        )
         return
     }
 

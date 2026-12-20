@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +42,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.Themeset
 import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.components.HomePreview
 import androidx.compose.foundation.layout.asPaddingValues
 import app.uncomplace.ui.systemBarsInsets
 
@@ -55,6 +61,7 @@ import app.uncomplace.ui.systemBarsInsets
 @Composable
 fun ThemePickerScreen(
     store: ThemesetStore,
+    apps: List<InstalledApp> = emptyList(),
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -124,13 +131,22 @@ fun ThemePickerScreen(
             items(store.all(), key = { it.id }) { theme ->
                 ListItem(
                     modifier = Modifier.clickable { store.select(theme.id) },
+                    // The preview is the theme's own home screen, drawn by the code that draws
+                    // the real one, so a theme is judged by looking rather than by applying it
+                    // and living with it for a minute.
+                    leadingContent = {
+                        HomePreview(
+                            themeset = theme,
+                            apps = apps,
+                            modifier = Modifier
+                                .size(width = PREVIEW_WIDTH_DP.dp, height = PREVIEW_HEIGHT_DP.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .testTag("theme-preview-${theme.id}"),
+                        )
+                    },
                     supportingContent = {
                         Text(
-                            text = if (theme.id in store.userThemes.map { it.id }) {
-                                stringResource(R.string.theme_pasted)
-                            } else {
-                                stringResource(R.string.theme_built_in)
-                            },
+                            text = signatureOf(theme),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
@@ -238,3 +254,42 @@ fun ThemePickerScreen(
         )
     }
 }
+
+/**
+ * One line saying what a theme does beyond its colours: the shape and density of its grid, the
+ * clock, and how far its scrim lets the wallpaper through. It is the same facts the preview
+ * shows, in words, for the themes whose difference is a number rather than a picture.
+ */
+private fun signatureOf(theme: Themeset): String {
+    val shape = when (theme.icon.shape) {
+        "square" -> "square icons"
+        "circle" -> "circle icons"
+        "rounded" -> "rounded icons"
+        else -> "squircle icons"
+    }
+    val grid = if (theme.grid.columns == 0) {
+        "auto grid"
+    } else {
+        "${theme.grid.columns} columns"
+    }
+    val clock = when (theme.clock.style) {
+        "compact" -> "compact clock"
+        "mono" -> "mono clock"
+        else -> "large clock"
+    }
+    val builtIn = if (theme.id in BUILT_IN_IDS) {
+        "Built in"
+    } else {
+        "Pasted"
+    }
+    return "$builtIn · $shape · $grid · ${theme.grid.iconSizeDp}dp · $clock"
+}
+
+private val BUILT_IN_IDS = setOf(
+    "default", "cyberpunk", "glassmorphism", "hacker-terminal",
+    "material-you", "pixelated", "tui-retro", "windows-xp",
+)
+
+/** A theme row's preview: tall enough to show two rows of icons at any theme's density. */
+private const val PREVIEW_WIDTH_DP = 78
+private const val PREVIEW_HEIGHT_DP = 104

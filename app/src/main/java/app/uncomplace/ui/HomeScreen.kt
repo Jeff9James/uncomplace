@@ -400,6 +400,9 @@ fun HomeScreen(
                     settings = settings,
                     frameStats = frameStats,
                     onBack = { showSettings = false },
+                    // The theme picker previews the home screen with the icons already in hand,
+                    // so a theme can be judged without applying it first.
+                    previewApps = state.apps.take(PREVIEW_APP_COUNT),
                 )
             }
         }
@@ -574,7 +577,7 @@ private fun BlurredWallpaper() {
  * photo without drawing a card behind every icon.
  */
 @Composable
-private fun WallpaperScrim(strength: Float) {
+internal fun WallpaperScrim(strength: Float) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -669,6 +672,9 @@ private fun formatShortDate(date: LocalDateTime): String =
 private const val WIDTH_COMPACT_DP = 360
 private const val WIDTH_MEDIUM_DP = 600
 private const val WIDTH_EXPANDED_DP = 840
+
+/** How many icons a theme preview draws: two rows on a phone, whatever the theme's density. */
+private const val PREVIEW_APP_COUNT = 12
 
 /** Space between the settings mark and the screen edge, before the gesture strip is added. */
 private const val MARK_END_DP = 12

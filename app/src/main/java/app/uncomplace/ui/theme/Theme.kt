@@ -36,22 +36,6 @@ fun UncomplaceTheme(content: @Composable () -> Unit) {
     // The look comes from the themeset in force, which is data. Switching a theme recomposes the
     // whole app, so it applies without a restart. See Themeset.kt for the schema.
     val store = remember(context) { ThemesetStore(context) }
-    val themeset = store.current
-
-    val colorScheme = if (themeset.palette.mode == "dynamic" && Build.VERSION.SDK_INT >= 31) {
-        dynamicDarkColorScheme(context)
-    } else {
-        schemeFrom(themeset.palette)
-    }
-
-    val themeDefinition = ThemeDefinition(
-        id = themeset.id,
-        name = themeset.name,
-        tileCornerRadiusDp = themeset.grid.tileCornerRadiusDp,
-        roundness = themeset.type.roundness,
-    )
-    val iconShape = iconShapeFor(themeset.icon)
-
     val reducedMotion = remember(context) {
         Settings.Global.getFloat(
             context.contentResolver,
@@ -60,28 +44,8 @@ fun UncomplaceTheme(content: @Composable () -> Unit) {
         ) == 0f
     }
 
-    val density = LocalDensity.current
-    val cappedDensity = remember(density) {
-        Density(
-            density = density.density,
-            fontScale = density.fontScale.coerceAtMost(MAX_FONT_SCALE),
-        )
-    }
-
-    CompositionLocalProvider(
-        LocalReducedMotion provides reducedMotion,
-        LocalThemeDefinition provides themeDefinition,
-        LocalThemeset provides themeset,
-        LocalThemesetStore provides store,
-        LocalIconShape provides iconShape,
-        LocalDensity provides cappedDensity,
-    ) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),
-            typography = AlloType.typography(themeDefinition),
-            content = content,
-        )
+    CompositionLocalProvider(LocalThemesetStore provides store) {
+        ThemeSurface(themeset = store.current, reducedMotion = reducedMotion, content = content)
     }
 }
 
@@ -91,25 +55,3 @@ val LocalThemeset = androidx.compose.runtime.staticCompositionLocalOf { Themeset
 /** The store, so the picker can switch, import, export and delete. */
 val LocalThemesetStore = androidx.compose.runtime.staticCompositionLocalOf<ThemesetStore?> { null }
 
-/** The mask every app icon is drawn through, as the themeset asks for it. */
-val LocalIconShape = androidx.compose.runtime.staticCompositionLocalOf<Shape> { SquircleShape() }
-
-private fun iconShapeFor(icon: app.uncomplace.data.IconStyle): Shape = when (icon.shape) {
-    "circle" -> CircleShape
-    "square" -> RectangleShape
-    "rounded" -> RoundedCornerShape(icon.cornerRadiusDp.dp)
-    else -> SquircleShape(icon.roundness)
-}
-
-private fun schemeFrom(palette: Palette) = UncomplaceDarkColors.copy(
-    background = palette.background,
-    surface = palette.surface,
-    surfaceContainer = palette.surface,
-    surfaceContainerHigh = palette.surface,
-    surfaceContainerHighest = palette.surface,
-    onBackground = palette.onSurface,
-    onSurface = palette.onSurface,
-    onSurfaceVariant = palette.onSurface.copy(alpha = 0.72f),
-    primary = palette.primary,
-    onPrimary = palette.onPrimary,
-)
