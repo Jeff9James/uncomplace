@@ -51,7 +51,7 @@ class InsetLayoutTest {
     private val screenHeight = 780.dp
 
     @Test
-    fun theMarkAndThePillClearAGivenInset() {
+    fun theMarkClearsAGivenInset() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val statusPx = with(composeRule.density) { statusBar.roundToPx() }
         composeRule.mainClock.autoAdvance = false
@@ -86,11 +86,6 @@ class InsetLayoutTest {
             mark.top >= statusBar,
         )
 
-        val pill = composeRule.onNodeWithText("All apps").getUnclippedBoundsInRoot()
-        assertTrue(
-            "the pill ends at ${pill.bottom}, past the bottom of the $screenHeight screen",
-            pill.bottom <= screenHeight,
-        )
     }
 
     @Test

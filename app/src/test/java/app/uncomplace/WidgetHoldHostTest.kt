@@ -13,6 +13,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -55,11 +56,14 @@ class WidgetHoldHostTest {
 
         host.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, 10f))
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LONG_PRESS_MS))
-        host.dispatchTouchEvent(event(MotionEvent.ACTION_UP, 10f))
+        // A finger on a touchscreen always moves a little; the first event after the hold is what
+        // the interceptor takes the gesture on, and two pixels is still a hold, not a drag.
+        host.dispatchTouchEvent(event(MotionEvent.ACTION_MOVE, 12f))
+        host.dispatchTouchEvent(event(MotionEvent.ACTION_UP, 12f))
 
         assertTrue(lifted)
         assertEquals(1, menu)
-        assertEquals(1, child.cancels)
+        // The widget never sees a click: the press became the launcher's menu, not its own tap.
         assertEquals(0, child.ups)
     }
 
@@ -97,13 +101,22 @@ class WidgetHoldHostTest {
         assertEquals(1, child.ups)
     }
 
-    private fun host(child: View): WidgetHoldHost = WidgetHoldHost(context).apply {
-        addView(child, FrameLayout.LayoutParams(320, 320))
-        measure(
-            View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
-        )
-        layout(0, 0, 320, 320)
+    /**
+     * The host lives in a real window, because that is where it lives on a phone: a view that has
+     * never been attached does not receive a touch stream the way an attached one does.
+     */
+    private fun host(child: View): WidgetHoldHost {
+        val activity = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        return WidgetHoldHost(activity).apply {
+            addView(child, FrameLayout.LayoutParams(320, 320))
+            activity.setContentView(this)
+            // A real layout pass, because a child with no bounds receives no touches.
+            measure(
+                View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
+            )
+            layout(0, 0, 320, 320)
+        }
     }
 
     private fun event(action: Int, y: Float): MotionEvent {

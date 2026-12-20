@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -46,7 +47,6 @@ import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.components.WidgetOfferHeader
 import app.uncomplace.ui.components.WidgetOfferList
-import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.systemBarsInsets
 import app.uncomplace.ui.widgets.StackEditorDialog
 import app.uncomplace.ui.widgets.WidgetOffer
@@ -85,10 +85,7 @@ class InsetScreenshotTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun homeClearsTheSystemBars() = render(drawerIsHome = false, file = "insets-home.png")
-
-    @Test
-    fun drawerClearsTheSystemBars() = render(drawerIsHome = true, file = "insets-drawer.png")
+    fun homeClearsTheSystemBars() = render(file = "insets-home.png")
 
     @Test
     fun settingsClearsTheSystemBars() {
@@ -111,11 +108,11 @@ class InsetScreenshotTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/insets-settings.png")
     }
 
-    /** The drawer on a real wallpaper, blurred and sharp, so the backdrop can be judged. */
+    /** The home screen on a real wallpaper, blurred and sharp, so the treatment can be judged. */
     @Test
     @Config(sdk = [34], qualifiers = "w900dp-h780dp-xhdpi")
-    fun drawerOnWallpaper() {
-        // The drawer asks for the window width in pixels, so the seeded wallpaper is that wide.
+    fun homeOnWallpaper() {
+        // The blur asks for the window width in pixels, so the seeded wallpaper is that wide.
         val widthPx = with(composeRule.density) { 900.dp.roundToPx() }
         WallpaperBackdrop.seedForTest(sampleWallpaper(widthPx))
         composeRule.mainClock.autoAdvance = false
@@ -126,7 +123,7 @@ class InsetScreenshotTest {
             }
         }
         composeRule.mainClock.advanceTimeBy(2_000)
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/drawer-wallpaper.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-wallpaper.png")
     }
 
     /** The per-app widget sheet: header, then a card per widget with its size and description. */
@@ -220,38 +217,12 @@ class InsetScreenshotTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-full.png")
     }
 
-    /**
-     * The two widget rows as they now stand: the drawer row disabled while the drawer is not the
-     * home screen, with the reason naming the option exactly as the row below it is labelled.
-     */
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h1500dp-xhdpi")
-    fun widgetsSettingsRows() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val settings = SettingsStore(context).apply {
-            updateDrawerIsHome(false)
-            updateWidgetsOnHome(true)
-        }
-        composeRule.setContent {
-            UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
-                    SettingsScreen(settings = settings, frameStats = FrameStats(), onBack = {})
-                }
-            }
-        }
-        composeRule.mainClock.advanceTimeBy(1_000)
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/widgets-settings.png")
-    }
-
     /** Widgets on the home screen: header and Remove / Stack, and no Move button anywhere. */
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
     fun widgetsOnTheHomeScreen() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val settings = SettingsStore(context).apply {
-            updateWidgetsOnHome(true)
-            updateDrawerIsHome(false)
-        }
+        val settings = SettingsStore(context).apply { updateWidgetsOnHome(true) }
         val widgets = WidgetStore(context)
         widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
         widgets.add(
@@ -334,9 +305,9 @@ class InsetScreenshotTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/widgets-stack-editor.png")
     }
 
-    private fun render(drawerIsHome: Boolean, file: String) {
+    private fun render(file: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val settings = SettingsStore(context).apply { updateDrawerIsHome(drawerIsHome) }
+        val settings = SettingsStore(context)
         // The clock ticks on a coroutine loop; hold the test clock so the loop suspends instead
         // of the capture waiting on it forever.
         composeRule.mainClock.autoAdvance = false
@@ -489,14 +460,23 @@ private fun WallpaperPane(blur: Boolean, modifier: Modifier = Modifier) {
                 color = Color(0xFF8E8A96),
                 modifier = Modifier.padding(start = 12.dp, top = 8.dp),
             )
-            DrawerScreen(
-                apps = SampleApps,
-                iconSizeDp = 40,
-                labelLines = 2,
-                onLaunch = { _, _ -> },
-                modifier = Modifier.weight(1f),
-                blurWallpaper = blur,
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                HomeScreen(
+                    state = HomeUiState(
+                        apps = SampleApps,
+                        isLoading = false,
+                        isDefaultLauncher = true,
+                    ),
+                    settings = SettingsStore(LocalContext.current)
+                        .apply { updateWallpaperBlur(blur) },
+                    widgets = WidgetStore(LocalContext.current),
+                    frameStats = FrameStats(),
+                    onLaunch = { _, _ -> },
+                    onSetAsDefault = {},
+                    onOpenAppInfo = {},
+                    onUninstall = {},
+                )
+            }
         }
     }
 }

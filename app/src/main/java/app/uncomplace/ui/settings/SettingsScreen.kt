@@ -157,38 +157,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            item {
-                ListItem(
-                    supportingContent = {
-                        Text(
-                            text = stringResource(
-                                if (settings.drawerIsHome) {
-                                    R.string.setting_widgets_drawer_note
-                                } else {
-                                    R.string.setting_widgets_drawer_needs_drawer_home
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    trailingContent = {
-                        // The drawer only exists as a surface for widgets when the drawer is the
-                        // home screen, so the switch is disabled rather than hidden: the row
-                        // stays, and says why it cannot be used yet.
-                        Switch(
-                            checked = settings.widgetsOnDrawer,
-                            onCheckedChange = settings::updateWidgetsOnDrawer,
-                            enabled = settings.drawerIsHome,
-                            modifier = Modifier.testTag("widgets-on-drawer-switch"),
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.setting_widgets_drawer),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
             item { SectionHeader(stringResource(R.string.section_layout)) }
             item {
                 ChoiceRow(
@@ -202,27 +170,6 @@ fun SettingsScreen(
                     selected = settings.gridColumns,
                     onSelect = settings::updateGridColumns,
                 )
-            }
-            item {
-                ListItem(
-                    supportingContent = {
-                        Text(
-                            text = stringResource(R.string.setting_drawer_is_home_note),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    trailingContent = {
-                        Switch(
-                            checked = settings.drawerIsHome,
-                            onCheckedChange = settings::updateDrawerIsHome,
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.setting_drawer_is_home),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
             }
             item {
                 ChoiceRow(

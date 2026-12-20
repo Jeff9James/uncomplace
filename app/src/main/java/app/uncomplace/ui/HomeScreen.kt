@@ -89,7 +89,6 @@ import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.SettingsRing
-import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
 import app.uncomplace.ui.widgets.StackEditorDialog
@@ -97,6 +96,12 @@ import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.ui.widgets.appIcon
 import app.uncomplace.ui.widgets.placeWidget
 import app.uncomplace.ui.widgets.widgetOffers
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.widgets.WidgetPickerSheet
 import app.uncomplace.ui.widgets.WidgetArea
 import app.uncomplace.ui.widgets.WidgetSlotSheet
@@ -108,9 +113,9 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 
 /**
- * The home screen, and the two surfaces it can be: the wallpaper page with the app grid, or,
- * when the theme says so, the drawer itself. The status bar mark and the settings page sit
- * above both.
+ * The home screen: widgets at the top, the app grid below, one scroll. It is the launcher's only
+ * surface, so every installed app is reachable here. The status bar mark and the settings page sit
+ * above it.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -130,7 +135,6 @@ fun HomeScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
     var showSettings by remember { mutableStateOf(false) }
-    var showDrawer by remember { mutableStateOf(false) }
 
     // Widgets: hosted here, added through the picker, and hidden per surface rather than
     // deleted, so a long press on the surface they are hidden on brings the same ones back.
@@ -145,11 +149,8 @@ fun HomeScreen(
     var widgetAppLabel by remember { mutableStateOf("") }
     var widgetAppIcon by remember { mutableStateOf<ImageBitmap?>(null) }
     var widgetOffers by remember { mutableStateOf<List<WidgetOffer>>(emptyList()) }
-    var drawerPeek by remember { mutableStateOf(false) }
-    // One list of widgets, shown on whichever surfaces have them turned on. Peek is per surface
-    // and only ever reveals; it never opens a picker.
+    // Widgets have one home. Peek only ever reveals what the setting hides; it never adds.
     val homeSlots = if (settings.widgetsOnHome || homePeek) widgets.slots else emptyList()
-    val drawerSlots = if (settings.widgetsOnDrawer || drawerPeek) widgets.slots else emptyList()
 
     val bars = systemBarsInsets()
     val gestures = systemGestureInsets()
@@ -203,31 +204,15 @@ fun HomeScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // With the drawer as the home screen there is no wallpaper page behind anything.
-        if (!settings.drawerIsHome) {
-            WallpaperScrim()
+        // The wallpaper is the launcher's background now, and a photo is not something white
+        // labels can be read on, so the blurred capture goes under everything when it is on.
+        // With it off the window stays transparent and the system's own wallpaper shows through.
+        if (settings.wallpaperBlur) {
+            BlurredWallpaper()
         }
+        WallpaperScrim()
 
-        if (settings.drawerIsHome) {
-            DrawerScreen(
-                apps = state.apps,
-                iconSizeDp = settings.iconSizeDp,
-                labelLines = settings.labelLines,
-                onLaunch = onLaunch,
-                onLongPressApp = { app -> actionsTarget = app },
-                bottomInset = navBarBottom,
-                blurWallpaper = settings.wallpaperBlur,
-                slots = drawerSlots,
-                widgetHost = widgetHost,
-                onLongPressEmptySpace = {
-                    if (!settings.widgetsOnDrawer) drawerPeek = true
-                },
-                onLongPressWidget = { slot -> menuSlot = slot },
-                onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
-                onReorder = { from, to -> widgets.moveSlot(from, to) },
-            )
-        } else {
-            Scaffold(
+        Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 containerColor = Color.Transparent,
                 // Every inset is applied by hand below, so the bar and the body cannot
@@ -317,14 +302,6 @@ fun HomeScreen(
                 }
             }
 
-            HomeBar(
-                labelRes = R.string.all_apps,
-                onClick = { showDrawer = true },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 28.dp + navBarBottom),
-            )
-        }
 
         // The mark that names the app is the door into its settings. It sits in the launcher's
         // own top band, under the status bar inset rather than inside the system's status bar,
@@ -345,55 +322,6 @@ fun HomeScreen(
                     .align(Alignment.CenterEnd)
                     .padding(end = MARK_END_DP.dp + gestureEnd),
             )
-        }
-
-        if (!settings.drawerIsHome) {
-            BackHandler(enabled = showDrawer) { showDrawer = false }
-
-            AnimatedVisibility(
-                visible = showDrawer,
-                enter = slideInVertically(
-                    animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
-                ) { height -> height } + fadeIn(tween(Motion.SMALL_MS)),
-                exit = slideOutVertically(
-                    animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
-                ) { height -> height } + fadeOut(tween(Motion.SMALL_MS)),
-            ) {
-                // The bar rides up with the drawer, so there is always a visible way back out
-                // and the last row of apps never sits underneath it.
-                Box(modifier = Modifier.fillMaxSize()) {
-                    DrawerScreen(
-                        apps = state.apps,
-                        iconSizeDp = settings.iconSizeDp,
-                        labelLines = settings.labelLines,
-                        onLaunch = { app, bounds ->
-                            showDrawer = false
-                            onLaunch(app, bounds)
-                        },
-                        onLongPressApp = { app ->
-                            showDrawer = false
-                            actionsTarget = app
-                        },
-                        bottomInset = 72.dp,
-                        blurWallpaper = settings.wallpaperBlur,
-                        slots = drawerSlots,
-                        widgetHost = widgetHost,
-                        onLongPressEmptySpace = {
-                            if (!settings.widgetsOnDrawer) drawerPeek = true
-                        },
-                        onLongPressWidget = { slot -> menuSlot = slot },
-                        onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
-                        onReorder = { from, to -> widgets.moveSlot(from, to) },
-                    )
-                    HomeBar(
-                        labelRes = R.string.home,
-                        onClick = { showDrawer = false },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 28.dp + navBarBottom),
-                    )
-                }
-            }
         }
 
         BackHandler(enabled = showSettings) { showSettings = false }
@@ -571,42 +499,27 @@ private fun SelectionBar(
 }
 
 /**
- * The pill at the bottom of the screen that moves between the home screen and the drawer.
+ * The wallpaper, blurred, drawn by the launcher.
  *
- * Long press shows the build. The settings mark is the usual way to find that out, and when the
- * mark has been broken the version was the one thing nobody could report, so the pill answers it
- * without opening anything.
+ * App names sit on a photo, and a photo is not a background white text can be read on. The blur
+ * comes from one cached capture ([WallpaperBackdrop]) rather than a live effect, so it costs one
+ * bitmap per frame instead of a blur per frame.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeBar(
-    @StringRes labelRes: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun BlurredWallpaper() {
     val context = LocalContext.current
-    val interactionSource = remember { MutableInteractionSource() }
-    Surface(
-        modifier = modifier.combinedClickable(
-            interactionSource = interactionSource,
-            indication = ripple(),
-            onClick = onClick,
-            onLongClick = {
-                Toast.makeText(
-                    context,
-                    "uncomplace ${BuildInfo.VERSION_LABEL}",
-                    Toast.LENGTH_SHORT,
-                ).show()
-            },
-        ),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Text(
-            text = stringResource(labelRes),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+    val widthPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenWidthDp.dp.roundToPx()
+    }
+    val backdrop by produceState<android.graphics.Bitmap?>(initialValue = null, widthPx) {
+        value = WallpaperBackdrop.get(context, widthPx, true)
+    }
+    backdrop?.let { bitmap ->
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }

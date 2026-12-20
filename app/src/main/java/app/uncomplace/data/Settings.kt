@@ -35,16 +35,8 @@ class SettingsStore(context: Context) {
     var widgetsOnHome by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_ON_HOME, true))
         private set
 
-    /** Widgets on the app drawer, the same way: off hides them there until a long press. */
-    var widgetsOnDrawer by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_ON_DRAWER, false))
-        private set
-
-    /** When on, the drawer's wallpaper backdrop is blurred. On by default. */
+    /** When on, the wallpaper behind the home screen is blurred. On by default. */
     var wallpaperBlur by mutableStateOf(prefs.getBoolean(KEY_WALLPAPER_BLUR, true))
-        private set
-
-    /** When on, the app drawer is the home screen: there is no wallpaper page behind it. */
-    var drawerIsHome by mutableStateOf(prefs.getBoolean(KEY_DRAWER_IS_HOME, false))
         private set
 
     fun updateIconSizeDp(value: Int) {
@@ -57,11 +49,6 @@ class SettingsStore(context: Context) {
         prefs.edit().putInt(KEY_COLUMNS, gridColumns).apply()
     }
 
-    fun updateDrawerIsHome(value: Boolean) {
-        drawerIsHome = value
-        prefs.edit().putBoolean(KEY_DRAWER_IS_HOME, value).apply()
-    }
-
     fun togglePinned(packageName: String) {
         val next = pinnedApps.toMutableSet()
         if (!next.add(packageName)) next.remove(packageName)
@@ -72,11 +59,6 @@ class SettingsStore(context: Context) {
     fun updateWidgetsOnHome(value: Boolean) {
         widgetsOnHome = value
         prefs.edit().putBoolean(KEY_WIDGETS_ON_HOME, value).apply()
-    }
-
-    fun updateWidgetsOnDrawer(value: Boolean) {
-        widgetsOnDrawer = value
-        prefs.edit().putBoolean(KEY_WIDGETS_ON_DRAWER, value).apply()
     }
 
     fun updateWallpaperBlur(value: Boolean) {
@@ -100,10 +82,8 @@ class SettingsStore(context: Context) {
         private const val KEY_ICON_SIZE = "iconSizeDp"
         private const val KEY_COLUMNS = "gridColumns"
         private const val KEY_LABEL_LINES = "labelLines"
-        private const val KEY_DRAWER_IS_HOME = "drawerIsHome"
         private const val KEY_WALLPAPER_BLUR = "wallpaperBlur"
         private const val KEY_WIDGETS_ON_HOME = "widgetsOnHome"
         private const val KEY_PINNED = "pinnedApps"
-        private const val KEY_WIDGETS_ON_DRAWER = "widgetsOnDrawer"
     }
 }

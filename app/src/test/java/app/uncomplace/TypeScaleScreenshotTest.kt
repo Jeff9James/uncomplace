@@ -30,7 +30,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.ui.components.AppTile
-import app.uncomplace.ui.drawer.DrawerScreen
 import app.uncomplace.ui.theme.AlloType
 import app.uncomplace.ui.theme.LocalThemeDefinition
 import app.uncomplace.ui.theme.ThemeDefinition
@@ -68,18 +67,6 @@ class TypeScaleScreenshotTest {
             }
         }
         composeRule.onRoot().captureRoboImage("../docs/screenshots/type-two-themes.png")
-    }
-
-    @Test
-    @Config(sdk = [34], qualifiers = "w900dp-h780dp-xxhdpi")
-    fun drawer() {
-        composeRule.setContent {
-            Row(modifier = Modifier.fillMaxSize().background(Color(0xFF07070A))) {
-                DrawerPane(ThemeDefinition("sharp", "Sharp", 0f, 0), Modifier.weight(1f))
-                DrawerPane(ThemeDefinition("soft", "Soft", 40f, 100), Modifier.weight(1f))
-            }
-        }
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/drawer.png")
     }
 
     @Test
@@ -147,19 +134,6 @@ private fun AppCell(theme: ThemeDefinition, label: String, color: Long) {
         color = Color(0xFF1B1A20),
     ) {
         AppTile(SampleApp(label, color), {}, {}, iconSizeDp = 52, labelLines = 2)
-    }
-}
-
-/** The drawer: search field, sticky letter headers, one row per app, alphabet strip. */
-@Composable
-private fun DrawerPane(theme: ThemeDefinition, modifier: Modifier = Modifier) {
-    Themed(theme, modifier) {
-        DrawerScreen(
-            apps = SampleDrawerApps,
-            iconSizeDp = 40,
-            labelLines = 2,
-            onLaunch = { _, _ -> },
-        )
     }
 }
 

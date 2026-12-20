@@ -44,7 +44,6 @@ class WidgetHoldHost(context: Context) : FrameLayout(context) {
 
     private var holding = false
     private var downY = 0f
-    private var lastY = 0f
     private var travelled = 0f
 
     private val lift = Runnable {
@@ -58,7 +57,6 @@ class WidgetHoldHost(context: Context) : FrameLayout(context) {
                 holding = false
                 travelled = 0f
                 downY = ev.rawY
-                lastY = ev.rawY
                 handler.postDelayed(lift, longPressTimeout)
             }
 
@@ -78,12 +76,14 @@ class WidgetHoldHost(context: Context) : FrameLayout(context) {
         if (!holding) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                travelled += ev.rawY - lastY
-                lastY = ev.rawY
+                // Distance is measured from where the finger went down, not summed event by
+                // event: a move the widget still consumed cannot then be lost from the total.
+                travelled = ev.rawY - downY
                 onMove?.invoke(travelled)
             }
 
             MotionEvent.ACTION_UP -> {
+                travelled = ev.rawY - downY
                 if (abs(travelled) > touchSlop) onDrop?.invoke(travelled) else onMenu?.invoke()
                 finish()
             }
