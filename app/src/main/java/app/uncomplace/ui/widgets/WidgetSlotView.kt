@@ -39,6 +39,7 @@ fun WidgetSlotView(
     slot: WidgetSlot,
     host: AppWidgetHost,
     onActiveChange: (Int) -> Unit,
+    handle: ReorderHandle,
     modifier: Modifier = Modifier,
 ) {
     val active = slot.active ?: return
@@ -70,7 +71,12 @@ fun WidgetSlotView(
                     )
                 },
         ) {
-            LauncherWidgetView(host = host, widget = active, modifier = Modifier.fillMaxWidth())
+            LauncherWidgetView(
+                host = host,
+                widget = active,
+                handle = handle,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         if (slot.isStack) {

@@ -20,10 +20,12 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.widget.FrameLayout
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -70,6 +72,7 @@ fun rememberWidgetHost(): AppWidgetHost {
 fun LauncherWidgetView(
     host: AppWidgetHost,
     widget: PlacedWidget,
+    handle: ReorderHandle,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -77,12 +80,28 @@ fun LauncherWidgetView(
     val info = remember(widget.appWidgetId) {
         runCatching { manager.getAppWidgetInfo(widget.appWidgetId) }.getOrNull()
     }
+    // The view outlives a recomposition, so it reads the row's current handle rather than the one
+    // that happened to exist when it was created.
+    val currentHandle = rememberUpdatedState(handle)
 
     AndroidView(
         modifier = modifier.fillMaxWidth(),
         factory = { viewContext ->
-            runCatching { host.createView(viewContext, widget.appWidgetId, info) }
+            val child = runCatching { host.createView(viewContext, widget.appWidgetId, info) }
                 .getOrElse { missingWidgetView(viewContext, widget.label) }
+            WidgetHoldHost(viewContext).apply {
+                addView(
+                    child,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
+                onLift = { currentHandle.value.lift() }
+                onMove = { dy -> currentHandle.value.move(dy) }
+                onDrop = { dy -> currentHandle.value.drop(dy) }
+                onMenu = { currentHandle.value.menu() }
+            }
         },
         // The host view owns its own RemoteViews and its own updates; nothing is pushed from
         // here once it has been created for this id.

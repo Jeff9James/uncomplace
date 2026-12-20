@@ -39,8 +39,8 @@ class SettingsWidgetRowsTest {
         composeRule.onNodeWithText("Widgets on the app drawer").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("widgets-on-drawer-switch").performScrollTo().assertIsNotEnabled()
         composeRule.onNodeWithText(
-            "The app drawer is only a place for widgets once " +
-                "\"Make App Drawer the home screen\" is on.",
+            "Why on earth would you need the same damn widgets in 2 damn places on your " +
+                "damn phone? Make app drawer the home screen first.",
         ).performScrollTo().assertIsDisplayed()
     }
 

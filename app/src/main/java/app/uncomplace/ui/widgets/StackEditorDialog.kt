@@ -42,7 +42,7 @@ fun StackEditorDialog(
                 // A row in this dialog has one control of its own; a hold that does not move
                 // has nothing to open here.
                 onLongPress = {},
-            ) { widget ->
+            ) { widget, _ ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

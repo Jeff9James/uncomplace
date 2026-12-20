@@ -40,6 +40,20 @@ import kotlin.math.abs
  * the row into the slot it was dragged to, and only then does the list reorder, so the row lands
  * where it was let go instead of jumping.
  */
+/**
+ * One row's share of the gesture, for row content that reads touches itself.
+ *
+ * A hosted widget cannot be dragged from Compose, because its view keeps the press. The view that
+ * does read it hands the same four moments back here, so the row moves exactly as a Compose row
+ * would: lift, move, drop, or menu.
+ */
+class ReorderHandle internal constructor(
+    val lift: () -> Unit,
+    val move: (dy: Float) -> Unit,
+    val drop: (dy: Float) -> Unit,
+    val menu: () -> Unit,
+)
+
 @Composable
 fun <T> DragReorderColumn(
     items: List<T>,
@@ -47,7 +61,11 @@ fun <T> DragReorderColumn(
     onReorder: (from: Int, to: Int) -> Unit,
     onLongPress: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
-    row: @Composable (T) -> Unit,
+    /**
+     * False when the row content reads the gesture itself, so the same press is not handled twice.
+     */
+    composeGesture: Boolean = true,
+    row: @Composable (T, ReorderHandle) -> Unit,
 ) {
     val heights = remember(items.size) { mutableMapOf<Int, Int>() }
     val scope = rememberCoroutineScope()
@@ -64,6 +82,39 @@ fun <T> DragReorderColumn(
                 moving -> dragOffset
                 else -> settle.value
             }
+            val handle = remember(index, items.size) {
+                ReorderHandle(
+                    lift = {
+                        lifted = index
+                        moving = true
+                        dragOffset = 0f
+                    },
+                    move = { dy -> dragOffset = dy },
+                    drop = { dy ->
+                        val from = index
+                        val to = dropTarget(from, dy, items.size, heights)
+                        val landing = distanceBetween(from, to, heights)
+                        moving = false
+                        scope.launch {
+                            settle.snapTo(dy)
+                            settle.animateTo(
+                                landing.toFloat(),
+                                spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                            )
+                            lifted = null
+                            settle.snapTo(0f)
+                            if (to != from) onReorder(from, to)
+                        }
+                    },
+                    menu = {
+                        lifted = null
+                        onLongPress(index)
+                    },
+                )
+            }
             val scale by animateFloatAsState(
                 targetValue = if (isLifted) LIFT_SCALE else 1f,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
@@ -79,7 +130,8 @@ fun <T> DragReorderColumn(
                         scaleY = scale
                     }
                     .onGloballyPositioned { heights[index] = it.size.height }
-                    .pointerInput(key(item), items.size) {
+                    .pointerInput(key(item), items.size, composeGesture) {
+                        if (!composeGesture) return@pointerInput
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             // A hold is what starts this: a plain drag stays a scroll, so the
@@ -139,7 +191,7 @@ fun <T> DragReorderColumn(
                         }
                     },
             ) {
-                row(item)
+                row(item, handle)
             }
         }
     }

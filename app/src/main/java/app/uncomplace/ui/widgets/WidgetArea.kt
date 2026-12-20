@@ -29,11 +29,14 @@ fun WidgetArea(
         onReorder = onReorder,
         onLongPress = { index -> slots.getOrNull(index)?.let(onLongPress) },
         modifier = modifier,
-    ) { slot ->
+        // The widget's own view keeps the press, so its row reads the gesture itself.
+        composeGesture = false,
+    ) { slot, handle ->
         WidgetSlotView(
             slot = slot,
             host = host,
             onActiveChange = { active -> onActiveChange(slot, active) },
+            handle = handle,
             modifier = Modifier.testTag("widget-slot"),
         )
     }
