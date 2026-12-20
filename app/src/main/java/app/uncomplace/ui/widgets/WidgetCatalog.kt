@@ -4,12 +4,18 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
+import android.view.View
 import androidx.compose.ui.graphics.ImageBitmap
 import app.uncomplace.data.PlacedWidget
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * One widget as the picker shows it: the app that offers it, its name, the cells it wants, a
@@ -24,6 +30,9 @@ data class WidgetOffer(
     val preview: ImageBitmap?,
     val columns: Int = 1,
     val rows: Int = 1,
+    /** The size this offer is for, in dp, as the provider itself declares it. */
+    val widthDp: Int = 0,
+    val heightDp: Int = 0,
 )
 
 /**
@@ -39,23 +48,65 @@ fun widgetOffers(context: Context, packageName: String): List<WidgetOffer> {
     val infos = runCatching { manager.getInstalledProvidersForPackage(packageName, null) }
         .getOrDefault(emptyList())
 
-    return infos.map { info ->
+    return infos.flatMap { info -> offersFor(context, packageName, info) }
+        .sortedBy { it.label.lowercase() }
+}
+
+/**
+ * The offers for one provider: one per size it declares.
+ *
+ * A provider that resizes says so twice, in `minWidth`/`minHeight` and, on Android 12 and later,
+ * in `sizes`. `minWidth`/`minHeight` is the smallest size it will accept, which is why a provider
+ * offering a 2x2 and a 4x2 used to appear here once, at its smallest, and the picker looked like
+ * the widget only came one way. Every declared size is its own offer now, each with the size it
+ * would be placed at.
+ */
+private fun offersFor(
+    context: Context,
+    packageName: String,
+    info: AppWidgetProviderInfo,
+): List<WidgetOffer> {
+    val packageManager = context.packageManager
+    val appLabel = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0))
+            .toString()
+    }.getOrDefault(packageName)
+    val label = runCatching { info.loadLabel(packageManager).toString() }
+        .getOrDefault(packageName)
+    val description = descriptionOf(context, info)
+    val preview = previewOf(context, info)
+
+    // Android's public SDK does not hand a launcher the list of sizes a provider declares: the
+    // provider reports the smallest size it will accept and, when it can resize, the largest.
+    // The sizes it can be placed at are therefore the corners of that range, and each of those
+    // is an offer: a widget that comes as a 2x2 and can stretch to 4x4 is offered as 2x2, 4x2,
+    // 2x4 and 4x4 rather than only as the 2x2 it used to be shown at.
+    val canResize = info.resizeMode != AppWidgetProviderInfo.RESIZE_NONE
+    val maxWidthDp = if (canResize) info.maxResizeWidth else 0
+    val maxHeightDp = if (canResize) info.maxResizeHeight else 0
+    val sizes = buildList {
+        add(info.minWidth to info.minHeight)
+        if (maxWidthDp > info.minWidth) add(maxWidthDp to info.minHeight)
+        if (maxHeightDp > info.minHeight) add(info.minWidth to maxHeightDp)
+        if (maxWidthDp > info.minWidth && maxHeightDp > info.minHeight) {
+            add(maxWidthDp to maxHeightDp)
+        }
+    }.filter { (width, height) -> width > 0 && height > 0 }.distinct()
+
+    return sizes.map { (widthDp, heightDp) ->
         WidgetOffer(
             info = info,
-            appLabel = runCatching {
-                packageManager.getApplicationLabel(
-                    packageManager.getApplicationInfo(packageName, 0),
-                ).toString()
-            }.getOrDefault(packageName),
-            label = runCatching { info.loadLabel(packageManager).toString() }
-                .getOrDefault(packageName),
-            sizeLabel = sizeLabel(info.minWidth, info.minHeight),
-            description = descriptionOf(context, info),
-            preview = previewOf(context, info),
-            columns = sizeCells(info.minWidth),
-            rows = sizeCells(info.minHeight),
+            appLabel = appLabel,
+            label = label,
+            sizeLabel = sizeLabel(widthDp, heightDp),
+            description = description,
+            preview = preview,
+            columns = sizeCells(widthDp),
+            rows = sizeCells(heightDp),
+            widthDp = widthDp,
+            heightDp = heightDp,
         )
-    }.sortedBy { it.label.lowercase() }
+    }
 }
 
 /** Every app on the device that offers at least one widget, with its offers. */
@@ -108,6 +159,58 @@ private fun previewOf(context: Context, info: AppWidgetProviderInfo): ImageBitma
         ?.toBitmap(width = 480, height = 320)
         ?.asImageBitmap()
 }.getOrNull()
+
+/**
+ * A widget drawn by the widget itself, rather than the picture its app shipped.
+ *
+ * The picker could only ever show `previewImage`, which is a screenshot the provider made once
+ * and may be years out of date or missing entirely. This binds the provider to a temporary id,
+ * asks the host for the view the launcher would really draw, lays it out at the size the offer is
+ * for and draws it to a bitmap, then gives the id back. It returns null whenever any of that is
+ * not allowed or draws nothing, and the picker keeps the shipped picture in that case: a
+ * third-party launcher cannot bind a widget until the system has let it, so on a phone that has
+ * never granted that, null is the normal answer rather than a fault.
+ */
+suspend fun liveWidgetPreview(
+    context: Context,
+    host: AppWidgetHost,
+    offer: WidgetOffer,
+    widthPx: Int,
+    heightPx: Int,
+): ImageBitmap? = withContext(Dispatchers.Main) {
+    if (widthPx <= 0 || heightPx <= 0) return@withContext null
+    val manager = AppWidgetManager.getInstance(context)
+    val appWidgetId = runCatching { host.allocateAppWidgetId() }.getOrNull()
+        ?: return@withContext null
+    try {
+        val bound = runCatching {
+            manager.bindAppWidgetIdIfAllowed(appWidgetId, offer.info.provider)
+        }.getOrDefault(false)
+        if (!bound) return@withContext null
+
+        val view = runCatching { host.createView(context, appWidgetId, offer.info) }.getOrNull()
+            ?: return@withContext null
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, widthPx, heightPx)
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        if (bitmap.isBlank()) null else bitmap.asImageBitmap()
+    } catch (_: Throwable) {
+        null
+    } finally {
+        runCatching { host.deleteAppWidgetId(appWidgetId) }
+    }
+}
+
+/** True when nothing at all was drawn, which is not a preview of a widget. */
+private fun Bitmap.isBlank(): Boolean {
+    val pixels = IntArray(width * height)
+    getPixels(pixels, 0, width, 0, 0, width, height)
+    return pixels.all { color -> color ushr 24 == 0 }
+}
 
 /**
  * Places one offer: allocate an id, try to bind it, and hand the id to the system's own allow

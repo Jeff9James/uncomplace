@@ -26,13 +26,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import android.appwidget.AppWidgetHost
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
@@ -55,6 +62,7 @@ import app.uncomplace.R
 @Composable
 fun WidgetPickerSheet(
     groups: List<Pair<String, List<WidgetOffer>>>,
+    host: AppWidgetHost,
     onPick: (WidgetOffer) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -122,7 +130,11 @@ fun WidgetPickerSheet(
                         )
                     }
                     items(variants, key = { offer -> "$packageName-${offer.label}-${offer.columns}x${offer.rows}" }) { offer ->
-                        WidgetPreviewCard(offer = offer, onClick = { onPick(offer) })
+                        WidgetPreviewCard(
+                            offer = offer,
+                            host = host,
+                            onClick = { onPick(offer) },
+                        )
                     }
                 }
             }
@@ -131,7 +143,18 @@ fun WidgetPickerSheet(
 }
 
 @Composable
-private fun WidgetPreviewCard(offer: WidgetOffer, onClick: () -> Unit) {
+private fun WidgetPreviewCard(offer: WidgetOffer, host: AppWidgetHost, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    // The widget's own drawing, at the size this offer is for. It is null wherever the launcher
+    // is not allowed to bind the provider, which is the usual answer on a phone that has never
+    // granted it, and then the picture the app shipped is what is shown.
+    var live by remember(offer) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(offer) {
+        val widthPx = with(density) { offer.widthDp.dp.roundToPx() }
+        val heightPx = with(density) { offer.heightDp.dp.roundToPx() }
+        live = liveWidgetPreview(context, host, offer, widthPx, heightPx)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -140,8 +163,12 @@ private fun WidgetPreviewCard(offer: WidgetOffer, onClick: () -> Unit) {
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val aspect = (offer.columns.toFloat() / offer.rows.toFloat()).coerceIn(0.35f, 3.2f)
-        val preview = offer.preview
+        val aspect = if (offer.widthDp > 0 && offer.heightDp > 0) {
+            offer.widthDp.toFloat() / offer.heightDp.toFloat()
+        } else {
+            offer.columns.toFloat() / offer.rows.toFloat()
+        }.coerceIn(0.35f, 3.2f)
+        val preview = live ?: offer.preview
         if (preview != null) {
             Image(
                 bitmap = preview,

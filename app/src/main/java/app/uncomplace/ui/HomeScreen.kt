@@ -427,6 +427,7 @@ fun HomeScreen(
     if (showWidgetPicker) {
         WidgetPickerSheet(
             groups = pickerGroups,
+            host = widgetHost,
             onPick = { offer ->
                 val target = pickerTargetSlot
                 placeWidget(

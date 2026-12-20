@@ -1,6 +1,7 @@
 package app.uncomplace
 
 import android.content.ComponentName
+import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -261,6 +262,12 @@ class InsetScreenshotTest {
             UncomplaceTheme {
                 WidgetPickerSheet(
                     groups = listOf("com.android.battery" to offers),
+                    // A host of its own: in a render nothing is bound, so every card keeps the
+                    // preview the provider ships, which is what the render is showing.
+                    host = AppWidgetHost(
+                        ApplicationProvider.getApplicationContext(),
+                        WIDGET_HOST_ID_FOR_RENDER,
+                    ),
                     onPick = {},
                     onDismiss = {},
                 )
@@ -724,3 +731,6 @@ private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Confi
         canvas.drawRoundRect(0f, 0f, 144f, 144f, 36f, 36f, paint)
     }
     .asImageBitmap()
+
+/** A host id that belongs to no real launcher, used only to render the picker. */
+private const val WIDGET_HOST_ID_FOR_RENDER = 4242
