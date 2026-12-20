@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -24,26 +21,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.uncomplace.R
-import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.WidgetSlot
 
 /**
  * One slot: a single widget, or a stack of them with one showing.
  *
+ * The widget is the whole slot. No title row, no buttons, no card behind it: the app's own view is
+ * what he sees, and its controls are reached by holding the widget, which opens the slot's menu.
+ *
  * A stack is swiped through horizontally, the way One UI does it. The swipe changes which widget
- * is on top, and the store remembers that, so a stack comes back the way it was left. The header
- * is what makes a stack editable: add to it, reorder it, pull a widget out of it.
+ * is on top, and the store remembers that, so a stack comes back the way it was left. The dots
+ * under a stack are the only mark this launcher puts on a widget, and only a stack has them.
  */
 @Composable
 fun WidgetSlotView(
     slot: WidgetSlot,
     host: AppWidgetHost,
-    onRemove: (PlacedWidget) -> Unit,
-    onAddToStack: (WidgetSlot) -> Unit,
-    onEditStack: (WidgetSlot) -> Unit,
     onActiveChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -52,39 +46,6 @@ fun WidgetSlotView(
     var drag by remember(slot.id) { mutableFloatStateOf(0f) }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        ListItem(
-            supportingContent = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onRemove(active) }) {
-                        Text(stringResource(R.string.widget_remove))
-                    }
-                    TextButton(onClick = { onAddToStack(slot) }) {
-                        Text(stringResource(R.string.widget_add_to_stack))
-                    }
-                    if (slot.isStack) {
-                        TextButton(onClick = { onEditStack(slot) }) {
-                            Text(stringResource(R.string.widget_edit_stack))
-                        }
-                    }
-                }
-            },
-            trailingContent = {
-                if (slot.isStack) {
-                    Text(
-                        text = stringResource(
-                            R.string.widget_stack_position,
-                            slot.activeIndex + 1,
-                            slot.widgets.size,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-        ) {
-            Text(text = active.label, style = MaterialTheme.typography.labelLarge)
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()

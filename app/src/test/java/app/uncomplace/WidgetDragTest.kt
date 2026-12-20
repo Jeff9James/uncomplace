@@ -6,8 +6,12 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.InstalledApp
@@ -80,7 +84,7 @@ class WidgetDragTest {
         // No Move anywhere: the only way a widget changes place is the drag below.
         composeRule.onNodeWithText("Move").assertDoesNotExist()
 
-        composeRule.onNodeWithText("Clock").performTouchInput {
+        composeRule.onAllNodesWithTag("widget-slot")[0].performTouchInput {
             down(center)
             // Hold past the long-press threshold, then carry the row past its neighbour.
             advanceEventTime(1_000)
@@ -124,7 +128,7 @@ class WidgetDragTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Clock").performTouchInput {
+        composeRule.onAllNodesWithTag("widget-slot")[0].performTouchInput {
             down(center)
             advanceEventTime(1_000)
             moveBy(Offset(0f, -900f))
@@ -136,6 +140,54 @@ class WidgetDragTest {
         val slots = WidgetStore(context).slots
         assertEquals(1, slots.size)
         assertTrue(slots.single().widgets.any { it.appWidgetId == 201 })
+    }
+
+    /**
+     * A widget carries no controls of its own: holding it opens its menu, and the menu is the only
+     * place Remove and Stack live. This presses the widget for real and then presses Remove.
+     */
+    @Test
+    fun aHoldOnTheWidgetOpensItsMenuAndRemoveWorks() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsStore(context).apply { updateWidgetsOnHome(true) }
+        val widgets = WidgetStore(context)
+        widgets.add(widget(301, "Clock"))
+
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    HomeScreen(
+                        state = HomeUiState(
+                            apps = listOf(app("Phone")),
+                            isLoading = false,
+                            isDefaultLauncher = true,
+                        ),
+                        settings = settings,
+                        widgets = widgets,
+                        frameStats = FrameStats(),
+                        onLaunch = { _, _ -> },
+                        onSetAsDefault = {},
+                        onOpenAppInfo = {},
+                        onUninstall = {},
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        // The widget is the whole slot: no title row, no buttons on the screen.
+        composeRule.onNodeWithText("Clock").assertDoesNotExist()
+        composeRule.onNodeWithText("Remove").assertDoesNotExist()
+
+        composeRule.onAllNodesWithTag("widget-slot")[0].performTouchInput { longClick() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Remove").assertIsDisplayed()
+        composeRule.onNodeWithText("Stack").assertIsDisplayed()
+        composeRule.onNodeWithText("Remove").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(0, WidgetStore(context).slots.size)
     }
 
     private fun widget(id: Int, label: String) = PlacedWidget(

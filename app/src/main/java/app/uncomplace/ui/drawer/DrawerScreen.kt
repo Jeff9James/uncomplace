@@ -121,9 +121,7 @@ fun DrawerScreen(
     slots: List<WidgetSlot> = emptyList(),
     widgetHost: AppWidgetHost? = null,
     onLongPressEmptySpace: () -> Unit = {},
-    onRemoveWidget: (PlacedWidget) -> Unit = {},
-    onAddToStack: (WidgetSlot) -> Unit = {},
-    onEditStack: (WidgetSlot) -> Unit = {},
+    onLongPressWidget: (WidgetSlot) -> Unit = {},
     onActiveChange: (WidgetSlot, Int) -> Unit = { _, _ -> },
     onReorder: (Int, Int) -> Unit = { _, _ -> },
 ) {
@@ -222,11 +220,9 @@ fun DrawerScreen(
                         WidgetArea(
                             slots = slots,
                             host = widgetHost,
-                            onRemove = onRemoveWidget,
-                            onAddToStack = onAddToStack,
-                            onEditStack = onEditStack,
                             onActiveChange = onActiveChange,
                             onReorder = onReorder,
+                            onLongPress = onLongPressWidget,
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
                     }

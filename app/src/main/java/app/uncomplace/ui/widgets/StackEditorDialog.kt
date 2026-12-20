@@ -39,6 +39,9 @@ fun StackEditorDialog(
                 items = slot.widgets,
                 key = { it.appWidgetId },
                 onReorder = onMove,
+                // A row in this dialog has one control of its own; a hold that does not move
+                // has nothing to open here.
+                onLongPress = {},
             ) { widget ->
                 Row(
                     modifier = Modifier

@@ -3,41 +3,38 @@ package app.uncomplace.ui.widgets
 import android.appwidget.AppWidgetHost
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.uncomplace.data.PlacedWidget
+import androidx.compose.ui.platform.testTag
 import app.uncomplace.data.WidgetSlot
 
 /**
- * The widgets of one surface, in order, draggable.
+ * The widgets of one surface, in order, draggable, each holding open its own menu.
  *
- * Drag is the only way a widget moves: there is no Move action in any menu. The drag is read on the
- * slot's own Compose content, which includes the header row above the widget. A widget's own view
- * can consume touches inside itself, so the header is the reliable place to grab one; that is a
- * limit of hosting another app's view, not a choice.
+ * Drag is the only way a widget moves: there is no Move action in any menu. A hold that does not
+ * move opens the slot's menu instead, so one gesture covers both. The gesture is read on the
+ * slot's own Compose content; a widget's own view can consume touches inside itself, which is a
+ * limit of hosting another app's view rather than a choice.
  */
 @Composable
 fun WidgetArea(
     slots: List<WidgetSlot>,
     host: AppWidgetHost,
-    onRemove: (PlacedWidget) -> Unit,
-    onAddToStack: (WidgetSlot) -> Unit,
-    onEditStack: (WidgetSlot) -> Unit,
     onActiveChange: (WidgetSlot, Int) -> Unit,
     onReorder: (from: Int, to: Int) -> Unit,
+    onLongPress: (WidgetSlot) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DragReorderColumn(
         items = slots,
         key = { it.id },
         onReorder = onReorder,
+        onLongPress = { index -> slots.getOrNull(index)?.let(onLongPress) },
         modifier = modifier,
     ) { slot ->
         WidgetSlotView(
             slot = slot,
             host = host,
-            onRemove = onRemove,
-            onAddToStack = onAddToStack,
-            onEditStack = onEditStack,
             onActiveChange = { active -> onActiveChange(slot, active) },
+            modifier = Modifier.testTag("widget-slot"),
         )
     }
 }

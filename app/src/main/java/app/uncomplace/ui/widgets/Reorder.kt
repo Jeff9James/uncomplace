@@ -2,8 +2,11 @@ package app.uncomplace.ui.widgets
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -15,35 +18,41 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
- * A column whose rows are reordered by dragging them.
+ * A column whose rows are reordered by dragging them, and whose rows open a menu on a hold.
  *
- * There is no move action anywhere in this launcher: a widget changes its place by being dragged,
- * on the home screen, on the app drawer and inside a stack.
+ * One gesture, two outcomes, and no mode to be in or out of: press and hold a row and the row
+ * lifts. Move and it is dragged; let go without moving and its menu opens. There is no Move
+ * action anywhere, so a widget changes its place only by being dragged, on the home screen, on the
+ * app drawer and inside a stack.
  *
  * While the finger is down the row is the finger: the translation is written straight from the
  * drag delta, with no easing, no duration and no spring, because anything smoothing the track
  * phase makes the row trail the finger. On release the motion is handed to a spring that carries
- * the row the rest of the way into the slot it was dragged to, and only then does the list
- * reorder, so the row lands where it was let go instead of jumping.
+ * the row into the slot it was dragged to, and only then does the list reorder, so the row lands
+ * where it was let go instead of jumping.
  */
 @Composable
 fun <T> DragReorderColumn(
     items: List<T>,
     key: (T) -> Any,
     onReorder: (from: Int, to: Int) -> Unit,
+    onLongPress: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
     row: @Composable (T) -> Unit,
 ) {
     val heights = remember(items.size) { mutableMapOf<Int, Int>() }
     val scope = rememberCoroutineScope()
     var lifted by remember { mutableStateOf<Int?>(null) }
-    var dragging by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val settle = remember { Animatable(0f) }
 
@@ -52,65 +61,82 @@ fun <T> DragReorderColumn(
             val isLifted = lifted == index
             val translation = when {
                 !isLifted -> 0f
-                dragging -> dragOffset
+                moving -> dragOffset
                 else -> settle.value
             }
+            val scale by animateFloatAsState(
+                targetValue = if (isLifted) LIFT_SCALE else 1f,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy),
+                label = "rowLift",
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .zIndex(if (isLifted) 1f else 0f)
-                    .graphicsLayer { translationY = translation }
+                    .graphicsLayer {
+                        translationY = translation
+                        scaleX = scale
+                        scaleY = scale
+                    }
                     .onGloballyPositioned { heights[index] = it.size.height }
                     .pointerInput(key(item), items.size) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = {
-                                lifted = index
-                                dragging = true
-                                dragOffset = 0f
-                            },
-                            onDrag = { _, delta -> dragOffset += delta.y },
-                            onDragEnd = {
-                                val from = lifted
-                                val travelled = dragOffset
-                                dragging = false
-                                if (from == null) return@detectDragGesturesAfterLongPress
-                                val to = dropTarget(from, travelled, items.size, heights)
-                                val landing = distanceBetween(from, to, heights)
-                                scope.launch {
-                                    // Release: the spring finishes the motion, fast, so a drop
-                                    // that goes nowhere snaps back instead of disagreeing slowly.
-                                    settle.snapTo(travelled)
-                                    settle.animateTo(
-                                        landing.toFloat(),
-                                        spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow,
-                                        ),
-                                    )
-                                    lifted = null
-                                    settle.snapTo(0f)
-                                    if (to != from) onReorder(from, to)
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            // A hold is what starts this: a plain drag stays a scroll, so the
+                            // list still moves under a quick swipe.
+                            val hold = awaitLongPressOrCancellation(down.id)
+                                ?: return@awaitEachGesture
+                            lifted = index
+                            moving = false
+                            dragOffset = 0f
+                            var moved = 0f
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == hold.id } ?: break
+                                if (change.changedToUp()) {
+                                    change.consume()
+                                    break
                                 }
-                            },
-                            onDragCancel = {
-                                val from = lifted
-                                dragging = false
-                                if (from != null) {
-                                    scope.launch {
-                                        settle.snapTo(dragOffset)
-                                        settle.animateTo(
-                                            0f,
-                                            spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMedium,
-                                            ),
-                                        )
-                                        lifted = null
-                                        settle.snapTo(0f)
-                                    }
+                                val dy = change.positionChange().y
+                                moved += dy
+                                if (!moving && abs(moved) > viewConfiguration.touchSlop) {
+                                    moving = true
                                 }
-                            },
-                        )
+                                if (moving) {
+                                    dragOffset += dy
+                                    change.consume()
+                                }
+                            }
+                            val from = lifted
+                            val wasMoving = moving
+                            val distance = dragOffset
+                            moving = false
+                            if (from == null) return@awaitEachGesture
+                            if (!wasMoving) {
+                                // A hold that never moved is a request for the row's menu.
+                                lifted = null
+                                scope.launch { settle.snapTo(0f) }
+                                onLongPress(from)
+                                return@awaitEachGesture
+                            }
+                            val to = dropTarget(from, distance, items.size, heights)
+                            val landing = distanceBetween(from, to, heights)
+                            scope.launch {
+                                // Release: the spring finishes the motion, fast, so a drop that
+                                // goes nowhere snaps back instead of disagreeing slowly.
+                                settle.snapTo(distance)
+                                settle.animateTo(
+                                    landing.toFloat(),
+                                    spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow,
+                                    ),
+                                )
+                                lifted = null
+                                settle.snapTo(0f)
+                                if (to != from) onReorder(from, to)
+                            }
+                        }
                     },
             ) {
                 row(item)
@@ -118,6 +144,9 @@ fun <T> DragReorderColumn(
         }
     }
 }
+
+/** The lift a held row gets, so the hold answers before anything moves. */
+private const val LIFT_SCALE = 1.02f
 
 /** The furthest neighbour whose midpoint the row has been dragged past. */
 private fun dropTarget(from: Int, travelled: Float, count: Int, heights: Map<Int, Int>): Int {

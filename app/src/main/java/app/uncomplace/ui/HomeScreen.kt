@@ -99,6 +99,7 @@ import app.uncomplace.ui.widgets.placeWidget
 import app.uncomplace.ui.widgets.widgetOffers
 import app.uncomplace.ui.widgets.WidgetPickerSheet
 import app.uncomplace.ui.widgets.WidgetArea
+import app.uncomplace.ui.widgets.WidgetSlotSheet
 import app.uncomplace.ui.widgets.rememberWidgetHost
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.Motion
@@ -137,6 +138,7 @@ fun HomeScreen(
     var showWidgetPicker by remember { mutableStateOf(false) }
     var pickerTargetSlot by remember { mutableStateOf<String?>(null) }
     var editingSlot by remember { mutableStateOf<WidgetSlot?>(null) }
+    var menuSlot by remember { mutableStateOf<WidgetSlot?>(null) }
     var homePeek by remember { mutableStateOf(false) }
     var selection by remember { mutableStateOf<Set<String>>(emptySet()) }
     var widgetAppPackage by remember { mutableStateOf<String?>(null) }
@@ -220,15 +222,7 @@ fun HomeScreen(
                 onLongPressEmptySpace = {
                     if (!settings.widgetsOnDrawer) drawerPeek = true
                 },
-                onRemoveWidget = { widget ->
-                    widgets.remove(widget.appWidgetId)
-                    widgetHost.deleteAppWidgetId(widget.appWidgetId)
-                },
-                onAddToStack = { slot ->
-                    pickerTargetSlot = slot.id
-                    showWidgetPicker = true
-                },
-                onEditStack = { slot -> editingSlot = slot },
+                onLongPressWidget = { slot -> menuSlot = slot },
                 onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
                 onReorder = { from, to -> widgets.moveSlot(from, to) },
             )
@@ -288,17 +282,9 @@ fun HomeScreen(
                             WidgetArea(
                                 slots = homeSlots,
                                 host = widgetHost,
-                                onRemove = { widget ->
-                                    widgets.remove(widget.appWidgetId)
-                                    widgetHost.deleteAppWidgetId(widget.appWidgetId)
-                                },
-                                onAddToStack = { target ->
-                                    pickerTargetSlot = target.id
-                                    showWidgetPicker = true
-                                },
-                                onEditStack = { edited -> editingSlot = edited },
                                 onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
                                 onReorder = { from, to -> widgets.moveSlot(from, to) },
+                                onLongPress = { slot -> menuSlot = slot },
                             )
                         }
                     }
@@ -395,15 +381,7 @@ fun HomeScreen(
                         onLongPressEmptySpace = {
                             if (!settings.widgetsOnDrawer) drawerPeek = true
                         },
-                        onRemoveWidget = { widget ->
-                            widgets.remove(widget.appWidgetId)
-                            widgetHost.deleteAppWidgetId(widget.appWidgetId)
-                        },
-                        onAddToStack = { slot ->
-                            pickerTargetSlot = slot.id
-                            showWidgetPicker = true
-                        },
-                        onEditStack = { slot -> editingSlot = slot },
+                        onLongPressWidget = { slot -> menuSlot = slot },
                         onActiveChange = { slot, index -> widgets.setActive(slot.id, index) },
                         onReorder = { from, to -> widgets.moveSlot(from, to) },
                     )
@@ -437,6 +415,22 @@ fun HomeScreen(
                 )
             }
         }
+    }
+
+    menuSlot?.let { slot ->
+        WidgetSlotSheet(
+            onRemove = {
+                slot.active?.let { widget ->
+                    widgets.remove(widget.appWidgetId)
+                    widgetHost.deleteAppWidgetId(widget.appWidgetId)
+                }
+            },
+            onStack = {
+                pickerTargetSlot = slot.id
+                showWidgetPicker = true
+            },
+            onDismiss = { menuSlot = null },
+        )
     }
 
     if (showWidgetPicker) {
