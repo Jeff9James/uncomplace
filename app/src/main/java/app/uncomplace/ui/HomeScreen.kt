@@ -105,7 +105,7 @@ import app.uncomplace.json.rememberJsonFacts
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
-import app.uncomplace.ui.components.DotLattice
+import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.LATTICE_ALPHA
 import app.uncomplace.ui.components.LATTICE_SPACING
 import app.uncomplace.ui.panel.PanelFooter
@@ -139,7 +139,11 @@ import app.uncomplace.ui.widgets.rememberWidgetHost
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import app.uncomplace.data.FooterStyle
+import app.uncomplace.data.Themeset
+import app.uncomplace.ui.theme.LocalMotionTokens
 import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.LocalResolvedPalette
 import app.uncomplace.ui.theme.LocalThemeset
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.ui.theme.Motion
@@ -292,14 +296,9 @@ fun HomeScreen(
             if (wallpaperBlur) {
                 BlurredWallpaper()
             }
-            WallpaperScrim(themeset.wallpaper.scrim)
+            WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
         }
-        if (themeset.grid.dots) {
-            DotLattice(
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = LATTICE_ALPHA),
-                spacing = LATTICE_SPACING,
-            )
-        }
+        TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
 
         Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -442,14 +441,14 @@ fun HomeScreen(
                             )
                         },
                     contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
+                        start = themeset.grid.edgePaddingDp.dp,
+                        end = themeset.grid.edgePaddingDp.dp,
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
                         bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
-                    horizontalArrangement = Arrangement.spacedBy(themeset.grid.spacingDp.dp),
+                    horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
                     verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
                     if (!state.isDefaultLauncher) {
@@ -591,6 +590,13 @@ fun HomeScreen(
                     .padding(end = MARK_END_DP.dp + gestureEnd),
             )
         }
+
+        FooterBand(
+            themeset = themeset,
+            appCount = state.apps.size,
+            bottomInset = navBarBottom,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
 
         BackHandler(enabled = showSettings) { showSettings = false }
 
@@ -807,18 +813,69 @@ private fun BlurredWallpaper() {
  * photo without drawing a card behind every icon.
  */
 @Composable
-internal fun WallpaperScrim(strength: Float) {
+internal fun WallpaperScrim(strength: Float, color: Color = Color.Black) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = strength * 1.3f),
-                    0.32f to Color.Black.copy(alpha = strength * 0.4f),
-                    1f to Color.Black.copy(alpha = strength),
+                    0f to color.copy(alpha = strength * 1.3f),
+                    0.32f to color.copy(alpha = strength * 0.4f),
+                    1f to color.copy(alpha = strength),
                 ),
             ),
     )
+}
+
+/**
+ * The band at the foot of the screen.
+ *
+ * `rule` is a hairline, the way a printed panel is closed off at the bottom. `status` is the
+ * launcher's own status line, and it carries only what is true: how many apps are installed and
+ * which theme is drawing them. A theme that asks for neither gets neither.
+ */
+@Composable
+internal fun FooterBand(
+    themeset: Themeset,
+    appCount: Int,
+    bottomInset: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    when (themeset.footer.style) {
+        FooterStyle.STYLE_RULE -> Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(bottom = bottomInset)
+                .padding(horizontal = themeset.grid.edgePaddingDp.dp),
+        ) {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+            )
+        }
+
+        FooterStyle.STYLE_STATUS -> Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(bottom = bottomInset)
+                .padding(horizontal = themeset.grid.edgePaddingDp.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.footer_app_count, appCount),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Text(
+                text = themeset.name,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 @Composable

@@ -1,42 +1,17 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "hacker-terminal",
   "name": "Hacker terminal",
-  "icon": {
-    "shape": "square",
-    "legacyInsetDp": 8,
-    "tint": true
-  },
-  "palette": {
-    "mode": "static",
-    "background": "#000000",
-    "surface": "#04140A",
-    "onSurface": "#39FF6A",
-    "primary": "#39FF6A",
-    "onPrimary": "#00170A"
-  },
-  "type": {
-    "roundness": 0,
-    "labelStyle": "mono"
-  },
-  "grid": {
-    "columns": 0,
-    "iconSizeDp": 40,
-    "labelLines": 1,
-    "tileCornerRadiusDp": 0,
-    "spacingDp": 8,
-    "rowSpacingDp": 16
-  },
-  "clock": {
-    "style": "mono",
-    "showDate": true
-  },
-  "widgets": {
-    "cornerRadiusDp": 0,
-    "showStackDots": true
-  },
-  "wallpaper": {
-    "blur": true,
-    "scrim": 0.85
-  }
+  "icon": { "shape": "square", "insetDp": 8, "style": "monochrome", "tint": false, "plate": "none", "shadow": false },
+  "palette": { "mode": "static", "background": "#000000", "surface": "#04140A", "onSurface": "#39FF6A", "primary": "#39FF6A", "onPrimary": "#00170A", "secondary": "#39FF6A", "tertiary": "#39FF6A" },
+  "type": { "family": "allo", "roundness": 0, "labelStyle": "mono", "weightShift": -50, "trackingEm": 0.01, "scale": 0.95 },
+  "grid": { "columns": 0, "iconSizeDp": 40, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 8, "rowSpacingDp": 16, "edgePaddingDp": 16, "labelGapDp": 6 },
+  "clock": { "style": "mono", "showDate": true, "align": "start", "rule": true },
+  "label": { "shadow": false, "plate": "none", "align": "start" },
+  "footer": { "style": "status" },
+  "texture": { "style": "scanlines", "alpha": 0.07, "scaleDp": 4 },
+  "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#000000" },
+  "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
+  "wallpaper": { "blur": true, "solid": false, "scrim": 0.85 },
+  "motion": { "profile": "still", "pressScale": 1 }
 }

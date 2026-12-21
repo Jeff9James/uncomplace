@@ -46,12 +46,14 @@ class LauncherRepository(private val context: Context) {
                     .toBitmap(iconPixels, iconPixels)
                     .asImageBitmap()
                     .also { AppIconCache.put(cacheKey, it) }
+            val badgeable = getBadgedIcon(densityDpi)
             InstalledApp(
                 componentName = componentName,
                 label = (label ?: componentName.packageName).toString().trim(),
                 icon = icon,
                 isSystemApp = (applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                 artworkCoverage = IconArtwork.coverage(icon),
+                glyph = IconArtwork.foreground(badgeable, iconPixels),
             )
         }.getOrNull()
 

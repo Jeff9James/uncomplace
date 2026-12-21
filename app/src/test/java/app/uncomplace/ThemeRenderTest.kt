@@ -94,7 +94,9 @@ class ThemeRenderTest {
      */
     @Test
     fun theThemeDecidesTheIconOutline() {
-        val squareThemes = listOf("pixelated", "hacker-terminal", "tui-retro")
+        // The packs that keep the artwork filling the mask. tui-retro is an outline pack now,
+        // so its corner is the plate by design and it is not evidence about the mask.
+        val squareThemes = listOf("pixelated", "instrument")
         composeRule.setContent {
             // A column, not a row: a tile pushed off the window edge is not captured, and a
             // capture of a node that is not on screen is not evidence of anything.

@@ -36,7 +36,14 @@ object IconFixtures {
      * background and foreground, drawn to a bitmap at the size the grid draws, the way
      * LauncherRepository does it for a real package.
      */
-    fun adaptiveIconBitmap(size: Int = 144): Bitmap =
+    fun adaptiveIconBitmap(size: Int = 144): Bitmap = adaptiveIcon().toBitmap(size, size)
+
+    /**
+     * The same icon as a drawable, for a test that needs the layers apart: the launcher reads the
+     * foreground layer on its own so a monochrome or outline pack can draw the mark rather than
+     * the plate it sits on.
+     */
+    fun adaptiveIcon(): AdaptiveIconDrawable =
         AdaptiveIconDrawable(
             ColorDrawable(BACKGROUND),
             object : Drawable() {
@@ -59,7 +66,7 @@ object IconFixtures {
                 @Deprecated("Deprecated in Java")
                 override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
             },
-        ).toBitmap(size, size)
+        )
 
     /**
      * A legacy app: a glyph floating in transparent padding, which is the shape a theme's icon

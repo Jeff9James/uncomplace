@@ -1,43 +1,17 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "windows-xp",
   "name": "Windows XP",
-  "icon": {
-    "shape": "rounded",
-    "cornerRadiusDp": 6,
-    "legacyInsetDp": 2,
-    "tint": false
-  },
-  "palette": {
-    "mode": "static",
-    "background": "#245EDB",
-    "surface": "#3C81F3",
-    "onSurface": "#FFFFFF",
-    "primary": "#3C81F3",
-    "onPrimary": "#FFFFFF"
-  },
-  "type": {
-    "roundness": 12,
-    "labelStyle": "normal"
-  },
-  "grid": {
-    "columns": 5,
-    "iconSizeDp": 40,
-    "labelLines": 2,
-    "tileCornerRadiusDp": 2,
-    "spacingDp": 0,
-    "rowSpacingDp": 6
-  },
-  "clock": {
-    "style": "compact",
-    "showDate": true
-  },
-  "widgets": {
-    "cornerRadiusDp": 4,
-    "showStackDots": true
-  },
-  "wallpaper": {
-    "blur": false,
-    "scrim": 0.22
-  }
+  "icon": { "shape": "rounded", "cornerRadiusDp": 6, "insetDp": 2, "style": "plain", "tint": false, "plate": "none", "shadow": true },
+  "palette": { "mode": "static", "background": "#245EDB", "surface": "#3C81F3", "onSurface": "#FFFFFF", "primary": "#3C81F3", "onPrimary": "#FFFFFF", "secondary": "#245EDB", "tertiary": "#FFB900" },
+  "type": { "family": "allo", "roundness": 12, "labelStyle": "normal", "weightShift": 0, "trackingEm": -0.01, "scale": 0.92 },
+  "grid": { "columns": 5, "iconSizeDp": 40, "labelLines": 1, "tileCornerRadiusDp": 2, "columnSpacingDp": 0, "rowSpacingDp": 6, "edgePaddingDp": 4, "labelGapDp": 4 },
+  "clock": { "style": "compact", "showDate": true, "align": "start", "rule": false },
+  "label": { "shadow": true, "plate": "none", "align": "center" },
+  "footer": { "style": "none" },
+  "texture": { "style": "none", "alpha": 0, "scaleDp": 8 },
+  "surfaces": { "cornerRadiusDp": 4, "scrimColor": "#0B2A6B" },
+  "widgets": { "cornerRadiusDp": 4, "showStackDots": true },
+  "wallpaper": { "blur": false, "solid": false, "scrim": 0.22 },
+  "motion": { "profile": "soft", "pressScale": 0.96 }
 }

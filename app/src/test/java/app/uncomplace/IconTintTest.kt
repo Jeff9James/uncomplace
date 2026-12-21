@@ -213,7 +213,7 @@ class IconTintTest {
     private fun tintTheme() = Themeset(
         id = "tint-fixture",
         name = "Tint fixture",
-        icon = IconStyle(shape = "rounded", cornerRadiusDp = 20f, legacyInsetDp = 6f, tint = true),
+        icon = IconStyle(shape = "rounded", cornerRadiusDp = 20f, insetDp = 6f, tint = true),
         palette = Palette(
             mode = "static",
             background = Color(0xFF0B0F0C),
@@ -225,8 +225,14 @@ class IconTintTest {
         type = TypeStyle(),
         grid = GridStyle(columns = 4, iconSizeDp = 72, labelLines = 2),
         clock = ClockStyle(),
+        label = app.uncomplace.data.LabelStyle(),
+        footer = app.uncomplace.data.FooterStyle(),
+        texture = app.uncomplace.data.TextureStyle(),
+        surfaces = app.uncomplace.data.SurfaceStyle(),
         widgets = WidgetStyle(),
         wallpaper = WallpaperStyle(),
+        motion = app.uncomplace.data.MotionStyle(),
+        home = app.uncomplace.data.HomeStyle(),
     )
 
     private fun app(label: String, icon: androidx.compose.ui.graphics.ImageBitmap) = InstalledApp(

@@ -159,6 +159,12 @@ object ThemeBlocks {
         val clock = section(json, "clock", errors)
         val widgets = section(json, "widgets", errors)
         val wallpaper = section(json, "wallpaper", errors)
+        val label = section(json, "label", errors)
+        val footer = section(json, "footer", errors)
+        val texture = section(json, "texture", errors)
+        val surfaces = section(json, "surfaces", errors)
+        val motion = section(json, "motion", errors)
+        val home = section(json, "home", errors)
         if (!errors.isEmpty()) {
             return ThemePaste(null, ThemeReport(errors, notes))
         }
@@ -170,8 +176,14 @@ object ThemeBlocks {
         enumField(icon, "icon", "shape", IconStyle.SHAPES, parsed.icon.shape, notes)
         numberField(icon, "icon", "roundness", 1.0, 12.0, parsed.icon.roundness, notes)
         numberField(icon, "icon", "cornerRadiusDp", 0.0, 48.0, parsed.icon.cornerRadiusDp, notes)
-        numberField(icon, "icon", "legacyInsetDp", 0.0, 16.0, parsed.icon.legacyInsetDp, notes)
+        numberField(icon, "icon", "insetDp", 0.0, 16.0, parsed.icon.insetDp, notes)
+        numberField(icon, "icon", "legacyInsetDp", 0.0, 16.0, parsed.icon.insetDp, notes)
+        enumField(icon, "icon", "style", IconStyle.STYLES, parsed.icon.style, notes)
+        numberField(icon, "icon", "pixelCells", 6.0, 24.0, parsed.icon.pixelCells.toDouble(), notes)
         boolField(icon, "icon", "tint", parsed.icon.tint, notes)
+        enumField(icon, "icon", "plate", IconStyle.PLATES, parsed.icon.plate, notes)
+        numberField(icon, "icon", "plateCornerRadiusDp", 0.0, 48.0, parsed.icon.plateCornerRadiusDp, notes)
+        boolField(icon, "icon", "shadow", parsed.icon.shadow, notes)
 
         unknownFields(palette, "palette", PALETTE_FIELDS, notes)
         enumField(palette, "palette", "mode", setOf("static", "dynamic"), parsed.palette.mode, notes)
@@ -191,25 +203,56 @@ object ThemeBlocks {
         numberField(type, "type", "roundness", 0.0, 100.0, parsed.type.roundness, notes)
         enumField(type, "type", "labelStyle", TypeStyle.LABEL_STYLES, parsed.type.labelStyle, notes)
         enumField(type, "type", "family", TypeStyle.FAMILIES, parsed.type.family, notes)
+        numberField(type, "type", "weightShift", -200.0, 200.0, parsed.type.weightShift.toDouble(), notes)
+        numberField(type, "type", "trackingEm", -0.02, 0.12, parsed.type.trackingEm.toDouble(), notes)
+        numberField(type, "type", "scale", 0.85, 1.15, parsed.type.scale.toDouble(), notes)
 
         unknownFields(grid, "grid", GRID_FIELDS, notes)
         columnsField(grid, parsed.grid.columns, notes)
         numberField(grid, "grid", "iconSizeDp", 40.0, 72.0, parsed.grid.iconSizeDp, notes)
         numberField(grid, "grid", "labelLines", 1.0, 2.0, parsed.grid.labelLines, notes)
         numberField(grid, "grid", "tileCornerRadiusDp", 0.0, 48.0, parsed.grid.tileCornerRadiusDp, notes)
-        numberField(grid, "grid", "spacingDp", 0.0, 16.0, parsed.grid.spacingDp, notes)
-        numberField(grid, "grid", "rowSpacingDp", 0.0, 24.0, parsed.grid.rowSpacingDp, notes)
-        boolField(grid, "grid", "dots", parsed.grid.dots, notes)
+        numberField(grid, "grid", "columnSpacingDp", 0.0, 24.0, parsed.grid.columnSpacingDp, notes)
+        numberField(grid, "grid", "spacingDp", 0.0, 16.0, parsed.grid.columnSpacingDp, notes)
+        numberField(grid, "grid", "rowSpacingDp", 0.0, 28.0, parsed.grid.rowSpacingDp, notes)
+        numberField(grid, "grid", "edgePaddingDp", 0.0, 28.0, parsed.grid.edgePaddingDp, notes)
+        numberField(grid, "grid", "labelGapDp", 0.0, 20.0, parsed.grid.labelGapDp, notes)
+        boolField(grid, "grid", "dots", parsed.texture.style == TextureStyle.STYLE_DOTS, notes)
 
         unknownFields(clock, "clock", CLOCK_FIELDS, notes)
         enumField(clock, "clock", "style", ClockStyle.STYLES, parsed.clock.style, notes)
         boolField(clock, "clock", "showDate", parsed.clock.showDate, notes)
+        enumField(clock, "clock", "align", ClockStyle.ALIGNS, parsed.clock.align, notes)
+        boolField(clock, "clock", "rule", parsed.clock.rule, notes)
 
         unknownFields(widgets, "widgets", WIDGET_FIELDS, notes)
         numberField(widgets, "widgets", "cornerRadiusDp", 0.0, 32.0, parsed.widgets.cornerRadiusDp, notes)
         boolField(widgets, "widgets", "showStackDots", parsed.widgets.showStackDots, notes)
 
         unknownFields(wallpaper, "wallpaper", WALLPAPER_FIELDS, notes)
+        unknownFields(label, "label", LABEL_FIELDS, notes)
+        boolField(label, "label", "shadow", parsed.label.shadow, notes)
+        enumField(label, "label", "plate", LabelStyle.PLATES, parsed.label.plate, notes)
+        enumField(label, "label", "align", LabelStyle.ALIGNS, parsed.label.align, notes)
+
+        unknownFields(footer, "footer", FOOTER_FIELDS, notes)
+        enumField(footer, "footer", "style", FooterStyle.STYLES, parsed.footer.style, notes)
+
+        unknownFields(texture, "texture", TEXTURE_FIELDS, notes)
+        enumField(texture, "texture", "style", TextureStyle.STYLES, parsed.texture.style, notes)
+        numberField(texture, "texture", "alpha", 0.0, 0.35, parsed.texture.alpha.toDouble(), notes)
+        numberField(texture, "texture", "scaleDp", 4.0, 32.0, parsed.texture.scaleDp.toDouble(), notes)
+
+        unknownFields(surfaces, "surfaces", SURFACE_FIELDS, notes)
+        numberField(surfaces, "surfaces", "cornerRadiusDp", 0.0, 32.0, parsed.surfaces.cornerRadiusDp.toDouble(), notes)
+        colourField(surfaces, "surfaces", "scrimColor", notes)
+
+        unknownFields(motion, "motion", MOTION_FIELDS, notes)
+        enumField(motion, "motion", "profile", MotionStyle.PROFILES, parsed.motion.profile, notes)
+        numberField(motion, "motion", "pressScale", 0.88, 1.0, parsed.motion.pressScale.toDouble(), notes)
+
+        unknownFields(home, "home", HOME_FIELDS, notes)
+        enumField(home, "home", "layout", HomeStyle.LAYOUTS, parsed.home.layout, notes)
         boolField(wallpaper, "wallpaper", "blur", parsed.wallpaper.blur, notes)
         boolField(wallpaper, "wallpaper", "solid", parsed.wallpaper.solid, notes)
         numberField(wallpaper, "wallpaper", "scrim", 0.0, 0.9, parsed.wallpaper.scrim, notes)
@@ -382,17 +425,34 @@ object ThemeBlocks {
     private const val END = '\u0000'
 
     private val TOP_FIELDS = setOf(
-        "schemaVersion", "id", "name", "icon", "palette", "type",
-        "grid", "clock", "widgets", "wallpaper",
+        "schemaVersion", "id", "name", "icon", "palette", "type", "grid", "clock", "label",
+        "footer", "texture", "surfaces", "widgets", "wallpaper", "motion", "home",
     )
-    private val ICON_FIELDS = setOf("shape", "roundness", "cornerRadiusDp", "legacyInsetDp", "tint")
-    private val PALETTE_FIELDS = setOf("mode", "background", "surface", "onSurface", "primary", "onPrimary", "light")
-    private val TYPE_FIELDS = setOf("roundness", "labelStyle", "family")
+    private val ICON_FIELDS = setOf(
+        "shape", "roundness", "cornerRadiusDp", "insetDp", "legacyInsetDp", "style", "pixelCells",
+        "tint", "plate", "plateCornerRadiusDp", "shadow",
+    )
+    private val PALETTE_FIELDS = setOf(
+        "mode", "background", "surface", "onSurface", "primary", "onPrimary", "secondary",
+        "tertiary", "light",
+    )
+    private val TYPE_FIELDS = setOf(
+        "roundness", "labelStyle", "family", "weightShift", "trackingEm", "scale",
+    )
     private val GRID_FIELDS = setOf(
-        "columns", "iconSizeDp", "labelLines", "tileCornerRadiusDp", "spacingDp", "rowSpacingDp", "dots",
+        "columns", "iconSizeDp", "labelLines", "tileCornerRadiusDp", "columnSpacingDp", "spacingDp",
+        "rowSpacingDp", "edgePaddingDp", "labelGapDp", "dots",
     )
-    private val CLOCK_FIELDS = setOf("style", "showDate")
+    private val CLOCK_FIELDS = setOf("style", "showDate", "align", "rule")
+    private val LABEL_FIELDS = setOf("shadow", "plate", "align")
+    private val FOOTER_FIELDS = setOf("style")
+    private val TEXTURE_FIELDS = setOf("style", "alpha", "scaleDp")
+    private val SURFACE_FIELDS = setOf("cornerRadiusDp", "scrimColor")
+    private val MOTION_FIELDS = setOf("profile", "pressScale")
+    private val HOME_FIELDS = setOf("layout")
     private val WIDGET_FIELDS = setOf("cornerRadiusDp", "showStackDots")
     private val WALLPAPER_FIELDS = setOf("blur", "solid", "scrim")
-    private val COLOURS = listOf("background", "surface", "onSurface", "primary", "onPrimary")
+    private val COLOURS = listOf(
+        "background", "surface", "onSurface", "primary", "onPrimary", "secondary", "tertiary",
+    )
 }

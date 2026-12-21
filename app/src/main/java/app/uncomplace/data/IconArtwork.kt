@@ -1,7 +1,13 @@
 package app.uncomplace.data
 
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.core.graphics.drawable.toBitmap
+import kotlin.math.roundToInt
 
 /**
  * How much of its own bitmap an icon's artwork actually covers.
@@ -46,6 +52,42 @@ object IconArtwork {
 
     /** True when the artwork reaches its own edges and must be covered by the mask, not inset. */
     fun fillsEdges(bitmap: ImageBitmap): Boolean = coverage(bitmap) >= FILLS_EDGES_THRESHOLD
+
+    /**
+     * The adaptive icon's foreground layer on its own, rendered on transparent.
+     *
+     * An adaptive icon is a 108dp canvas whose mark lives in the middle 72dp, so the foreground is
+     * drawn at [ADAPTIVE_FOREGROUND_SCALE] times the icon and the mask clips it, which is where
+     * the platform puts it. The badged icon wraps the real icon in a layer list, so the search
+     * walks the layers rather than assuming the first one. Null for anything that is not an
+     * adaptive icon.
+     */
+    fun foreground(drawable: Drawable?, iconPixels: Int): ImageBitmap? = runCatching {
+        val adaptive = adaptiveIn(drawable) ?: return null
+        val foreground = adaptive.foreground ?: return null
+        val side = (iconPixels * ADAPTIVE_FOREGROUND_SCALE).roundToInt()
+        foreground.toBitmap(side, side).asImageBitmap()
+    }.getOrNull()
+
+    private fun adaptiveIn(drawable: Drawable?): AdaptiveIconDrawable? {
+        when (drawable) {
+            null -> return null
+            is AdaptiveIconDrawable -> return drawable
+            is LayerDrawable -> {
+                for (index in 0 until drawable.numberOfLayers) {
+                    adaptiveIn(drawable.getDrawable(index))?.let { return it }
+                }
+            }
+        }
+        return null
+    }
+
+    /**
+     * The foreground is rendered at the icon's own size: whatever transform the platform applies
+     * to the layers, it applies the same one to the flattened icon, so the mark lands in the same
+     * place in both and an outline sits exactly over the mark it outlines.
+     */
+    const val ADAPTIVE_FOREGROUND_SCALE = 1f
 
     private const val ALPHA_OPAQUE = 0.08f
 }

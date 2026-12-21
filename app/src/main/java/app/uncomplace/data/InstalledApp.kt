@@ -17,6 +17,16 @@ data class InstalledApp(
      * cover the mask so its own corners are cut away; artwork with padding keeps an inset.
      */
     val artworkCoverage: Float,
+    /**
+     * The adaptive icon's foreground layer on its own, when the launcher could read it: the app's
+     * mark with nothing behind it, rendered at 1.5x the drawn size so it fills the mask the way
+     * the platform does. Null for a legacy icon, or when the icon was not adaptive.
+     *
+     * It is what lets a monochrome or outline icon pack show the app's own mark: a flattened
+     * adaptive icon is an opaque square, and its shape is not in the picture unless the layer is
+     * read separately.
+     */
+    val glyph: ImageBitmap? = null,
 ) {
     val packageName: String get() = componentName.packageName
 }

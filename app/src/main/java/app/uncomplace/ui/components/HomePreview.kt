@@ -19,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,7 +35,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.Themeset
+import android.text.format.DateFormat
+import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import app.uncomplace.ui.FooterBand
 import app.uncomplace.ui.WallpaperScrim
+import kotlinx.coroutines.delay
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import app.uncomplace.ui.theme.LocalResolvedPalette
 import app.uncomplace.ui.theme.ThemeSurface
 
@@ -129,9 +139,10 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
                     ),
                 ),
             )
-            WallpaperScrim(themeset.wallpaper.scrim)
+            WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
         }
-        if (themeset.grid.dots) {
+        TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
+        if (false) {
             DotLattice(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = LATTICE_ALPHA),
                 spacing = LATTICE_SPACING,
@@ -144,7 +155,7 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(themeset.grid.spacingDp.dp),
+                horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
                 verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 userScrollEnabled = false,
             ) {
@@ -158,6 +169,7 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
                     )
                 }
             }
+            FooterBand(themeset = themeset, appCount = apps.size, bottomInset = 0.dp)
         }
     }
 }
@@ -165,8 +177,19 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
 /** The clock, in the shape the theme asks for: large, compact or monospaced. */
 @Composable
 private fun PreviewClock(themeset: Themeset) {
-    val time = "8:41"
-    val date = "Saturday 19 December"
+    // The preview shows the real clock: a made-up time is a number on screen that is not true.
+    val now by rememberNow()
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val time = remember(now, is24Hour) {
+        now.format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm"))
+    }
+    val date = remember(now) { now.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) }
+    val shortDate = remember(now) { now.format(DateTimeFormatter.ofPattern("EEE d MMM")) }
+    val align = when (themeset.clock.align) {
+        "center" -> TextAlign.Center
+        "end" -> TextAlign.End
+        else -> TextAlign.Start
+    }
     val style = themeset.clock.style
     if (style == "panel") {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -189,7 +212,7 @@ private fun PreviewClock(themeset: Themeset) {
                         maxLines = 1,
                     )
                     Text(
-                        text = "MON 21 DEC",
+                        text = shortDate.uppercase(),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -213,7 +236,7 @@ private fun PreviewClock(themeset: Themeset) {
             )
             if (themeset.clock.showDate) {
                 Text(
-                    text = "SAT 19 DEC",
+                    text = shortDate.uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -242,6 +265,18 @@ private fun PreviewClock(themeset: Themeset) {
         }
     }
 }
+
+/** Ticks over only when the displayed minute changes, so the preview shows the real time. */
+@Composable
+private fun rememberNow(): State<LocalDateTime> =
+    produceState(initialValue = LocalDateTime.now()) {
+        while (true) {
+            val current = LocalDateTime.now()
+            value = current
+            val millisIntoMinute = current.second * 1_000L + current.nano / 1_000_000L
+            delay((60_000L - millisIntoMinute).coerceAtLeast(500L))
+        }
+    }
 
 /** The width a preview is composed at before it is scaled: a phone, in dp. */
 private const val NOMINAL_WIDTH_DP = 360f

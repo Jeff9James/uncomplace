@@ -75,6 +75,7 @@
     <string name="theme_imported">%1$s is applied.</string>
     <string name="theme_copy_schema">Copy the schema</string>
     <string name="theme_paste_note">Paste a themeset as JSON. Missing fields take their defaults, unknown fields are ignored, and it applies straight away.</string>
+    <string name="footer_app_count">%1$d apps</string>
     <string name="theme_validate">Check the JSON</string>
     <string name="theme_apply">Apply %1$s</string>
     <string name="theme_apply_plain">Apply</string>
