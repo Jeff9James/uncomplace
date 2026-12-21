@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -65,7 +66,7 @@ import app.uncomplace.ui.systemBarsInsets
  * is live the moment it parses; the same list comes back out as JSON. The switches and the
  * delete buttons are the parts that do not need JSON to be usable.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun FlowScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -224,13 +225,12 @@ fun FlowScreen(onBack: () -> Unit) {
             item { FlowSectionHeader(stringResource(R.string.flow_rules)) }
             item {
                 // Four actions on one line squeezed the last label until it broke one letter
-                // per line down the edge of the screen. A word never breaks in this app, so the
-                // row scrolls instead and every label stays on one line.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp),
+                // per line down the edge, and a row that scrolls still cuts a label in half at
+                // the edge. They wrap instead: every label is whole, on one line, and nothing
+                // sits off screen waiting to be found.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     TextButton(onClick = { recording = true }) {
                         Text(stringResource(R.string.flow_record_gesture), maxLines = 1, softWrap = false)
