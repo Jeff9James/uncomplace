@@ -97,6 +97,8 @@ fun PieEditorScreen(
     var pasted by remember { mutableStateOf("") }
     var newRingName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+    var showMore by remember { mutableStateOf(false) }
+    var showBackup by remember { mutableStateOf(false) }
 
     val ring = editingRing?.let { setup.ring(it) }
     if (ring != null) {
@@ -188,38 +190,6 @@ fun PieEditorScreen(
                     },
                 )
             }
-            item {
-                SliderRow(
-                    label = stringResource(R.string.pie_handle_length),
-                    value = "${setup.handleLengthDp} dp",
-                    position = setup.handleLengthDp.toFloat(),
-                    range = 64f..240f,
-                    steps = 7,
-                    onChange = { value ->
-                        store.edit { it.copy(handleLengthDp = value.toInt()) }
-                    },
-                )
-            }
-            item {
-                SliderRow(
-                    label = stringResource(R.string.pie_handle_position),
-                    value = "${(setup.handlePosition * 100).toInt()}%",
-                    position = setup.handlePosition,
-                    range = 0f..1f,
-                    steps = 9,
-                    onChange = { value -> store.edit { it.copy(handlePosition = value) } },
-                )
-            }
-            item {
-                SliderRow(
-                    label = stringResource(R.string.pie_handle_opacity),
-                    value = "${(setup.handleOpacity * 100).toInt()}%",
-                    position = setup.handleOpacity,
-                    range = 0.15f..1f,
-                    steps = 0,
-                    onChange = { value -> store.edit { it.copy(handleOpacity = value) } },
-                )
-            }
 
             item { SectionHeader(stringResource(R.string.pie_section_ring)) }
             item {
@@ -250,6 +220,78 @@ fun PieEditorScreen(
                     range = 0f..12f,
                     steps = 11,
                     onChange = { value -> store.edit { it.copy(gapDeg = value.toInt()) } },
+                )
+            }
+            item {
+                ChoiceChips(
+                    label = stringResource(R.string.pie_ring_theme),
+                    options = PieTheme.entries.map { it.id to stringResource(it.labelRes) },
+                    selected = setup.theme.id,
+                    onSelect = { id ->
+                        store.edit { it.copy(theme = PieTheme.entries.first { t -> t.id == id }) }
+                    },
+                )
+            }
+            if (setup.theme == PieTheme.CUSTOM) {
+                item {
+                    Swatches(
+                        label = stringResource(R.string.pie_ring_colour),
+                        selected = setup.color ?: 0,
+                        onSelect = { colour -> store.edit { it.copy(color = colour) } },
+                    )
+                }
+            }
+
+            // The four rows above change what the ring looks like. These six change how it
+            // behaves, so they sit behind one row rather than in the same first read.
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showMore = !showMore },
+                    trailingContent = {
+                        Text(
+                            text = if (showMore) "-" else "+",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.pie_more),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            if (showMore) {
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_handle_length),
+                    value = "${setup.handleLengthDp} dp",
+                    position = setup.handleLengthDp.toFloat(),
+                    range = 64f..240f,
+                    steps = 7,
+                    onChange = { value ->
+                        store.edit { it.copy(handleLengthDp = value.toInt()) }
+                    },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_handle_position),
+                    value = "${(setup.handlePosition * 100).toInt()}%",
+                    position = setup.handlePosition,
+                    range = 0f..1f,
+                    steps = 9,
+                    onChange = { value -> store.edit { it.copy(handlePosition = value) } },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_handle_opacity),
+                    value = "${(setup.handleOpacity * 100).toInt()}%",
+                    position = setup.handleOpacity,
+                    range = 0.15f..1f,
+                    steps = 0,
+                    onChange = { value -> store.edit { it.copy(handleOpacity = value) } },
                 )
             }
             item {
@@ -300,24 +342,6 @@ fun PieEditorScreen(
                     )
                 }
             }
-            item {
-                ChoiceChips(
-                    label = stringResource(R.string.pie_ring_theme),
-                    options = PieTheme.entries.map { it.id to stringResource(it.labelRes) },
-                    selected = setup.theme.id,
-                    onSelect = { id ->
-                        store.edit { it.copy(theme = PieTheme.entries.first { t -> t.id == id }) }
-                    },
-                )
-            }
-            if (setup.theme == PieTheme.CUSTOM) {
-                item {
-                    Swatches(
-                        label = stringResource(R.string.pie_ring_colour),
-                        selected = setup.color ?: 0,
-                        onSelect = { colour -> store.edit { it.copy(color = colour) } },
-                    )
-                }
             }
 
             item { SectionHeader(stringResource(R.string.pie_section_rings)) }
@@ -384,7 +408,24 @@ fun PieEditorScreen(
                 }
             }
 
-            item { SectionHeader(stringResource(R.string.pie_section_backup)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showBackup = !showBackup },
+                    trailingContent = {
+                        Text(
+                            text = if (showBackup) "-" else "+",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.pie_section_backup),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            if (showBackup) {
             item {
                 Text(
                     text = stringResource(R.string.pie_backup_note),
@@ -409,6 +450,7 @@ fun PieEditorScreen(
                         Text(stringResource(R.string.pie_reset))
                     }
                 }
+            }
             }
             item { HorizontalDivider() }
             item { Spacer(Modifier.height(24.dp)) }

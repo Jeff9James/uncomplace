@@ -35,6 +35,13 @@ class SettingsStore(context: Context) {
     var widgetsOnHome by mutableStateOf(prefs.getBoolean(KEY_WIDGETS_ON_HOME, true))
         private set
 
+    /**
+     * Whether the long-press hint has done its job. The gesture has no other signifier on the home
+     * screen, so the hint stays until the gesture is used once and then never comes back.
+     */
+    var widgetHintSeen by mutableStateOf(prefs.getBoolean(KEY_WIDGET_HINT_SEEN, false))
+        private set
+
     /** When on, the wallpaper behind the home screen is blurred. On by default. */
     var wallpaperBlur by mutableStateOf(prefs.getBoolean(KEY_WALLPAPER_BLUR, true))
         private set
@@ -61,6 +68,11 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_WIDGETS_ON_HOME, value).apply()
     }
 
+    fun updateWidgetHintSeen(value: Boolean) {
+        widgetHintSeen = value
+        prefs.edit().putBoolean(KEY_WIDGET_HINT_SEEN, value).apply()
+    }
+
     fun updateWallpaperBlur(value: Boolean) {
         wallpaperBlur = value
         prefs.edit().putBoolean(KEY_WALLPAPER_BLUR, value).apply()
@@ -84,6 +96,7 @@ class SettingsStore(context: Context) {
         private const val KEY_LABEL_LINES = "labelLines"
         private const val KEY_WALLPAPER_BLUR = "wallpaperBlur"
         private const val KEY_WIDGETS_ON_HOME = "widgetsOnHome"
+        private const val KEY_WIDGET_HINT_SEEN = "widgetHintSeen"
         private const val KEY_PINNED = "pinnedApps"
     }
 }

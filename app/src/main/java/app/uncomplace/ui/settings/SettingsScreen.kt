@@ -84,6 +84,7 @@ fun SettingsScreen(
     var showRules by remember { mutableStateOf(false) }
     var showPie by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<SettingsPage?>(null) }
+    var showNumbers by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
@@ -163,7 +164,6 @@ fun SettingsScreen(
                 }
             } else {
             if (page == SettingsPage.APPEARANCE) {
-            item { SectionHeader(stringResource(R.string.section_appearance)) }
             item {
                 val themesetStore = LocalThemesetStore.current
                 ListItem(
@@ -234,6 +234,7 @@ fun SettingsScreen(
                 }
             }
             }
+            if (page == SettingsPage.APPEARANCE) {
             item {
                 ListItem(
                     modifier = Modifier.clickable { showFilter = true },
@@ -250,9 +251,9 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
 
             if (page == SettingsPage.WIDGETS) {
-            item { SectionHeader(stringResource(R.string.section_widgets)) }
             item {
                 ListItem(
                     supportingContent = {
@@ -276,7 +277,6 @@ fun SettingsScreen(
             }
             }
             if (page == SettingsPage.ONE_HAND) {
-            item { SectionHeader(stringResource(R.string.pie_title)) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { showPie = true },
@@ -306,7 +306,6 @@ fun SettingsScreen(
             }
             }
             if (page == SettingsPage.LOCK_SCREEN) {
-            item { SectionHeader(stringResource(R.string.section_lock_screen)) }
             item { LockScreenSettings() }
             }
 
@@ -339,7 +338,6 @@ fun SettingsScreen(
             }
 
             if (page == SettingsPage.ACTION_CENTER) {
-            item { SectionHeader(stringResource(R.string.section_flow)) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { showFlow = true },
@@ -389,26 +387,6 @@ fun SettingsScreen(
             }
             }
 
-            if (page == SettingsPage.APPS) {
-            item { SectionHeader(stringResource(R.string.section_behaviour)) }
-            item {
-                ListItem(
-                    supportingContent = {
-                        Text(
-                            text = stringResource(R.string.setting_search_note),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    trailingContent = {
-                        Switch(checked = false, onCheckedChange = null, enabled = false)
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.setting_search),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
 
             // The version rides on the section header, so a screenshot of this page answers
             // "which build is this" without scrolling to About.
@@ -419,12 +397,31 @@ fun SettingsScreen(
                             BuildInfo.VERSION_LABEL,
                     )
                 }
-            }
             item { ValueRow(stringResource(R.string.perf_cold_start), coldStartText()) }
             item { ValueRow(stringResource(R.string.perf_average), msText(frameStats.averageFrameMs)) }
             item { ValueRow(stringResource(R.string.perf_p95), msText(frameStats.p95FrameMs)) }
             item { ValueRow(stringResource(R.string.perf_jank), percentText(frameStats.jankPercent)) }
             item { ValueRow(stringResource(R.string.perf_refresh), "${frameStats.refreshHz} Hz") }
+            // The raw numbers are for a bug report, not for the person reading the page, so they
+            // sit behind one row instead of five.
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showNumbers = !showNumbers },
+                    trailingContent = {
+                        Text(
+                            text = if (showNumbers) "-" else "+",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.perf_numbers),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            if (showNumbers) {
             // The insets the window actually reports, so a screenshot from a phone answers the
             // question "what did the app see" without a cable.
             item {
@@ -452,6 +449,7 @@ fun SettingsScreen(
                 )
             }
             }
+            }
 
             }
             item { HorizontalDivider() }
@@ -472,7 +470,6 @@ enum class SettingsPage(
     DYNAMIC_ISLAND(R.string.page_dynamic_island, R.string.page_dynamic_island_desc),
     ACTION_CENTER(R.string.section_flow, R.string.page_action_center_desc),
     NOTIFICATIONS(R.string.page_notifications, R.string.page_notifications_desc),
-    APPS(R.string.page_apps, R.string.page_apps_desc),
     PERFORMANCE(R.string.section_performance, R.string.page_performance_desc),
 }
 

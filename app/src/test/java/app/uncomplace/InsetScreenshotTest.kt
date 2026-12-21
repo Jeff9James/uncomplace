@@ -267,6 +267,8 @@ class InsetScreenshotTest {
             UncomplaceTheme {
                 WidgetPickerSheet(
                     groups = listOf("com.android.battery" to offers),
+                    // The empty-state action: in a render there is nothing to rescan.
+                    onRefresh = {},
                     // A host of its own: in a render nothing is bound, so every card keeps the
                     // preview the provider ships, which is what the render is showing.
                     host = AppWidgetHost(

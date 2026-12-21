@@ -66,10 +66,14 @@ class LockTab(private val service: AccessibilityService) {
         val density = service.resources.displayMetrics.density
         val thickness = (settings.tabThicknessDp * density).toInt().coerceAtLeast(1)
         val length = (settings.tabLengthDp * density).toInt().coerceAtLeast(1)
+        // The window is the touch target; the drawn tab is what the user sees. A tab set thinner
+        // than a fingertip is still hit at 48dp, drawn at the thickness it was set to.
+        val touch = thickness.coerceAtLeast((MIN_TOUCH_DP * density).toInt())
+        val inset = (touch - thickness) / 2f
 
         val layoutParams = WindowManager.LayoutParams(
-            if (settings.tabEdge == TabEdge.BOTTOM) length else thickness,
-            if (settings.tabEdge == TabEdge.BOTTOM) thickness else length,
+            if (settings.tabEdge == TabEdge.BOTTOM) length else touch,
+            if (settings.tabEdge == TabEdge.BOTTOM) touch else length,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -86,6 +90,7 @@ class LockTab(private val service: AccessibilityService) {
 
         val view = LockTabView(service).apply {
             accent = accentOf(settings)
+            this.inset = inset
             contentDescription = "Open the lock panel"
             setOnClickListener { openPanel() }
         }
@@ -150,6 +155,9 @@ class LockTab(private val service: AccessibilityService) {
 
         /** The colour the tab uses when the user has not picked one. */
         const val DEFAULT_ACCENT = 0xFFB9A7FF.toInt()
+
+        /** The smallest a touch target may be, in dp. The platform's figure, not a design choice. */
+        const val MIN_TOUCH_DP = 48
     }
 }
 
@@ -160,6 +168,12 @@ class LockTab(private val service: AccessibilityService) {
 class LockTabView(context: Context) : View(context) {
 
     var accent: Int = LockTab.DEFAULT_ACCENT
+
+    /**
+     * How far the drawn tab sits inside the window, in px, on the window's thin axis. The window is
+     * the touch target, so this is what keeps a thin tab drawn thin and still hit at 48dp.
+     */
+    var inset: Float = 0f
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val grip = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -172,12 +186,18 @@ class LockTabView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         fill.color = accent
-        val radius = minOf(width, height) / 2f
-        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, fill)
-        val horizontal = width > height
-        val centerX = width / 2f
-        val centerY = height / 2f
-        val half = (if (horizontal) width else height) / 2f * 0.35f
+        val insetX = if (width <= height) inset else 0f
+        val insetY = if (height < width) inset else 0f
+        val left = insetX
+        val top = insetY
+        val right = width - insetX
+        val bottom = height - insetY
+        val radius = minOf(right - left, bottom - top) / 2f
+        canvas.drawRoundRect(RectF(left, top, right, bottom), radius, radius, fill)
+        val horizontal = (right - left) > (bottom - top)
+        val centerX = (left + right) / 2f
+        val centerY = (top + bottom) / 2f
+        val half = (if (horizontal) right - left else bottom - top) / 2f * 0.35f
         if (horizontal) {
             canvas.drawLine(centerX - half, centerY, centerX + half, centerY, grip)
         } else {

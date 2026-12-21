@@ -118,7 +118,7 @@ fun FlowDrawerScreen(
             LazyColumn(modifier = Modifier.padding(vertical = 8.dp)) {
                 item {
                     Text(
-                        text = "Flow",
+                        text = "Action Center",
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     )
