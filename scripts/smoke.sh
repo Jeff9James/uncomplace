@@ -301,6 +301,10 @@ echo "smoke script finished"
 # the same way the settings gear and the Dynamic Island row are found above.
 
 # --- the step-aside dialog, opened on a real device -------------------------------
+# The dialog could not be drawn in a Robolectric fixture (a text field inside a dialog
+# window never reports idle there), so a device is the only place the question can be
+# answered. Every tap goes by the app's own text, the same way the settings gear above
+# is found, never by a coordinate worked out by hand.
 adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 2
 adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
@@ -323,9 +327,30 @@ else
     sleep 3
     adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
     adb pull /sdcard/ui.xml shots/ui-onehanded.xml > /dev/null 2>&1 || true
-    ASIDE="$(tr '<' '\n' < shots/ui-onehanded.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+    # The hub row opens a page whose single row opens the editor, so the same label is
+    # tapped a second time when the first tap only got as far as the page.
+    if ! grep -q 'Apps it stays out of' shots/ui-onehanded.xml 2>/dev/null; then
+      OHM2="$(tr '<' '\n' < shots/ui-onehanded.xml 2>/dev/null | grep 'text="One Handed Mode"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+      if [ -n "$OHM2" ]; then
+        set -- $OHM2
+        adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+        sleep 4
+        adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+        adb pull /sdcard/ui.xml shots/ui-onehanded-editor.xml > /dev/null 2>&1 || true
+      fi
+    fi
+    # The row can be below the fold, so scroll the editor before giving up on it.
+    n=0
+    while [ "$n" -lt 3 ] && ! grep -q 'Apps it stays out of' shots/ui-onehanded-editor.xml 2>/dev/null; do
+      adb shell input swipe 540 1600 540 700 300 || true
+      sleep 1
+      adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+      adb pull /sdcard/ui.xml shots/ui-onehanded-editor.xml > /dev/null 2>&1 || true
+      n=$(( n + 1 ))
+    done
+    ASIDE="$(tr '<' '\n' < shots/ui-onehanded-editor.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
     if [ -z "$ASIDE" ]; then
-      echo "the One Handed Mode page has no Apps it stays out of row"
+      echo "could not reach the Apps it stays out of row; the dumps say where the walk stopped"
       echo "no-step-aside-row" > shots/step-aside-missing.txt
     else
       set -- $ASIDE
@@ -341,7 +366,6 @@ else
       else
         echo "tapped Apps it stays out of and no dialog is in the tree; the frame says what happened"
       fi
-      # The launcher is the app in front at the end, so the run's later steps are unaffected.
       adb shell input keyevent 3 > /dev/null 2>&1 || true
     fi
   fi
