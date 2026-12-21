@@ -1,17 +1,23 @@
 package app.uncomplace
 
 import android.content.ComponentName
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.OneHandedSetup
-import app.uncomplace.data.Themeset
 import app.uncomplace.ui.settings.RingHoldPicker
 import app.uncomplace.ui.settings.StepAsideDialog
-import app.uncomplace.ui.theme.ThemeSurface
+import app.uncomplace.ui.settings.StepAsideList
+import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,13 +26,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The two surfaces this block draws, seen without the device: the list of apps the ring stays out
- * of, and the picker for what a hold runs.
+ * The surfaces this block draws, seen without the device: the list of apps the ring stays out of,
+ * and the picker for what a hold runs.
  *
- * A hold and a step-aside are set on a settings page and show nothing until the handle is dragged,
- * so both are configured blind. These capture the two things a person actually touches, so a row
- * that loses its switch, a group heading that goes missing, or seventy actions flattened into one
- * list is caught in a frame rather than in a review.
+ * The list is drawn twice on purpose. Once as rows with no dialog around them, and once inside the
+ * dialog it really opens in. A picture of the rows is the one worth having, and a dialog lives in
+ * its own window: when one of the two hangs, the pair says which.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -53,13 +58,34 @@ class OneHandedHoldRenderTest {
         }
     }
 
-    /** The list, with two apps already stepped aside, which is the state worth seeing. */
+    /** The rows, with two apps already stepped aside, which is the state worth seeing. */
     @Test
-    fun theStepAsideListSaysWhichAppsAreOut() {
+    fun theStepAsideRowsDrawEveryApp() {
         val apps = apps()
         val selected = apps.take(2).map { it.componentName.packageName }
         composeRule.setContent {
-            ThemeSurface(themeset = Themeset.Default) {
+            UncomplaceTheme {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().testTag("onehanded-step-aside-rows"),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    StepAsideList(apps = apps, selected = selected, onToggle = {})
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        apps.forEach { composeRule.onNodeWithText(it.label).assertExists() }
+        composeRule.onNodeWithTag("onehanded-step-aside-rows")
+            .captureRoboImage("../docs/screenshots/onehanded-step-aside-rows.png")
+    }
+
+    /** The same list in the dialog it opens in, so the frame is what he actually sees. */
+    @Test
+    fun theStepAsideDialogHoldsTheSameList() {
+        val apps = apps()
+        val selected = apps.take(2).map { it.componentName.packageName }
+        composeRule.setContent {
+            UncomplaceTheme {
                 StepAsideDialog(
                     apps = apps,
                     selected = selected,
@@ -68,9 +94,10 @@ class OneHandedHoldRenderTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Apps it stays out of").assertExists()
         composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/onehanded-step-aside.png")
+        composeRule.onNodeWithText("Apps it stays out of").assertExists()
+        apps.forEach { composeRule.onNodeWithText(it.label).assertExists() }
+        captureScreenRoboImage("../docs/screenshots/onehanded-step-aside.png")
     }
 
     /** The picker for a hold on the ring's centre: the actions under their groups, then the rings. */
@@ -78,7 +105,7 @@ class OneHandedHoldRenderTest {
     fun theHoldPickerGroupsTheActionsAndWhatTheyOpen() {
         val rings = OneHandedSetup.Default.rings
         composeRule.setContent {
-            ThemeSurface(themeset = Themeset.Default) {
+            UncomplaceTheme {
                 RingHoldPicker(
                     rings = rings,
                     onPick = {},
@@ -86,8 +113,8 @@ class OneHandedHoldRenderTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Second action on a hold of the centre").assertExists()
         composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/onehanded-hold-picker.png")
+        composeRule.onNodeWithText("Second action on a hold of the centre").assertExists()
+        captureScreenRoboImage("../docs/screenshots/onehanded-hold-picker.png")
     }
 }

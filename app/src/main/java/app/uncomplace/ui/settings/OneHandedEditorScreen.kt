@@ -1045,6 +1045,40 @@ internal fun StepAsideDialog(
     onToggle: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.onehanded_step_aside)) },
+        text = {
+            StepAsideList(
+                apps = apps,
+                selected = selected,
+                onToggle = onToggle,
+                modifier = Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+        },
+    )
+}
+
+/**
+ * The list itself, with the dialog taken off it: the search field and one row per app, in a
+ * single scrolling column.
+ *
+ * The dialog hands it the scrolling, the way the action picker hands [OneHandedActionRows] its
+ * own: the rows are plain content, so a test can draw them on their own without a dialog window
+ * around them.
+ */
+@Composable
+internal fun StepAsideList(
+    apps: List<InstalledApp>,
+    selected: List<String>,
+    onToggle: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var query by remember { mutableStateOf("") }
     val shown = remember(query, apps) {
         if (query.isBlank()) {
@@ -1053,47 +1087,36 @@ internal fun StepAsideDialog(
             apps.filter { it.label.contains(query, ignoreCase = true) }
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.onehanded_step_aside)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.onehanded_search_apps)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
-                    items(shown, key = { it.componentName.flattenToString() }) { app ->
-                        val packageName = app.componentName.packageName
-                        ListItem(
-                            leadingContent = {
-                                Image(
-                                    bitmap = app.icon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                )
-                            },
-                            trailingContent = {
-                                Switch(
-                                    checked = OneHandedStepAside.contains(selected, packageName),
-                                    onCheckedChange = { onToggle(packageName) },
-                                )
-                            },
-                            modifier = Modifier.clickable { onToggle(packageName) },
-                        ) {
-                            Text(app.label, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
+    Column(modifier = modifier) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.onehanded_search_apps)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        shown.forEach { app ->
+            val packageName = app.componentName.packageName
+            ListItem(
+                leadingContent = {
+                    Image(
+                        bitmap = app.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = OneHandedStepAside.contains(selected, packageName),
+                        onCheckedChange = { onToggle(packageName) },
+                    )
+                },
+                modifier = Modifier.clickable { onToggle(packageName) },
+            ) {
+                Text(app.label, style = MaterialTheme.typography.bodyMedium)
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
-        },
-    )
+        }
+    }
 }
 
 /**

@@ -14,11 +14,20 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The one handed mode's structure: what a hold runs, which ring is open, and the apps the ring
- * stays out of. All three are pure, so they are tested without a device.
+ * stays out of.
+ *
+ * Robolectric, because the two round-trip tests write the setup out with `org.json`, and the plain
+ * JVM unit-test runtime ships a stubbed one whose every method throws. The other ten tests are
+ * pure and would run anywhere.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class OneHandedTest {
 
     // --- what a hold runs ---------------------------------------------------------------------

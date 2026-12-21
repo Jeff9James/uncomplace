@@ -109,9 +109,11 @@ of the apps you choose.
 
 The two surfaces a person sets this on are captured from the same composables the app draws, so a
 row that loses its switch or a picker that flattens seventy actions into one list shows up in a
-frame: `docs/screenshots/onehanded-step-aside.png` is the list of apps the ring stays out of, and
-`docs/screenshots/onehanded-hold-picker.png` is the hold picker, actions under their groups and
-what a hold can open under its own. Both come from `OneHandedHoldRenderTest`.
+frame: `docs/screenshots/onehanded-step-aside-rows.png` is the list of apps the ring stays out of,
+drawn without a dialog around it, `docs/screenshots/onehanded-step-aside.png` is the same list in
+the dialog it opens in, and `docs/screenshots/onehanded-hold-picker.png` is the hold picker,
+actions under their groups and what a hold can open under its own. All three come from
+`OneHandedHoldRenderTest`.
 
 ## Two handles, two edges
 
