@@ -40,8 +40,15 @@ enum class CapsuleAction(
     BrightnessDown("brdown", "Brightness down", CapsuleActionNeed.WriteSettings),
     OpenNotifications("shade", "Open the notification shade", CapsuleActionNeed.Accessibility),
     Screenshot("shot", "Take a screenshot", CapsuleActionNeed.Accessibility),
-    LockScreen("lock", "Lock the screen", CapsuleActionNeed.DeviceAdmin),
-    Dialer("dial", "Dial a number", CapsuleActionNeed.Nothing),
+    LockScreen("lock", "Lock the screen", CapsuleActionNeed.Accessibility),
+    Call("dial", "Call", CapsuleActionNeed.Nothing),
+    Back("back", "Back", CapsuleActionNeed.Accessibility),
+    Home("home", "Home", CapsuleActionNeed.Nothing),
+    Recents("recents", "Recent apps", CapsuleActionNeed.Accessibility),
+    OpenApp("app", "Open an app", CapsuleActionNeed.Nothing),
+    OpenWebsite("url", "Open a website", CapsuleActionNeed.Nothing),
+    RotateToggle("rotate", "Auto-rotate on or off", CapsuleActionNeed.WriteSettings),
+    DndToggle("dnd", "Do Not Disturb on or off", CapsuleActionNeed.NotificationPolicy),
     ;
 
     companion object {
@@ -65,6 +72,7 @@ enum class CapsuleActionNeed(val label: String) {
     WriteSettings("Needs the modify system settings permission"),
     Accessibility("Needs an accessibility service"),
     DeviceAdmin("Needs device admin"),
+    NotificationPolicy("Needs notification policy access"),
 }
 
 /**

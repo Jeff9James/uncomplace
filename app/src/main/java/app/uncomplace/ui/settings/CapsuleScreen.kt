@@ -51,6 +51,8 @@ import app.uncomplace.capsule.CapsuleService
 import app.uncomplace.capsule.CapsuleSettings
 import app.uncomplace.capsule.CapsuleRules
 import app.uncomplace.capsule.CapsuleShape
+import app.uncomplace.capsule.CapsuleSystem
+import app.uncomplace.capsule.CapsuleTargets
 import app.uncomplace.capsule.CapsuleSize
 import kotlinx.coroutines.delay
 
@@ -68,6 +70,8 @@ fun CapsuleScreen(
     var tick by remember { mutableIntStateOf(0) }
     var editingGesture by remember { mutableStateOf<CapsuleGesture?>(null) }
     var editingApp by remember { mutableStateOf<String?>(null) }
+    var editingTarget by remember { mutableStateOf<CapsuleAction?>(null) }
+    val targets = remember { CapsuleTargets(context) }
 
     // The grants are made in Settings, outside this app, so the page reads them again while it is
     // open rather than pretending the answer it had on the way in is still true.
@@ -169,6 +173,14 @@ fun CapsuleScreen(
                 },
             )
 
+            PermissionRow(
+                label = "Accessibility service",
+                note = "Back, recent apps and locking the screen go through it. Home works without it.",
+                granted = CapsuleSystem.hasService(),
+                action = "Grant",
+                onAction = { CapsuleSystem.openAccessibilitySettings(context) },
+            )
+
             Header("Shape")
             Chips(
                 options = CapsuleShape.entries.map { it.id to it.label },
@@ -214,6 +226,9 @@ fun CapsuleScreen(
             ToggleRow("Downloads", settings.showDownloads, settings::updateShowDownloads)
             ToggleRow("Messages", settings.showMessages, settings::updateShowMessages)
             ToggleRow("Charging", settings.showCharging, settings::updateShowCharging)
+
+            Header("What the actions point at")
+            CapsuleTargetSection(targets) { editingTarget = it }
 
             Header("Gestures")
             CapsuleGesture.entries.forEach { gesture ->
@@ -283,9 +298,10 @@ fun CapsuleScreen(
             HorizontalDivider()
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Three actions the other notch apps offer need an accessibility service, " +
-                    "which uncomplace does not ask for: opening the notification shade, taking a " +
-                    "screenshot and locking the screen. Everything else here runs without it.",
+                text = "Back, recent apps and locking the screen run through the accessibility "
+                    + "service uncomplace already asks for, and each says so and opens its grant "
+                    + "when the service is off. Opening the notification shade and taking a "
+                    + "screenshot stay refused: the platform does not give an app those.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -360,6 +376,7 @@ fun CapsuleScreen(
                                     }
                                     editingGesture = null
                                     editingApp = null
+                                    if (action.takesTarget()) editingTarget = action
                                 },
                             ) {
                                 Text(action.label)
@@ -371,6 +388,14 @@ fun CapsuleScreen(
             confirmButton = {
                 TextButton(onClick = { editingGesture = null }) { Text("Done") }
             },
+        )
+    }
+
+    editingTarget?.let { action ->
+        CapsuleTargetEditor(
+            action = action,
+            targets = targets,
+            onDismiss = { editingTarget = null },
         )
     }
 }
