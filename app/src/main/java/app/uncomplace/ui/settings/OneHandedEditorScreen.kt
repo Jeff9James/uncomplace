@@ -69,6 +69,7 @@ import app.uncomplace.data.OneHandedSlider
 import app.uncomplace.data.OneHandedSlice
 import app.uncomplace.data.OneHandedSliceKind
 import app.uncomplace.data.OneHandedStore
+import app.uncomplace.data.OneHandedRingTheme
 import app.uncomplace.data.OneHandedTheme
 import app.uncomplace.onehanded.OneHandedCatalog
 import app.uncomplace.onehanded.OneHandedNeed
@@ -237,15 +238,35 @@ fun OneHandedEditorScreen(
                     onChange = { value -> store.edit { it.copy(gapDeg = value.toInt()) } },
                 )
             }
+            // The theme comes first because it changes the ring's form, not only its colours: a
+            // theme with a form of its own brings its own palette, so the colour rows below are
+            // shown only for the one that does not.
             item {
-                ChoiceChips(
-                    label = stringResource(R.string.pie_ring_theme),
-                    options = OneHandedTheme.entries.map { it.id to stringResource(it.labelRes) },
-                    selected = setup.theme.id,
-                    onSelect = { id ->
-                        store.edit { it.copy(theme = OneHandedTheme.entries.first { t -> t.id == id }) }
-                    },
+                OneHandedRingThemeChips(
+                    selected = setup.ringTheme,
+                    onSelect = { theme -> store.edit { it.copy(ringTheme = theme) } },
                 )
+            }
+            if (setup.ringTheme == OneHandedRingTheme.EXPRESSIVE) {
+                item {
+                    ChoiceChips(
+                        label = stringResource(R.string.pie_ring_theme),
+                        options = OneHandedTheme.entries.map { it.id to stringResource(it.labelRes) },
+                        selected = setup.theme.id,
+                        onSelect = { id ->
+                            store.edit { it.copy(theme = OneHandedTheme.entries.first { t -> t.id == id }) }
+                        },
+                    )
+                }
+            } else {
+                item {
+                    Text(
+                        text = stringResource(R.string.one_handed_theme_own_colours),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
             }
             if (setup.theme == OneHandedTheme.CUSTOM) {
                 item {
@@ -1343,6 +1364,26 @@ private fun SectionHeader(text: String) {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+/**
+ * The ring theme row: one chip per form. The ring's palette follows from the theme, so choosing a
+ * form here is what decides the colours below it.
+ *
+ * It is a composable of its own so that the render fixture draws this row rather than a copy of
+ * it: the row is the control for the one thing in this page that changes the ring's shape.
+ */
+@Composable
+internal fun OneHandedRingThemeChips(
+    selected: OneHandedRingTheme,
+    onSelect: (OneHandedRingTheme) -> Unit,
+) {
+    ChoiceChips(
+        label = stringResource(R.string.one_handed_ring_theme),
+        options = OneHandedRingTheme.entries.map { it.id to it.label },
+        selected = selected.id,
+        onSelect = { id -> onSelect(OneHandedRingTheme.fromId(id)) },
     )
 }
 

@@ -41,6 +41,7 @@ line this page draws.
 | Hold a group or a ring for a second action (Pro in Pie) | A group is a `ring` slice and a ring has its own `hold`; the same 500 ms on a group slice or on the ring's centre runs it |
 | Steps aside in the apps you pick (Pro in Pie) | `stepAside` in the setup: a list of packages, and the ring does not open in them |
 | App info for a chosen app (Pro in Pie) | A hold target `appinfo` on an app slice opens that app's own settings page |
+| Ring themes that change the form, not only the colour | `look.ringTheme`: `expressive` (the ring as it has always been drawn), `glass` (a pane: translucent wedges that take the wallpaper's colour, no tiles, a hairline rim, rounded ends), `monolith` (one stone: gaps closed, no tiles, the middle filled with the same colour, a hairline rim, a heavy set label) or `retro` (printed: every wedge outlined in ink on a paper ground, warm palette, flat ink). The form itself is `OneHandedRingForm` in `data/OneHandedLook.kt`. Expressive is the default, so every saved setup renders exactly as before |
 | Backup and restore of the whole setup (Pro in Pie) | The setup is JSON: copy it out, paste one in, hand the schema to a model |
 | Pause it without turning it off | `enabled` in the setup, and the switch at the top of its settings |
 
