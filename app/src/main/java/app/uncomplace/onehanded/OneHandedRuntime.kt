@@ -287,5 +287,5 @@ object OneHandedRuntime {
 
     /** A rule that exists only for the length of one slice press; the runner wants one. */
     private const val ONE_HANDED_RULE_ID = "pie"
-    private const val ONE_HANDED_RULE_NAME = "Pie"
+    private const val ONE_HANDED_RULE_NAME = "One Handed Mode"
 }

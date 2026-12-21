@@ -94,7 +94,7 @@ pretended:
 ## The setup, as JSON
 
 Every field has a default, an unknown field is reported and ignored, and a number out of range is
-clamped. A setup that says `{}` is a working ring. The schema is in the app (Settings → Pie →
+clamped. A setup that says `{}` is a working ring. The schema is in the app (Settings → One Handed Mode →
 Schema), in `OneHandedSetup.SCHEMA_DOC`, and here:
 
 ```json
