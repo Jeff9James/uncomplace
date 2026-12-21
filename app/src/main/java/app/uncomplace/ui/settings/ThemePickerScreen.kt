@@ -185,9 +185,7 @@ fun ThemePickerScreen(
                         value = pasted,
                         onValueChange = { pasted = it },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp),
-                        textStyle = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                        ),
+                        textStyle = MaterialTheme.typography.bodySmall,
                         placeholder = { Text("{ \"id\": \"mine\", \"name\": \"Mine\" }") },
                     )
                 }
@@ -224,9 +222,7 @@ fun ThemePickerScreen(
                 ) {
                     Text(
                         text = app.uncomplace.data.Themeset.SCHEMA_DOC,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                        ),
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             },

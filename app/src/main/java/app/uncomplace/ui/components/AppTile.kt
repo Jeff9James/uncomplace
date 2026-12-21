@@ -108,7 +108,9 @@ fun AppTile(
     val baseLabel = MaterialTheme.typography.labelLarge
     val labelStyle = remember(baseLabel, labelTreatment) {
         val treated = when (labelTreatment) {
-            "mono" -> baseLabel.copy(fontFamily = FontFamily.Monospace)
+            // No second family: a theme that asks for mono gets the theme's own face, which for
+            // the pixel theme is already monospaced, with tabular figures and wider tracking.
+            "mono" -> baseLabel.copy(letterSpacing = 0.06.em)
             "wide" -> baseLabel.copy(letterSpacing = 0.12.em)
             else -> baseLabel
         }

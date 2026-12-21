@@ -81,11 +81,13 @@ object AlloType {
         val rond = theme.roundness
         val base = Typography()
         return base.copy(
-            // Widget display and the clock: 48-96 at the display master, light.
-            displayLarge = role(300, 48f, rond, trackingEm = -0.02f),
-            displayMedium = role(300, 96f, rond, trackingEm = -0.025f, lineHeightRatio = 1.05f),
-            displaySmall = role(300, 36f, rond, trackingEm = -0.015f),
-            headlineLarge = role(300, 32f, rond, trackingEm = -0.015f),
+            // Widget display and the clock: 48-96 at the display master. Never below 500: thin
+            // text is his most repeated complaint, and a 300 weight at 96sp is the thinnest thing
+            // the app can draw.
+            displayLarge = role(500, 48f, rond, trackingEm = -0.02f),
+            displayMedium = role(500, 96f, rond, trackingEm = -0.025f, lineHeightRatio = 1.05f),
+            displaySmall = role(500, 36f, rond, trackingEm = -0.015f),
+            headlineLarge = role(500, 32f, rond, trackingEm = -0.015f),
             headlineMedium = role(400, 28f, rond, trackingEm = -0.01f),
             headlineSmall = role(400, 24f, rond, trackingEm = -0.005f),
             // Sheet title: 22 / 600.

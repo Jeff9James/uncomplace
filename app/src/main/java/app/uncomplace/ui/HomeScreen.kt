@@ -91,6 +91,14 @@ import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.DotLattice
+import app.uncomplace.ui.panel.PanelFooter
+import app.uncomplace.ui.panel.PanelHeader
+import app.uncomplace.ui.panel.PanelLabel
+import app.uncomplace.ui.panel.PanelPlotBlock
+import app.uncomplace.ui.panel.PanelReadoutBlock
+import app.uncomplace.ui.panel.PanelStatusLine
+import app.uncomplace.ui.panel.PanelReadings
+import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
@@ -188,6 +196,14 @@ fun HomeScreen(
         else -> 3
     }
     val themeset = LocalThemeset.current
+    // The instrument layout: readings and a plot as drawn blocks above the grid, inside a frame.
+    val panel = themeset.home.layout == "panel"
+    // Only the panel layout polls the system, and only while it is the layout on screen.
+    val readings by if (panel) {
+        rememberPanelReadings(state.apps.size)
+    } else {
+        remember { mutableStateOf(PanelReadings()) }
+    }
     val columns = if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
     val iconSizeDp = themeset.grid.iconSizeDp
     val labelLines = themeset.grid.labelLines
@@ -241,9 +257,9 @@ fun HomeScreen(
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
                     val timeStyle = when (themeset.clock.style) {
-                        "mono" -> MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                        )
+                        // The theme's own face, at display size. A monospaced second family was
+                        // a silent extra typeface; the pixel theme already has its own.
+                        "mono" -> MaterialTheme.typography.displayMedium
                         "compact" -> MaterialTheme.typography.titleLarge
                         else -> MaterialTheme.typography.displayMedium
                     }
@@ -255,10 +271,16 @@ fun HomeScreen(
                                     bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                                 ),
                         ) {
-                            PanelClock(
+                            PanelHeader(
                                 time = timeText,
                                 date = shortDateText.uppercase(),
-                                showDate = themeset.clock.showDate,
+                                batteryPercent = readings.batteryPercent,
+                                charging = readings.charging,
+                                network = readings.network,
+                            )
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                             )
                         }
                     } else if (themeset.clock.style == "compact") {
@@ -336,10 +358,12 @@ fun HomeScreen(
                     contentPadding = PaddingValues(
                         start = 12.dp,
                         end = 12.dp,
-                        top = innerPadding.calculateTopPadding() + 4.dp,
+                        top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
                         bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    // The theme's own spacing, which until now was parsed and then ignored: the
+                    // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
+                    horizontalArrangement = Arrangement.spacedBy(themeset.grid.spacingDp.dp),
                     verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
                     if (!state.isDefaultLauncher) {
@@ -356,6 +380,20 @@ fun HomeScreen(
                                 onReorder = { from, to -> widgets.moveSlot(from, to) },
                                 onLongPress = { slot -> menuSlot = slot },
                             )
+                        }
+                    }
+                    if (panel) {
+                        item(key = "panel-status", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelStatusLine(readings)
+                        }
+                        item(key = "panel-readouts", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelReadoutBlock(readings, Modifier.padding(vertical = 4.dp))
+                        }
+                        item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelPlotBlock(frameStats, Modifier.padding(bottom = 8.dp))
+                        }
+                        item(key = "panel-apps", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelLabel("APPS", Modifier.padding(start = 2.dp, bottom = 4.dp))
                         }
                     }
                     if (state.isLoading) {
@@ -615,52 +653,6 @@ internal fun WallpaperScrim(strength: Float) {
                 ),
             ),
     )
-}
-
-/**
- * The instrument header: the time and the date on one line, in the monospaced face, over a
- * hairline rule that runs the width of the screen.
- *
- * It is a header strip rather than an app bar because that is what the look is: a panel's top
- * edge with its readouts on it, not a title bar with a title in it.
- */
-@Composable
-private fun PanelClock(time: String, date: String, showDate: Boolean) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = time,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            if (showDate) {
-                Text(
-                    text = "|",
-                    style = MaterialTheme.typography.titleMedium,
-                    // The one accent on the panel: a single mark, not a wash of colour.
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    maxLines = 1,
-                )
-                Text(
-                    text = date,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
-            }
-        }
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-        )
-    }
 }
 
 @Composable

@@ -127,14 +127,14 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
         if (themeset.grid.dots) {
             DotLattice(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f))
         }
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 10.dp)) {
             Spacer(Modifier.height(STATUS_BAND_DP.dp))
             PreviewClock(themeset)
             Spacer(Modifier.height(CLOCK_GAP_DP.dp))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(themeset.grid.spacingDp.dp),
                 verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 userScrollEnabled = false,
             ) {
@@ -202,11 +202,7 @@ private fun PreviewClock(themeset: Themeset) {
         )
         return
     }
-    val timeStyle = if (style == "mono") {
-        MaterialTheme.typography.displayMedium.copy(fontFamily = FontFamily.Monospace)
-    } else {
-        MaterialTheme.typography.displayMedium
-    }
+    val timeStyle = MaterialTheme.typography.displayMedium
     Column {
         Text(
             text = time,

@@ -33,6 +33,13 @@ data class Themeset(
     val clock: ClockStyle,
     val widgets: WidgetStyle,
     val wallpaper: WallpaperStyle,
+    /**
+     * How the home screen itself is laid out. `grid` is icons on a background; `panel` is the
+     * instrument layout, where the readings and the plot are drawn blocks above the grid and the
+     * whole surface sits inside a frame. It is a structural choice, so it is a theme field, and
+     * the components it turns on are real components with real data.
+     */
+    val home: HomeStyle = HomeStyle(),
     /** Fields present in the JSON that this build does not know about. Reported, never fatal. */
     val ignoredFields: List<String> = emptyList(),
 ) {
@@ -83,6 +90,7 @@ data class Themeset(
         .put("widgets", JSONObject()
             .put("cornerRadiusDp", widgets.cornerRadiusDp.toDouble())
             .put("showStackDots", widgets.showStackDots))
+        .put("home", JSONObject().put("layout", home.layout))
         .put("wallpaper", JSONObject()
             .put("blur", wallpaper.blur)
             .put("solid", wallpaper.solid)
@@ -122,6 +130,8 @@ data class Themeset(
               },
               "clock": { "style": "large | compact | mono | panel", "showDate": true },
               "widgets": { "cornerRadiusDp": "0-32", "showStackDots": true },
+              "home": { "layout": "grid | panel (panel draws the readings and the frame-time
+                        plot as blocks above the grid)" },
               "wallpaper": { "blur": true, "solid": "true paints the theme's own background
                              instead of the system wallpaper", "scrim": "0.0-0.9" }
             }
@@ -140,7 +150,7 @@ data class Themeset(
             val ignored = ArrayList<String>()
             val known = setOf(
                 "schemaVersion", "id", "name", "icon", "palette", "type",
-                "grid", "clock", "widgets", "wallpaper",
+                "grid", "clock", "widgets", "wallpaper", "home",
             )
             json.keys().forEach { key -> if (key !in known) ignored += key }
 
@@ -151,6 +161,7 @@ data class Themeset(
             val clock = json.optJSONObject("clock")
             val widgets = json.optJSONObject("widgets")
             val wallpaper = json.optJSONObject("wallpaper")
+            val home = json.optJSONObject("home")
 
             return Themeset(
                 id = json.optString("id").ifBlank { fallback.id },
@@ -219,6 +230,10 @@ data class Themeset(
                     solid = wallpaper?.optBoolean("solid") ?: fallback.wallpaper.solid,
                     scrim = wallpaper.optDoubleOr("scrim", fallback.wallpaper.scrim.toDouble())
                         .toFloat().coerceIn(0f, 0.9f),
+                ),
+                home = HomeStyle(
+                    layout = home?.optString("layout")
+                        ?.takeIf { it in HomeStyle.LAYOUTS } ?: fallback.home.layout,
                 ),
                 ignoredFields = ignored,
             )
@@ -293,6 +308,12 @@ data class ClockStyle(val style: String = "large", val showDate: Boolean = true)
     companion object {
         /** `panel` is the instrument header: time and date on one line over a hairline rule. */
         val STYLES = setOf("large", "compact", "mono", "panel")
+    }
+}
+
+data class HomeStyle(val layout: String = "grid") {
+    companion object {
+        val LAYOUTS = setOf("grid", "panel")
     }
 }
 

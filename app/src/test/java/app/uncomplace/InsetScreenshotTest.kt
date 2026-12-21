@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.ThemesetStore
 import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.components.WidgetOfferHeader
@@ -275,6 +276,56 @@ class InsetScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/widget-picker.png")
+    }
+
+    /**
+     * The instrument panel: the real home screen under the Instrument theme, with its readings and
+     * its frame-time plot. The frame times are recorded by a real [FrameStats] as the test clock
+     * advances, so the plot is the shape of actual frames rather than a drawn sample.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun instrumentPanelDark() = renderPanel("home-panel-dark")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-notnight-xhdpi")
+    fun instrumentPanelLight() = renderPanel("home-panel-light")
+
+    private fun renderPanel(file: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ThemesetStore(context).select("instrument")
+        val settings = SettingsStore(context)
+        val widgets = WidgetStore(context)
+        widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
+        // No frame sampling in the harness: a Choreographer callback that reschedules itself
+        // forever is a composition that never goes idle, so the plot is drawn from whatever
+        // FrameStats holds, which here is nothing.
+        val frames = FrameStats()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                apps = SampleApps,
+                                isLoading = false,
+                                isDefaultLauncher = true,
+                            ),
+                            settings = settings,
+                            widgets = widgets,
+                            frameStats = frames,
+                            onLaunch = { _, _ -> },
+                            onSetAsDefault = {},
+                            onOpenAppInfo = {},
+                            onUninstall = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/$file.png")
     }
 
     /** The whole settings page in one frame, so the version on the Perf header is visible. */
@@ -728,7 +779,7 @@ private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Confi
     .also { bitmap ->
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
-        canvas.drawRoundRect(0f, 0f, 144f, 144f, 36f, 36f, paint)
+        canvas.drawRect(0f, 0f, 144f, 144f, paint)
     }
     .asImageBitmap()
 

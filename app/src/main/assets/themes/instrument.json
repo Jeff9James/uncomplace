@@ -49,5 +49,8 @@
     "blur": false,
     "solid": true,
     "scrim": 0
+  },
+  "home": {
+    "layout": "panel"
   }
 }
