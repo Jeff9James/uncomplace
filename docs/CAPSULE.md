@@ -35,6 +35,12 @@ which is why they are tested on the JVM in `CapsuleTest`.
    first time one is used.
 4. **Notifications** (`POST_NOTIFICATIONS`) — for the foreground-service notification.
 5. **Camera** — only for the torch action, which turns the LED on and off.
+6. **Usage access** — how the capsule knows which app is in front, so per-app rules and hiding the
+   capsule in a chosen app work. Read-only, granted from Settings, polled every four seconds while
+   the capsule is on screen.
+
+An accessibility service is approved and not yet built. When it lands it is a seventh grant, and the
+one that buys screenshot, back, recents, the notification shade and scroll to top.
 
 Nothing is granted at install. Each is asked for where it is needed, and an action whose grant is
 missing sends the person to the grant instead of failing silently.

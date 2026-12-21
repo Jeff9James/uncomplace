@@ -29,7 +29,7 @@ Tier column says which tier of the other app the feature sits behind, not what w
 - `blocked` — the platform does not give a third-party app this, and the row says what it would
   take. These are the rows where parity is not achievable by work alone.
 
-Counts: 88 rows. 37 built, 2 partial, 42 not built, 6 blocked,
+Counts: 88 rows. 40 built, 3 partial, 38 not built, 6 blocked,
 and one row that is part built and part blocked (D13: home is buildable, back and recents are not).
 
 ## A. The capsule itself
@@ -44,7 +44,7 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 | A6 | Material You colours taken from the wallpaper | listing | free | built |
 | A7 | Capsule invisible when nothing is live (a 6dp dot, no label) | press | free | built |
 | A8 | Landscape layout | notes | free | partial: the expanded card clamps to the screen width, but nothing was designed for landscape and it is untested |
-| A9 | Hiding the capsule in selected apps | notes | pro | not built |
+| A9 | Hiding the capsule in selected apps | notes | pro | built |
 | A10 | Entry and exit animation styles, "50+ animations" | listing ("animations"), notes | pro | not built: the card uses one spring for open and close |
 
 ## B. Live activities
@@ -140,9 +140,9 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 
 | # | Feature | Source | Tier | Status |
 |---|---|---|---|---|
-| G1 | A separate gesture map for each app | press | pro | not built |
-| G2 | Capsule hidden in chosen apps | notes | pro | not built |
-| G3 | Foreground app detection | listing (accessibility disclosure) | free | not built: needs usage-access, which uncomplace can ask for, or an accessibility service |
+| G1 | A separate gesture map for each app | press | pro | partial: the rule is stored, resolved and tested, but the page does not offer the per-app gesture editor yet |
+| G2 | Capsule hidden in chosen apps | notes | pro | built |
+| G3 | Foreground app detection | listing (accessibility disclosure) | free | built: usage access, polled every four seconds |
 
 ## H. Look and behaviour
 
@@ -167,16 +167,15 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 
 ## The blocked rows, and what each would cost
 
-Six of the seven are one decision: an accessibility service. It would buy D12 (screenshot), D13
-(back, recents), D14 (lock), D15 (the shade), D19 (scroll to top) and G3 (foreground app), and it
-is exactly what both of these apps do, which is why they ask for it and say so in their listings.
+He has approved an accessibility service for uncomplace (21 Dec 2026, in the app chat), so the six
+blocked rows are no longer waiting on a decision. They are waiting on the service being built: D12
+(screenshot), the back and recents half of D13, D15 (the shade), D19 (scroll to top) and G3, which
+already works through usage access and would get a faster, more reliable answer from the service.
+That is about eight hours of the total, and it is unblocked work now, not a question.
 
-uncomplace does not have one today, and adding one is a Play policy statement and a permission the
-user has to grant, not a code change. That is a decision for him, not something to slip into a
-build: it changes what the app asks of the person who installs it.
-
-D20 and E4 need a screen-capture consent dialog on every use, plus (for OCR) a text-recognition
-model of several megabytes. F8 needs other apps to publish their internal shortcuts.
+Two rows stay blocked by the platform rather than by a decision: E4 (Smart OCR) needs a screen
+capture consent dialog on every use plus an on-device text-recognition model, and F8 (internal app
+shortcuts) needs other apps to publish their shortcuts.
 
 Everything else on this list is buildable and unbuilt, and that is the honest state: the capsule
-works, and about a third of the two apps' surface is here.
+works, and about half of the two apps' surface is here.
