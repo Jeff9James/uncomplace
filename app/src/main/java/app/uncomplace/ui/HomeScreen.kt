@@ -70,6 +70,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -122,6 +124,7 @@ import app.uncomplace.ui.widgets.WidgetArea
 import app.uncomplace.ui.widgets.WidgetSlotSheet
 import app.uncomplace.ui.widgets.rememberWidgetHost
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.LocalThemeset
@@ -314,7 +317,16 @@ fun HomeScreen(
                                             text = shortDateText.uppercase(),
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 letterSpacing = 0.08.em,
+                                                // Measured 4.12:1 over a bright wallpaper on his
+                                                // own screen, under the 4.5 floor for 11sp. Full
+                                                // ink and a shadow carry it over any photo.
+                                                shadow = Shadow(
+                                                    color = Color.Black.copy(alpha = 0.6f),
+                                                    offset = Offset(0f, 1f),
+                                                    blurRadius = 6f,
+                                                ),
                                             ),
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
                                         )
@@ -713,9 +725,12 @@ private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
         ),
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            // 6.4:1 on this card measured fine, but it was set at 450 and read as dark next to
+            // a body line at 11:1. Weight carries a title better than a lighter colour does.
             Text(
                 text = stringResource(R.string.set_home_title),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600)),
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(

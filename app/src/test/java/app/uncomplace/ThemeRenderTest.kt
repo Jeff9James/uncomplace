@@ -142,10 +142,15 @@ class ThemeRenderTest {
         squareThemes.forEach { id ->
             val pixels = composeRule.onNodeWithTag("tile-$id").captureToImage().toPixelMap()
             val corner = pixels[cornerX, cornerY]
+            // Artwork at the corner, or the black surface behind the mask. The colour itself is
+            // no longer a fixed blue: a mono theme maps the artwork's luminance into the theme's
+            // colour, so this asks what the test is about, which is whether the corner was cut.
+            val ink = kotlin.math.abs(corner.red) + kotlin.math.abs(corner.green) +
+                kotlin.math.abs(corner.blue)
             assertTrue(
                 "$id asks for a square icon, so the corner of the icon box must be the " +
                     "artwork, but it was ${corner.red},${corner.green},${corner.blue},${corner.alpha}",
-                corner.blue > 0.15f,
+                ink > 0.05f,
             )
         }
 

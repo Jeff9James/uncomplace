@@ -498,7 +498,18 @@ class InsetScreenshotTest {
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
     fun homeUnderTuiRetro() = renderTheme("tui-retro", "home-tui-retro.png")
 
-    private fun renderTheme(themeId: String, file: String) {
+    /** His theme, on his phone: the ground, the mono icons, the setup card and the date. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun homeUnderHackerTerminal() = renderTheme("hacker-terminal", "home-hacker-terminal.png")
+
+    /** The card and the date over a wallpaper, which is what he was looking at. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun homeSetupCardUnderHackerTerminal() =
+        renderTheme("hacker-terminal", "home-setup-card.png", defaultLauncher = false)
+
+    private fun renderTheme(themeId: String, file: String, defaultLauncher: Boolean = true) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         app.uncomplace.data.ThemesetStore(context).select(themeId)
         val settings = SettingsStore(context)
@@ -512,7 +523,7 @@ class InsetScreenshotTest {
                             state = HomeUiState(
                                 apps = SampleApps,
                                 isLoading = false,
-                                isDefaultLauncher = true,
+                                isDefaultLauncher = defaultLauncher,
                             ),
                             settings = settings,
                             widgets = widgets,
@@ -787,11 +798,20 @@ private fun SampleApp(label: String, color: Long): InstalledApp = InstalledApp(
         artworkCoverage = 1f,
 )
 
+/**
+ * A fixture icon with a mark inside it, not a flat square: a mono theme maps an icon's luminance
+ * into one colour, and a flat fill has only one luminance, so a flat fixture would render as a
+ * blank tile and hide whether the glyph path works.
+ */
 private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
     .also { bitmap ->
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
         canvas.drawRect(0f, 0f, 144f, 144f, paint)
+        val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFFFFFFFF.toInt() }
+        canvas.drawCircle(72f, 72f, 34f, mark)
+        val inner = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
+        canvas.drawCircle(72f, 72f, 18f, inner)
     }
     .asImageBitmap()
 

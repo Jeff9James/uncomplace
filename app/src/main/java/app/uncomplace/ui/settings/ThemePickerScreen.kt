@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.ThemeBlock
@@ -136,18 +138,26 @@ fun ThemePickerScreen(
                 }
             }
             item {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                // Three actions on one line broke "Schema" into "Sche / ma" on a 360dp
+                // screen: a word never breaks in this app, so the row scrolls instead and every
+                // label stays on one line.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 8.dp),
+                ) {
                     TextButton(onClick = { pasting = true }) {
-                        Text(stringResource(R.string.theme_paste))
+                        Text(stringResource(R.string.theme_paste), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = {
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.theme_copied)
                     }) {
-                        Text(stringResource(R.string.theme_export))
+                        Text(stringResource(R.string.theme_export), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = { showingSchema = true }) {
-                        Text(stringResource(R.string.theme_schema))
+                        Text(stringResource(R.string.theme_schema), maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -175,15 +185,25 @@ fun ThemePickerScreen(
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
+                    // The active row's badge sits on its own line above the name. In the
+                    // trailing slot it crowded the copy button and pushed the signature to four
+                    // lines, which read as a broken row.
+                    overlineContent = if (applied) {
+                        {
+                            Text(
+                                text = stringResource(R.string.theme_applied).uppercase(),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    letterSpacing = 0.08.em,
+                                ),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (applied) {
-                                Text(
-                                    text = stringResource(R.string.theme_applied),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            } else if (theme.id in store.userThemes.map { it.id }) {
+                            if (!applied && theme.id in store.userThemes.map { it.id }) {
                                 TextButton(onClick = {
                                     if (store.delete(theme.id)) {
                                         announce(context.getString(R.string.theme_deleted, theme.name))
