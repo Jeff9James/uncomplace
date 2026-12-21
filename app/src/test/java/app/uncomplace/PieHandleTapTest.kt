@@ -6,7 +6,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performTouchInput
 import app.uncomplace.data.PieSetup
 import app.uncomplace.data.PieSide
@@ -64,7 +66,7 @@ class PieHandleTapTest {
         composeRule.onNodeWithTag(PIE_HANDLE_TAG).assertExists()
         composeRule.onNodeWithTag(PIE_HANDLE_TAG).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(PIE_RING_TAG).assertExists()
+        composeRule.onNodeWithTag(PIE_RING_TAG).assertExists(tree())
     }
 
     @Test
@@ -74,7 +76,7 @@ class PieHandleTapTest {
         composeRule.onNodeWithTag(PIE_HANDLE_TAG).assertExists()
         composeRule.onNodeWithTag(PIE_HANDLE_TAG).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(PIE_RING_TAG).assertExists()
+        composeRule.onNodeWithTag(PIE_RING_TAG).assertExists(tree())
     }
 
     @Test
@@ -89,6 +91,11 @@ class PieHandleTapTest {
             up()
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(PIE_RING_TAG).assertExists()
+        composeRule.onNodeWithTag(PIE_RING_TAG).assertExists(tree())
     }
+
+    /** The tree at the moment of the failure, so the next red run says why instead of just no. */
+    private fun tree(): String =
+        "the ring did not open. The tree after the gesture was:\n" +
+            composeRule.onRoot(useUnmergedTree = true).printToString(maxDepth = 8)
 }

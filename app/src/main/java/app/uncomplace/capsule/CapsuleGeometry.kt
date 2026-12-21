@@ -97,11 +97,17 @@ object CapsuleGeometry {
             else -> baseWidthPx.coerceAtLeast(cutout.widthPx)
         }
         val heightPx = baseHeightPx.coerceAtLeast(if (cutout.isEmpty) 0 else cutout.heightPx)
-        val cornerDp = collapsedCornerDp(shape, heightPx / density)
+        // A pill and a round shape are semicircular at the ends: their corner is half the height
+        // that was actually drawn, in pixels, so it stays a true semicircle when the cutout
+        // raises the height. The other shapes keep their own dp corner.
+        val cornerPx = when (shape) {
+            CapsuleShape.Pill, CapsuleShape.Round -> heightPx / 2
+            else -> (collapsedCornerDp(shape, heightPx / density) * density).roundToInt()
+        }
         return CapsuleMetrics(
             widthPx = widthPx,
             heightPx = heightPx,
-            cornerPx = (cornerDp * density).roundToInt(),
+            cornerPx = cornerPx,
             centerXPx = (if (cutout.isEmpty) screenWidthPx / 2 else cutout.centerXPx) +
                 (offsetXDp * density).roundToInt(),
             // Top edge on the cutout's top edge. Position only nudges it from there.

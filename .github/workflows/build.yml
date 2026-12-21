@@ -51,6 +51,15 @@ jobs:
       - name: Unit tests
         run: ./gradlew --stacktrace testDebugUnitTest -Proborazzi.test.record=true
 
+      # A red test says which assertion failed and nothing else. The report is the message.
+      - name: The test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncomplace-test-reports
+          path: app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
+
       - name: Upload the rendered screens
         uses: actions/upload-artifact@v7
         with:
