@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -232,7 +233,15 @@ fun CapsuleOverlay(
                 }
             }
         }
-        MiniCapsule(top, settings, look, now, gestureModifier)
+        // Drawn last, over the card: the card's top edge is the pill's middle, so without this
+        // the card would cover the pill's lower half and the capsule would look swallowed.
+        MiniCapsule(
+            top,
+            settings,
+            look,
+            now,
+            gestureModifier.then(Modifier.zIndex(1f)),
+        )
         AnimatedVisibility(visible = dialing, enter = cardEnter, exit = cardExit) {
             DialCard(
                 look = look,
