@@ -95,6 +95,7 @@
     <string name="filter_title">Screen filter</string>
     <string name="filter_row">Screen filter</string>
     <string name="filter_row_note">Dim the screen, warm the colour, or black it out entirely.</string>
+    <string name="filter_more">More</string>
     <string name="filter_enabled">Screen filter on</string>
     <string name="filter_enabled_note">Off draws nothing at all, whatever the schedules say.</string>
     <string name="filter_state_active">%1$d%% dim, %2$d K</string>
@@ -357,6 +358,7 @@
     <string name="pie_section_ring">The ring</string>
     <string name="pie_section_rings">Rings</string>
     <string name="pie_section_backup">Backup</string>
+    <string name="pie_more">More</string>
     <string name="pie_handle_side">Side</string>
     <string name="pie_handle_shape">Shape</string>
     <string name="pie_handle_length">Length</string>

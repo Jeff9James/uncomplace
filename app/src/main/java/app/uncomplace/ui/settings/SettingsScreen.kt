@@ -397,6 +397,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
 
             // The version rides on the section header, so a screenshot of this page answers
             // "which build is this" without scrolling to About.
@@ -407,7 +408,6 @@ fun SettingsScreen(
                             BuildInfo.VERSION_LABEL,
                     )
                 }
-            }
             item { ValueRow(stringResource(R.string.perf_cold_start), coldStartText()) }
             item { ValueRow(stringResource(R.string.perf_average), msText(frameStats.averageFrameMs)) }
             item { ValueRow(stringResource(R.string.perf_p95), msText(frameStats.p95FrameMs)) }

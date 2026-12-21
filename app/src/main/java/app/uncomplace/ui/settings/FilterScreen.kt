@@ -2,6 +2,7 @@ package app.uncomplace.ui.settings
 
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +30,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.annotation.StringRes
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,6 +72,10 @@ fun FilterScreen(onBack: () -> Unit) {
     // The permission state lives in the system, so it is re-read whenever this page comes back
     // into view rather than cached in a remembered value.
     var permissionTick by remember { mutableIntStateOf(0) }
+    // The page is a hub of five rows, the same pattern the settings page uses, so the filter's own
+    // numbers are one tap in rather than at the bottom of everything the feature can do.
+    var page by remember { mutableStateOf<FilterPage?>(null) }
+    var showMore by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { permissionTick++ }
 
     val permissions = remember(permissionTick, context) {
@@ -85,10 +92,10 @@ fun FilterScreen(onBack: () -> Unit) {
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.filter_title)) },
+                title = { Text(stringResource(page?.labelRes ?: R.string.filter_title)) },
                 windowInsets = bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { if (page != null) page = null else onBack() }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.back),
@@ -104,6 +111,34 @@ fun FilterScreen(onBack: () -> Unit) {
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
+            if (page == null) {
+                FilterPage.entries.forEach { entry ->
+                    item(key = entry.name) {
+                        ListItem(
+                            modifier = Modifier.clickable { page = entry },
+                            supportingContent = {
+                                Text(
+                                    text = stringResource(entry.descRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            },
+                            trailingContent = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_chevron_right),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(entry.labelRes),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    }
+                }
+            } else {
+            if (page == FilterPage.FILTER) {
             item { PermissionBanner(access = Access.OVERLAY, feature = "The screen filter") }
             item {
                 ListItem(
@@ -209,6 +244,26 @@ fun FilterScreen(onBack: () -> Unit) {
                 }
             }
 
+            // Brightness, shake and pocket change how the filter behaves rather than what it looks
+            // like, so they sit behind one row instead of lengthening the first read.
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showMore = !showMore },
+                    trailingContent = {
+                        Text(
+                            text = if (showMore) "-" else "+",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.filter_more),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            if (showMore) {
             item { FilterSectionHeader(stringResource(R.string.filter_brightness)) }
             item {
                 ListItem(
@@ -287,10 +342,17 @@ fun FilterScreen(onBack: () -> Unit) {
                 )
             }
 
-            item { FilterPermissionsSection(permissions) }
-            item { FilterSchedulesSection(store, runtime.sunriseMinute, runtime.sunsetMinute) }
-            item { FilterRulesSection(store) }
-            item { FilterVeilSection(store, runtime) }
+            }
+
+            }
+
+            if (page == FilterPage.PERMISSIONS) { item { FilterPermissionsSection(permissions) } }
+            if (page == FilterPage.SCHEDULES) {
+                item { FilterSchedulesSection(store, runtime.sunriseMinute, runtime.sunsetMinute) }
+            }
+            if (page == FilterPage.RULES) { item { FilterRulesSection(store) } }
+            if (page == FilterPage.VEIL) { item { FilterVeilSection(store, runtime) } }
+            }
 
             item { HorizontalDivider() }
             item { Spacer(Modifier.height(24.dp)) }
@@ -366,4 +428,18 @@ private fun statusLine(
 
     config.enabled -> stringResource(R.string.filter_state_waiting)
     else -> stringResource(R.string.filter_state_off)
+}
+
+/**
+ * The screen filter's five pages. The hub lists them in this order.
+ */
+internal enum class FilterPage(
+    @StringRes val labelRes: Int,
+    @StringRes val descRes: Int,
+) {
+    FILTER(R.string.filter_row, R.string.filter_row_note),
+    VEIL(R.string.filter_veil, R.string.filter_veil_note),
+    SCHEDULES(R.string.filter_schedules, R.string.filter_schedules_note),
+    RULES(R.string.filter_rules, R.string.filter_rules_note),
+    PERMISSIONS(R.string.filter_permissions, R.string.filter_permissions_note),
 }
