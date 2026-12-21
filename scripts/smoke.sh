@@ -30,10 +30,14 @@ HEIGHT="$(echo "$SIZE" | cut -dx -f2)"
 # The handle sits at 40% of the usable band, which on a 640px screen is about y=280; the middle
 # of the screen missed it on the first attempt.
 MIDDLE=$((HEIGHT * 2 / 5))
-# The handle's hit box is 28dp wide and sits just inside the gesture inset, so a swipe that
-# starts at the very last pixel starts outside it. Start inside the box.
-EDGE=$((WIDTH - 30))
-INWARD=$((WIDTH - 220))
+# The handle's hit box is 28dp wide and sits just inside the gesture inset, so the swipe has to
+# start on the box in dp, not on the last few pixels: 38dp in from the edge is the middle of it
+# (24dp of gesture inset plus half the 28dp box).
+DENSITY="$(adb shell wm density | tr -d '\r' | sed 's/.*: //')"
+test -n "$DENSITY"
+OFFSET=$((38 * DENSITY / 160))
+EDGE=$((WIDTH - OFFSET))
+INWARD=$((WIDTH - OFFSET - 160 * DENSITY / 160))
 echo "swiping from $EDGE to $INWARD at y=$MIDDLE on ${WIDTH}x${HEIGHT}"
 # Slow enough for the drag threshold to be crossed rather than read as a fling.
 adb shell input swipe "$EDGE" "$MIDDLE" "$INWARD" "$MIDDLE" 900 || true
