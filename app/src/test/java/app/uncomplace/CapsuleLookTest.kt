@@ -1,6 +1,8 @@
 package app.uncomplace
 
+import androidx.compose.ui.Alignment
 import app.uncomplace.capsule.CapsuleAnimations
+import app.uncomplace.capsule.CapsuleAxis
 import app.uncomplace.capsule.CapsuleBuiltInLayouts
 import app.uncomplace.capsule.CapsuleCardWidth
 import app.uncomplace.capsule.CapsuleCorners
@@ -53,6 +55,21 @@ class CapsuleLookTest {
         val signatures = CapsuleAnimations.all.map { it.signature }
         val duplicates = signatures.groupingBy { it }.eachCount().filterValues { it > 1 }
         assertTrue("two presets share a signature: $duplicates", duplicates.isEmpty())
+    }
+
+    @Test
+    fun `every wipe names an anchor on the axis it opens along`() {
+        // The two anchors are narrowed by a cast, so a preset that names the other axis would land
+        // on the middle instead of where it asked. This is the test that stops that being silent,
+        // and it names the preset so the failure says which one to fix.
+        val wrongAxis = CapsuleAnimations.all.filter { animation ->
+            when (animation.expand) {
+                CapsuleAxis.Vertical -> animation.expandFrom !is Alignment.Vertical
+                CapsuleAxis.Horizontal -> animation.expandFrom !is Alignment.Horizontal
+                null -> false
+            }
+        }.map { it.id }
+        assertTrue("these presets open on one axis and anchor on the other: $wrongAxis", wrongAxis.isEmpty())
     }
 
     @Test

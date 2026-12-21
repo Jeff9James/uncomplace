@@ -112,7 +112,12 @@ data class CapsuleAnimation(
     val slideY: Float = 0f,
     /** Set when the animation grows from an edge instead of travelling. */
     val expand: CapsuleAxis? = null,
-    val expandFrom: Any = Alignment.CenterVertically,
+    /**
+     * The edge a wipe opens from. Both `Alignment.Vertical` and `Alignment.Horizontal` are
+     * `Alignment`, so a preset names its anchor in the same words whichever axis it uses, and
+     * [verticalAnchor] / [horizontalAnchor] narrow it at the two call sites that need one type.
+     */
+    val expandFrom: Alignment = Alignment.CenterVertically,
     /** True when the wipe clips its content instead of letting it overflow. */
     val clip: Boolean = true,
     val spring: Boolean = false,
@@ -133,6 +138,20 @@ data class CapsuleAnimation(
             speedScale.toString(),
         ).joinToString("|")
 
+    /**
+     * The anchor a vertical wipe needs, or the middle when a preset named the other axis.
+     *
+     * The narrowing lives here rather than at the call sites so it is read once, and so the
+     * fallback has one home: `CapsuleLookTest` fails any preset whose anchor is on the wrong axis,
+     * which is what keeps this cast from ever silently doing the work of a design decision.
+     */
+    private val verticalAnchor: Alignment.Vertical
+        get() = expandFrom as? Alignment.Vertical ?: Alignment.CenterVertically
+
+    /** The anchor a horizontal wipe needs, or the middle when a preset named the other axis. */
+    private val horizontalAnchor: Alignment.Horizontal
+        get() = expandFrom as? Alignment.Horizontal ?: Alignment.CenterHorizontally
+
     /** The transition this animation makes when the card opens. */
     fun enter(style: CapsuleMotionStyle, reducedMotion: Boolean): EnterTransition {
         if (reducedMotion) return CapsuleMotion.quietEnter()
@@ -148,13 +167,13 @@ data class CapsuleAnimation(
             CapsuleAxis.Vertical -> transition = transition +
                 expandVertically(
                     spec<IntSize>(style),
-                    expandFrom = expandFrom as? Alignment.Vertical ?: Alignment.CenterVertically,
+                    expandFrom = verticalAnchor,
                     clip = clip,
                 )
             CapsuleAxis.Horizontal -> transition = transition +
                 expandHorizontally(
                     spec<IntSize>(style),
-                    expandFrom = expandFrom as? Alignment.Horizontal ?: Alignment.CenterHorizontally,
+                    expandFrom = horizontalAnchor,
                     clip = clip,
                 )
             null -> Unit
@@ -178,13 +197,13 @@ data class CapsuleAnimation(
             CapsuleAxis.Vertical -> transition = transition +
                 shrinkVertically(
                     spec<IntSize>(style),
-                    shrinkTowards = expandFrom as? Alignment.Vertical ?: Alignment.CenterVertically,
+                    shrinkTowards = verticalAnchor,
                     clip = clip,
                 )
             CapsuleAxis.Horizontal -> transition = transition +
                 shrinkHorizontally(
                     spec<IntSize>(style),
-                    shrinkTowards = expandFrom as? Alignment.Horizontal ?: Alignment.CenterHorizontally,
+                    shrinkTowards = horizontalAnchor,
                     clip = clip,
                 )
             null -> Unit
@@ -243,7 +262,7 @@ object CapsuleAnimations {
         slideX: Float = 0f,
         slideY: Float = 0f,
         expand: CapsuleAxis? = null,
-        expandFrom: Any = Alignment.CenterVertically,
+        expandFrom: Alignment = Alignment.CenterVertically,
         clip: Boolean = true,
         spring: Boolean = false,
         speedScale: Float = 1f,
