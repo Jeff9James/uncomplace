@@ -313,6 +313,7 @@ private fun WidgetsPage(
                 )
                 showPicker = false
             },
+            onRefresh = { groups = widgetOffersByApp(context) },
             onDismiss = { showPicker = false },
         )
     }

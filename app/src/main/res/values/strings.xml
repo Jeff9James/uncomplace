@@ -7,6 +7,7 @@
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
     <string name="apps_empty">No apps found on this device yet.</string>
+    <string name="apps_empty_action">Look again</string>
     <string name="perf">Perf</string>
     <string name="perf_title">Performance on this phone</string>
     <string name="perf_body">Measured here, since this app started. Cold start is process start to the first frame drawn; the frame figures are the last 180 frames.</string>
@@ -39,6 +40,7 @@
     <string name="setting_widgets_home_note">Off hides them. Holding empty space brings them back.</string>
     <string name="widget_picker_title">Add a widget</string>
     <string name="widget_picker_empty">No widgets are offered by the apps on this device.</string>
+    <string name="widget_picker_empty_action">Refresh the list</string>
     <string name="widget_remove">Remove</string>
     <string name="widget_add_to_stack">Stack</string>
     <string name="widget_edit_stack">Edit stack</string>

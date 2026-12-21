@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import android.appwidget.AppWidgetHost
 import androidx.compose.runtime.Composable
@@ -65,6 +67,7 @@ fun WidgetPickerSheet(
     groups: List<Pair<String, List<WidgetOffer>>>,
     host: AppWidgetHost,
     onPick: (WidgetOffer) -> Unit,
+    onRefresh: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -73,12 +76,19 @@ fun WidgetPickerSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         if (groups.isEmpty()) {
-            Text(
-                text = stringResourceNoWidgets(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(20.dp),
-            )
+            // The list is empty because no installed app offers a widget yet, so the one useful
+            // action is to look again after one is installed.
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = stringResourceNoWidgets(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = onRefresh) {
+                    Text(stringResource(R.string.widget_picker_empty_action))
+                }
+            }
             return@ModalBottomSheet
         }
         LazyVerticalStaggeredGrid(

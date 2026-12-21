@@ -170,6 +170,7 @@ fun HomeScreen(
     onOpenAppInfo: (InstalledApp) -> Unit,
     onUninstall: (InstalledApp) -> Unit,
     onBindWidget: (Int, AppWidgetProviderInfo) -> Unit = { _, _ -> },
+    onRescan: () -> Unit = {},
     json: JsonStore? = null,
 ) {
     val context = LocalContext.current
@@ -546,7 +547,7 @@ fun HomeScreen(
                         }
                     } else if (state.apps.isEmpty()) {
                         item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                            EmptyRow()
+                            EmptyRow(onRescan)
                         }
                     }
                     items(orderedApps, key = { it.componentName.flattenToString() }) { app ->
@@ -680,6 +681,7 @@ fun HomeScreen(
         WidgetPickerSheet(
             groups = pickerGroups,
             host = widgetHost,
+            onRefresh = { pickerGroups = widgetOffersByApp(context) },
             onPick = { offer ->
                 val target = pickerTargetSlot
                 placeWidget(
@@ -954,15 +956,23 @@ private fun LoadingRow() {
 }
 
 @Composable
-private fun EmptyRow() {
-    Text(
-        text = stringResource(R.string.apps_empty),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun EmptyRow(onRescan: () -> Unit) {
+    // An empty list with nothing to tap is a dead end: the one action that can change it is a
+    // rescan, so it is here rather than only in the system settings.
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 40.dp),
-    )
+    ) {
+        Text(
+            text = stringResource(R.string.apps_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onRescan) {
+            Text(stringResource(R.string.apps_empty_action))
+        }
+    }
 }
 
 /** Ticks the clock over only when the displayed minute actually changes. */

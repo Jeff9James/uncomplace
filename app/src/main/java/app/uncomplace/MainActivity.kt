@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
                     onOpenAppInfo = ::openAppInfo,
                     onUninstall = ::uninstall,
                     onBindWidget = ::requestWidgetBind,
+                    onRescan = viewModel::reload,
                 )
             }
         }
