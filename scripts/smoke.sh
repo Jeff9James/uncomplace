@@ -360,6 +360,27 @@ else
     done
     echo "scrolled the editor $n times looking for the step-aside row"
     ASIDE="$(tr '<' '\n' < shots/ui-onehanded-editor.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+    # Finding the text is not the same as reaching the row: the first dump that had it
+    # showed it at y 629..640 on a 640 tall screen, so its centre was inside the system
+    # navigation bar and the tap went to the system, not to the row. Scroll until the row
+    # is clear of the bottom edge before tapping it.
+    k=0
+    while [ "$k" -lt 3 ]; do
+      BOUNDS="$(tr '<' '\n' < shots/ui-onehanded-editor.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[[0-9]*,\([0-9]*\)\]".*/\2 \3/p' | head -n 1)"
+      if [ -z "$BOUNDS" ]; then
+        break
+      fi
+      set -- $BOUNDS
+      if [ "$2" -lt $(( HEIGHT - 40 )) ]; then
+        break
+      fi
+      adb shell input swipe "$SX" "$S_FROM" "$SX" "$S_TO" 400 || true
+      sleep 1
+      adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+      adb pull /sdcard/ui.xml shots/ui-onehanded-editor.xml > /dev/null 2>&1 || true
+      k=$(( k + 1 ))
+    done
+    echo "settled the row clear of the bottom edge after $k extra scrolls"
     if [ -z "$ASIDE" ]; then
       echo "could not reach the Apps it stays out of row; the dumps say where the walk stopped"
       echo "no-step-aside-row" > shots/step-aside-missing.txt
