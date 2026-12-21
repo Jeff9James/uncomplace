@@ -23,6 +23,19 @@ done
 # The capsule is an overlay window, so it needs the overlay grant to exist at all. Without it
 # there is nothing to measure against the cutout.
 adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
+# This emulator image reports no camera cutout, so the capsule takes its no-cutout path and there
+# is nothing to measure it against. The platform ships cutout emulation overlays; switch one on so
+# the measurement is of the case that matters, a display that reports a rect.
+adb shell cmd overlay list > shots/overlays.txt 2>/dev/null || true
+CUTOUT_OVERLAY=com.android.internal.display.cutout.emulation.hole
+if grep -q "$CUTOUT_OVERLAY" shots/overlays.txt 2>/dev/null; then
+  adb shell cmd overlay enable "$CUTOUT_OVERLAY" > /dev/null 2>&1 || true
+  echo "cutout emulation on: $CUTOUT_OVERLAY"
+else
+  echo "no cutout emulation overlay on this image, so the cutout is the no-cutout path"
+  grep -i cutout shots/overlays.txt 2>/dev/null | head -n 10 || true
+fi
+sleep 3
 
 # The handle is a home-screen control, so the launcher has to be the default home app. Without
 # this the emulator's screen carries the "Make uncomplace your home screen" card, whose right edge
@@ -91,6 +104,22 @@ fi
 # window it actually placed, both in pixels, so the distance between them is a number.
 adb logcat -d -s CapsulePlacement | tail -n 5 > shots/placement.txt || true
 cat shots/placement.txt || true
+# The four edge distances, as numbers: positive means the capsule is inside the cutout, negative
+# means it hangs over it. The bottom of the cutout against the bottom of the capsule is the one he
+# is complaining about when he says it is not on the punch-hole.
+LINE="$(grep -o 'cutout=\[[^]]*\]\[[^]]*\] window=\[[^]]*\]\[[^]]*\]' shots/placement.txt 2>/dev/null | tail -n 1)"
+if [ -n "$LINE" ]; then
+  NUMS="$(echo "$LINE" | tr -c '0-9-' ' ')"
+  set -- $NUMS
+  if [ "$#" -ge 8 ]; then
+    CL=$1; CT=$2; CR=$3; CB=$4; WL=$5; WT=$6; WR=$7; WB=$8
+    echo "cutout=[$CL,$CT][$CR,$CB] window=[$WL,$WT][$WR,$WB]"
+    echo "delta left=$(( WL - CL )) top=$(( WT - CT )) right=$(( CR - WR )) bottom=$(( CB - WB ))"
+    if [ "$CR" -le "$CL" ] || [ "$CB" -le "$CT" ]; then
+      echo "the display reported no cutout, so these deltas are against nothing"
+    fi
+  fi
+fi
 if [ ! -s shots/placement.txt ]; then
   # No line means no capsule window, and the reason is in one of these three.
   echo "the capsule did not report a placement; collecting why"
