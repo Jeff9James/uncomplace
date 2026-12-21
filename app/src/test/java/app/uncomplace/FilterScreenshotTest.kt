@@ -70,6 +70,7 @@ class FilterScreenshotTest {
     }
 }
 
+@Composable
 private fun PhoneFrame(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),

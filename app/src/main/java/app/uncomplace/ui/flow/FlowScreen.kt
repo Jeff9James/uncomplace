@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -221,21 +223,29 @@ fun FlowScreen(onBack: () -> Unit) {
 
             item { FlowSectionHeader(stringResource(R.string.flow_rules)) }
             item {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                // Four actions on one line squeezed the last label until it broke one letter
+                // per line down the edge of the screen. A word never breaks in this app, so the
+                // row scrolls instead and every label stays on one line.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 8.dp),
+                ) {
                     TextButton(onClick = { recording = true }) {
-                        Text(stringResource(R.string.flow_record_gesture))
+                        Text(stringResource(R.string.flow_record_gesture), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = { pasting = true }) {
-                        Text(stringResource(R.string.flow_paste))
+                        Text(stringResource(R.string.flow_paste), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = {
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.flow_copied)
                     }) {
-                        Text(stringResource(R.string.flow_copy))
+                        Text(stringResource(R.string.flow_copy), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = { showingSchema = true }) {
-                        Text(stringResource(R.string.flow_schema))
+                        Text(stringResource(R.string.flow_schema), maxLines = 1, softWrap = false)
                     }
                 }
             }
