@@ -22,6 +22,7 @@ class CapsuleActions(private val context: Context) {
 
     private val cameraManager = context.getSystemService(CameraManager::class.java)
     private val audioManager = context.getSystemService(AudioManager::class.java)
+    private val targets = CapsuleTargets(context)
 
     private var torchOn = false
     private var torchId: String? = null
@@ -45,13 +46,20 @@ class CapsuleActions(private val context: Context) {
         CapsuleAction.VolumeDown -> adjustVolume(AudioManager.ADJUST_LOWER)
         CapsuleAction.BrightnessUp -> adjustBrightness(0.1f)
         CapsuleAction.BrightnessDown -> adjustBrightness(-0.1f)
-        // Opening the menu and expanding are the overlay's own business, not an action.
+        CapsuleAction.LockScreen -> CapsuleSystem.lock(context)
+        CapsuleAction.Back -> CapsuleSystem.back(context)
+        CapsuleAction.Home -> CapsuleSystem.home(context)
+        CapsuleAction.Recents -> CapsuleSystem.recents(context)
+        CapsuleAction.RotateToggle -> CapsuleSystem.toggleRotation(context)
+        CapsuleAction.DndToggle -> CapsuleSystem.toggleDnd(context)
+        CapsuleAction.OpenApp -> targets.openApp(context)
+        CapsuleAction.Call -> targets.callContact(context)
+        CapsuleAction.OpenWebsite -> targets.openWebsite(context)
+        // The overlay's own business, not an action a service can run from here: the menu and
+        // the mirror are cards of the capsule's, and these two are handled in the overlay.
         CapsuleAction.OpenMenu,
         CapsuleAction.OpenNotifications,
         CapsuleAction.Screenshot,
-        CapsuleAction.LockScreen,
-        CapsuleAction.Dialer,
-        // The mirror is the overlay's own card, not an action a service can run from here.
         CapsuleAction.Mirror,
         -> false
     }

@@ -119,6 +119,8 @@ fun CapsuleOverlay(
     var menuOpen by remember { mutableStateOf(false) }
     var mirrorOpen by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
+    val callTargets = remember { CapsuleTargets(context) }
     val foreground = CapsuleRuntime.foreground
     val rule = remember(foreground) { CapsuleRuntime.appRules?.ruleFor(foreground) }
     val visible = if (CapsuleRules.visible(rule)) {
@@ -208,13 +210,18 @@ fun CapsuleOverlay(
                     }
                     haptics.play(CapsuleHapticEvent.Action, look)
                 }
-                // The dialer is a card of the capsule's own, not an action the service can run,
-                // and it needs the keyboard, so the window is told to take focus while it is open.
-                action == CapsuleAction.Dialer -> {
-                    setExpanded(false)
-                    menuOpen = false
-                    setDialing(!dialing)
-                    CapsuleRuntime.requestWindowFocus?.invoke(dialing)
+                // One action, two paths. A contact or number kept in settings dials straight
+                // away; with nothing kept, the keypad opens, which is the typed-number path and
+                // the only one that needs the keyboard, so the window takes focus while it is up.
+                CapsuleAction.Call -> {
+                    if (callTargets.targetFor(CapsuleAction.Call).isSet) {
+                        dialing = false
+                        onAction(action)
+                    } else {
+                        dialing = !dialing
+                        expanded = false
+                        CapsuleRuntime.requestWindowFocus?.invoke(dialing)
+                    }
                 }
                 else -> {
                     haptics.play(CapsuleHapticEvent.Action, look)
