@@ -170,6 +170,17 @@ fun CapsuleOverlay(
     // reached yet: that is the hard horizontal edge inside the card and the half-drawn Close
     // button he photographed. The card is laid out once at its final size and the look layer's own
     // entry animation reveals it.
+    // The pill's drawn height, so the card can start at its middle and pad its content past it.
+    val pillHeightDp = CapsuleGeometry.collapsed(
+        density = LocalDensity.current.density,
+        shape = settings.shape,
+        size = settings.size,
+        screenWidthPx = (configuration.screenWidthDp * LocalDensity.current.density).toInt(),
+        cutout = CapsuleRuntime.cutout,
+        offsetXDp = settings.offsetXDp,
+        offsetYDp = settings.offsetYDp,
+    ).heightPx / LocalDensity.current.density
+
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // The menu is a mode: while it is open the pill's tap closes it and the other gestures
         // wait, so a swipe cannot run an action behind a panel the finger cannot see through.
@@ -256,7 +267,12 @@ fun CapsuleOverlay(
                 reduced = reduced,
                 maxWidthDp = (configuration.screenWidthDp - 32).toFloat(),
                 miniEvents = { MiniEventHost() },
-                modifier = Modifier.padding(top = 8.dp),
+                // The card starts under the pill, not below it: its top edge is the pill's own
+                // middle, and its content is padded past the pill so the first row cannot sit
+                // behind it. That is one object growing out of the notch rather than two with a
+                // gap between them.
+                overlapDp = pillHeightDp,
+                modifier = Modifier,
             )
         }
         // The panel slides down from the pill on the sheet curve, the way the drawer does, and it

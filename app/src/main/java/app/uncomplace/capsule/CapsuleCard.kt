@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -72,6 +73,8 @@ fun CapsuleCard(
     miniEvents: @Composable () -> Unit = {},
     /** The most width the window can offer, from the screen the overlay is on. */
     maxWidthDp: Float = CapsuleGeometry.EXPANDED_WIDTH_DP,
+    /** The pill's drawn height. The card starts at its middle and pads its content past it. */
+    overlapDp: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
     val padding = (CARD_PADDING_DP * look.density.scale).dp
@@ -94,6 +97,9 @@ fun CapsuleCard(
         tonalElevation = if (look.ground == CapsuleGround.Surface) 3.dp else 0.dp,
         shadowElevation = if (look.ground == CapsuleGround.Outline) 0.dp else 10.dp,
         modifier = modifier
+            // Up by half the pill, so the card's top edge is the pill's middle and the two read
+            // as one shape. Nothing is drawn above the card's own bounds, so nothing clips.
+            .offset(y = (-(overlapDp / 2f)).dp)
             .width(widthDp.dp)
             .then(
                 if (look.ground == CapsuleGround.Outline) {
@@ -103,7 +109,15 @@ fun CapsuleCard(
                 },
             ),
     ) {
-        Column(modifier = Modifier.padding(padding)) {
+        // The top padding clears the half of the pill that now sits over the card.
+        Column(
+            modifier = Modifier.padding(
+                start = padding,
+                end = padding,
+                bottom = padding,
+                top = padding + (overlapDp / 2f).dp,
+            ),
+        ) {
             AnimatedContent(
                 targetState = key,
                 transitionSpec = {
@@ -111,8 +125,13 @@ fun CapsuleCard(
                         androidx.compose.animation.EnterTransition.None togetherWith
                             androidx.compose.animation.ExitTransition.None
                     } else {
-                        look.event.enter(look.motionStyle, reduced) togetherWith
-                            look.event.exit(look.motionStyle, reduced)
+                        // clip = false: AnimatedContent's default size transform clips the content
+                        // to a box that is still growing, so the card's first row was cut along a
+                        // line below its own top edge. The card is sized once and the transition
+                        // moves it; nothing needs to be clipped to an animating box.
+                        (look.event.enter(look.motionStyle, reduced) togetherWith
+                            look.event.exit(look.motionStyle, reduced)) using
+                            androidx.compose.animation.SizeTransform(clip = false)
                     }
                 },
                 label = "capsule-card",
