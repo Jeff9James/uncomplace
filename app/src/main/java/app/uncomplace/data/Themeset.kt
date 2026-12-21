@@ -144,6 +144,7 @@ data class Themeset(
             .put("counter", glass.counter.toDouble())
             .put("haze", glass.haze.toDouble())
             .put("shade", glass.shade.toDouble())
+            .put("shadow", glass.shadow.toDouble())
             .put("lightX", glass.lightX.toDouble())
             .put("lightY", glass.lightY.toDouble())
             .put("dock", glass.dock)
@@ -267,6 +268,7 @@ data class Themeset(
                 "counter": "0-1, the dimmer rim on the unlit side",
                 "haze": "0-0.3, how milky the material goes at the rim",
                 "shade": "0-0.3, how much the far rim is shaded: the material's thickness",
+                "shadow": "0-0.6, the contact shadow the glass casts on the wallpaper",
                 "lightX": "-1 to 1, the light direction across the screen",
                 "lightY": "-1 to 1, the light direction down the screen; -1 is above",
                 "dock": "true sets the first apps on one glass sheet at the foot of the screen",
@@ -477,6 +479,7 @@ data class Themeset(
                     counter = glass.floatOr("counter", fallback.glass.counter).coerceIn(0f, 1f),
                     haze = glass.floatOr("haze", fallback.glass.haze).coerceIn(0f, 0.3f),
                     shade = glass.floatOr("shade", fallback.glass.shade).coerceIn(0f, 0.3f),
+                    shadow = glass.floatOr("shadow", fallback.glass.shadow).coerceIn(0f, 0.6f),
                     lightX = glass.floatOr("lightX", fallback.glass.lightX).coerceIn(-1f, 1f),
                     lightY = glass.floatOr("lightY", fallback.glass.lightY).coerceIn(-1f, 1f),
                     dock = glass?.optBoolean("dock") ?: fallback.glass.dock,
@@ -705,7 +708,15 @@ data class LabelStyle(
         const val PLATE_NONE = "none"
         const val PLATE_INK = "ink"
         const val PLATE_SURFACE = "surface"
-        val PLATES = setOf(PLATE_NONE, PLATE_INK, PLATE_SURFACE)
+
+        /**
+         * A plate whose colour comes from the wallpaper behind it rather than from the palette: the
+         * glass material's own tint, darkened until white on it clears a contrast floor. A name on
+         * a photograph is illegible over its brightest part, and a plate that is the same colour as
+         * the photograph is not a plate.
+         */
+        const val PLATE_TINT = "tint"
+        val PLATES = setOf(PLATE_NONE, PLATE_INK, PLATE_SURFACE, PLATE_TINT)
         val ALIGNS = setOf("center", "start")
     }
 }
@@ -758,6 +769,8 @@ data class GlassStyle(
     val haze: Float = 0.1f,
     /** How much the far rim is shaded, which is what shows the material's thickness. */
     val shade: Float = 0.12f,
+    /** The contact shadow the glass casts on the wallpaper, which is what makes it a solid thing. */
+    val shadow: Float = 0.3f,
     /** The light direction across the screen: -1 is from the left. */
     val lightX: Float = -0.7f,
     /** The light direction down the screen: -1 is from above. */

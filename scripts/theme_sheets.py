@@ -76,8 +76,8 @@ def sheet(colour):
     return out
 
 
-def rim_crop(box_dp, zoom=3, out_size=(600, 600)):
-    """One icon's rim at 3x, so the bend and the highlight can be looked at rather than assumed.
+def tile_crop(box_dp, zoom=3, out_size=(900, 900)):
+    """One whole tile at 3x: the glass, its rim, the artwork inside it and the name under it.
 
     The crop is taken from the 2x render, so 3x of the drawn size is a 6x enlargement of the file.
     """
@@ -92,16 +92,17 @@ def rim_crop(box_dp, zoom=3, out_size=(600, 600)):
     f_note = ImageFont.truetype(FONT, 12)
     lines = wrap(
         ImageDraw.Draw(Image.new('RGB', (10, 10))),
-        'One glass icon\'s top-left rim at 3x. The backdrop lines bend and compress where the rim '
-        'pulls them, the rim itself carries the light, and the pixels right at the rim are split '
-        'about a pixel per channel: that fringe is the colour you can see along the edge.',
+        'One whole glass tile at 3x. The artwork fills the tile and the bezel is the material: the '
+        'backdrop bends and compresses into the rim, the rim carries the light on the top-left and '
+        'is shaded on the far side, the edge is split about a pixel per channel, the tile casts a '
+        'contact shadow on the wallpaper, and the name sits on a plate of the tile\'s own tint.',
         f_note,
         big.width,
     )
     out = Image.new('RGB', (big.width + 2 * pad, pad + 24 + big.height + pad + len(lines) * line_h + pad),
                     (22, 22, 24))
     d = ImageDraw.Draw(out)
-    d.text((pad, pad), 'Liquid glass: one icon\'s rim at 3x', font=f_label, fill=(240, 240, 240))
+    d.text((pad, pad), 'Liquid glass: one whole tile at 3x', font=f_label, fill=(240, 240, 240))
     out.paste(big, (pad, pad + 24))
     y = pad + 24 + big.height + pad
     for line in lines:
@@ -113,5 +114,5 @@ def rim_crop(box_dp, zoom=3, out_size=(600, 600)):
 if __name__ == '__main__':
     sheet(True).save('/workspace/themesets-colour.png')
     sheet(False).save('/workspace/themesets-greyscale.png')
-    rim_crop((101, 111, 149, 159)).save('/workspace/liquid-glass-rim-3x.png')
-    print('wrote themesets-colour.png, themesets-greyscale.png, liquid-glass-rim-3x.png')
+    tile_crop((101, 111, 175, 196)).save('/workspace/liquid-glass-tile-3x.png')
+    print('wrote themesets-colour.png, themesets-greyscale.png, liquid-glass-tile-3x.png')

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -41,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,8 +56,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -123,8 +125,11 @@ fun AppTile(
     // Allocated once per typography, not on every recomposition of every tile.
     // Five and six column grids get 12sp: 13sp at six columns pushes names past the cell and
     // the label truncates, which is the fault the audit measured.
-    val gridColumns = LocalThemeset.current.grid.columns
-    val labelSize = if (gridColumns >= 5) 12.sp else 13.sp
+    // One size for every app on the grid. The label used to shrink per name until the name fitted
+    // its cell, which drew a two-line name at full size next to a one-word name reduced to a
+    // hairline: the grid read as a mistake. A name that does not fit is cut with an ellipsis at the
+    // one size, which is the same treatment for every app.
+    val labelSize = GRID_LABEL_SP.sp
     val baseLabel = MaterialTheme.typography.labelLarge.copy(fontSize = labelSize)
     val labelSpec = themeset.label
     val labelStyle = remember(baseLabel, labelTreatment, labelSpec) {
@@ -153,9 +158,33 @@ fun AppTile(
     }
     // A plate behind the name is what makes a label readable on a bright wallpaper without
     // darkening the whole screen. The text flips to the ground when the plate is the ink.
+    //
+    // `tint` is the plate a photograph needs: the glass material's own tint for this part of the
+    // wallpaper, darkened until white on it clears a contrast floor. A shadow is not enough over
+    // the bright part of a wallpaper, and a plate the colour of the wallpaper is not a plate.
+    val backdrop = LocalGlassBackdrop.current
+    val tintPlate = remember(backdrop, bounds, labelSpec.plate, themeset.glass.tintSaturation) {
+        if (backdrop == null) {
+            palette.background
+        } else {
+            GlassGeometry.labelPlate(
+                GlassGeometry.averageUnder(
+                    backdrop,
+                    Rect(
+                        bounds.left.toFloat(),
+                        bounds.top.toFloat(),
+                        bounds.right.toFloat(),
+                        bounds.bottom.toFloat(),
+                    ),
+                ),
+                themeset.glass.tintSaturation,
+            )
+        }
+    }
     val labelPlateColor = when (labelSpec.plate) {
         LabelStyle.PLATE_INK -> palette.onSurface
         LabelStyle.PLATE_SURFACE -> palette.surface
+        LabelStyle.PLATE_TINT -> tintPlate
         else -> null
     }
     val labelColor = if (labelPlateColor == palette.onSurface) palette.background
@@ -271,8 +300,15 @@ fun AppTile(
             // ellipsis, because there is no space in it to break at and breaking inside a word
             // is what makes a launcher look broken.
             val lines = if (labelLines <= 1 || !labelText.contains(' ')) 1 else 2
-            val fittedStyle = remember(labelText, labelStyle, availableWidth, lines) {
-                fitLabelToWidth(measurer, labelText, labelStyle, availableWidth, lines)
+            // One line: one size for every app, cut with an ellipsis when it does not fit. Two
+            // lines: the name is shrunk only if a word would otherwise be split in half, which is
+            // a different fault from a grid of names at different sizes.
+            val fittedStyle = if (lines > 1) {
+                remember(labelText, labelStyle, availableWidth, lines) {
+                    fitLabelToWidth(measurer, labelText, labelStyle, availableWidth, lines)
+                }
+            } else {
+                labelStyle
             }
             Text(
                 text = labelText,
@@ -287,13 +323,16 @@ fun AppTile(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = if (labelSpec.align == "start") TextAlign.Start else TextAlign.Center,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    // The plate hugs the name instead of spanning the cell, so it reads as a
+                    // caption and not as a bar. It is still bounded by the cell, which is what
+                    // gives the ellipsis something to cut against.
+                    .widthIn(max = with(LocalDensity.current) { availableWidth.toDp() })
                     .then(
                         if (labelPlateColor != null) {
                             Modifier
-                                .clip(MaterialTheme.shapes.extraSmall)
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(labelPlateColor.copy(alpha = 0.92f))
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
                         } else {
                             Modifier
                         },
@@ -438,6 +477,9 @@ private fun plateColorFor(icon: IconStyle, palette: Palette): Color? = when (ico
 }
 
 private const val PRESSED_SCALE = 0.94f
+
+/** The size every app's name is set at on the grid. One size, whatever the name is. */
+private const val GRID_LABEL_SP = 12f
 
 /** The smallest a label is allowed to shrink to before it is cut with an ellipsis. */
 private const val MIN_LABEL_SP = 8f

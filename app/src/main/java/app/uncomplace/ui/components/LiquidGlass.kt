@@ -122,6 +122,48 @@ object GlassGeometry {
         return Color(pulled(r).toInt(), pulled(g).toInt(), pulled(b).toInt(), 255)
     }
 
+    /**
+     * The colour a label's plate takes from the wallpaper: the material's own tint, darkened until
+     * its luminance is [targetLuminance], so white on it clears a contrast floor on any wallpaper
+     * rather than on the average one.
+     */
+    fun labelPlate(averageArgb: Int, saturation: Float, targetLuminance: Float = 0.09f): Color {
+        val tint = adaptiveTint(averageArgb, saturation)
+        val luminance = relativeLuminance(tint)
+        val scale = if (luminance <= 0.0001f) 0f else (targetLuminance / luminance).coerceAtMost(1f)
+        return Color(
+            red = (tint.red * scale).coerceIn(0f, 1f),
+            green = (tint.green * scale).coerceIn(0f, 1f),
+            blue = (tint.blue * scale).coerceIn(0f, 1f),
+            alpha = 1f,
+        )
+    }
+
+    /** WCAG relative luminance: the brightness a contrast ratio is computed from. */
+    fun relativeLuminance(color: Color): Float {
+        fun channel(value: Float): Float =
+            if (value <= 0.03928f) value / 12.92f else ((value + 0.055f) / 1.055f).pow(2.4f)
+        return 0.2126f * channel(color.red) + 0.7152f * channel(color.green) +
+            0.0722f * channel(color.blue)
+    }
+
+    /** The contrast ratio between two opaque colours, from 1 (identical) to 21 (black on white). */
+    fun contrastRatio(a: Color, b: Color): Float {
+        val first = relativeLuminance(a)
+        val second = relativeLuminance(b)
+        val lighter = maxOf(first, second)
+        val darker = minOf(first, second)
+        return (lighter + 0.05f) / (darker + 0.05f)
+    }
+
+    /** [plate] laid at [alpha] over [behind]: what a label's plate actually looks like there. */
+    fun over(plate: Color, behind: Color, alpha: Float): Color = Color(
+        red = plate.red * alpha + behind.red * (1f - alpha),
+        green = plate.green * alpha + behind.green * (1f - alpha),
+        blue = plate.blue * alpha + behind.blue * (1f - alpha),
+        alpha = 1f,
+    )
+
     /** The mean colour of the wallpaper under [rect], sampled on a small grid, in ARGB. */
     fun averageUnder(backdrop: GlassBackdrop, rect: Rect): Int {
         val bitmap = backdrop.bitmap
@@ -257,6 +299,7 @@ object GlassDraw {
         density: Float,
     ) {
         if (rect.width <= 0f || rect.height <= 0f) return
+        drawShadow(canvas, rect, radiusPx, material, density)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val shader = backdrop?.let { GlassShaders.runtime() }
             if (backdrop != null && shader != null &&
@@ -267,6 +310,37 @@ object GlassDraw {
             }
         }
         drawFallback(canvas, backdrop, rect, radiusPx, material, density)
+    }
+
+    /**
+     * The contact shadow. A piece of glass on a photograph darkens the photograph under and just
+     * past its edge; without it the shape is a smudge that happens to have a bright rim.
+     */
+    private fun drawShadow(
+        canvas: Canvas,
+        rect: Rect,
+        radiusPx: Float,
+        material: GlassStyle,
+        density: Float,
+    ) {
+        if (material.shadow <= 0f) return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.Black.copy(alpha = material.shadow).toArgb()
+            maskFilter = android.graphics.BlurMaskFilter(
+                (material.thicknessDp * density * 0.9f).coerceAtLeast(1f),
+                android.graphics.BlurMaskFilter.Blur.NORMAL,
+            )
+        }
+        val drop = density * 3f
+        canvas.drawRoundRect(
+            rect.left,
+            rect.top + drop,
+            rect.right,
+            rect.bottom + drop,
+            radiusPx,
+            radiusPx,
+            paint,
+        )
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)

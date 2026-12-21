@@ -6,6 +6,7 @@ import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.IconStyle
 import app.uncomplace.data.Themeset
 import app.uncomplace.data.ThemesetStore
+import androidx.compose.ui.graphics.Color
 import app.uncomplace.ui.components.GlassGeometry
 import app.uncomplace.ui.components.GlassPlan
 import app.uncomplace.ui.components.signedDistanceToRoundedRect
@@ -167,6 +168,42 @@ class LiquidGlassTest {
         assertTrue("the centre is inside", signedDistanceToRoundedRect(w / 2, h / 2, w, h, r) < 0f)
         assertEquals("the middle of an edge is on the boundary", 0f, signedDistanceToRoundedRect(0f, h / 2, w, h, r), 0.001f)
         assertTrue("outside the corner is outside", signedDistanceToRoundedRect(0f, 0f, w, h, r) > 0f)
+    }
+
+    // ---- the label plate ----
+
+    @Test
+    fun aLabelPlateIsReadableOverAnyWallpaper() {
+        // A name on a photograph is illegible over its brightest part, so the plate is not tested
+        // against the wallpaper's average: it is tested against white, which is the brightest any
+        // wallpaper can be, at the alpha the plate is actually drawn at.
+        val wallpapers = listOf(
+            0xFFFFFFFF.toInt(), // a white wallpaper
+            0xFF000000.toInt(), // a black one
+            0xFF20D040.toInt(), // a saturated green
+            0xFFFFE14A.toInt(), // a bright yellow
+            0xFF8FB6FF.toInt(), // a pale blue
+        )
+        wallpapers.forEach { average ->
+            val plate = GlassGeometry.labelPlate(average, saturation = 0.35f)
+            val covered = GlassGeometry.over(plate, Color.White, alpha = 0.92f)
+            val ratio = GlassGeometry.contrastRatio(Color.White, covered)
+            assertTrue(
+                "white on the plate for wallpaper ${average.toUInt().toString(16)} is only " +
+                    "${"%.1f".format(ratio)}:1, under the 4.5:1 floor",
+                ratio >= 4.5f,
+            )
+        }
+    }
+
+    @Test
+    fun aLabelPlateKeepsTheWallpapersHue() {
+        val green = GlassGeometry.labelPlate(0xFF20D040.toInt(), saturation = 0.35f)
+        assertTrue("the plate is green where the wallpaper is", green.green > green.red)
+        assertTrue(green.green > green.blue)
+        // And the contrast maths is the real one: white on white is 1, white on black is 21.
+        assertEquals(1f, GlassGeometry.contrastRatio(Color.White, Color.White), 0.01f)
+        assertEquals(21f, GlassGeometry.contrastRatio(Color.White, Color.Black), 0.1f)
     }
 
     // ---- the fallback ----

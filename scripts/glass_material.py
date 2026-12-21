@@ -6,12 +6,14 @@ thickness, the backdrop sampled at an offset along the shape's own normal, a per
 that offset, a tint taken from the wallpaper under the shape, and a rim lit from one side.
 """
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 S = 2  # dp -> px
 
-# Every glass shape drawn in the current process, so a measurement can go back and look at them.
+# Every glass shape and every label plate drawn in the current process, so a measurement can go
+# back and look at them.
 DRAWN = []
+PLATES = []
 
 GLASS_DEFAULTS = {
     'enabled': False,
@@ -72,6 +74,53 @@ def adaptive_tint(region, saturation):
     mean = region.reshape(-1, 3).mean(axis=0) if region.size else np.array([20.0, 20.0, 20.0])
     lum = 0.2126 * mean[0] + 0.7152 * mean[1] + 0.0722 * mean[2]
     return np.clip(lum + (mean - lum) * saturation, 0, 255)
+
+
+def relative_luminance(rgb):
+    """WCAG relative luminance of an sRGB colour given as 0..1 channels."""
+    def channel(value):
+        value = max(0.0, min(1.0, value))
+        return value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4
+    return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2])
+
+
+def contrast_ratio(a, b):
+    """The contrast ratio between two colours given as 0..1 channels, from 1 to 21."""
+    first, second = relative_luminance(a), relative_luminance(b)
+    lighter, darker = max(first, second), min(first, second)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def label_plate(region, saturation, target_luminance=0.09):
+    """The colour a label's plate takes from the wallpaper: the tint, darkened to a floor.
+
+    White on the plate then clears a contrast floor whatever the wallpaper is doing behind it,
+    which is what makes a name readable over the bright part of a photograph and not only over
+    its average.
+    """
+    tint = adaptive_tint(region, saturation) / 255.0
+    luminance = relative_luminance(tint)
+    scale = 0.0 if luminance <= 0.0001 else min(1.0, target_luminance / luminance)
+    return np.clip(tint * scale, 0.0, 1.0)
+
+
+def draw_label_plate(img, backdrop, x_dp, y_dp, w_dp, h_dp, region_rect, mat, radius_dp=6.0):
+    """A plate under one name, in the glass material's tint for the tile it belongs to."""
+    x, y = int(round(x_dp * S)), int(round(y_dp * S))
+    w, h = int(round(w_dp * S)), int(round(h_dp * S))
+    rx, ry, rw, rh = region_rect
+    region = backdrop[int(ry):int(ry + rh), int(rx):int(rx + rw)]
+    colour = label_plate(region, mat['tintSaturation'])
+    layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.rounded_rectangle(
+        [0, 0, w - 1, h - 1],
+        radius=radius_dp * S,
+        fill=(int(colour[0] * 255), int(colour[1] * 255), int(colour[2] * 255), int(255 * 0.92)),
+    )
+    img.alpha_composite(layer, (x, y))
+    PLATES.append({'x': x, 'y': y, 'w': w, 'h': h, 'colour': colour})
+    return colour
 
 
 def normalise_light(mat):
@@ -157,8 +206,24 @@ def glass_body(backdrop, f, mat):
     return np.clip(body, 0.0, 255.0)
 
 
+def draw_glass_shadow(img, x_dp, y_dp, w_dp, h_dp, radius_dp, mat):
+    """The contact shadow: a piece of glass darkens the wallpaper under it and just past its edge."""
+    if mat.get('shadow', 0.0) <= 0.0:
+        return
+    x, y = int(round(x_dp * S)), int(round(y_dp * S))
+    w, h = int(round(w_dp * S)), int(round(h_dp * S))
+    pad = int(14 * S)
+    layer = Image.new('RGBA', (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.rounded_rectangle([pad, pad, pad + w, pad + h], radius=radius_dp * S,
+                        fill=(0, 0, 0, int(255 * mat['shadow'])))
+    layer = layer.filter(ImageFilter.GaussianBlur(5 * S))
+    img.alpha_composite(layer, (x - pad, y - pad + int(3 * S)))
+
+
 def draw_glass(img, backdrop, x_dp, y_dp, w_dp, h_dp, radius_dp, mat):
     """Draws one shape of the material over `img`, sampling `backdrop` (the wallpaper) for its body."""
+    draw_glass_shadow(img, x_dp, y_dp, w_dp, h_dp, radius_dp, mat)
     f = glass_field(x_dp, y_dp, w_dp, h_dp, radius_dp, mat)
     DRAWN.append({'x': f['x'], 'y': f['y'], 'w': f['w'], 'h': f['h'], 'radius': f['r']})
     cov = f['coverage']

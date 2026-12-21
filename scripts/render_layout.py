@@ -12,7 +12,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from glass_material import (
-    adaptive_tint, draw_glass, draw_glyph, glass_field, glass_of, normalise_light, sd_round_rect,
+    adaptive_tint, draw_glass, draw_glyph, draw_label_plate, glass_field, glass_of,
+    normalise_light, sd_round_rect,
 )
 
 # The wallpaper a glass theme is shown on. The same file the app's preview harness loads, so the
@@ -229,7 +230,8 @@ def fit_label(text, size_dp, weight, rond, tracking_em, max_width_dp, lines=1):
 
 def text_with_shadow(d, xy, text, font, fill, theme, anchor='la'):
     """A name on a photograph needs a shadow to be read; a name on a black panel does not."""
-    if glass_of(theme)['enabled']:
+    plated = theme.label.get('plate', 'none') == 'tint'
+    if glass_of(theme)['enabled'] and not plated:
         # On a photograph a name needs more than a drop shadow: a one-pixel dark ring round every
         # glyph, then the shadow under it. The app gets this from the platform shadow; the
         # reference renderer has to draw it.
@@ -280,14 +282,28 @@ def draw_tile(img, x_dp, y_dp, cell_w_dp, app, theme, row=False, index=-1):
         return 10 + icon_dp + 10
     y += theme.g('labelGapDp', 7)
     lines = 1 if theme.g('labelLines', 2) <= 1 or ' ' not in name else 2
-    size, f, spacing = fit_label(name, 13 * theme.type.get('scale', 1), weight, rond, tracking,
-                                 cell_w_dp - 4, lines)
+    size = GRID_LABEL_DP * theme.type.get('scale', 1)
+    f = allo(size, weight, rond, tracking)
     d = ImageDraw.Draw(img)
     if lines == 1:
-        text_with_shadow(d, ((x_dp + cell_w_dp / 2) * S, y * S), name, f, ink, theme,
-                         anchor='ma')
-        y += size * 1.4
+        # One size for every app, cut with an ellipsis when it does not fit the cell.
+        text = ellipsize(name, f, cell_w_dp - 6)
+        centre = x_dp + cell_w_dp / 2
+        if label.get('plate') == 'tint' and theme.backdrop is not None:
+            # The name's own ground: the glass material's tint for this tile, darkened until white
+            # on it clears a contrast floor. A shadow is not enough over the bright part of a
+            # photograph, and a plate the colour of the photograph is not a plate.
+            plate_w = f.getlength(text) / S + 10
+            draw_label_plate(
+                img, theme.backdrop, centre - plate_w / 2, y - 2.0, plate_w, size * 1.5,
+                (icon_x * S, (y_dp + 10) * S, icon_dp * S, icon_dp * S), glass_of(theme),
+            )
+            d = ImageDraw.Draw(img)
+        text_with_shadow(d, (centre * S, y * S), text, f, ink, theme, anchor='ma')
+        y += size * 1.5
     else:
+        size, f, spacing = fit_label(name, 13 * theme.type.get('scale', 1), weight, rond,
+                                     tracking, cell_w_dp - 4, lines)
         words = name.split(' ')
         line1, line2 = '', ''
         for w in words:
@@ -319,6 +335,21 @@ BLOCK = {
 }
 
 CLOCK_DATE_GAP = 10  # the stated clearance under a drawn clock, as ThemeClock.CLOCK_DATE_GAP_DP
+
+# One label size for every app on the grid, as AppTile.GRID_LABEL_SP. A name that does not fit is
+# cut with an ellipsis at that size; it is never shrunk to fit, because a grid of names at
+# different sizes reads as a mistake.
+GRID_LABEL_DP = 12.0
+
+
+def ellipsize(text, font, max_width_dp):
+    """The name at one size, cut with an ellipsis when it does not fit the cell."""
+    if font.getlength(text) <= max_width_dp * S:
+        return text
+    cut = text
+    while cut and font.getlength(cut + '\u2026') > max_width_dp * S:
+        cut = cut[:-1]
+    return (cut.rstrip() + '\u2026') if cut else '\u2026'
 
 SEG = {
     '0': 0b0111111, '1': 0b0000110, '2': 0b1011011, '3': 0b1001111, '4': 0b1100110,

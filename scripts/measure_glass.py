@@ -122,6 +122,39 @@ def main():
               f'#{int(mean[0]):02X}{int(mean[1]):02X}{int(mean[2]):02X} -> '
               f'#{int(tint[0]):02X}{int(tint[1]):02X}{int(tint[2]):02X}')
 
+    # --- 7. the labels: one size, and readable over the worst part of the wallpaper, not the average
+    plates = G.PLATES
+    white = np.array([1.0, 1.0, 1.0])
+    worst = None
+    worst_at = None
+    rendered = None
+    for plate in plates:
+        x, y, w, h = plate['x'], plate['y'], plate['w'], plate['h']
+        # The worst case for a white name is the brightest thing the plate has to cover. That is
+        # the brightest wallpaper pixel under the plate, composited through the plate's own alpha:
+        # no average is involved, so a bright patch cannot hide in it.
+        under = backdrop[y:y + h, x:x + w]
+        brightest = under.reshape(-1, 3)[np.argmax(luminance(under.reshape(-1, 3)))] / 255.0
+        covered = plate['colour'] * 0.92 + brightest * 0.08
+        ratio = G.contrast_ratio(white, covered)
+        if worst is None or ratio < worst:
+            worst = ratio
+            worst_at = (x // R.S, y // R.S)
+        # And what the rendered plate actually is, read off the top two rows, where no glyph sits.
+        top = shot[y:y + 2, x + 4:x + w - 4] / 255.0
+        measured = G.contrast_ratio(white, top.reshape(-1, 3).mean(axis=0))
+        rendered = measured if rendered is None else min(rendered, measured)
+    print(f'\nlabel plates: {len(plates)} drawn, one label size for every app '
+          f'({R.GRID_LABEL_DP:g}dp, one line, ellipsis when it does not fit)')
+    print(f'worst contrast of white on a plate, over the brightest wallpaper under any of them: '
+          f'{worst:.1f}:1 at ({worst_at[0]},{worst_at[1]})dp  [WCAG AA body text is 4.5:1]')
+    print(f'contrast of white on the plates as rendered, worst of them: {rendered:.1f}:1')
+    colour = plates[0]['colour']
+    over_white = colour * 0.92 + white * 0.08
+    print(f'the same plate laid over a pure white wallpaper: '
+          f'{G.contrast_ratio(white, over_white):.1f}:1, so the floor holds on any wallpaper and '
+          f'not only on this one')
+
     print('\ngreyscale signature distance (0 = the same screen):')
     ours = R.signature(img)
     for other in ('hacker-terminal', 'pixelated'):
