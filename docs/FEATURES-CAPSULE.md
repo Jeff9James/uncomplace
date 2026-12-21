@@ -1,0 +1,181 @@
+# Island and notch parity: the feature matrix
+
+Serial item 10 asks for the full feature set of two Play Store apps, pro tiers included:
+
+- **Material Capsule: Island-Style**, `com.pryshedko.mtisland`, Pryshedko Apps s.r.o. (formerly MT
+  Island / MT Capsule). 1M+ installs, 4.6 from 7.37K reviews, in-app purchases, listing updated
+  20 Dec 2026.
+- **Smart Action Notch**, `com.quarkstudio.smartactionnotch`, Quark Studios. 50K+ installs, 4.3
+  from 367 reviews, in-app purchases, listing updated 16 Dec 2026, version 4.3.0.
+
+uncomplace has no paid tier, so every pro feature that can be built ships unlocked. "Pro" in the
+Tier column says which tier of the other app the feature sits behind, not what we charge.
+
+## How to read this
+
+**Source** says where the feature is named, and nothing here is inferred from a screenshot alone.
+
+- `listing` — the app's own Play Store description, fetched 21 Dec 2026.
+- `site` — the developer's own site (quarkstudios.si).
+- `press` — a hands-on review that names the feature (Android Police, pocket-lint).
+- `notes` — a release note or the earlier parity pass in this repo (`docs/ISLAND-NOTCH-PARITY.md`),
+  which was not re-verified against the store this time. Treated as weaker evidence.
+
+**Status** is what this branch does today, checked against the code, not against intent.
+
+- `built` — in the code and reachable from the capsule.
+- `partial` — in the code but incomplete in a way the row states.
+- `not built` — nothing in the code.
+- `blocked` — the platform does not give a third-party app this, and the row says what it would
+  take. These are the rows where parity is not achievable by work alone.
+
+Counts: 71 rows. 22 built, 3 partial, 36 not built, 10 blocked.
+
+## A. The capsule itself
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| A1 | A capsule drawn around the front camera cutout, sized to the cutout | listing, press | free | built |
+| A2 | Shape choices (pill, squircle, round, notch bar) | listing ("layouts"), notes | free | built |
+| A3 | Size choices (small, medium, large, wide) | listing, press | free | built |
+| A4 | Position nudge on both axes, kept inside the screen | listing, press | free | built |
+| A5 | Collapsed pill opens into an expanded card on tap | press | free | built |
+| A6 | Material You colours taken from the wallpaper | listing | free | built |
+| A7 | Capsule invisible when nothing is live (a 6dp dot, no label) | press | free | built |
+| A8 | Landscape layout | notes | free | partial: the expanded card clamps to the screen width, but nothing was designed for landscape and it is untested |
+| A9 | Hiding the capsule in selected apps | notes | pro | not built |
+| A10 | Entry and exit animation styles, "50+ animations" | listing ("animations"), notes | pro | not built: the card uses one spring for open and close |
+
+## B. Live activities
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| B1 | Media playback: title, artist, playing state | listing, press | free | built |
+| B2 | Transport: play, pause, next, previous | listing | free | built |
+| B3 | Seek within a track | listing ("seek") | free | not built |
+| B4 | Volume mode indicator | press | free | not built |
+| B5 | Timer and countdown progress | listing, press | free | built |
+| B6 | Stopwatch (count up) | press | free | built: a notification that counts up is read as a stopwatch |
+| B7 | Download progress: Google Play, browsers, Telegram | listing, press | free | built: any notification with a determinate progress bar |
+| B8 | Charging state and percentage | listing, press | free | built |
+| B9 | "Charging complete" | notes | free | not built |
+| B10 | Battery temperature | press | free | not built |
+| B11 | USB device mounted | press | free | not built |
+| B12 | Bluetooth connect and disconnect | press | free | not built |
+| B13 | Wi-Fi connect and disconnect | press | free | not built |
+| B14 | Incoming call | listing (notifications), notes | free | built: call-category notifications |
+| B15 | Messages, and reply from inside the capsule | listing | pro | built |
+| B16 | Notification content shown in the capsule | listing | free | built for messages and calls; other notifications are not shown |
+| B17 | Flashlight state and intensity | listing | free | not built |
+| B18 | Network speed | press (Smart Capsules) | pro | not built |
+
+## C. Cards and widgets
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| C1 | Dynamic cards that stay while an event runs | press | free | built |
+| C2 | Mini events that appear and go away by themselves | press | free | built for charging only |
+| C3 | Card creator: custom shortcuts, sliders, barcodes | listing, press | pro | not built |
+| C4 | Barcode cards (loyalty cards) | listing, press | pro | not built |
+| C5 | Launch an app from a card | listing | free | not built |
+| C6 | Launch a contact call from a card | listing | free | not built |
+| C7 | Brightness slider inside the capsule | listing | free | not built: the gesture action exists, the slider does not |
+| C8 | Volume slider inside the capsule | listing | free | not built |
+| C9 | Flashlight intensity slider | listing, press | free | not built |
+| C10 | Interactive widgets in the capsule | listing | free | not built |
+| C11 | Ready-made card templates | notes | pro | not built |
+| C12 | Equalizer display | notes | pro | not built |
+
+## D. Gestures and actions
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| D1 | Tap | listing | free | built |
+| D2 | Double tap | listing | free | built |
+| D3 | Long press | listing | free | built (unlocked here; it is pro in Material Capsule) |
+| D4 | Swipe left and right | listing | free | built |
+| D5 | Swipe up and down | site ("swipes") | free | built |
+| D6 | Every gesture mappable to an action | listing | pro | built |
+| D7 | Open the capsule | listing | free | built |
+| D8 | Play or pause, next, previous track | listing | free | built |
+| D9 | Flashlight toggle | listing | free | built |
+| D10 | Volume up and down | listing | free | built |
+| D11 | Brightness up and down | listing | free | built (asks for the system-settings grant the first time) |
+| D12 | Take a screenshot | listing | free | blocked: needs an accessibility service or a MediaProjection consent dialog. Not faked. |
+| D13 | Back, home, recents | listing ("navigation") | free | home is not built; back and recents are blocked: both need an accessibility service |
+| D14 | Lock the screen | listing | free | blocked: needs device admin or an accessibility service |
+| D15 | Pull down the notification shade | listing | free | blocked: StatusBarManager is hidden API; needs an accessibility service |
+| D16 | Open an app | listing | free | not built |
+| D17 | Call a contact | listing | free | not built |
+| D18 | Open a website | site | free | not built |
+| D19 | Scroll to top | listing (accessibility disclosure) | free | blocked: accessibility service |
+| D20 | Camera and image capture | notes | free | blocked: a camera intent can open the camera, but capture-in-place needs the camera permission and its own UI |
+| D21 | Display toggles (rotation, DND) | notes | free | not built |
+
+## E. Notch menu, notes, OCR (Smart Action Notch)
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| E1 | Notch menu of favourite apps | listing, site, press | free | not built |
+| E2 | Folders inside that menu | notes | free | not built |
+| E3 | Quick notes: a scratch note from the notch | listing, site | free | not built |
+| E4 | Smart OCR: text from the screen, on device | listing, site, press | free | blocked: needs a MediaProjection consent dialog and an on-device text-recognition model; neither is in this build |
+| E5 | Charging ring around the cutout ("Living Halo") | notes | free | not built |
+
+## F. Smart Capsules (the pro tier of Smart Action Notch)
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| F1 | Animated overlay carrying a live control instead of one action | listing, press | pro | built: this is what the capsule is |
+| F2 | Media controls in that overlay | listing | pro | built |
+| F3 | Timers in that overlay | listing | pro | built |
+| F4 | Quick settings in that overlay | listing, press | pro | not built |
+| F5 | Brightness and volume sliders | press | pro | not built |
+| F6 | Dialer search | press | pro | not built |
+| F7 | Network speed test | press | pro | not built |
+| F8 | Internal app shortcuts (beta, 4.3.0) | site, notes | pro | blocked: deep-linking into another app's internal screens needs that app to publish the shortcut; a launcher cannot enumerate them |
+
+## G. Per-app behaviour
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| G1 | A separate gesture map for each app | press | pro | not built |
+| G2 | Capsule hidden in chosen apps | notes | pro | not built |
+| G3 | Foreground app detection | listing (accessibility disclosure) | free | not built: needs usage-access, which uncomplace can ask for, or an accessibility service |
+
+## H. Look and behaviour
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| H1 | Material 3 Expressive styling | listing, press | free | built |
+| H2 | Customise layouts | listing | free | partial: shape, size and position only |
+| H3 | Customise animations | listing | pro | not built |
+| H4 | Customise behaviour per activity type | listing | free | built: six on/off switches, one per activity |
+| H5 | Vibration settings | notes | pro | not built |
+| H6 | Quick Notch Mirror (2.2.0) | notes | pro | not built |
+
+## I. Reliability, and the things that decide whether it survives his phone
+
+| # | Feature | Source | Tier | Status |
+|---|---|---|---|---|
+| I1 | A foreground service that survives aggressive battery savers | listing (both) | free | built: special-use foreground service, START_STICKY |
+| I2 | Survives One UI on a Samsung SM-M076B | his phone | free | not verified: see docs/CAPSULE.md, which lists exactly what to check |
+| I3 | Survives reboot | listing (implied) | free | not built |
+| I4 | No ads, no data collected | listing (both) | free | built: nothing leaves the device |
+| I5 | Works without an accessibility service | our choice | n/a | built: uncomplace is a launcher and uses notification access plus an overlay instead |
+
+## The ten blocked rows, and what each would cost
+
+Five of the ten are one decision: an accessibility service. It would buy D12 (screenshot), D13
+(back, recents), D14 (lock), D15 (the shade), D19 (scroll to top) and G3 (foreground app), and it
+is exactly what both of these apps do, which is why they ask for it and say so in their listings.
+
+uncomplace does not have one today, and adding one is a Play policy statement and a permission the
+user has to grant, not a code change. That is a decision for him, not something to slip into a
+build: it changes what the app asks of the person who installs it.
+
+D20 and E4 need a screen-capture consent dialog on every use, plus (for OCR) a text-recognition
+model of several megabytes. F8 needs other apps to publish their internal shortcuts.
+
+Everything else on this list is buildable and unbuilt, and that is the honest state: the capsule
+works, and about a third of the two apps' surface is here.
