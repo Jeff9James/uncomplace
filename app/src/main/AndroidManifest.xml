@@ -70,12 +70,6 @@
     -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-      The capsule's call action. Reading a contact is only ever the one the person picked in
-      the system's own picker; the call permission is what turns "open the dialer with this
-      number" into "dial it", and it is asked for at the moment the action is set up.
-    -->
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- Only for a rule that switches Do Not Disturb. Without it the rule still sets the ringer. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 

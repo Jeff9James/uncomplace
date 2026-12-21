@@ -108,15 +108,16 @@ compiled where it was written; the branch push is what compiles it.
 | D10 | Volume up and down | listing | free | built |
 | D11 | Brightness up and down | listing | free | built (asks for the system-settings grant the first time) |
 | D12 | Take a screenshot | listing | free | blocked: needs an accessibility service or a MediaProjection consent dialog. Not faked. |
-| D13 | Back, home, recents | listing ("navigation") | free | built: all three through the accessibility service the app already ships; home also falls back to a plain home intent when the service is off |
-| D14 | Lock the screen | listing | free | built: the service's own lock on Android 9 and later, and the action says so and opens the grant when the service is off; no device admin |
+| D13 | Back, home, recents | listing ("navigation") | free | home is not built; back and recents are blocked: both need an accessibility service |
+| D14 | Lock the screen | listing | free | not built: device admin is a public API and the app has no admin receiver yet |
 | D15 | Pull down the notification shade | listing | free | blocked: StatusBarManager is hidden API; needs an accessibility service |
-| D16 | Open an app | listing | free | built: the target is an installed app, chosen at the moment the action is, from the app list |
-| D17 | Call | listing | free | built: one action with two paths. A contact or a number kept in settings dials with ACTION_CALL when the call permission is granted, and falls back to ACTION_DIAL; with nothing kept, the capsule's own keypad opens for a typed number |
-| D18 | Open a website | site | free | built: a link kept with the action, https filled in when the scheme was left off |
+| D16 | Open an app | listing | free | not built |
+| D17 | Call a contact | listing | free | not built |
+| D18 | Open a website | site | free | not built |
 | D19 | Scroll to top | listing (accessibility disclosure) | free | blocked: accessibility service |
 | D20 | Camera and image capture | notes | free | blocked: a camera intent can open the camera, but capture-in-place needs the camera permission and its own UI |
-| D21 | Display toggles (rotation, DND) | notes | free | built: auto-rotate flips through the modify-system-settings grant, Do Not Disturb through notification policy access, and each asks for its grant the first time |
+| D21 | Display toggles (rotation, DND) | notes | free | not built |
+
 ## E. Notch menu, notes, OCR (Smart Action Notch)
 
 | # | Feature | Source | Tier | Status |
