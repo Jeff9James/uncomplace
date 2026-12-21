@@ -467,4 +467,7 @@
     <string name="lock_privacy_note">What each app may show before the phone is unlocked.</string>
     <string name="lock_accessibility_row_note">What the panel needs to draw over the lock screen.</string>
     <string name="lock_notifications_row_note">What the panel needs to read notifications.</string>
+    <string name="capsule_listener_label">uncomplace capsule</string>
+    <string name="capsule_running_title">Capsule running</string>
+    <string name="capsule_running_body">Showing music, timers, calls, downloads and charging over your apps.</string>
 </resources>
