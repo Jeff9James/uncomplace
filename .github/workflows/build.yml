@@ -164,6 +164,12 @@ jobs:
             echo "available=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: The release APK, exactly as the release page will serve it
         uses: actions/download-artifact@v7
         with:

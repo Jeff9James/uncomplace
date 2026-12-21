@@ -52,3 +52,17 @@ adb logcat -d > logcat.txt
 adb shell dumpsys activity activities > activities.txt
 adb shell pidof app.uncomplace > pid.txt || true
 echo "smoke script finished"
+
+# The two pictures have to differ. They came back byte-identical for three runs while the ring
+# never opened, and the job still passed: a screenshot comparison that two identical images
+# satisfy is not a test of the gesture. This is the cheap half of the check; the instrumented
+# tests are the half that can say what actually happened.
+if cmp -s shots/home.png shots/pie-open.png; then
+    echo "FAILED: the ring did not open. home.png and pie-open.png are identical."
+    exit 1
+fi
+echo "the ring changed the screen"
+
+# The instrumented tests run on this same emulator: they can assert where the handle is and
+# whether a real gesture opened the ring, which no screenshot can.
+sh scripts/instrumented.sh
