@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.isSystemInDarkTheme
+import app.uncomplace.capsule.cards.CardStrip
 import kotlinx.coroutines.delay
 
 /**
@@ -282,7 +283,7 @@ private fun ExpandedCard(
                 is CapsuleActivity.Message -> MessageCard(activity, onReply, onReplyFocus)
                 is CapsuleActivity.Call -> CallCard(activity)
                 is CapsuleActivity.Charging -> ChargingCard(activity)
-                null -> EmptyCard()
+                null -> CardStrip()
             }
             // The mini events ride in the same card rather than in a second one: one notice at a
             // time, in the place the capsule already is, and it disappears by itself.
@@ -449,15 +450,6 @@ private fun ChargingCard(activity: CapsuleActivity.Charging) {
     Text(text = "${activity.percent}%", style = MaterialTheme.typography.headlineMedium)
     Text(
         text = "Charging",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun EmptyCard() {
-    Text(
-        text = "Nothing is live right now.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
