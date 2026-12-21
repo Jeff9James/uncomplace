@@ -1,0 +1,255 @@
+package app.uncomplace.json
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.Image
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.uncomplace.ui.widgets.appIcon
+
+/**
+ * Draws a document.
+ *
+ * There is exactly one renderer, and everything a document can draw is a case in it. That is what
+ * keeps a JSON app and a JSON widget the same thing at different sizes, and it is why a document
+ * cannot draw a number that did not come from [Facts]: the only place text gets its value is
+ * [Facts.fill], and the only place a bar gets its value is [Facts.number].
+ */
+@Composable
+fun JsonContent(
+    node: UiNode,
+    facts: Facts,
+    onAction: (List<JsonAction>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (node) {
+        is UiNode.Text -> {
+            Text(
+                text = facts.fill(node.text),
+                modifier = modifier,
+                fontSize = node.size.sp,
+                fontWeight = if (node.bold) FontWeight.Bold else FontWeight.Normal,
+                fontFamily = if (node.mono) FontFamily.Monospace else FontFamily.Default,
+                color = textColor(node.color),
+                textAlign = when (node.align) {
+                    "center" -> TextAlign.Center
+                    "end" -> TextAlign.End
+                    else -> TextAlign.Start
+                },
+                maxLines = node.maxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        is UiNode.Icon -> {
+            val context = LocalContext.current
+            val bitmap = remember(node.app) { runCatching { appIcon(context, node.app) }.getOrNull() }
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    modifier = modifier.size(node.size.dp),
+                )
+            }
+        }
+
+        is UiNode.Progress -> {
+            val value = (facts.number(node.bind) ?: 0f).coerceIn(0f, node.max.toFloat())
+            LinearProgressIndicator(
+                progress = { value / node.max.toFloat() },
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(node.height.dp),
+                color = textColor(node.color),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        }
+
+        is UiNode.Divider -> HorizontalDivider(
+            modifier = modifier.fillMaxWidth(),
+            thickness = 1.dp,
+            color = textColor(node.color),
+        )
+
+        is UiNode.Spacer -> Box(modifier = modifier.size(node.size.dp))
+
+        is UiNode.Box -> Box(
+            modifier = modifier
+                .background(
+                    color = background(node.background),
+                    shape = RoundedCornerShape(node.corner.dp),
+                )
+                .padding(node.padding.dp)
+                .tap(node.tap, onAction),
+        ) {
+            Column { node.children.forEach { child -> JsonContent(child, facts, onAction) } }
+        }
+
+        is UiNode.Row -> Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .panel(node)
+                .tap(node.tap, onAction),
+            horizontalArrangement = Arrangement.spacedBy(node.gap.dp),
+            verticalAlignment = vertical(node.align),
+        ) {
+            node.children.forEach { child ->
+                Weighted(child) { JsonContent(child, facts, onAction) }
+            }
+        }
+
+        is UiNode.Column -> Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .panel(node)
+                .tap(node.tap, onAction),
+            verticalArrangement = Arrangement.spacedBy(node.gap.dp),
+            horizontalAlignment = horizontal(node.align),
+        ) {
+            node.children.forEach { child ->
+                Weighted(child) { JsonContent(child, facts, onAction) }
+            }
+        }
+
+        is UiNode.Grid -> Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(node.gap.dp),
+        ) {
+            node.children.chunked(node.columns).forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(node.gap.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    row.forEach { child ->
+                        Weighted(child, fill = 1f) { JsonContent(child, facts, onAction) }
+                    }
+                    repeat(node.columns - row.size) {
+                        Box(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A child that asked for a share of the row. Inside a row or a column only: weight outside a
+ * scope is not a thing Compose has, so a weighted child is wrapped in a box that carries it.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.Weighted(
+    node: UiNode,
+    fill: Float? = null,
+    content: @Composable () -> Unit,
+) {
+    val weight = fill ?: node.layoutWeight
+    if (weight > 0f) {
+        Box(modifier = Modifier.weight(weight)) { content() }
+    } else {
+        content()
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.Weighted(
+    node: UiNode,
+    fill: Float? = null,
+    content: @Composable () -> Unit,
+) {
+    val weight = fill ?: node.layoutWeight
+    if (weight > 0f) {
+        Box(modifier = Modifier.weight(weight)) { content() }
+    } else {
+        content()
+    }
+}
+
+private val UiNode.layoutWeight: Float
+    get() = when (this) {
+        is UiNode.Text -> weight
+        is UiNode.Icon -> weight
+        is UiNode.Progress -> weight
+        is UiNode.Box -> weight
+        is UiNode.Row -> weight
+        is UiNode.Column -> weight
+        is UiNode.Grid -> weight
+        else -> 0f
+    }
+
+@Composable
+private fun textColor(role: String): Color = when (role) {
+    "muted" -> MaterialTheme.colorScheme.onSurfaceVariant
+    "primary" -> MaterialTheme.colorScheme.primary
+    "onPrimary" -> MaterialTheme.colorScheme.onPrimary
+    "background" -> MaterialTheme.colorScheme.background
+    "outline" -> MaterialTheme.colorScheme.outline
+    else -> MaterialTheme.colorScheme.onSurface
+}
+
+/**
+ * A panel behind a node.
+ *
+ * The theme sets every surface container role to the same colour as the surface itself, so a card
+ * drawn with `surfaceContainer` is invisible on every themeset. A tint of the theme's own ink is
+ * what reads as a raised panel on a light ground and on a dark one, and it follows whatever
+ * palette the theme carries.
+ */
+@Composable
+private fun background(role: String): Color = when (role) {
+    "surface" -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    "surfaceHigh" -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    "primary" -> MaterialTheme.colorScheme.primaryContainer
+    "outline" -> MaterialTheme.colorScheme.outlineVariant
+    else -> Color.Transparent
+}
+
+private fun vertical(align: String): Alignment.Vertical = when (align) {
+    "start" -> Alignment.Top
+    "end" -> Alignment.Bottom
+    else -> Alignment.CenterVertically
+}
+
+private fun horizontal(align: String): Alignment.Horizontal = when (align) {
+    "center" -> Alignment.CenterHorizontally
+    "end" -> Alignment.End
+    else -> Alignment.Start
+}
+
+/** A container's own panel: the tint, the corners and the padding it asked for. */
+@Composable
+private fun Modifier.panel(node: UiNode): Modifier = when (node) {
+    is UiNode.Row -> this
+        .background(background(node.background), RoundedCornerShape(node.corner.dp))
+        .padding(node.padding.dp)
+    is UiNode.Column -> this
+        .background(background(node.background), RoundedCornerShape(node.corner.dp))
+        .padding(node.padding.dp)
+    else -> this
+}
+
+private fun Modifier.tap(actions: List<JsonAction>, onAction: (List<JsonAction>) -> Unit): Modifier =
+    if (actions.isEmpty()) this else this.clickable { onAction(actions) }

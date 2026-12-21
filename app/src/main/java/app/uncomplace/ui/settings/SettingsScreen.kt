@@ -46,6 +46,7 @@ import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.flow.FlowStore
+import app.uncomplace.json.JsonStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.flow.FlowScreen
 import app.uncomplace.ui.rules.RulesScreen
@@ -67,13 +68,17 @@ fun SettingsScreen(
     frameStats: FrameStats,
     onBack: () -> Unit,
     previewApps: List<InstalledApp> = emptyList(),
+    json: JsonStore? = null,
+    appsCount: Int = 0,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val jsonStore = json ?: remember(context) { JsonStore(context) }
     var showThemes by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
+    var showJson by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
@@ -91,6 +96,17 @@ fun SettingsScreen(
 
     if (showRules) {
         RulesScreen(onBack = { showRules = false })
+        return
+    }
+
+    if (showJson) {
+        JsonScreen(
+            store = jsonStore,
+            settings = settings,
+            themes = themesetStore,
+            appsCount = appsCount,
+            onBack = { showJson = false },
+        )
         return
     }
 
@@ -307,6 +323,31 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.rules_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.json_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showJson = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.json_section_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = jsonStore.items.size.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.json_row),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

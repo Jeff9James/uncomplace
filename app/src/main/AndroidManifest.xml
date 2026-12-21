@@ -27,6 +27,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!--
+      Read from the network: a JSON widget or app may show whether the phone is on Wi-Fi, mobile
+      data or nothing. This is a normal permission, granted at install, and it reads the state of
+      the connection, never its contents.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <queries>
         <intent>
