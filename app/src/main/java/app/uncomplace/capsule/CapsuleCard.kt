@@ -532,6 +532,25 @@ private fun cardGround(look: CapsuleLookSettings): Color {
 }
 
 /**
+ * The pill's fill for each ground, with the chosen colour when there is one and the person's
+ * opacity applied to the see-through grounds. The card does not use this: a panel with text on it
+ * is not a window, so [cardGround] keeps it opaque.
+ */
+@Composable
+internal fun capsuleSurface(look: CapsuleLookSettings): Color {
+    val alpha = look.opacityPercent.coerceIn(0, 100) / 100f
+    val chosen = CapsuleFill.color(look.fillHex)
+    return when (look.ground) {
+        CapsuleGround.Outline -> Color.Transparent
+        CapsuleGround.Surface -> chosen ?: MaterialTheme.colorScheme.surfaceContainerHigh
+        CapsuleGround.Tinted -> (chosen ?: MaterialTheme.colorScheme.secondaryContainer)
+            .copy(alpha = alpha)
+        CapsuleGround.Translucent -> (chosen ?: MaterialTheme.colorScheme.surface)
+            .copy(alpha = alpha)
+    }
+}
+
+/**
  * What reads on that fill. A chosen fill is a colour the theme knows nothing about, so the label
  * comes from the fill's own luminance; without one the theme's `onSurface` is right by definition.
  */
