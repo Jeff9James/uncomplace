@@ -135,6 +135,9 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Is KVM available on this runner?
         id: kvm
         run: |
@@ -169,25 +172,8 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: |
-            set -euo pipefail
-            # download-artifact keeps the path the upload used, so the APK can sit several
-            # directories down. Find it rather than assuming where it landed.
-            APK="$(find apk -name '*.apk' -type f | head -n 1)"
-            if [ -z "$APK" ]; then
-              echo "::error::the release artifact did not arrive, so nothing could be installed"
-              exit 1
-            fi
-            echo "installing $APK"
-            adb install -r "$APK" | tee install.txt
-            grep -q "Success" install.txt
-            adb shell am force-stop app.uncomplace
-            adb logcat -c
-            adb shell am start -W -n app.uncomplace/.MainActivity
-            sleep 10
-            adb logcat -d > logcat.txt
-            adb shell dumpsys activity activities > activities.txt
-            adb shell pidof app.uncomplace > pid.txt || true
+          # The action runs each line through sh -c, so the work lives in a file.
+          script: sh scripts/smoke.sh
 
       - name: Verdict
         run: |
