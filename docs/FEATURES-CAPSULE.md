@@ -29,7 +29,7 @@ Tier column says which tier of the other app the feature sits behind, not what w
 - `blocked` — the platform does not give a third-party app this, and the row says what it would
   take. These are the rows where parity is not achievable by work alone.
 
-Counts: 88 rows. 40 built, 3 partial, 38 not built, 6 blocked,
+Counts: 88 rows. 41 built, 2 partial, 38 not built, 6 blocked,
 and one row that is part built and part blocked (D13: home is buildable, back and recents are not).
 
 ## A. The capsule itself
@@ -140,7 +140,7 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 
 | # | Feature | Source | Tier | Status |
 |---|---|---|---|---|
-| G1 | A separate gesture map for each app | press | pro | partial: the rule is stored, resolved and tested, but the page does not offer the per-app gesture editor yet |
+| G1 | A separate gesture map for each app | press | pro | built |
 | G2 | Capsule hidden in chosen apps | notes | pro | built |
 | G3 | Foreground app detection | listing (accessibility disclosure) | free | built: usage access, polled every four seconds |
 
