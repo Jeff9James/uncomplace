@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.os.BatteryManager
 import android.os.Build
+import android.hardware.display.DisplayManager
 import android.os.IBinder
 import android.view.Gravity
 import android.view.WindowManager
@@ -114,13 +115,7 @@ class CapsuleService : Service() {
 
     private fun windowParams(): WindowManager.LayoutParams {
         val density = resources.displayMetrics.density
-        val cutoutTop = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                display?.cutout?.boundingRectTop?.bottom ?: 0
-            } else {
-                0
-            }
-        }.getOrDefault(0)
+        val cutoutTop = cutoutTopPx()
         val metrics = CapsuleGeometry.collapsed(
             density = density,
             shape = settings.shape,
@@ -151,6 +146,31 @@ class CapsuleService : Service() {
             x = (settings.offsetXDp * density).toInt()
             y = metrics.topPx
         }
+    }
+
+    /**
+     * Where the camera cutout ends, in pixels.
+     *
+     * [Context.getDisplay] is only legal on a context that is showing UI, so asking the service for
+     * it throws and the runCatching would quietly answer 0, which puts the capsule on top of the
+     * camera. The display comes from the DisplayManager instead. When the device reports no cutout
+     * at all, the status bar's own height is the floor: the capsule starts below the system UI
+     * rather than under the camera.
+     */
+    private fun cutoutTopPx(): Int {
+        val fromCutout = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val manager = getSystemService(DisplayManager::class.java)
+                manager?.getDisplay(Display.DEFAULT_DISPLAY)?.cutout?.boundingRectTop?.bottom ?: 0
+            } else {
+                0
+            }
+        }.getOrDefault(0)
+        if (fromCutout > 0) return fromCutout
+        return runCatching {
+            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+            if (id > 0) resources.getDimensionPixelSize(id) else 0
+        }.getOrDefault(0)
     }
 
     private fun startInForeground() {
