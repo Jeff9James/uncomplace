@@ -26,7 +26,7 @@ done
 # overlaps the handle's own box, and everything below is then a measurement of a screen that is not
 # his. Set it, then assert it rather than assuming the command worked.
 adb shell cmd package set-home-activity app.uncomplace/.MainActivity > /dev/null 2>&1 || true
-HOME_ACTIVITY="$(adb shell cmd package resolve-activity --brief -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | tail -n 1 || true)"
+HOME_ACTIVITY="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | tail -n 1 || true)"
 echo "default home activity: $HOME_ACTIVITY"
 case "$HOME_ACTIVITY" in
   app.uncomplace/*) echo "uncomplace is the default home app" ;;
