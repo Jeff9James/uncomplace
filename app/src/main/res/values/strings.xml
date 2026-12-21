@@ -445,4 +445,5 @@
     <string name="permission_overlay_title">Appear on top is off</string>
     <string name="permission_notifications_title">Notification access is off</string>
     <string name="permission_accessibility_title">The accessibility service is off</string>
+    <string name="pie_hint">Drag this handle in for the pie</string>
 </resources>

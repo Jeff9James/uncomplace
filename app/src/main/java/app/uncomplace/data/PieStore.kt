@@ -27,6 +27,16 @@ class PieStore(context: Context) {
     var recent by mutableStateOf(readRecent())
         private set
 
+    /** True once the handle's hint has been shown, so it is a first look and not a fixture. */
+    var hintShown by mutableStateOf(prefs.getBoolean(KEY_HINT, false))
+        private set
+
+    fun markHintShown() {
+        if (hintShown) return
+        hintShown = true
+        prefs.edit().putBoolean(KEY_HINT, true).apply()
+    }
+
     /** Every change goes through here, so the file and the screen can never disagree. */
     fun edit(block: (PieSetup) -> PieSetup) {
         setup = block(setup)
@@ -104,6 +114,7 @@ class PieStore(context: Context) {
 
     private companion object {
         const val PREFS = "uncomplace.settings"
+        const val KEY_HINT = "pie.hintShown"
         const val KEY_SETUP = "pieSetup"
         const val KEY_RECENT = "pieRecent"
         const val RECENT_LIMIT = PieSetup.MAX_SLICES

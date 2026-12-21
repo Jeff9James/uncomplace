@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -113,6 +114,8 @@ fun PieLayer(
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onRecordLaunch: (ComponentName) -> Unit,
     modifier: Modifier = Modifier,
+    hintShown: Boolean = true,
+    onHintSeen: () -> Unit = {},
 ) {
     if (!setup.enabled) return
 
@@ -295,6 +298,38 @@ fun PieLayer(
             )
         }
 
+        // The first time the home screen is shown with the pie on, say what the handle is for.
+        // A handle nobody knows to drag is a feature that does not exist; it appears once, and
+        // the next drag teaches itself.
+        if (!hintShown) {
+            LaunchedEffect(Unit) {
+                delay(HINT_MS)
+                onHintSeen()
+            }
+            Box(
+                modifier = Modifier
+                    .offset {
+                        val shift = with(density) { 180.dp.toPx() }
+                        val left = if (setup.side == PieSide.RIGHT) handleX - shift else handleX
+                        IntOffset(
+                            left.coerceAtLeast(0f).roundToInt(),
+                            (handleTop + handleLengthPx / 2f).roundToInt(),
+                        )
+                    }
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.pie_hint),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+
         PieHandle(
             setup = setup,
             widthPx = hitWidthPx,
@@ -428,6 +463,8 @@ internal data class PieColors(
     val ink: Color,
     val selectedInk: Color,
     val handle: Color,
+    /** The theme's accent, which is what the handle is drawn in so it reads on any wallpaper. */
+    val accent: Color,
 )
 
 @Composable
@@ -443,6 +480,7 @@ internal fun pieColors(setup: PieSetup): PieColors {
             ink = Color.White,
             selectedInk = Color.Black,
             handle = Color.White,
+            accent = Color.White,
         )
 
         PieTheme.CUSTOM -> {
@@ -457,6 +495,7 @@ internal fun pieColors(setup: PieSetup): PieColors {
                 ink = if (dark) Color.White else Color.Black,
                 selectedInk = if (dark) Color.Black else Color.White,
                 handle = base,
+                accent = base,
             )
         }
 
@@ -469,6 +508,7 @@ internal fun pieColors(setup: PieSetup): PieColors {
             ink = scheme.onSurface,
             selectedInk = scheme.onPrimary,
             handle = scheme.onSurface,
+            accent = scheme.primary,
         )
     }
 }
@@ -491,15 +531,21 @@ private fun PieHandle(
             .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() }),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawHandle(setup.shape, colors.handle.copy(alpha = setup.handleOpacity))
+            // A translucent white capsule on a photograph is invisible, which is the whole reason
+            // the ring never opened for him. The handle is the theme's accent with a rim in the
+            // theme's ink, so it reads on a light wallpaper and on a dark one, and the opacity
+            // setting can only make it quieter down to a floor that still reads.
+            val alpha = setup.handleOpacity.coerceAtLeast(HANDLE_MIN_OPACITY)
+            drawHandle(setup.shape, colors.handle.copy(alpha = alpha * 0.45f), thicknessDp = 10f)
+            drawHandle(setup.shape, colors.accent.copy(alpha = alpha), thicknessDp = 6f)
         }
     }
 }
 
-private fun DrawScope.drawHandle(shape: PieShape, color: Color) {
+private fun DrawScope.drawHandle(shape: PieShape, color: Color, thicknessDp: Float = 6f) {
     val w = size.width
     val h = size.height
-    val thickness = 6.dp.toPx()
+    val thickness = thicknessDp.dp.toPx()
     val left = (w - thickness) / 2f
     when (shape) {
         PieShape.CAPSULE -> drawRoundRect(
@@ -959,6 +1005,12 @@ private fun DrawScope.drawRingGlyph(color: Color) {
 
 /** The touch strip is wider than the mark it draws: the mark is the hint, the strip is the target. */
 private val HANDLE_HIT_DP = 28
+
+/** How long the first-look hint stays up. */
+private const val HINT_MS = 6000L
+
+/** The quietest the handle is allowed to get: below this it stops being findable on a photo. */
+private const val HANDLE_MIN_OPACITY = 0.9f
 
 /** The tile a slice's icon sits in, at the largest ring. */
 private const val TILE_DP = 44

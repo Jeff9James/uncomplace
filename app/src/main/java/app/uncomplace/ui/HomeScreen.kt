@@ -568,6 +568,8 @@ fun HomeScreen(
                 recent = pie.recent,
                 onLaunch = onLaunch,
                 onRecordLaunch = pie::recordLaunch,
+                hintShown = pie.hintShown,
+                onHintSeen = pie::markHintShown,
             )
         }
 

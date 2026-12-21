@@ -161,20 +161,15 @@ fun LockScreenSettings() {
         }
 
         Label(stringResource(R.string.lock_pages))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            LockPage.entries.forEach { page ->
-                FilterChip(
-                    selected = page in settings.pages,
-                    onClick = { settings.togglePage(page) },
-                    label = { Text(pageName(page)) },
-                )
-            }
-        }
+        ChipRow(
+            options = LockPage.entries.map { page -> page.name to pageName(page) },
+            selected = "",
+            onSelect = {},
+            multiSelected = settings.pages.map { it.name }.toSet(),
+            onToggle = { id ->
+                LockPage.entries.firstOrNull { it.name == id }?.let { settings.togglePage(it) }
+            },
+        )
 
         Label(stringResource(R.string.lock_tab_edge))
         Row(
