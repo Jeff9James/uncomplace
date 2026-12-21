@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
                     settings = viewModel.settings,
                     widgets = viewModel.widgets,
                     json = viewModel.json,
+                    pie = viewModel.pie,
                     frameStats = frameStats,
                     onLaunch = ::launchApp,
                     onSetAsDefault = ::requestDefaultLauncher,

@@ -1,0 +1,953 @@
+package app.uncomplace.ui.settings
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import app.uncomplace.R
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.PieAction
+import app.uncomplace.data.PieRing
+import app.uncomplace.data.PieSetup
+import app.uncomplace.data.PieShape
+import app.uncomplace.data.PieSide
+import app.uncomplace.data.PieSlider
+import app.uncomplace.data.PieSlice
+import app.uncomplace.data.PieSliceKind
+import app.uncomplace.data.PieStore
+import app.uncomplace.data.PieTheme
+import app.uncomplace.ui.systemBarsInsets
+import androidx.compose.foundation.layout.asPaddingValues
+
+/**
+ * The pie's settings: the handle, the ring's look, every ring's slices, and the setup as JSON.
+ *
+ * Every row here writes the setup, and the setup is what the ring reads, so a change is live
+ * without a restart. A ring is edited as a list of slices rather than by dragging icons around a
+ * ring on this page: the ring is on the home screen, and a second, smaller ring here would be a
+ * second thing to keep in step.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PieEditorScreen(
+    store: PieStore,
+    apps: List<InstalledApp>,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val setup = store.setup
+    val bars = systemBarsInsets().asPaddingValues()
+
+    var editingRing by remember { mutableStateOf<String?>(null) }
+    var addingSlice by remember { mutableStateOf(false) }
+    var addingRing by remember { mutableStateOf(false) }
+    var pasting by remember { mutableStateOf(false) }
+    var showingSchema by remember { mutableStateOf(false) }
+    var pasted by remember { mutableStateOf("") }
+    var newRingName by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    val ring = editingRing?.let { setup.ring(it) }
+    if (ring != null) {
+        SliceEditor(
+            store = store,
+            ring = ring,
+            apps = apps,
+            onBack = { editingRing = null },
+        )
+        return
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.pie_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(bottom = bars.calculateBottomPadding() + 24.dp),
+        ) {
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.pie_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = setup.enabled,
+                            onCheckedChange = { on -> store.edit { it.copy(enabled = on) } },
+                        )
+                    },
+                ) {
+                    Text(stringResource(R.string.pie_row), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.pie_section_handle)) }
+            item {
+                ChoiceChips(
+                    label = stringResource(R.string.pie_handle_side),
+                    options = PieSide.entries.map { it.id to stringResource(it.labelRes) },
+                    selected = setup.side.id,
+                    onSelect = { id ->
+                        store.edit { it.copy(side = PieSide.entries.first { s -> s.id == id }) }
+                    },
+                )
+            }
+            item {
+                ChoiceChips(
+                    label = stringResource(R.string.pie_handle_shape),
+                    options = PieShape.entries.map { it.id to stringResource(it.labelRes) },
+                    selected = setup.shape.id,
+                    onSelect = { id ->
+                        store.edit { it.copy(shape = PieShape.entries.first { s -> s.id == id }) }
+                    },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_handle_length),
+                    value = "${setup.handleLengthDp} dp",
+                    position = setup.handleLengthDp.toFloat(),
+                    range = 64f..240f,
+                    steps = 7,
+                    onChange = { value ->
+                        store.edit { it.copy(handleLengthDp = value.toInt()) }
+                    },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_handle_position),
+                    value = "${(setup.handlePosition * 100).toInt()}%",
+                    position = setup.handlePosition,
+                    range = 0f..1f,
+                    steps = 9,
+                    onChange = { value -> store.edit { it.copy(handlePosition = value) } },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_handle_opacity),
+                    value = "${(setup.handleOpacity * 100).toInt()}%",
+                    position = setup.handleOpacity,
+                    range = 0.15f..1f,
+                    steps = 0,
+                    onChange = { value -> store.edit { it.copy(handleOpacity = value) } },
+                )
+            }
+
+            item { SectionHeader(stringResource(R.string.pie_section_ring)) }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_ring_size),
+                    value = "${setup.sizeDp} dp",
+                    position = setup.sizeDp.toFloat(),
+                    range = 160f..320f,
+                    steps = 7,
+                    onChange = { value -> store.edit { it.copy(sizeDp = value.toInt()) } },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_ring_hole),
+                    value = "${setup.holeDp} dp",
+                    position = setup.holeDp.toFloat(),
+                    range = 40f..120f,
+                    steps = 7,
+                    onChange = { value -> store.edit { it.copy(holeDp = value.toInt()) } },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_ring_gap),
+                    value = "${setup.gapDeg}°",
+                    position = setup.gapDeg.toFloat(),
+                    range = 0f..12f,
+                    steps = 11,
+                    onChange = { value -> store.edit { it.copy(gapDeg = value.toInt()) } },
+                )
+            }
+            item {
+                SliderRow(
+                    label = stringResource(R.string.pie_ring_speed),
+                    value = if (setup.speedMs == 0) {
+                        stringResource(R.string.pie_ring_speed_instant)
+                    } else {
+                        "${setup.speedMs} ms"
+                    },
+                    position = setup.speedMs.toFloat(),
+                    range = 0f..400f,
+                    steps = 7,
+                    onChange = { value -> store.edit { it.copy(speedMs = value.toInt()) } },
+                )
+            }
+            item {
+                ChoiceChips(
+                    label = stringResource(R.string.pie_ring_haptics),
+                    options = listOf(
+                        "0" to stringResource(R.string.pie_haptic_off),
+                        "1" to "1",
+                        "2" to "2",
+                        "3" to "3",
+                    ),
+                    selected = setup.haptic.toString(),
+                    onSelect = { value -> store.edit { it.copy(haptic = value.toInt()) } },
+                )
+            }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.pie_ring_sound_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = setup.sound,
+                            onCheckedChange = { on -> store.edit { it.copy(sound = on) } },
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.pie_ring_sound_toggle),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item {
+                ChoiceChips(
+                    label = stringResource(R.string.pie_ring_theme),
+                    options = PieTheme.entries.map { it.id to stringResource(it.labelRes) },
+                    selected = setup.theme.id,
+                    onSelect = { id ->
+                        store.edit { it.copy(theme = PieTheme.entries.first { t -> t.id == id }) }
+                    },
+                )
+            }
+            if (setup.theme == PieTheme.CUSTOM) {
+                item {
+                    Swatches(
+                        label = stringResource(R.string.pie_ring_colour),
+                        selected = setup.color ?: 0,
+                        onSelect = { colour -> store.edit { it.copy(color = colour) } },
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.pie_section_rings)) }
+            item {
+                Text(
+                    text = stringResource(R.string.pie_rings_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            items(setup.rings, key = { it.id }) { item ->
+                val name = if (item.nameRes != 0) {
+                    stringResource(item.nameRes)
+                } else {
+                    item.name.ifBlank { item.id }
+                }
+                val slices = if (item.id == PieSetup.RECENT_RING_ID) {
+                    stringResource(R.string.pie_ring_recent_note)
+                } else {
+                    stringResource(R.string.pie_ring_slice_count, item.slices.size)
+                }
+                ListItem(
+                    modifier = Modifier.clickable { editingRing = item.id },
+                    supportingContent = {
+                        Text(slices, style = MaterialTheme.typography.bodySmall)
+                    },
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (item.id == setup.primaryRingId) {
+                                Text(
+                                    text = stringResource(R.string.pie_ring_primary_badge),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            if (item.id != PieSetup.PRIMARY_RING_ID &&
+                                item.id != PieSetup.RECENT_RING_ID
+                            ) {
+                                TextButton(onClick = { store.removeRing(item.id) }) {
+                                    Text(stringResource(R.string.theme_delete))
+                                }
+                            }
+                        }
+                    },
+                ) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    TextButton(onClick = { addingRing = true }) {
+                        Text(stringResource(R.string.pie_ring_add))
+                    }
+                    TextButton(
+                        onClick = {
+                            store.edit { current ->
+                                val ids = current.rings.map { it.id }.toSet()
+                                val missing = PieSetup.defaultRings().filter { it.id !in ids }
+                                current.copy(rings = current.rings + missing)
+                            }
+                        },
+                    ) { Text(stringResource(R.string.pie_presets_add)) }
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.pie_section_backup)) }
+            item {
+                Text(
+                    text = stringResource(R.string.pie_backup_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    TextButton(onClick = {
+                        clipboard.setText(AnnotatedString(store.export()))
+                        message = context.getString(R.string.pie_copied)
+                    }) { Text(stringResource(R.string.pie_copy)) }
+                    TextButton(onClick = { pasting = true }) {
+                        Text(stringResource(R.string.pie_paste))
+                    }
+                    TextButton(onClick = { showingSchema = true }) {
+                        Text(stringResource(R.string.theme_schema))
+                    }
+                    TextButton(onClick = { store.reset() }) {
+                        Text(stringResource(R.string.pie_reset))
+                    }
+                }
+            }
+            item { HorizontalDivider() }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+
+    if (addingRing) {
+        AlertDialog(
+            onDismissRequest = { addingRing = false },
+            title = { Text(stringResource(R.string.pie_ring_add)) },
+            text = {
+                OutlinedTextField(
+                    value = newRingName,
+                    onValueChange = { newRingName = it },
+                    label = { Text(stringResource(R.string.pie_ring_name)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val created = store.addRing(newRingName.trim())
+                        newRingName = ""
+                        addingRing = false
+                        editingRing = created.id
+                    },
+                ) { Text(stringResource(R.string.theme_import)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { addingRing = false }) {
+                    Text(stringResource(R.string.back))
+                }
+            },
+        )
+    }
+
+    if (pasting) {
+        AlertDialog(
+            onDismissRequest = { pasting = false },
+            title = { Text(stringResource(R.string.pie_paste)) },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.theme_paste_note),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = pasted,
+                        onValueChange = { pasted = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp),
+                        textStyle = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                        ),
+                        placeholder = { Text("{ \"enabled\": true }") },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        store.import(pasted)
+                            .onSuccess { message = context.getString(R.string.pie_imported) }
+                            .onFailure { message = it.message }
+                        pasting = false
+                        pasted = ""
+                    },
+                ) { Text(stringResource(R.string.theme_import)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pasting = false }) {
+                    Text(stringResource(R.string.back))
+                }
+            },
+        )
+    }
+
+    if (showingSchema) {
+        AlertDialog(
+            onDismissRequest = { showingSchema = false },
+            title = { Text(stringResource(R.string.theme_schema)) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = PieSetup.SCHEMA_DOC,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                        ),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    clipboard.setText(AnnotatedString(PieSetup.SCHEMA_DOC))
+                    showingSchema = false
+                }) { Text(stringResource(R.string.theme_copy_schema)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showingSchema = false }) {
+                    Text(stringResource(R.string.back))
+                }
+            },
+        )
+    }
+
+    message?.let { text ->
+        AlertDialog(
+            onDismissRequest = { message = null },
+            confirmButton = {
+                TextButton(onClick = { message = null }) { Text("OK") }
+            },
+            text = { Text(text) },
+        )
+    }
+}
+
+/** One ring's slices, in the order they are drawn round it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SliceEditor(
+    store: PieStore,
+    ring: PieRing,
+    apps: List<InstalledApp>,
+    onBack: () -> Unit,
+) {
+    val setup = store.setup
+    val bars = systemBarsInsets().asPaddingValues()
+    var adding by remember { mutableStateOf(false) }
+    var pickingApp by remember { mutableStateOf(false) }
+    var pickingAction by remember { mutableStateOf(false) }
+    var pickingSlider by remember { mutableStateOf(false) }
+    var pickingRing by remember { mutableStateOf(false) }
+    var holdingFor by remember { mutableStateOf<Int?>(null) }
+    val dynamic = ring.kind != app.uncomplace.data.PieRingKind.STATIC
+
+    fun write(slices: List<PieSlice>) {
+        store.putRing(ring.copy(slices = slices.take(PieSetup.MAX_SLICES)))
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        if (ring.nameRes != 0) {
+                            stringResource(ring.nameRes)
+                        } else {
+                            ring.name.ifBlank { ring.id }
+                        },
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(bottom = bars.calculateBottomPadding() + 24.dp),
+        ) {
+            if (dynamic) {
+                item {
+                    Text(
+                        text = stringResource(R.string.pie_ring_recent_note),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            } else {
+                if (ring.slices.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.pie_slices_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+                items(ring.slices.size, key = { index -> "${ring.id}-$index" }) { index ->
+                    val slice = ring.slices[index]
+                    ListItem(
+                        leadingContent = { SliceLeading(slice, apps) },
+                        supportingContent = {
+                            Text(
+                                text = sliceLine(slice),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { holdingFor = index }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = stringResource(R.string.pie_slice_hold),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (index > 0) {
+                                            val next = ring.slices.toMutableList()
+                                            val moved = next.removeAt(index)
+                                            next.add(index - 1, moved)
+                                            write(next)
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_arrow_back),
+                                        contentDescription = stringResource(R.string.pie_slice_move_up),
+                                        modifier = Modifier.rotate(90f),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (index < ring.slices.lastIndex) {
+                                            val next = ring.slices.toMutableList()
+                                            val moved = next.removeAt(index)
+                                            next.add(index + 1, moved)
+                                            write(next)
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_arrow_back),
+                                        contentDescription = stringResource(R.string.pie_slice_move_down),
+                                        modifier = Modifier.rotate(-90f),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { write(ring.slices.filterIndexed { i, _ -> i != index }) },
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_delete),
+                                        contentDescription = stringResource(R.string.pie_slice_remove),
+                                    )
+                                }
+                            }
+                        },
+                    ) {
+                        Text(sliceTitle(slice, apps), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                item {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                        TextButton(onClick = { adding = true }) {
+                            Text(stringResource(R.string.pie_slice_add))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (adding) {
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(stringResource(R.string.pie_slice_add)) },
+            text = {
+                Column {
+                    TextButton(
+                        onClick = {
+                            adding = false
+                            pickingApp = true
+                        },
+                    ) { Text(stringResource(R.string.pie_add_app)) }
+                    TextButton(
+                        onClick = {
+                            adding = false
+                            pickingAction = true
+                        },
+                    ) { Text(stringResource(R.string.pie_add_action)) }
+                    TextButton(
+                        onClick = {
+                            adding = false
+                            pickingSlider = true
+                        },
+                    ) { Text(stringResource(R.string.pie_add_slider)) }
+                    TextButton(
+                        onClick = {
+                            adding = false
+                            pickingRing = true
+                        },
+                    ) { Text(stringResource(R.string.pie_add_ring)) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { adding = false }) { Text(stringResource(R.string.back)) }
+            },
+        )
+    }
+
+    if (pickingApp) {
+        AlertDialog(
+            onDismissRequest = { pickingApp = false },
+            title = { Text(stringResource(R.string.pie_add_app)) },
+            text = {
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
+                    items(apps, key = { it.componentName.flattenToString() }) { app ->
+                        ListItem(
+                            modifier = Modifier.clickable {
+                                write(
+                                    ring.slices + PieSlice(
+                                        PieSliceKind.APP,
+                                        app.componentName.flattenToString(),
+                                    ),
+                                )
+                                pickingApp = false
+                            },
+                            leadingContent = {
+                                Image(
+                                    bitmap = app.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            },
+                        ) { Text(app.label, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickingApp = false }) {
+                    Text(stringResource(R.string.back))
+                }
+            },
+        )
+    }
+
+    if (pickingAction) {
+        PickerDialog(
+            title = stringResource(R.string.pie_add_action),
+            options = PieAction.entries.map { it.id to stringResource(it.labelRes) },
+            onDismiss = { pickingAction = false },
+            onPick = { id ->
+                write(ring.slices + PieSlice(PieSliceKind.ACTION, id))
+                pickingAction = false
+            },
+        )
+    }
+
+    if (pickingSlider) {
+        PickerDialog(
+            title = stringResource(R.string.pie_add_slider),
+            options = PieSlider.entries.map { it.id to stringResource(it.labelRes) },
+            onDismiss = { pickingSlider = false },
+            onPick = { id ->
+                write(ring.slices + PieSlice(PieSliceKind.SLIDER, id))
+                pickingSlider = false
+            },
+        )
+    }
+
+    if (pickingRing) {
+        PickerDialog(
+            title = stringResource(R.string.pie_add_ring),
+            options = setup.rings
+                .filter { it.id != ring.id }
+                .map { it.id to (if (it.nameRes != 0) it.id else it.name) },
+            onDismiss = { pickingRing = false },
+            onPick = { id ->
+                write(ring.slices + PieSlice(PieSliceKind.RING, id))
+                pickingRing = false
+            },
+        )
+    }
+
+    holdingFor?.let { index ->
+        val slice = ring.slices.getOrNull(index)
+        if (slice != null) {
+            PickerDialog(
+                title = stringResource(R.string.pie_slice_hold),
+                options = listOf("" to stringResource(R.string.pie_slice_hold_none)) +
+                    PieAction.entries.map { it.id to stringResource(it.labelRes) },
+                onDismiss = { holdingFor = null },
+                onPick = { id ->
+                    val next = ring.slices.toMutableList()
+                    next[index] = slice.copy(hold = id)
+                    write(next)
+                    holdingFor = null
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PickerDialog(
+    title: String,
+    options: List<Pair<String, String>>,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                options.forEach { (id, label) ->
+                    ListItem(
+                        modifier = Modifier.clickable { onPick(id) },
+                    ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+        },
+    )
+}
+
+@Composable
+private fun SliceLeading(slice: PieSlice, apps: List<InstalledApp>) {
+    val app = apps.firstOrNull {
+        it.componentName.flattenToString() == slice.value || it.componentName.packageName == slice.value
+    }
+    if (app != null) {
+        Image(
+            bitmap = app.icon,
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+        )
+    } else {
+        Box(
+            modifier = Modifier.size(28.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = slice.kind.id.take(1).uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun sliceTitle(slice: PieSlice, apps: List<InstalledApp>): String = when (slice.kind) {
+    PieSliceKind.APP -> apps.firstOrNull {
+        it.componentName.flattenToString() == slice.value || it.componentName.packageName == slice.value
+    }?.label ?: slice.value
+    PieSliceKind.ACTION -> PieAction.of(slice.value)
+        ?.let { stringResource(it.labelRes) } ?: slice.value
+    PieSliceKind.SLIDER -> PieSlider.of(slice.value)
+        ?.let { stringResource(it.labelRes) } ?: slice.value
+    PieSliceKind.RING -> slice.label.ifBlank { slice.value }
+}
+
+private fun sliceLine(slice: PieSlice): String =
+    if (slice.hold.isBlank()) slice.kind.id else "${slice.kind.id} · hold: ${slice.hold}"
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun ChoiceChips(
+    label: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (id, text) ->
+                FilterChip(
+                    selected = id == selected,
+                    onClick = { onSelect(id) },
+                    label = { Text(text) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SliderRow(
+    label: String,
+    value: String,
+    position: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    onChange: (Float) -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Slider(
+            value = position.coerceIn(range.start, range.endInclusive),
+            onValueChange = onChange,
+            valueRange = range,
+            steps = steps,
+        )
+    }
+}
+
+/** The custom colour, as a row of swatches: one value, picked from a short list. */
+@Composable
+private fun Swatches(label: String, selected: Int, onSelect: (Int) -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SWATCHES.forEach { argb ->
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color(argb))
+                        .clickable { onSelect(argb) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (argb == selected) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val SWATCHES = listOf(
+    0xFF1F1F24.toInt(),
+    0xFF000000.toInt(),
+    0xFFFFFFFF.toInt(),
+    0xFFFF9E64.toInt(),
+    0xFF7C4DFF.toInt(),
+    0xFF00BFA5.toInt(),
+    0xFFE91E63.toInt(),
+    0xFF03A9F4.toInt(),
+)
