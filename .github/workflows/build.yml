@@ -221,4 +221,14 @@ jobs:
             echo "::error::The app's process was not alive after the first frame."
             exit 1
           fi
-          echo "Android runtime verified: the release APK installed, the launcher started, and its first frame was drawn."
+          # The handle checks run the other way round: a failure inside the emulator step is
+          # swallowed by continue-on-error, so the script leaves a marker and this step reads it.
+          if [ -f handle-missing.txt ]; then
+            echo "::error::The handle was not in the accessibility tree, so the smoke swipe had nothing to aim at."
+            exit 1
+          fi
+          if [ -f ring-closed.txt ]; then
+            echo "::error::The handle was found and swiped, and the ring did not open."
+            exit 1
+          fi
+          echo "Android runtime verified: the release APK installed, the launcher started, its first frame was drawn, and a swipe on the handle's own bounds opened the ring."
