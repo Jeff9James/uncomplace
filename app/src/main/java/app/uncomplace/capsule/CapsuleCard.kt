@@ -77,7 +77,7 @@ fun CapsuleCard(
     val padding = (CARD_PADDING_DP * look.density.scale).dp
     val corner = CapsulePaint.cardCornerDp(look.corners)
     val shape = RoundedCornerShape(corner.dp)
-    val ground = cardGround(look.ground, look.opacityPercent)
+    val ground = cardGround(look.ground)
     val key = if (mirrorOpen) "mirror" else activity?.key ?: "empty"
     // Landscape asks for a wider card than portrait, because the screen has the room sideways and
     // none downwards. Either way the window's own limit wins.
@@ -493,14 +493,20 @@ private fun MirrorBody(mirror: CapsuleMirror, look: CapsuleLookSettings, onClose
 
 /** The card's fill for each ground, with the chosen opacity applied to the see-through ones. */
 @Composable
-private fun cardGround(ground: CapsuleGround, opacityPercent: Int): Color {
-    val alpha = opacityPercent.coerceIn(0, 100) / 100f
-    return when (ground) {
-        CapsuleGround.Surface -> MaterialTheme.colorScheme.surfaceContainerHigh
-        CapsuleGround.Tinted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = alpha)
-        CapsuleGround.Translucent -> MaterialTheme.colorScheme.surface.copy(alpha = alpha)
-        CapsuleGround.Outline -> Color.Transparent
-    }
+/**
+ * The card's fill, which is opaque whatever the pill's opacity setting is.
+ *
+ * The opacity setting is about the pill, a small thing on the edge that can afford to show what is
+ * behind it. The card is a panel with text on it: app content reading through the words is not a
+ * style, it is unreadable. So the same hue at full alpha, and the outline ground gets a filled
+ * surface with its own border rather than no fill at all.
+ */
+@Composable
+private fun cardGround(ground: CapsuleGround): Color = when (ground) {
+    CapsuleGround.Surface -> MaterialTheme.colorScheme.surfaceContainerHigh
+    CapsuleGround.Tinted -> MaterialTheme.colorScheme.secondaryContainer
+    CapsuleGround.Translucent -> MaterialTheme.colorScheme.surfaceContainerHigh
+    CapsuleGround.Outline -> MaterialTheme.colorScheme.surfaceContainerHigh
 }
 
 private const val CARD_PADDING_DP = 16f
