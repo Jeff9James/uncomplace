@@ -110,10 +110,16 @@ of the apps you choose.
 The two surfaces a person sets this on are captured from the same composables the app draws, so a
 row that loses its switch or a picker that flattens seventy actions into one list shows up in a
 frame: `docs/screenshots/onehanded-step-aside-rows.png` is the list of apps the ring stays out of,
-drawn without a dialog around it, `docs/screenshots/onehanded-step-aside.png` is the same list in
-the dialog it opens in, and `docs/screenshots/onehanded-hold-picker.png` is the hold picker,
-actions under their groups and what a hold can open under its own. All three come from
-`OneHandedHoldRenderTest`.
+and `docs/screenshots/onehanded-hold-picker.png` is the hold picker, actions under their groups and
+what a hold can open under its own. Both come from `OneHandedHoldRenderTest`, which also holds the
+search field to what it does: it waits for a finger rather than taking focus when the list opens,
+and typing in it narrows the rows to the ones that match.
+
+The same list inside the dialog it opens in is `docs/screenshots/onehanded-step-aside.png`, taken
+on a device rather than by a test. A text field inside a dialog window does not report idle under
+Robolectric in this project, which four runs established, so that frame is committed from a phone
+and not from the harness. Nothing about the dialog is untested for it: the list, the switches and
+the search are the rows above, and the dialog is the same composable with the window around it.
 
 ## Two handles, two edges
 

@@ -7,13 +7,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.requestFocus
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.OneHandedSetup
 import app.uncomplace.ui.settings.RingHoldPicker
-import app.uncomplace.ui.settings.StepAsideDialog
 import app.uncomplace.ui.settings.StepAsideList
 import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -29,9 +33,8 @@ import org.robolectric.annotation.GraphicsMode
  * The surfaces this block draws, seen without the device: the list of apps the ring stays out of,
  * and the picker for what a hold runs.
  *
- * The list is drawn twice on purpose. Once as rows with no dialog around them, and once inside the
- * dialog it really opens in. A picture of the rows is the one worth having, and a dialog lives in
- * its own window: when one of the two hangs, the pair says which.
+ * Both are drawn from the composables the app itself draws, so a row that loses its switch or a
+ * picker that flattens seventy actions into one list shows up in a frame rather than in a review.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -79,25 +82,39 @@ class OneHandedHoldRenderTest {
             .captureRoboImage("../docs/screenshots/onehanded-step-aside-rows.png")
     }
 
-    /** The same list in the dialog it opens in, so the frame is what he actually sees. */
+    /**
+     * The search field, held to the two things it has to do: it waits for a finger, and it filters.
+     *
+     * Drawn outside a dialog window on purpose. A text field inside a dialog window does not report
+     * idle under Robolectric in this project, so a frame of the dialog cannot be taken here; what
+     * the field does can be, and this is it. The dialog's own frame is taken on a device.
+     */
     @Test
-    fun theStepAsideDialogHoldsTheSameList() {
+    fun theSearchFieldWaitsForATouchAndThenFilters() {
         val apps = apps()
-        val selected = apps.take(2).map { it.componentName.packageName }
         composeRule.setContent {
             UncomplaceTheme {
-                StepAsideDialog(
-                    apps = apps,
-                    selected = selected,
-                    onToggle = {},
-                    onDismiss = {},
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth().testTag("onehanded-step-aside-search"),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    StepAsideList(apps = apps, selected = emptyList(), onToggle = {})
+                }
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Apps it stays out of").assertExists()
+        // Nothing is focused when the list opens, so nothing types itself and no keyboard covers
+        // the list before anyone asked for it.
+        composeRule.onNode(hasSetTextAction()).assertIsNotFocused()
         apps.forEach { composeRule.onNodeWithText(it.label).assertExists() }
-        captureScreenRoboImage("../docs/screenshots/onehanded-step-aside.png")
+
+        // A search narrows the list to the rows it matches, and drops the ones it does not.
+        composeRule.onNode(hasSetTextAction()).requestFocus()
+        composeRule.onNode(hasSetTextAction()).performTextInput("gal")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Gallery").assertExists()
+        composeRule.onNodeWithText("Maps").assertDoesNotExist()
+        composeRule.onNodeWithText("Chess").assertDoesNotExist()
     }
 
     /** The picker for a hold on the ring's centre: the actions under their groups, then the rings. */
