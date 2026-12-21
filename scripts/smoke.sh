@@ -290,3 +290,60 @@ adb logcat -d > logcat.txt
 adb shell dumpsys activity activities > activities.txt
 adb shell pidof app.uncomplace > pid.txt || true
 echo "smoke script finished"
+# Append to scripts/smoke.sh, at the END, after the pie steps, so nothing downstream
+# depends on where this leaves the app.
+#
+# What it is for: the step-aside dialog could not be drawn in the Robolectric fixture
+# (Compose never reported idle with a text field inside a dialog window), so the only
+# way to know whether it draws on a device is to open it on the emulator and look.
+#
+# The taps go by the app's own accessibility text, not by coordinates worked out by hand,
+# the same way the settings gear and the Dynamic Island row are found above.
+
+# --- the step-aside dialog, opened on a real device -------------------------------
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 2
+adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+adb pull /sdcard/ui.xml shots/ui-home2.xml > /dev/null 2>&1 || true
+GEAR2="$(tr '<' '\n' < shots/ui-home2.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+if [ -z "$GEAR2" ]; then
+  echo "no settings gear for the step-aside walk; the home screen did not settle"
+else
+  set -- $GEAR2
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  sleep 3
+  adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/ui.xml shots/ui-settings2.xml > /dev/null 2>&1 || true
+  OHM="$(tr '<' '\n' < shots/ui-settings2.xml 2>/dev/null | grep 'text="One Handed Mode"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+  if [ -z "$OHM" ]; then
+    echo "no One Handed Mode row in settings, so the step-aside dialog cannot be opened"
+  else
+    set -- $OHM
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+    sleep 3
+    adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/ui.xml shots/ui-onehanded.xml > /dev/null 2>&1 || true
+    ASIDE="$(tr '<' '\n' < shots/ui-onehanded.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+    if [ -z "$ASIDE" ]; then
+      echo "the One Handed Mode page has no Apps it stays out of row"
+      echo "no-step-aside-row" > shots/step-aside-missing.txt
+    else
+      set -- $ASIDE
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+      sleep 1
+      adb exec-out screencap -p > shots/step-aside-open.png || true
+      sleep 4
+      adb exec-out screencap -p > shots/step-aside-settled.png || true
+      adb shell uiautomator dump --compressed /sdcard/aside.xml > /dev/null 2>&1 || true
+      adb pull /sdcard/aside.xml shots/step-aside-tree.xml > /dev/null 2>&1 || true
+      if grep -q 'Apps it stays out of' shots/step-aside-tree.xml 2>/dev/null; then
+        echo "the step-aside dialog drew and is in the accessibility tree"
+      else
+        echo "tapped Apps it stays out of and no dialog is in the tree; the frame says what happened"
+      fi
+      # The launcher is the app in front at the end, so the run's later steps are unaffected.
+      adb shell input keyevent 3 > /dev/null 2>&1 || true
+    fi
+  fi
+fi
+echo "step-aside walk done"
