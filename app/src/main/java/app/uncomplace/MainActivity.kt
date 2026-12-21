@@ -17,13 +17,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.perf.StartupTiming
+import app.uncomplace.crash.CrashLog
 import app.uncomplace.ui.HomeScreen
+import app.uncomplace.ui.crash.CrashReportScreen
 import app.uncomplace.ui.HomeViewModel
 import app.uncomplace.ui.theme.UncomplaceTheme
 
@@ -61,8 +66,23 @@ class MainActivity : ComponentActivity() {
         // late or changed inset reaches the layout on the next frame instead of being frozen at
         // whatever onCreate happened to see.
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // A crash on the last launch is shown before anything else, and the launcher is not
+        // built at all until it is cleared: the view model is never touched while the report is
+        // up, so a crash in the launch path cannot hide behind it.
         setContent {
             UncomplaceTheme {
+                var crashReport by remember { mutableStateOf(CrashLog.read(this)) }
+                val report = crashReport
+                if (report != null) {
+                    CrashReportScreen(
+                        report = report,
+                        onContinue = {
+                            CrashLog.clear(this)
+                            crashReport = null
+                        },
+                    )
+                    return@UncomplaceTheme
+                }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 HomeScreen(
                     state = state,
