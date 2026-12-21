@@ -66,10 +66,16 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     var showThemes by remember { mutableStateOf(false) }
+    var showFilter by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
+
+    if (showFilter) {
+        FilterScreen(onBack = { showFilter = false })
+        return
+    }
 
     if (showThemes && themesetStore != null) {
         ThemePickerScreen(
@@ -196,6 +202,22 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.setting_widgets_home),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showFilter = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.filter_row),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
