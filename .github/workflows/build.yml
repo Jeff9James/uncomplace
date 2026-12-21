@@ -141,6 +141,11 @@ jobs:
           set -euo pipefail
           echo "kvm device:"; ls -l /dev/kvm || true
           echo "virtualisation flags:"; grep -c -E "vmx|svm" /proc/cpuinfo || true
+          # ubuntu-latest has the device but hands it to root and the kvm group, and the runner
+          # user is in neither. The emulator action's own setup does this; doing it here means
+          # the check below answers the real question, which is whether an emulator can boot.
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm || true; fi
+          ls -l /dev/kvm || true
           if [ -w /dev/kvm ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
