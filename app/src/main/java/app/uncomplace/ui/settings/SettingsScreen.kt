@@ -222,6 +222,7 @@ fun SettingsScreen(
                 }
             }
             }
+            if (page == SettingsPage.APPEARANCE) {
             item {
                 ListItem(
                     modifier = Modifier.clickable { showFilter = true },
@@ -237,6 +238,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
+            }
             }
 
             if (page == SettingsPage.WIDGETS) {
