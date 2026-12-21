@@ -13,6 +13,14 @@ echo "installing $APK"
 adb install -r "$APK" | tee install.txt
 grep -q "Success" install.txt
 
+# The launcher asks for the camera when the capsule is on, and the capsule is on by default, so a
+# system dialog covers the home screen on the first start. The run that added this found the
+# permission dialog in front of the launcher, which means every earlier swipe in this script was
+# swiping at a dialog and calling it a pie. Grant what the app asks for before it starts.
+for P in android.permission.CAMERA android.permission.READ_CONTACTS android.permission.CALL_PHONE; do
+  adb shell pm grant app.uncomplace "$P" > /dev/null 2>&1 || true
+done
+
 adb shell am force-stop app.uncomplace
 adb logcat -c
 adb shell am start -W -n app.uncomplace/.MainActivity
@@ -32,15 +40,34 @@ HEIGHT="$(echo "$SIZE" | cut -dx -f2)"
 DENSITY="$(adb shell wm density | tr -d '\r' | sed 's/.*: //')"
 test -n "$DENSITY"
 
-# A dump can come back empty while the window is still settling, so try a few times.
+# A dump can come back empty while the window is still settling, so try a few times. The first
+# question is whether the launcher is the window in front at all: if it is not, nothing below is
+# about the handle.
 attempt=0
-while [ "$attempt" -lt 3 ]; do
+FRONT=""
+while [ "$attempt" -lt 4 ]; do
   adb shell uiautomator dump --compressed /sdcard/window.xml > /dev/null 2>&1 || true
   adb pull /sdcard/window.xml shots/window.xml > /dev/null 2>&1 || true
-  if grep -q 'content-desc="Handle"' shots/window.xml 2>/dev/null; then break; fi
+  FRONT="$(sed -n 's/.*package="\([^"]*\)".*/\1/p' shots/window.xml 2>/dev/null | head -n 1 || true)"
+  if [ "$FRONT" = "app.uncomplace" ] && grep -q 'content-desc="Handle"' shots/window.xml 2>/dev/null; then
+    break
+  fi
+  # Something else is on top: a permission dialog, a system page, or the launcher before it has
+  # drawn. Back out of it and look again.
+  if [ "$FRONT" != "app.uncomplace" ]; then
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
+  fi
   attempt=$((attempt + 1))
   sleep 3
 done
+if [ "$FRONT" != "app.uncomplace" ]; then
+  echo "the launcher is not the window in front: it is $FRONT"
+  echo "nothing below this line would have been about the handle; see shots/window.xml"
+  adb exec-out screencap -p > shots/pie-open.png
+  adb logcat -d > logcat.txt
+  echo "launcher-not-in-front" > launcher-not-in-front.txt
+  exit 1
+fi
 BOUNDS="$(tr '<' '\n' < shots/window.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
   | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
 if [ -z "$BOUNDS" ]; then

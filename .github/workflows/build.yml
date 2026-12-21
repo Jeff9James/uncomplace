@@ -232,6 +232,10 @@ jobs:
           fi
           # The handle checks run the other way round: a failure inside the emulator step is
           # swallowed by continue-on-error, so the script leaves a marker and this step reads it.
+          if [ -f launcher-not-in-front.txt ]; then
+            echo "::error::The launcher was not the window in front of the emulator, so the smoke swipe was not about the handle."
+            exit 1
+          fi
           if [ -f handle-missing.txt ]; then
             echo "::error::The handle was not in the accessibility tree, so the smoke swipe had nothing to aim at."
             exit 1
