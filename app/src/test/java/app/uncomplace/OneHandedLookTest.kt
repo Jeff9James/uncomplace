@@ -55,7 +55,7 @@ class OneHandedLookTest {
     }
 
     @Test
-    fun `glass is a pane: no tiles, a rim, and a middle you can see through`() {
+    fun `glass is a pane, no tiles, a rim, and a middle you can see through`() {
         val form = OneHandedForms.of(OneHandedRingTheme.GLASS)
         assertEquals(OneHandedTile.NONE, form.tile)
         assertEquals(OneHandedEdge.HAIRLINE, form.edge)
@@ -64,7 +64,7 @@ class OneHandedLookTest {
     }
 
     @Test
-    fun `retro is printed: every wedge is outlined in ink on a paper ground`() {
+    fun `retro is printed, every wedge is outlined in ink on a paper ground`() {
         val form = OneHandedForms.of(OneHandedRingTheme.RETRO)
         assertEquals(OneHandedOutline.INK, form.outline)
         assertTrue("the ink needs room at each end of a wedge", form.gapScale > 1f)
