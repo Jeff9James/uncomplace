@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -1048,16 +1049,7 @@ internal fun StepAsideDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.onehanded_step_aside)) },
-        text = {
-            StepAsideList(
-                apps = apps,
-                selected = selected,
-                onToggle = onToggle,
-                modifier = Modifier
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-            )
-        },
+        text = { StepAsideList(apps = apps, selected = selected, onToggle = onToggle) },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
         },
@@ -1065,12 +1057,11 @@ internal fun StepAsideDialog(
 }
 
 /**
- * The list itself, with the dialog taken off it: the search field and one row per app, in a
- * single scrolling column.
+ * The list itself, with the dialog taken off it: the search field, and one row per app under it.
  *
- * The dialog hands it the scrolling, the way the action picker hands [OneHandedActionRows] its
- * own: the rows are plain content, so a test can draw them on their own without a dialog window
- * around them.
+ * Split out the way the action picker splits [OneHandedActionRows] from its dialog, so the rows
+ * can be drawn on their own without a dialog window around them. The field stays put and the rows
+ * scroll under it.
  */
 @Composable
 internal fun StepAsideList(
@@ -1087,7 +1078,11 @@ internal fun StepAsideList(
             apps.filter { it.label.contains(query, ignoreCase = true) }
         }
     }
-    Column(modifier = modifier) {
+    // The list takes the dialog window's first focus itself, so the search field does not: a
+    // focused field blinks its cursor for as long as the list is open, it drags the list to keep
+    // itself in view, and on a phone it throws the keyboard over the list before anyone asked for
+    // it. The list opens showing the list; the field takes focus when a finger lands on it.
+    Column(modifier = modifier.focusable()) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -1095,25 +1090,33 @@ internal fun StepAsideList(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        shown.forEach { app ->
-            val packageName = app.componentName.packageName
-            ListItem(
-                leadingContent = {
-                    Image(
-                        bitmap = app.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(28.dp),
-                    )
-                },
-                trailingContent = {
-                    Switch(
-                        checked = OneHandedStepAside.contains(selected, packageName),
-                        onCheckedChange = { onToggle(packageName) },
-                    )
-                },
-                modifier = Modifier.clickable { onToggle(packageName) },
-            ) {
-                Text(app.label, style = MaterialTheme.typography.bodyMedium)
+        // The rows scroll; the field above them does not.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 360.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            shown.forEach { app ->
+                val packageName = app.componentName.packageName
+                ListItem(
+                    leadingContent = {
+                        Image(
+                            bitmap = app.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = OneHandedStepAside.contains(selected, packageName),
+                            onCheckedChange = { onToggle(packageName) },
+                        )
+                    },
+                    modifier = Modifier.clickable { onToggle(packageName) },
+                ) {
+                    Text(app.label, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }
