@@ -9,6 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * A ring reads only what it draws. Every live slice is a binder call into another app, so the
@@ -18,6 +21,8 @@ import org.junit.Test
  * The live slices also have to survive a restart: the editor writes them down like any other
  * slice, and a slice whose value came back blank would vanish from the ring on the next launch.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class OneHandedNeedsTest {
 
     private fun ring(vararg kinds: OneHandedSliceKind) = OneHandedRing(
