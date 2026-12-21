@@ -619,8 +619,6 @@ fun HomeScreen(
                 SettingsScreen(
                     settings = settings,
                     frameStats = frameStats,
-                    json = jsonStore,
-                    appsCount = state.apps.size,
                     onBack = { showSettings = false },
                     // The theme picker previews the home screen with the icons already in hand,
                     // so a theme can be judged without applying it first.

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -49,7 +50,6 @@ import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.flow.FlowStore
-import app.uncomplace.json.JsonStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.flow.FlowScreen
 import app.uncomplace.ui.rules.RulesScreen
@@ -71,8 +71,6 @@ fun SettingsScreen(
     frameStats: FrameStats,
     onBack: () -> Unit,
     previewApps: List<InstalledApp> = emptyList(),
-    json: JsonStore? = null,
-    appsCount: Int = 0,
     apps: List<InstalledApp> = emptyList(),
     pie: PieStore? = null,
 ) {
@@ -150,7 +148,7 @@ fun SettingsScreen(
             contentPadding = PaddingValues(bottom = navBarBottom + 24.dp),
         ) {
             if (page == null) {
-                settingsHub { page = it }
+                settingsHub(uriHandler) { page = it }
             } else {
             if (page == SettingsPage.APPEARANCE) {
             item { SectionHeader(stringResource(R.string.section_appearance)) }
@@ -443,27 +441,6 @@ fun SettingsScreen(
             }
             }
 
-            if (page == SettingsPage.ABOUT) {
-            item { SectionHeader(stringResource(R.string.section_about)) }
-            item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    AppMark(modifier = Modifier.padding(bottom = 12.dp), size = 56.dp)
-                    Text(
-                        text = "uncomplace ${BuildInfo.VERSION_LABEL}",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = stringResource(R.string.about_free),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { uriHandler.openUri(BuildInfo.REPO_URL) }) {
-                        Text(BuildInfo.REPO_URL)
-                    }
-                }
-            }
-            }
             }
             item { HorizontalDivider() }
             item { Spacer(Modifier.height(24.dp)) }
@@ -484,15 +461,17 @@ enum class SettingsPage(
     NOTIFICATIONS(R.string.page_notifications, R.string.page_notifications_desc),
     APPS(R.string.page_apps, R.string.page_apps_desc),
     PERFORMANCE(R.string.section_performance, R.string.page_performance_desc),
-    ABOUT(R.string.section_about, R.string.page_about_desc),
 }
 
 /**
  * The hub: every subsection is one row with its name, a one-line description and a chevron.
- * About sits below a divider at the bottom, away from the settings rows.
+ * About is content below a divider at the bottom of the hub itself, not a row and not a page.
  */
-private fun LazyListScope.settingsHub(onOpen: (SettingsPage) -> Unit) {
-    SettingsPage.values().filter { it != SettingsPage.ABOUT }.forEach { page ->
+private fun LazyListScope.settingsHub(
+    uriHandler: UriHandler,
+    onOpen: (SettingsPage) -> Unit,
+) {
+    SettingsPage.values().forEach { page ->
         item(key = page.name) {
             ListItem(
                 modifier = Modifier
@@ -520,29 +499,28 @@ private fun LazyListScope.settingsHub(onOpen: (SettingsPage) -> Unit) {
         }
     }
     item { HorizontalDivider() }
+    // About is not a page. It sits at the bottom of the hub as content: nothing here to tap.
     item(key = "ABOUT") {
-        ListItem(
-            modifier = Modifier
-                .clickable { onOpen(SettingsPage.ABOUT) }
-                .testTag("settings_row_ABOUT"),
-            supportingContent = {
-                Text(
-                    text = stringResource(R.string.page_about_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            },
-            trailingContent = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-        ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+            AppMark(modifier = Modifier.padding(bottom = 12.dp), size = 56.dp)
             Text(
-                text = stringResource(SettingsPage.ABOUT.labelRes),
+                text = "uncomplace ${BuildInfo.VERSION_LABEL}",
                 style = MaterialTheme.typography.bodyLarge,
             )
+            Text(
+                text = stringResource(R.string.about_free),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.about_licence),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = { uriHandler.openUri(BuildInfo.REPO_URL) }) {
+                Text(BuildInfo.REPO_URL)
+            }
         }
     }
 }
