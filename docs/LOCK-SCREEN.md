@@ -131,9 +131,13 @@ documented routes; whether a given phone allows them is a question only that pho
 Run and recorded by the agent that wrote this, so the next person knows what was actually
 checked rather than what was intended:
 
-- `:app:compileDebugKotlin` was attempted in this environment against the repository's own
-  Gradle 9.9.4 / AGP 9.5.3 / compileSdk 37.1, with JDK 17 and the Android SDK installed by hand.
-  The sandbox kills any process group when a shell call ends, so every Gradle run had to fit in
-  about 105 seconds, and Gradle's configuration alone took longer than that on one CPU.
-- **This branch has not been through a successful compile here.** It is unverified Kotlin. Treat
-  the first CI run on this branch as the real compile, and fix from its errors.
+- `:app:compileDebugKotlin` **passes** on this branch, against the repository's own Gradle 9.9.4,
+  AGP 9.5.3, Kotlin 2.5.0 and compileSdk 37.1, with JDK 17. The manifest merge
+  (`processDebugManifestForPackage`) and resource compile (`processDebugResources`) pass with it,
+  which is what validates the two new service declarations, the accessibility XML and the new
+  strings.
+- `:app:testDebugUnitTest --tests app.uncomplace.WidgetStoreTest` was started and did not finish
+  inside the sandbox's per-command time limit (the sandbox kills the process group when a shell
+  call ends, so a build had to fit in about 100 seconds). **The new store tests have not been run
+  to completion.** They compile, and CI runs the whole suite; treat the first CI run as the real
+  test result.

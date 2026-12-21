@@ -37,7 +37,21 @@ Part 1, widgets on the lock screen, two hosts, one panel:
 Part 2, Sillby parity, is the panel's own pages: Widgets, Notifications, Controls, Notes,
 Calendar, Status, plus its privacy rules, grouping, pin/keep, history, retention, export.
 
+## State
+
+- Code written: widget surfaces, lock settings, tab service, panel activity + panel composable,
+  notifications listener/history, controls, notes, calendar, status, settings section, manifest,
+  strings, accessibility XML, docs/LOCK-SCREEN.md, three new store tests.
+- `:app:compileDebugKotlin` passes; manifest and resources compile. Unit tests not run to
+  completion (time limit).
+- Two commits on `lock/11-lock-widgets`, authored as Jeff9James <jeffrinjames99@gmail.com>.
+- **Push failed**: this sandbox has no GitHub credentials (https asks for a username, ssh has no
+  key, `tools github` exposes no push). The branch exists only in /workspace/uncomplace, and
+  `git format-patch -2` output is at /downloads/serial11-lock-widgets.patch for whoever can push.
+
 ## Remaining
 
-- finish the panel files, wire settings, manifest, strings
-- compile, fix, commit as Jeff9James <jeffrinjames99@gmail.com>, push the branch
+- push the branch (needs credentials) and open the PR
+- run the unit tests to completion
+- the gaps listed at the end of docs/LOCK-SCREEN.md: reply from the panel, grouping by person,
+  drawing avatars and media, wiring the full-screen-intent route
