@@ -82,7 +82,7 @@ fun CapsuleCard(
     val padding = (CARD_PADDING_DP * look.density.scale).dp
     val corner = CapsulePaint.cardCornerDp(look.corners)
     val shape = RoundedCornerShape(corner.dp)
-    val ground = cardGround(look.ground)
+    val ground = cardGround(look)
     val key = if (mirrorOpen) "mirror" else activity?.key ?: "empty"
     // Landscape asks for a wider card than portrait, because the screen has the room sideways and
     // none downwards. Either way the window's own limit wins.
@@ -95,7 +95,7 @@ fun CapsuleCard(
     Surface(
         shape = shape,
         color = ground,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = capsuleContent(look),
         tonalElevation = if (look.ground == CapsuleGround.Surface) 3.dp else 0.dp,
         shadowElevation = if (look.ground == CapsuleGround.Outline) 0.dp else 10.dp,
         modifier = modifier
@@ -513,19 +513,34 @@ private fun MirrorBody(mirror: CapsuleMirror, look: CapsuleLookSettings, onClose
 }
 
 /**
- * The card's fill, which is opaque whatever the pill's opacity setting is.
+ * The card's fill: the person's chosen colour if they chose one, at full alpha, and otherwise the
+ * opaque surface for its ground.
  *
- * The opacity setting is about the pill, a small thing on the edge that can afford to show what is
- * behind it. The card is a panel with text on it: app content reading through the words is not a
- * style, it is unreadable. So the same hue at full alpha, and the outline ground gets a filled
- * surface with its own border rather than no fill at all.
+ * The opacity setting is the pill's, a small thing on the edge that can afford to show what is
+ * behind it. The card is a panel with text on it, so app content reading through the words is not
+ * a style, it is unreadable: the card never takes the opacity.
  */
 @Composable
-private fun cardGround(ground: CapsuleGround): Color = when (ground) {
-    CapsuleGround.Surface -> MaterialTheme.colorScheme.surfaceContainerHigh
-    CapsuleGround.Tinted -> MaterialTheme.colorScheme.secondaryContainer
-    CapsuleGround.Translucent -> MaterialTheme.colorScheme.surfaceContainerHigh
-    CapsuleGround.Outline -> MaterialTheme.colorScheme.surfaceContainerHigh
+private fun cardGround(look: CapsuleLookSettings): Color {
+    val chosen = CapsuleFill.color(look.fillHex)
+    return when (look.ground) {
+        CapsuleGround.Surface -> chosen ?: MaterialTheme.colorScheme.surfaceContainerHigh
+        CapsuleGround.Tinted -> chosen ?: MaterialTheme.colorScheme.secondaryContainer
+        CapsuleGround.Translucent -> chosen ?: MaterialTheme.colorScheme.surfaceContainerHigh
+        CapsuleGround.Outline -> chosen ?: MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+}
+}
+
+/**
+ * What reads on that fill. A chosen fill is a colour the theme knows nothing about, so the label
+ * comes from the fill's own luminance; without one the theme's `onSurface` is right by definition.
+ */
+@Composable
+internal fun capsuleContent(look: CapsuleLookSettings): Color {
+    val chosen = CapsuleFill.color(look.fillHex)
+    if (chosen != null && look.ground != CapsuleGround.Outline) return CapsuleFill.contentOn(chosen)
+    return MaterialTheme.colorScheme.onSurface
 }
 
 private const val CARD_PADDING_DP = 16f

@@ -6,6 +6,7 @@ import app.uncomplace.capsule.CapsuleCardWidth
 import app.uncomplace.capsule.CapsuleCorners
 import app.uncomplace.capsule.CapsuleCutout
 import app.uncomplace.capsule.CapsuleDensity
+import app.uncomplace.capsule.CapsuleFill
 import app.uncomplace.capsule.CapsuleEdge
 import app.uncomplace.capsule.CapsuleGround
 import app.uncomplace.capsule.CapsuleHapticEvent
@@ -15,6 +16,7 @@ import app.uncomplace.capsule.CapsuleLandscapeMode
 import app.uncomplace.capsule.CapsuleLayout
 import app.uncomplace.capsule.CapsuleLookSettings
 import app.uncomplace.capsule.CapsuleMotionFamily
+import app.uncomplace.capsule.CapsuleOpening
 import app.uncomplace.capsule.CapsulePaint
 import app.uncomplace.capsule.CapsulePresets
 import app.uncomplace.capsule.CapsuleShape
@@ -248,6 +250,8 @@ class CapsuleLookTest {
             density = CapsuleDensity.Roomy,
             ground = CapsuleGround.Translucent,
             opacityPercent = 80,
+            fillHex = "#1B1B1F",
+            opening = CapsuleOpening.Up,
             cardWidth = CapsuleCardWidth.Wide,
             landscape = CapsuleLandscapeMode.Top,
         )
@@ -296,6 +300,54 @@ class CapsuleLookTest {
         assertEquals(15f, pill, 0.001f)
         assertEquals(15f, CapsulePaint.pillCornerDp(CapsuleCorners.Full, CapsuleShape.Notch, 30f), 0.001f)
         assertEquals(0f, CapsulePaint.pillCornerDp(CapsuleCorners.Sharp, CapsuleShape.Pill, 30f), 0.001f)
+    }
+
+    // ---- H2: the fill and the opening direction --------------------------------------------
+
+    @Test
+    fun `a fill is stored as six upper-case hex digits or not at all`() {
+        assertEquals("#1B1B1F", CapsuleFill.normalise("#1b1b1f"))
+        assertEquals("#1B1B1F", CapsuleFill.normalise(" 1B1B1F "))
+        assertEquals(null, CapsuleFill.normalise("#12345"))
+        assertEquals(null, CapsuleFill.normalise("#GGGGGG"))
+        assertEquals(null, CapsuleFill.normalise(""))
+        assertEquals(null, CapsuleFill.normalise(null))
+    }
+
+    @Test
+    fun `the label is black on a light fill and white on a dark one`() {
+        val black = CapsuleFill.color("#000000")!!
+        val white = CapsuleFill.color("#FFFFFF")!!
+        assertEquals(androidx.compose.ui.graphics.Color.White, CapsuleFill.contentOn(black))
+        assertEquals(androidx.compose.ui.graphics.Color.Black, CapsuleFill.contentOn(white))
+    }
+
+    @Test
+    fun `a card opens upward only when there is room for it`() {
+        assertEquals(
+            false,
+            CapsuleOpening.opensUpward(CapsuleOpening.Down, riseRoomPx = 900, cardHeightPx = 400),
+        )
+        assertEquals(
+            true,
+            CapsuleOpening.opensUpward(CapsuleOpening.Up, riseRoomPx = 900, cardHeightPx = 400),
+        )
+        // A card taller than the room above the pill opens down instead of off the screen.
+        assertEquals(
+            false,
+            CapsuleOpening.opensUpward(CapsuleOpening.Up, riseRoomPx = 300, cardHeightPx = 400),
+        )
+        // Before the card has been measured there is nothing to move by.
+        assertEquals(
+            false,
+            CapsuleOpening.opensUpward(CapsuleOpening.Up, riseRoomPx = 900, cardHeightPx = 0),
+        )
+    }
+
+    @Test
+    fun `an unknown opening falls back to down`() {
+        assertEquals(CapsuleOpening.Down, CapsuleOpening.fromId("sideways"))
+        assertEquals(CapsuleOpening.Down, CapsuleOpening.fromId(null))
     }
 
     // ---- H5: the vibration scale -----------------------------------------------------------

@@ -2,6 +2,9 @@ package app.uncomplace.ui.settings
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -37,8 +42,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.uncomplace.capsule.CapsuleAnimation
 import app.uncomplace.capsule.CapsuleAnimations
@@ -46,6 +54,7 @@ import app.uncomplace.capsule.CapsuleBuiltInLayouts
 import app.uncomplace.capsule.CapsuleCardWidth
 import app.uncomplace.capsule.CapsuleCorners
 import app.uncomplace.capsule.CapsuleDensity
+import app.uncomplace.capsule.CapsuleFill
 import app.uncomplace.capsule.CapsuleGround
 import app.uncomplace.capsule.CapsuleHapticStrength
 import app.uncomplace.capsule.CapsuleHaptics
@@ -54,6 +63,7 @@ import app.uncomplace.capsule.CapsuleLookSettings
 import app.uncomplace.capsule.CapsuleMirror
 import app.uncomplace.capsule.CapsuleMotionFamily
 import app.uncomplace.capsule.CapsuleMotionStyle
+import app.uncomplace.capsule.CapsuleOpening
 import app.uncomplace.capsule.CapsulePaint
 import app.uncomplace.capsule.CapsuleShape
 import app.uncomplace.capsule.CapsuleSize
@@ -129,6 +139,9 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
             onChange = look::updateOpacityPercent,
         )
     }
+    if (look.ground != CapsuleGround.Outline) {
+        FillRow(look)
+    }
     LookSlider(
         label = "Room inside the pill",
         value = look.innerPaddingDp,
@@ -147,6 +160,24 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
     Text(
         text = "On a phone on its side the cutout moves to the edge of the screen. " +
             "\"Beside the cutout\" puts the pill next to the camera and opens a wide card there.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+    )
+    LookChips(
+        label = "Opening",
+        options = CapsuleOpening.entries.map { it.id to it.label },
+        selected = look.opening.id,
+        onSelect = { look.updateOpening(CapsuleOpening.fromId(it)) },
+    )
+    Text(
+        text = if (look.opening == CapsuleOpening.Up) {
+            "The card opens above the pill. Where there is not enough room above it, the card " +
+                "opens downward instead and says so in the log, because a card off the top of " +
+                "the screen is worse than a card in the wrong direction."
+        } else {
+            "The card opens below the pill."
+        },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
@@ -582,3 +613,100 @@ private fun LookChips(
         }
     }
 }
+
+/**
+ * The pill's fill: ten swatches and a hex field, plus "Theme" for no fill at all.
+ *
+ * A swatch is the colour itself, so the row is read rather than interpreted; the tick on the
+ * chosen one is a border in the theme's outline colour, which reads on both a black and a white
+ * swatch. The hex field saves only a complete six-digit colour: a half-typed one is left in the
+ * field and not written to the store, so the capsule cannot end up with a fill nobody chose.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FillRow(look: CapsuleLookSettings) {
+    var typed by remember { mutableStateOf(look.fillHex.orEmpty()) }
+
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(
+            text = "Fill",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Swatch(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                label = "Theme",
+                selected = look.fillHex == null,
+                onClick = {
+                    look.updateFill(null)
+                    typed = ""
+                },
+            )
+            CapsuleFill.palette.forEach { hex ->
+                val color = CapsuleFill.color(hex) ?: return@forEach
+                Swatch(
+                    color = color,
+                    label = hex,
+                    selected = look.fillHex == hex,
+                    onClick = {
+                        look.updateFill(hex)
+                        typed = hex
+                    },
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { text ->
+                typed = text
+                CapsuleFill.normalise(text)?.let { look.updateFill(it) }
+            },
+            singleLine = true,
+            label = { Text("Or a hex colour") },
+            supportingText = {
+                Text(
+                    text = if (typed.isNotEmpty() && CapsuleFill.normalise(typed) == null) {
+                        "Six hex digits, like #1B1B1F. Nothing is saved until it is complete."
+                    } else {
+                        "The label turns black or white to stay readable on it."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun Swatch(
+    color: Color,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(color)
+            .border(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+                shape = CircleShape,
+            )
+            .clickable(onClick = onClick)
+            .semanticsLabel(label),
+    )
+}
+
+/** A swatch is a colour with no text, so it needs a name for a screen reader. */
+private fun Modifier.semanticsLabel(label: String): Modifier = this.then(
+    Modifier.semantics { contentDescription = label },
+)

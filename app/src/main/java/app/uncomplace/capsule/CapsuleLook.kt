@@ -2,6 +2,7 @@ package app.uncomplace.capsule
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -95,8 +96,22 @@ class CapsuleLookSettings(context: Context) {
     var ground by mutableStateOf(CapsuleGround.fromId(prefs.getString(KEY_GROUND, null)))
         private set
 
+    /**
+     * The pill's and the card's own fill, as `#RRGGBB`, or null for the theme's surface.
+     *
+     * This is the colour row H2 was missing: the ground says what kind of fill it is (surface,
+     * tinted, translucent, outline) and this says what colour that fill is. An outline has no fill,
+     * so it ignores this.
+     */
+    var fillHex by mutableStateOf(CapsuleFill.normalise(prefs.getString(KEY_FILL, null)))
+        private set
+
     /** 40 to 100. Applies to the translucent and tinted grounds, and to nothing else. */
     var opacityPercent by mutableIntStateOf(prefs.getInt(KEY_OPACITY, 100))
+        private set
+
+    /** Which way the card opens. Down unless someone says otherwise. */
+    var opening by mutableStateOf(CapsuleOpening.fromId(prefs.getString(KEY_OPENING, null)))
         private set
 
     /** How wide the card is. */
@@ -117,6 +132,8 @@ class CapsuleLookSettings(context: Context) {
         density = density,
         ground = ground,
         opacityPercent = opacityPercent,
+        fillHex = fillHex,
+        opening = opening,
         cardWidth = cardWidth,
         landscape = landscape,
     )
@@ -127,6 +144,8 @@ class CapsuleLookSettings(context: Context) {
         density = layout.density
         ground = layout.ground
         opacityPercent = layout.opacityPercent.coerceIn(MIN_OPACITY, MAX_OPACITY)
+        fillHex = CapsuleFill.normalise(layout.fillHex)
+        opening = layout.opening
         cardWidth = layout.cardWidth
         landscape = layout.landscape
         prefs.edit()
@@ -135,9 +154,13 @@ class CapsuleLookSettings(context: Context) {
             .putString(KEY_DENSITY, density.id)
             .putString(KEY_GROUND, ground.id)
             .putInt(KEY_OPACITY, opacityPercent)
+            .putString(KEY_OPENING, opening.id)
             .putString(KEY_CARD_WIDTH, cardWidth.id)
             .putString(KEY_LANDSCAPE, landscape.id)
             .apply()
+        prefs.edit().apply {
+            if (fillHex == null) remove(KEY_FILL) else putString(KEY_FILL, fillHex)
+        }.apply()
     }
 
     fun updateCorners(value: CapsuleCorners) = persistString(KEY_CORNERS, value.id) { corners = value }
@@ -151,10 +174,22 @@ class CapsuleLookSettings(context: Context) {
 
     fun updateGround(value: CapsuleGround) = persistString(KEY_GROUND, value.id) { ground = value }
 
+    /** Set the fill, or clear it back to the theme with null. Anything unreadable is ignored. */
+    fun updateFill(hex: String?) {
+        val clean = CapsuleFill.normalise(hex)
+        fillHex = clean
+        prefs.edit().apply {
+            if (clean == null) remove(KEY_FILL) else putString(KEY_FILL, clean)
+        }.apply()
+    }
+
     fun updateOpacityPercent(value: Int) {
         opacityPercent = value.coerceIn(MIN_OPACITY, MAX_OPACITY)
         prefs.edit().putInt(KEY_OPACITY, opacityPercent).apply()
     }
+
+    fun updateOpening(value: CapsuleOpening) =
+        persistString(KEY_OPENING, value.id) { opening = value }
 
     fun updateCardWidth(value: CapsuleCardWidth) =
         persistString(KEY_CARD_WIDTH, value.id) { cardWidth = value }
@@ -276,7 +311,9 @@ class CapsuleLookSettings(context: Context) {
         private const val KEY_DENSITY = "density"
         private const val KEY_GROUND = "ground"
         private const val KEY_OPACITY = "opacity"
+        private const val KEY_FILL = "fill"
         private const val KEY_CARD_WIDTH = "cardWidth"
+        private const val KEY_OPENING = "opening"
         private const val KEY_LANDSCAPE = "landscape"
         private const val KEY_PRESETS = "presets"
         private const val KEY_HAPTICS = "hapticsOn"
@@ -325,6 +362,36 @@ enum class CapsuleDensity(val id: String, val label: String, val scale: Float) {
 
     companion object {
         fun fromId(id: String?): CapsuleDensity = entries.firstOrNull { it.id == id } ?: Comfy
+    }
+}
+
+/**
+ * Which way the card opens out of the pill.
+ *
+ * The overlay window is a wrap-content window anchored under the cutout, so on its own it can only
+ * grow downward. [Up] is built by moving the window itself: the card measures itself, the overlay
+ * tells the service how far to rise, and the service offsets the window's y by that much. When
+ * there is not room above the pill the card opens downward instead, because a card drawn off the
+ * top of the screen is worse than a card in the wrong direction; [opensUpward] is that decision,
+ * and the overlay logs it so a setting that could not be honoured is visible rather than silent.
+ */
+enum class CapsuleOpening(val id: String, val label: String) {
+    Down("down", "Down"),
+    Up("up", "Up"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): CapsuleOpening = entries.firstOrNull { it.id == id } ?: Down
+
+        /**
+         * Whether the card opens above the pill: only when that was asked for, the card has a
+         * height to move by, and the room above the pill is at least that height.
+         */
+        fun opensUpward(
+            requested: CapsuleOpening,
+            riseRoomPx: Int,
+            cardHeightPx: Int,
+        ): Boolean = requested == Up && cardHeightPx > 0 && riseRoomPx >= cardHeightPx
     }
 }
 
@@ -378,6 +445,8 @@ data class CapsuleLayout(
     val density: CapsuleDensity = CapsuleDensity.Comfy,
     val ground: CapsuleGround = CapsuleGround.Surface,
     val opacityPercent: Int = 100,
+    val fillHex: String? = null,
+    val opening: CapsuleOpening = CapsuleOpening.Down,
     val cardWidth: CapsuleCardWidth = CapsuleCardWidth.Standard,
     val landscape: CapsuleLandscapeMode = CapsuleLandscapeMode.Edge,
 ) {
@@ -388,6 +457,8 @@ data class CapsuleLayout(
         "d=${density.id}",
         "g=${ground.id}",
         "o=$opacityPercent",
+        "f=${fillHex ?: "-"}",
+        "u=${opening.id}",
         "w=${cardWidth.id}",
         "l=${landscape.id}",
     ).joinToString(";")
@@ -413,6 +484,8 @@ data class CapsuleLayout(
                     CapsuleLookSettings.MIN_OPACITY,
                     CapsuleLookSettings.MAX_OPACITY,
                 ),
+                fillHex = CapsuleFill.normalise(parts["f"]?.takeIf { it != "-" }),
+                opening = CapsuleOpening.fromId(parts["u"]),
                 cardWidth = CapsuleCardWidth.fromId(parts["w"]),
                 landscape = CapsuleLandscapeMode.fromId(parts["l"]),
             )
@@ -531,3 +604,52 @@ fun systemPrefersReducedMotion(context: Context): Boolean = runCatching {
         1f,
     ) == 0f
 }.getOrDefault(false)
+
+/**
+ * The pill's fill, as a colour a person picked rather than a theme token.
+ *
+ * The one thing this has to get right is that the capsule stays readable: a fill is a colour the
+ * theme knows nothing about, so the label's colour is chosen from the fill's own luminance instead
+ * of from the theme's `onSurface`, which would be black text on a black pill.
+ */
+object CapsuleFill {
+
+    /** The fills offered as swatches. Theme first, because "no fill" is a choice too. */
+    val palette: List<String> = listOf(
+        "#000000",
+        "#1B1B1F",
+        "#2E2E33",
+        "#49454F",
+        "#FFFFFF",
+        "#E6E1E5",
+        "#D0BCFF",
+        "#B3261E",
+        "#386A20",
+        "#00639B",
+    )
+
+    /**
+     * A `#RRGGBB` string, or null. Accepts a leading `#` or none, upper-cases the digits, and
+     * refuses anything that is not six hex digits: a half-typed colour must not be saved as one.
+     */
+    fun normalise(hex: String?): String? {
+        val trimmed = hex?.trim()?.removePrefix("#") ?: return null
+        if (trimmed.length != 6) return null
+        if (!trimmed.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) return null
+        return "#" + trimmed.uppercase()
+    }
+
+    /** The colour itself, or null when nothing valid was chosen. */
+    fun color(hex: String?): Color? {
+        val clean = normalise(hex) ?: return null
+        val value = clean.removePrefix("#").toLongOrNull(16) ?: return null
+        return Color(0xFF000000L or value)
+    }
+
+    /**
+     * Black or white, whichever reads on [fill]. The threshold is the usual 0.5 of relative
+     * luminance, and the result is a plain black or white rather than a tinted one, because a
+     * tinted label on an arbitrary fill is how text stops being legible.
+     */
+    fun contentOn(fill: Color): Color = if (fill.luminance() > 0.5f) Color.Black else Color.White
+}

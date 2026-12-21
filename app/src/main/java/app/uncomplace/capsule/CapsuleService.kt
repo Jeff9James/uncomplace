@@ -259,6 +259,9 @@ class CapsuleService : Service() {
             pillWidthPx = metrics.widthPx,
             pillHeightPx = metrics.heightPx,
         )
+        // The room above the pill is what decides whether a card can open upward, so it is
+        // published on every placement rather than guessed at by the overlay.
+        CapsuleRuntime.riseRoomPx = frame.yPx
         val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -284,7 +287,9 @@ class CapsuleService : Service() {
                 Gravity.TOP or Gravity.CENTER_HORIZONTAL
             }
             x = frame.xPx
-            y = frame.yPx
+            // A card opening upward is made room for by moving the window up by the card's own
+            // height, never past the top of the screen.
+            y = (frame.yPx - CapsuleRuntime.risePx).coerceAtLeast(0)
         }
     }
 

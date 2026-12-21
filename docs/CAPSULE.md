@@ -48,9 +48,19 @@ same lines, and read by the overlay and the settings page alike.
 
 - **Layout.** Four built-in layouts (Notch, Island, Bare, Glass), corners that can follow the shape
   or override it, card width (300, 344 or 400 dp), density, background (surface, tinted,
-  translucent, outline), opacity for the see-through grounds, the room inside the pill, the
-  landscape mode, and named layouts a person saves and puts back in one tap. A saved layout is the
-  same numbers the controls write, so it cannot drift from them.
+  translucent, outline), opacity for the see-through grounds, the pill's own fill colour, the room
+  inside the pill, the opening direction, the landscape mode, and named layouts a person saves and
+  puts back in one tap. A saved layout is the same numbers the controls write, so it cannot drift
+  from them.
+- **The fill.** A ground says what kind of fill it is; the fill says what colour. Ten swatches and a
+  hex field, with "Theme" meaning no fill at all, and the label's colour chosen from the fill's own
+  luminance so a black pill does not get black text. The pill and the card read one function, so
+  they cannot disagree about what the capsule is made of.
+- **The opening direction.** Down by default. Up is a real arrangement rather than a flipped card:
+  the overlay measures the card, publishes how far the window must rise, and the service subtracts
+  that from the window's y. The room above the pill is published by the service on every placement,
+  and where a card cannot fit above it the card opens down and the reason is logged, because a
+  setting that silently does nothing is worse than one that says why it could not be honoured.
 - **Animation.** 59 named animations in six families (fades, slides, scales, pops, wipes, drifts),
   each a distinct combination of fade, scale, slide and expand with its own numbers. One is chosen
   for opening, one for closing, and one for a new event taking over the card. Four timing styles

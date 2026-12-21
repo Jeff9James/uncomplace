@@ -12,6 +12,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import app.uncomplace.capsule.general.GeneralNotifications
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -69,6 +70,19 @@ object CapsuleRuntime {
      */
     @Volatile
     var requestWindowFocus: ((Boolean) -> Unit)? = null
+
+    /**
+     * Room above the pill, in pixels, published by the service every time it places the window.
+     * The overlay reads it to decide whether a card can open upward at all.
+     */
+    var riseRoomPx by mutableIntStateOf(0)
+
+    /**
+     * How far the window has risen to make room for a card opening upward, published by the
+     * overlay and subtracted from the window's y by the service. Zero means "opening downward",
+     * which is the shape the window had before this existed.
+     */
+    var risePx by mutableIntStateOf(0)
 
     fun settings(context: Context): CapsuleSettings {
         appContext = context.applicationContext

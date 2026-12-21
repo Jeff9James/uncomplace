@@ -3,6 +3,7 @@ package app.uncomplace.capsule
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -49,12 +50,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -118,6 +122,8 @@ fun CapsuleOverlay(
     var menuOpen by remember { mutableStateOf(false) }
     var mirrorOpen by remember { mutableStateOf(false) }
     val callTargets = remember { CapsuleTargets(context) }
+    var cardHeightPx by remember { mutableIntStateOf(0) }
+    val gapPx = with(LocalDensity.current) { 8.dp.roundToPx() }
 
     val foreground = CapsuleRuntime.foreground
     val rule = remember(foreground) { CapsuleRuntime.appRules?.ruleFor(foreground) }
@@ -129,6 +135,29 @@ fun CapsuleOverlay(
     val top = CapsuleActivities.top(visible)
     val now = rememberClock(ticking = top is CapsuleActivity.Timer || expanded)
     val reduced = look.followReducedMotion && systemPrefersReducedMotion(context)
+    // Up is a real arrangement, not a rotation of the card: the window rises by the card's own
+    // height so the card has somewhere to be. If there is no room above the pill it opens down.
+    val opensUp = expanded && CapsuleOpening.opensUpward(
+        requested = look.opening,
+        riseRoomPx = CapsuleRuntime.riseRoomPx,
+        cardHeightPx = cardHeightPx,
+    )
+    SideEffect {
+        val wanted = if (opensUp) cardHeightPx + gapPx else 0
+        if (wanted != CapsuleRuntime.risePx) {
+            CapsuleRuntime.risePx = wanted
+            CapsuleRuntime.layoutRefresh?.invoke()
+        }
+    }
+    LaunchedEffect(expanded, opensUp) {
+        if (expanded && look.opening == CapsuleOpening.Up && !opensUp) {
+            Log.w(
+                TAG,
+                "Opening upward was asked for, but only ${CapsuleRuntime.riseRoomPx} px is above " +
+                    "the pill and the card is $cardHeightPx px; opening downward instead.",
+            )
+        }
+    }
 
     fun setExpanded(value: Boolean) {
         if (expanded == value) return
@@ -233,57 +262,64 @@ fun CapsuleOverlay(
                 }
             }
         }
-        // Drawn last, over the card: the card's top edge is the pill's middle, so without this
-        // the card would cover the pill's lower half and the capsule would look swallowed.
-        MiniCapsule(
-            top,
-            settings,
-            look,
-            now,
-            gestureModifier.then(Modifier.zIndex(1f)),
-        )
-        AnimatedVisibility(visible = dialing, enter = cardEnter, exit = cardExit) {
-            DialCard(
-                look = look,
-                landscape = landscape,
-                maxWidthDp = (configuration.screenWidthDp - 32).toFloat(),
-                onClose = {
-                    setDialing(false)
-                    CapsuleRuntime.requestWindowFocus?.invoke(false)
-                },
-            )
+
+        val pill: @Composable () -> Unit = {
+            // Drawn over the card: the card's top edge is the pill's middle when it opens down,
+            // so without this the card would cover the pill's lower half.
+            MiniCapsule(top, settings, look, now, gestureModifier.then(Modifier.zIndex(1f)))
         }
-        AnimatedVisibility(visible = expanded && !dialing, enter = cardEnter, exit = cardExit) {
-            CapsuleCard(
-                activity = top,
-                now = now,
-                look = look,
-                landscape = landscape,
-                mirrorOpen = mirrorOpen,
-                mirror = mirror,
-                onAction = { action ->
-                    haptics.play(CapsuleHapticEvent.Action, look)
-                    onAction(action)
-                },
-                onCollapse = { setExpanded(false) },
-                onReply = onReply,
-                onReplyFocus = onReplyFocus,
-                onOpenMirror = {
-                    mirrorOpen = true
-                    haptics.play(CapsuleHapticEvent.Action, look)
-                },
-                onCloseMirror = { mirrorOpen = false },
-                reduced = reduced,
-                maxWidthDp = (configuration.screenWidthDp - 32).toFloat(),
-                miniEvents = { MiniEventHost() },
-                // The card starts under the pill, not below it: its top edge is the pill's own
-                // middle, and its content is padded past the pill so the first row cannot sit
-                // behind it. That is one object growing out of the notch rather than two with a
-                // gap between them.
-                overlapDp = pillHeightDp,
-                modifier = Modifier,
-            )
+        val card: @Composable () -> Unit = {
+            AnimatedVisibility(visible = dialing, enter = cardEnter, exit = cardExit) {
+                DialCard(
+                    look = look,
+                    landscape = landscape,
+                    maxWidthDp = (configuration.screenWidthDp - 32).toFloat(),
+                    onClose = {
+                        setDialing(false)
+                        CapsuleRuntime.requestWindowFocus?.invoke(false)
+                    },
+                )
+            }
+            AnimatedVisibility(visible = expanded && !dialing, enter = cardEnter, exit = cardExit) {
+                CapsuleCard(
+                    activity = top,
+                    now = now,
+                    look = look,
+                    landscape = landscape,
+                    mirrorOpen = mirrorOpen,
+                    mirror = mirror,
+                    onAction = { action ->
+                        haptics.play(CapsuleHapticEvent.Action, look)
+                        onAction(action)
+                    },
+                    onCollapse = { setExpanded(false) },
+                    onReply = onReply,
+                    onReplyFocus = onReplyFocus,
+                    onOpenMirror = {
+                        mirrorOpen = true
+                        haptics.play(CapsuleHapticEvent.Action, look)
+                    },
+                    onCloseMirror = { mirrorOpen = false },
+                    reduced = reduced,
+                    maxWidthDp = (configuration.screenWidthDp - 32).toFloat(),
+                    miniEvents = { MiniEventHost() },
+                    // The card starts at the pill's middle when it opens down: one shape rather
+                    // than two with a gap. Opening up, it sits above the pill and the window
+                    // rise does the rest.
+                    overlapDp = if (opensUp) 0f else pillHeightDp,
+                    modifier = Modifier.onSizeChanged { cardHeightPx = it.height },
+                )
+            }
         }
+
+        if (opensUp) {
+            card()
+            pill()
+        } else {
+            pill()
+            card()
+        }
+
         // The panel slides down from the pill on the sheet curve, the way the drawer does, and it
         // is one surface: a folder opens inside it rather than replacing it. It keeps that curve
         // rather than the card's chosen animation, because it is a sheet and not the card.
@@ -315,6 +351,9 @@ fun CapsuleOverlay(
     }
 }
 
+/** The tag the capsule logs under when a setting cannot be honoured on this screen. */
+private const val TAG = "Capsule"
+
 /**
  * A number pad that hands the call to the phone's own dialer. It does not place the call itself:
  * ACTION_DIAL opens the dialer with the number in it, so the person presses the green button and
@@ -333,8 +372,8 @@ private fun DialCard(
     val wantedDp = if (landscape) maxOf(look.cardWidth.dp, 420f) else look.cardWidth.dp
     Surface(
         shape = shape,
-        color = capsuleGround(look),
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = capsuleSurface(look),
+        contentColor = capsuleContent(look),
         tonalElevation = if (look.ground == CapsuleGround.Surface) 3.dp else 0.dp,
         shadowElevation = if (look.ground == CapsuleGround.Outline) 0.dp else 10.dp,
         border = if (look.ground == CapsuleGround.Outline) {
@@ -406,8 +445,8 @@ private fun MiniCapsule(
 
     Surface(
         shape = shape,
-        color = capsuleGround(look),
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = capsuleSurface(look),
+        contentColor = capsuleContent(look),
         tonalElevation = if (look.ground == CapsuleGround.Surface) 3.dp else 0.dp,
         shadowElevation = if (look.ground == CapsuleGround.Outline) 0.dp else 6.dp,
         border = if (look.ground == CapsuleGround.Outline) {
@@ -435,7 +474,7 @@ private fun MiniCapsule(
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = capsuleContent(look),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = look.innerPaddingDp.dp),
@@ -444,21 +483,6 @@ private fun MiniCapsule(
         }
     }
 }
-
-/** The fill for each ground, with the chosen opacity applied to the see-through ones. */
-@Composable
-private fun capsuleGround(look: CapsuleLookSettings): Color {
-    val alpha = look.opacityPercent.coerceIn(0, 100) / 100f
-    return when (look.ground) {
-        CapsuleGround.Surface -> MaterialTheme.colorScheme.surfaceContainerHigh
-        CapsuleGround.Tinted -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = alpha)
-        CapsuleGround.Translucent -> MaterialTheme.colorScheme.surface.copy(alpha = alpha)
-        CapsuleGround.Outline -> Color.Transparent
-    }
-}
-
-
-@Composable
 
 private fun summaryOf(activity: CapsuleActivity?, now: Long): String = when (activity) {
     null -> ""

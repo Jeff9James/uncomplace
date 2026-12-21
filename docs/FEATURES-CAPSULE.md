@@ -154,7 +154,7 @@ compiled where it was written; the branch push is what compiles it.
 | # | Feature | Source | Tier | Status |
 |---|---|---|---|---|
 | H1 | Material 3 Expressive styling | listing, press | free | built |
-| H2 | Customise layouts | listing | free | built: four built-in layouts, corners, card width, density, background and opacity, room inside the pill, landscape mode, and saved layouts (uncompiled here) |
+| H2 | Customise layouts | listing | free | built: four built-in layouts, corners, card width, density, background and opacity, the pill's own fill colour (swatches and a hex field, with the label turning black or white to stay readable), the room inside the pill, the opening direction, landscape mode, and saved layouts (uncompiled here) |
 | H3 | Customise animations | listing | pro | built: entry, exit and new-event animations, a timing style, a speed control, an on/off switch, reduced-motion support and a live preview (uncompiled here) |
 | H4 | Customise behaviour per activity type | listing | free | built: six on/off switches, one per activity |
 | H5 | Vibration settings | notes | pro | built: on/off, three strengths that really change the amplitude and duration, and separate switches for a tap, an opening and an action (uncompiled here) |
