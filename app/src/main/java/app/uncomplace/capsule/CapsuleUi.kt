@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
+import app.uncomplace.mini.MiniEventHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -283,6 +284,9 @@ private fun ExpandedCard(
                 is CapsuleActivity.Charging -> ChargingCard(activity)
                 null -> EmptyCard()
             }
+            // The mini events ride in the same card rather than in a second one: one notice at a
+            // time, in the place the capsule already is, and it disappears by itself.
+            MiniEventHost()
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                 FilledTonalButton(onClick = onCollapse) { Text("Close") }
