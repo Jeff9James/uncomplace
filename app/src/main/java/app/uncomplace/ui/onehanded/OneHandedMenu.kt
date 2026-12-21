@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -66,6 +68,7 @@ import app.uncomplace.data.OneHandedHolds
 import app.uncomplace.data.OneHandedRings
 import app.uncomplace.data.OneHandedStepAside
 import app.uncomplace.data.OneHandedAction
+import app.uncomplace.data.OneHandedNeeds
 import app.uncomplace.data.OneHandedRing
 import app.uncomplace.data.OneHandedRingKind
 import app.uncomplace.data.OneHandedSetup
@@ -77,8 +80,15 @@ import app.uncomplace.data.OneHandedTheme
 import app.uncomplace.onehanded.OneHandedCatalog
 import app.uncomplace.onehanded.OneHandedGeometry
 import app.uncomplace.onehanded.OneHandedGroup
+import app.uncomplace.onehanded.OneHandedLive
+import app.uncomplace.onehanded.OneHandedLiveState
 import app.uncomplace.onehanded.OneHandedResult
 import app.uncomplace.onehanded.OneHandedRuntime
+import app.uncomplace.onehanded.drawAppGlyph
+import app.uncomplace.onehanded.drawCalendarGlyph
+import app.uncomplace.onehanded.drawClockGlyph
+import app.uncomplace.onehanded.drawMusicGlyph
+import app.uncomplace.onehanded.drawShortcutGlyph
 import app.uncomplace.ui.systemBarsInsets
 import app.uncomplace.ui.systemGestureInsets
 import app.uncomplace.ui.theme.LocalReducedMotion
@@ -101,6 +111,32 @@ sealed interface OneHandedItem {
     data class Slider(val slider: OneHandedSlider, override val label: String) : OneHandedItem
 
     data class Ring(val ringId: String, override val label: String) : OneHandedItem
+
+    /**
+     * The track that is playing. Its arc fills with how far through the track it is and a drag
+     * along that arc scrubs it, so the slice is the seek bar.
+     */
+    data class NowPlaying(override val label: String) : OneHandedItem
+
+    /** The next thing in the calendar. */
+    data class Calendar(override val label: String) : OneHandedItem
+
+    /** The app in front. Choosing it opens a ring of that app's own shortcuts. */
+    data class CurrentApp(override val label: String) : OneHandedItem
+
+    /** Where the track has got to, as a value of its own. */
+    data class SongPosition(override val label: String) : OneHandedItem
+
+    /**
+     * The app itself, when it publishes no shortcuts: the shortcut ring falls back to a ring of
+     * one that opens the app, rather than opening empty and saying nothing.
+     */
+    data class OpenApp(val packageName: String, override val label: String) : OneHandedItem
+
+    /** One of the foreground app's own shortcuts. */
+    data class Shortcut(val shortcut: app.uncomplace.onehanded.OneHandedShortcut) : OneHandedItem {
+        override val label: String get() = shortcut.label
+    }
 }
 
 /**
@@ -155,9 +191,28 @@ fun OneHandedLayer(
     var center by remember { mutableStateOf(Offset.Zero) }
 
     val ring = setup.ring(ringId) ?: setup.ring(setup.primaryRingId) ?: setup.rings.first()
-    val items = remember(ring, apps, recent, setup.rings) {
-        resolve(context, setup, ring, apps, recent)
+    val live = remember { OneHandedLiveState() }
+    val shortcutPackage = OneHandedLive.packageOfShortcutRing(ring.id)
+    val items = remember(ring, apps, recent, setup.rings, shortcutPackage, live.shortcuts) {
+        if (shortcutPackage != null) {
+            val shortcuts = live.shortcuts
+            if (shortcuts.isEmpty()) {
+                // An app with nothing to publish still gets a ring, with the app in it: an empty
+                // ring is a dead end that says nothing, and the app is the one true thing here.
+                listOf(
+                    OneHandedItem.OpenApp(
+                        packageName = shortcutPackage,
+                        label = live.foreground?.label ?: shortcutPackage,
+                    ),
+                )
+            } else {
+                shortcuts.map { OneHandedItem.Shortcut(it) }
+            }
+        } else {
+            resolve(context, setup, ring, apps, recent)
+        }
     }
+    val needs = remember(ring) { OneHandedNeeds.of(ring) }
     val liveItems by rememberUpdatedState(items)
     val liveRing by rememberUpdatedState(ring)
     val liveHold by rememberUpdatedState(holdReady)
@@ -165,6 +220,12 @@ fun OneHandedLayer(
     fun haptic(level: Int) {
         if (setup.haptic >= level) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
+
+    /**
+     * Whether the gesture on the ring has written a seek. A drag along the now-playing arc scrubs,
+     * and its release must not also count as a tap that pauses the track.
+     */
+    var seekWritten = false
 
     /** The slice under a point in the layer's coordinates; a slider is written while it is dragged. */
     fun sliceAt(position: Offset, radiusPx: Float, holePx: Float): Int {
@@ -187,6 +248,16 @@ fun OneHandedLayer(
                 OneHandedGeometry.valueForAngle(angle, start, end - start),
             )
         }
+        if (item is OneHandedItem.NowPlaying) {
+            val (start, end) = OneHandedGeometry.sliceBoundsDeg(
+                index,
+                liveItems.size,
+                setup.gapDeg.toFloat(),
+            )
+            if (OneHandedLive.seekTo(OneHandedGeometry.valueForAngle(angle, start, end - start))) {
+                seekWritten = true
+            }
+        }
         return index
     }
 
@@ -198,7 +269,7 @@ fun OneHandedLayer(
     }
 
     /** What a released slice does. A ring slice leaves the ring open on the ring it names. */
-    fun run(index: Int, held: Boolean) {
+    fun run(index: Int, held: Boolean, scrubbed: Boolean = false) {
         val item = liveItems.getOrNull(index) ?: return
         val hold = OneHandedHolds.parse(liveRing.slices.getOrNull(index)?.hold.orEmpty())
         if (held && hold != null) {
@@ -234,6 +305,34 @@ fun OneHandedLayer(
                 selected = -1
                 haptic(2)
             }
+
+            // The arc is the seek bar, so a release that scrubbed is not a tap. A tap that did not
+            // scrub is play or pause, which is the one thing a now-playing slice should do.
+            is OneHandedItem.NowPlaying -> if (!scrubbed) OneHandedLive.togglePlay()
+
+            is OneHandedItem.Calendar -> OneHandedLive.openEvent(
+                context,
+                live.nextEvent?.eventId ?: 0L,
+            )
+
+            // The app in front is a door into its own shortcuts, so it behaves like a ring.
+            is OneHandedItem.CurrentApp -> {
+                val packageName = live.foreground?.packageName
+                if (packageName != null) {
+                    ringStack = OneHandedRings.descend(
+                        ringStack,
+                        OneHandedLive.shortcutRingId(packageName),
+                    )
+                    selected = -1
+                    haptic(2)
+                }
+            }
+
+            is OneHandedItem.SongPosition -> Unit
+
+            is OneHandedItem.Shortcut -> OneHandedLive.launchShortcut(context, item.shortcut.info)
+
+            is OneHandedItem.OpenApp -> OneHandedLive.launchApp(context, item.packageName)
         }
     }
 
@@ -307,6 +406,35 @@ fun OneHandedLayer(
             }
         }
 
+        // The live slices are read after the ring is open, never before it: every one of them is
+        // another app's binder, and none of them is worth a millisecond of the ring's own opening.
+        var refreshToken by remember { mutableIntStateOf(0) }
+        val calendarPermission = rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) refreshToken++
+        }
+        LaunchedEffect(open, refreshToken, needs) {
+            if (!open || !needs.any) return@LaunchedEffect
+            live.refresh(context, needs)
+            if (needs.calendar && !OneHandedLive.canReadCalendar(context)) {
+                // Asked the moment the ring first needs it, never at start-up.
+                calendarPermission.launch(OneHandedLive.CALENDAR_PERMISSION)
+            }
+        }
+        LaunchedEffect(open, ringId) {
+            val packageName = OneHandedLive.packageOfShortcutRing(ringId)
+                ?: return@LaunchedEffect
+            live.refreshShortcuts(context, packageName)
+        }
+        LaunchedEffect(open, needs.followsTheSession) {
+            if (!open || !needs.followsTheSession) return@LaunchedEffect
+            while (open) {
+                live.tick()
+                delay(1000)
+            }
+        }
+
         val colors = pieColors(setup)
 
         if (open) {
@@ -320,6 +448,7 @@ fun OneHandedLayer(
                 progress = progress.value,
                 colors = colors,
                 ringName = ringName(context, ring),
+                live = live,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag(ONE_HANDED_RING_TAG)
@@ -327,6 +456,7 @@ fun OneHandedLayer(
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             down.consume()
+                            seekWritten = false
                             val downAt = System.currentTimeMillis()
                             var at = down.position
                             selected = sliceAt(down.position, radiusPx, holePx)
@@ -350,8 +480,10 @@ fun OneHandedLayer(
                             val heldLongEnough = System.currentTimeMillis() - downAt >= HOLD_MS
                             when {
                                 choice >= 0 -> {
-                                    run(choice, liveHold)
-                                    open = liveItems.getOrNull(choice) is OneHandedItem.Ring
+                                    run(choice, liveHold, seekWritten)
+                                    open = liveItems.getOrNull(choice).let { chosen ->
+                                        chosen is OneHandedItem.Ring || chosen is OneHandedItem.CurrentApp
+                                    }
                                 }
                                 // The centre is the way back: one tap goes up a level, and the
                                 // ring stays open. Only the ring the handle opened closes.
@@ -506,6 +638,22 @@ internal fun resolve(
             OneHandedSliceKind.RING -> setup.ring(slice.value)?.let {
                 OneHandedItem.Ring(it.id, slice.label.ifBlank { ringName(context, it) })
             }
+
+            OneHandedSliceKind.NOW_PLAYING -> OneHandedItem.NowPlaying(
+                slice.label.ifBlank { context.getString(R.string.one_handed_now_playing) },
+            )
+
+            OneHandedSliceKind.CALENDAR -> OneHandedItem.Calendar(
+                slice.label.ifBlank { context.getString(R.string.one_handed_calendar) },
+            )
+
+            OneHandedSliceKind.CURRENT_APP -> OneHandedItem.CurrentApp(
+                slice.label.ifBlank { context.getString(R.string.one_handed_current_app) },
+            )
+
+            OneHandedSliceKind.SONG_POSITION -> OneHandedItem.SongPosition(
+                slice.label.ifBlank { context.getString(R.string.one_handed_position) },
+            )
         }
     }
 }
@@ -733,6 +881,7 @@ internal fun OneHandedRing(
     progress: Float,
     colors: OneHandedColors,
     ringName: String,
+    live: OneHandedLiveState = remember { OneHandedLiveState() },
     modifier: Modifier = Modifier,
 ) {
     val radius = radiusPx * progress
@@ -752,6 +901,22 @@ internal fun OneHandedRing(
                     size = Size(pathRadius * 2f, pathRadius * 2f),
                     style = Stroke(width = band, cap = StrokeCap.Butt),
                 )
+                // The now-playing slice is the seek bar: the arc fills as the track plays, and a
+                // finger dragged along it writes the position.
+                if (items[index] is OneHandedItem.NowPlaying) {
+                    val fraction = live.nowPlaying?.fraction ?: 0f
+                    if (fraction > 0f) {
+                        drawArc(
+                            color = colors.selected,
+                            startAngle = start - 90f,
+                            sweepAngle = (end - start) * fraction,
+                            useCenter = false,
+                            topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
+                            size = Size(pathRadius * 2f, pathRadius * 2f),
+                            style = Stroke(width = band, cap = StrokeCap.Butt),
+                        )
+                    }
+                }
             }
         }
 
@@ -780,6 +945,7 @@ internal fun OneHandedRing(
                     OneHandedSliceGlyph(
                         item = item,
                         color = if (on) colors.selectedInk else colors.ink,
+                        live = live,
                         modifier = Modifier.fillMaxSize(0.6f),
                     )
                 }
@@ -802,7 +968,7 @@ internal fun OneHandedRing(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = items.getOrNull(selected)?.label ?: ringName,
+                    text = items.getOrNull(selected)?.let { liveLabel(it, live) } ?: ringName,
                     color = colors.ink,
                     fontSize = 10.sp,
                     lineHeight = 12.sp,
@@ -818,8 +984,28 @@ internal fun OneHandedRing(
     }
 }
 
+/**
+ * What the hole in the middle says. A live slice's own label is a description of the slice - "Now
+ * playing" - and what the person wants to read is the thing itself.
+ */
+private fun liveLabel(item: OneHandedItem, live: OneHandedLiveState): String = when (item) {
+    is OneHandedItem.NowPlaying -> live.nowPlaying?.label?.ifBlank { null } ?: item.label
+    is OneHandedItem.Calendar -> live.eventLabel.ifBlank { item.label }
+    is OneHandedItem.CurrentApp -> live.foreground?.label ?: item.label
+    is OneHandedItem.SongPosition -> live.nowPlaying
+        ?.let { OneHandedLive.formatMillis(it.positionMs) }
+        ?: item.label
+
+    else -> item.label
+}
+
 @Composable
-private fun OneHandedSliceGlyph(item: OneHandedItem, color: Color, modifier: Modifier = Modifier) {
+private fun OneHandedSliceGlyph(
+    item: OneHandedItem,
+    color: Color,
+    live: OneHandedLiveState,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     when (item) {
         is OneHandedItem.App -> Image(
@@ -835,6 +1021,49 @@ private fun OneHandedSliceGlyph(item: OneHandedItem, color: Color, modifier: Mod
 
         is OneHandedItem.Slider -> Canvas(modifier = modifier) { drawSliderGlyph(color) }
         is OneHandedItem.Ring -> Canvas(modifier = modifier) { drawRingGlyph(color) }
+
+        is OneHandedItem.NowPlaying -> Canvas(modifier = modifier) { drawMusicGlyph(color) }
+        is OneHandedItem.Calendar -> Canvas(modifier = modifier) { drawCalendarGlyph(color) }
+        is OneHandedItem.SongPosition -> Canvas(modifier = modifier) { drawClockGlyph(color) }
+
+        is OneHandedItem.CurrentApp -> {
+            val icon = live.foreground?.icon
+            if (icon != null) {
+                Image(
+                    bitmap = icon,
+                    contentDescription = item.label,
+                    modifier = modifier,
+                )
+            } else {
+                Canvas(modifier = modifier) { drawAppGlyph(color) }
+            }
+        }
+
+        is OneHandedItem.OpenApp -> {
+            val icon = live.foreground?.icon
+            if (icon != null && live.foreground?.packageName == item.packageName) {
+                Image(
+                    bitmap = icon,
+                    contentDescription = item.label,
+                    modifier = modifier,
+                )
+            } else {
+                Canvas(modifier = modifier) { drawAppGlyph(color) }
+            }
+        }
+
+        is OneHandedItem.Shortcut -> {
+            val icon = item.shortcut.icon
+            if (icon != null) {
+                Image(
+                    bitmap = icon,
+                    contentDescription = item.shortcut.label,
+                    modifier = modifier,
+                )
+            } else {
+                Canvas(modifier = modifier) { drawShortcutGlyph(color) }
+            }
+        }
     }
 }
 

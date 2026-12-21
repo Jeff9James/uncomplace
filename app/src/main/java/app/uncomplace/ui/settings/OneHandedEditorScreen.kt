@@ -648,6 +648,7 @@ private fun SliceEditor(
     var pickingAction by remember { mutableStateOf(false) }
     var pickingSlider by remember { mutableStateOf(false) }
     var pickingRing by remember { mutableStateOf(false) }
+    var pickingLive by remember { mutableStateOf(false) }
     var holdingFor by remember { mutableStateOf<Int?>(null) }
     var holdingRing by remember { mutableStateOf(false) }
     val dynamic = ring.kind != app.uncomplace.data.OneHandedRingKind.STATIC
@@ -838,6 +839,12 @@ private fun SliceEditor(
                             pickingRing = true
                         },
                     ) { Text(stringResource(R.string.pie_add_ring)) }
+                    TextButton(
+                        onClick = {
+                            adding = false
+                            pickingLive = true
+                        },
+                    ) { Text(stringResource(R.string.one_handed_live)) }
                 }
             },
             confirmButton = {
@@ -911,6 +918,23 @@ private fun SliceEditor(
             onPick = { id ->
                 write(ring.slices + OneHandedSlice(OneHandedSliceKind.SLIDER, id))
                 pickingSlider = false
+            },
+        )
+    }
+
+    if (pickingLive) {
+        PickerDialog(
+            title = stringResource(R.string.one_handed_live),
+            options = listOf(
+                OneHandedSliceKind.NOW_PLAYING.id to stringResource(R.string.one_handed_now_playing),
+                OneHandedSliceKind.CALENDAR.id to stringResource(R.string.one_handed_calendar),
+                OneHandedSliceKind.CURRENT_APP.id to stringResource(R.string.one_handed_current_app),
+                OneHandedSliceKind.SONG_POSITION.id to stringResource(R.string.one_handed_position),
+            ),
+            onDismiss = { pickingLive = false },
+            onPick = { id ->
+                OneHandedSliceKind.of(id)?.let { kind -> write(ring.slices + OneHandedSlice(kind, id)) }
+                pickingLive = false
             },
         )
     }
@@ -1290,6 +1314,18 @@ private fun sliceTitle(slice: OneHandedSlice, apps: List<InstalledApp>): String 
     OneHandedSliceKind.SLIDER -> OneHandedSlider.of(slice.value)
         ?.let { stringResource(it.labelRes) } ?: slice.value
     OneHandedSliceKind.RING -> slice.label.ifBlank { slice.value }
+    OneHandedSliceKind.NOW_PLAYING -> slice.label.ifBlank {
+        stringResource(R.string.one_handed_now_playing)
+    }
+    OneHandedSliceKind.CALENDAR -> slice.label.ifBlank {
+        stringResource(R.string.one_handed_calendar)
+    }
+    OneHandedSliceKind.CURRENT_APP -> slice.label.ifBlank {
+        stringResource(R.string.one_handed_current_app)
+    }
+    OneHandedSliceKind.SONG_POSITION -> slice.label.ifBlank {
+        stringResource(R.string.one_handed_position)
+    }
 }
 
 @Composable

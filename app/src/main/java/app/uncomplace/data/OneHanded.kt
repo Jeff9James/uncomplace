@@ -151,6 +151,16 @@ enum class OneHandedSliceKind(val id: String) {
     ACTION("action"),
     SLIDER("slider"),
     RING("ring"),
+
+    /**
+     * The live content: what is playing, what is next in the calendar, which app is in front, and
+     * where the track has got to. They carry no value of their own: what they show is read when
+     * the ring opens, never written into the setup.
+     */
+    NOW_PLAYING("now-playing"),
+    CALENDAR("calendar"),
+    CURRENT_APP("current-app"),
+    SONG_POSITION("song-position"),
     ;
 
     companion object {
@@ -205,6 +215,34 @@ enum class OneHandedRingKind(val id: String) {
 
     companion object {
         fun of(id: String): OneHandedRingKind? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** Which live sources a ring actually asked for, so it never reads what it will not draw. */
+data class OneHandedNeeds(
+    val nowPlaying: Boolean = false,
+    val calendar: Boolean = false,
+    val foreground: Boolean = false,
+    val position: Boolean = false,
+) {
+    val any: Boolean get() = nowPlaying || calendar || foreground || position
+
+    /** The position follows the session, so it needs the clock as well as the track. */
+    val followsTheSession: Boolean get() = nowPlaying || position
+
+    companion object {
+
+        /** Which sources a ring actually asked for, from the kinds of the slices it holds. */
+        fun of(ring: OneHandedRing): OneHandedNeeds {
+            if (ring.kind == OneHandedRingKind.RECENT) return OneHandedNeeds()
+            val kinds = ring.slices.map { it.kind }.toSet()
+            return OneHandedNeeds(
+                nowPlaying = OneHandedSliceKind.NOW_PLAYING in kinds,
+                calendar = OneHandedSliceKind.CALENDAR in kinds,
+                foreground = OneHandedSliceKind.CURRENT_APP in kinds,
+                position = OneHandedSliceKind.SONG_POSITION in kinds,
+            )
+        }
     }
 }
 

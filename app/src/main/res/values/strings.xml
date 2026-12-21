@@ -415,6 +415,11 @@
     <string name="pie_add_action">An action</string>
     <string name="pie_add_slider">A slider</string>
     <string name="pie_add_ring">Another ring</string>
+    <string name="one_handed_live">Live content</string>
+    <string name="one_handed_now_playing">Now playing</string>
+    <string name="one_handed_calendar">Next event</string>
+    <string name="one_handed_current_app">Current app</string>
+    <string name="one_handed_position">Position</string>
     <string name="pie_enabled">On</string>
     <string name="pie_disabled">Off</string>
     <string name="pie_action_back">Back</string>
