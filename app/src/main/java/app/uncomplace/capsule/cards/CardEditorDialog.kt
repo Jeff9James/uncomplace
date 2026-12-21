@@ -5,6 +5,7 @@ import android.content.pm.LauncherApps
 import android.os.Process
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -105,42 +107,58 @@ fun CardEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                if (kind?.needsTarget == true) {
+                val entry = kind?.targetEntry
+                if (kind?.needsTarget == true && entry != null) {
                     Spacer(Modifier.height(12.dp))
-                    Text("Opens", style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                    ) {
-                        CardTargetType.entries.forEach { option ->
-                            FilterChip(
-                                selected = draft.targetType == option,
-                                onClick = { draft = draft.copy(targetType = option) },
-                                label = { Text(option.label) },
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    when (draft.targetType) {
-                        CardTargetType.App -> {
-                            val label = remember(draft.target) {
-                                appLabel(context, draft.target)
-                            }
-                            FilledTonalButton(
-                                onClick = { picking = true },
-                                modifier = Modifier.fillMaxWidth(),
+                    when (entry) {
+                        CardTargetEntry.AppOrWeb -> {
+                            Text("Opens", style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
                             ) {
-                                Text(if (label.isBlank()) "Pick an app" else label)
+                                CardTargetType.entries.forEach { option ->
+                                    FilterChip(
+                                        selected = draft.targetType == option,
+                                        onClick = { draft = draft.copy(targetType = option) },
+                                        label = { Text(option.label) },
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            when (draft.targetType) {
+                                CardTargetType.App -> {
+                                    val label = remember(draft.target) {
+                                        appLabel(context, draft.target)
+                                    }
+                                    FilledTonalButton(
+                                        onClick = { picking = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text(if (label.isBlank()) "Pick an app" else label)
+                                    }
+                                }
+                                CardTargetType.Web -> OutlinedTextField(
+                                    value = draft.target,
+                                    onValueChange = { draft = draft.copy(target = it) },
+                                    label = { Text("Address") },
+                                    placeholder = { Text("example.com") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
-                        CardTargetType.Web -> OutlinedTextField(
+                        is CardTargetEntry.Field -> OutlinedTextField(
                             value = draft.target,
                             onValueChange = { draft = draft.copy(target = it) },
-                            label = { Text("Address") },
-                            placeholder = { Text("example.com") },
+                            label = { Text(entry.label) },
+                            placeholder = { if (entry.hint.isNotBlank()) Text(entry.hint) },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = entry.input.keyboardType(),
+                            ),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -245,6 +263,16 @@ private fun AppPickerDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
+}
+
+/**
+ * The keyboard a target field asks for. The kind says what it wants in the model's own words; this
+ * is the one place that turns that into a Compose type.
+ */
+private fun CardTargetInput.keyboardType(): KeyboardType = when (this) {
+    CardTargetInput.Text -> KeyboardType.Text
+    CardTargetInput.Number -> KeyboardType.Number
+    CardTargetInput.Phone -> KeyboardType.Phone
 }
 
 /** The name a person knows an app by, or the package name when it cannot be read. */

@@ -56,13 +56,51 @@ enum class CardTargetType(val id: String, val label: String) {
     }
 }
 
-/** Why a draft cannot be saved yet. The message is what the creator shows under the fields. */
-enum class CardProblem(val message: String) {
-    UnknownKind("This install does not have that kind of card."),
-    NoTitle("Give the card a name."),
-    NoApp("Pick an app for the card to open."),
-    NoWebsite("Type the website's address."),
-    BadWebsite("That is not an address. Use a full one, like https://example.com."),
+/**
+ * Why a draft cannot be saved yet. The message is what the creator shows under the fields.
+ *
+ * [Builtin] is the vocabulary the creator itself has. [Custom] is how a kind that arrives later
+ * says its own rule in its own words, which a closed enum could not do: a barcode that refuses
+ * letters has to be able to say so.
+ */
+sealed interface CardProblem {
+
+    val message: String
+
+    enum class Builtin(override val message: String) : CardProblem {
+        UnknownKind("This install does not have that kind of card."),
+        NoTitle("Give the card a name."),
+        NoTarget("Point the card at something."),
+        NoApp("Pick an app for the card to open."),
+        NoWebsite("Type the website's address."),
+        BadWebsite("That is not an address. Use a full one, like https://example.com."),
+    }
+
+    data class Custom(override val message: String) : CardProblem
+}
+
+/**
+ * How the creator asks for what a card points at. A kind declares this rather than being special
+ * cased in the editor, so the editor never has to know which kind it is drawing a form for.
+ */
+sealed interface CardTargetEntry {
+
+    /** One text field: the label above it, the hint in it, and the keyboard it wants. */
+    data class Field(
+        val label: String,
+        val hint: String = "",
+        val input: CardTargetInput = CardTargetInput.Text,
+    ) : CardTargetEntry
+
+    /** The shortcut kind's own: the app picker, or a website address. */
+    data object AppOrWeb : CardTargetEntry
+}
+
+/** What a target field is asking for, in words the model can use without naming a UI toolkit. */
+enum class CardTargetInput(val label: String) {
+    Text("text"),
+    Number("number"),
+    Phone("phone"),
 }
 
 /** A website address, tidied, or null when it is not one. */
@@ -107,18 +145,16 @@ data class CardDraft(
     val style: CardStyle = CardStyle.Tonal,
 ) {
 
+    /**
+     * Null when the draft can be saved, otherwise the one thing that stops it. The name and the
+     * kind are the creator's own business; what counts as a usable target belongs to the kind, so
+     * it is asked rather than assumed.
+     */
     fun problem(): CardProblem? {
-        val spec = CardKinds.find(kind) ?: return CardProblem.UnknownKind
-        if (title.isBlank()) return CardProblem.NoTitle
+        val spec = CardKinds.find(kind) ?: return CardProblem.Builtin.UnknownKind
+        if (title.isBlank()) return CardProblem.Builtin.NoTitle
         if (!spec.needsTarget) return null
-        return when (targetType) {
-            CardTargetType.App -> if (target.isBlank()) CardProblem.NoApp else null
-            CardTargetType.Web -> when {
-                target.isBlank() -> CardProblem.NoWebsite
-                CardTargets.normaliseUrl(target) == null -> CardProblem.BadWebsite
-                else -> null
-            }
-        }
+        return spec.targetProblem(this)
     }
 
     /** The card this draft saves to. A new card takes [newId]; an edited one keeps its own. */

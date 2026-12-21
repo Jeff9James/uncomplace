@@ -34,21 +34,44 @@ notifications. When nothing is live, the expanded card is their cards.
 
 ## The one extension point
 
-A card kind that arrives later registers itself and edits nothing here:
+A card kind that arrives later registers itself and edits nothing here. A barcode card, for
+instance, needs a number typed into a field of its own and a tile tall enough to scan:
 
 ```kotlin
-CardKinds.register(object : CardKind {
+object BarcodeKind : CardKind {
     override val id = "barcode"
     override val label = "Barcode"
     override val blurb = "A loyalty card the scanner reads off the screen."
     override val needsTarget = true
+    override val cardHeightDp = 88                      // taller than the 64 a shortcut gets
+    override val targetEntry = CardTargetEntry.Field(
+        label = "Barcode number",
+        hint = "The number under the bars",
+        input = CardTargetInput.Number,                 // the editor turns this into a number pad
+    )
     override val run: ((Context, CapsuleCard) -> Boolean)? = null   // read, not tapped
-})
+    override val face: (@Composable (CapsuleCard, Modifier) -> Unit)? = { card, modifier ->
+        Barcode(card.target, modifier)                  // its own drawing, inside the tile
+    }
+    override fun targetProblem(draft: CardDraft): CardProblem? =
+        if (draft.target.all { it.isDigit() }) null
+        else CardProblem.Custom("A barcode is digits only.")
+}
 ```
 
-The creator offers it in the kind chips, the store saves cards of that kind, and the strip draws
-them without a tap action when `run` is null. Templates whose kind is not registered are dropped by
-`CardTemplates.available()`, so a template is never offered as a card that cannot be made.
+What the kind decides, and what the strip keeps:
+
+| The kind decides | The strip keeps |
+|---|---|
+| `targetEntry`: one field with its own label, hint and keyboard, or the app/website pair | the surface, the style colours and the width |
+| `cardHeightDp`: how tall the tile is | the tap action, when `run` is not null |
+| `face`: what is drawn inside the tile | the plain name and line, when `face` is null |
+| `targetProblem`: its own rule, in its own words | that a card with no name cannot be saved |
+
+Every member past `needsTarget` has a default, so a kind states only what it has an opinion about:
+`targetEntry` defaults to one field called "Target", `cardHeightDp` to 64, `face` and `run` to
+null, and `targetProblem` to refusing an empty target. The editor asks the kind how to collect a
+target and never asks which kind it is; the strip asks the kind what to draw and never names one.
 
 Two kinds are expected through that door and are **not built here**: a barcode card (row C4, its
 own builder) and a slider card (rows C7-C9, another builder). Until they register, the creator

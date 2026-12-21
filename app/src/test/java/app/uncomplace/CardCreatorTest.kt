@@ -7,6 +7,8 @@ import app.uncomplace.capsule.cards.CardKinds
 import app.uncomplace.capsule.cards.CardOrder
 import app.uncomplace.capsule.cards.CardProblem
 import app.uncomplace.capsule.cards.CardStyle
+import app.uncomplace.capsule.cards.CardTargetEntry
+import app.uncomplace.capsule.cards.CardTargetInput
 import app.uncomplace.capsule.cards.CardTargetType
 import app.uncomplace.capsule.cards.CardTargets
 import app.uncomplace.capsule.cards.CardTemplates
@@ -39,14 +41,14 @@ class CardCreatorTest {
     @Test
     fun `a shortcut needs an app before it can be saved`() {
         val draft = CardDraft(title = "Music")
-        assertEquals(CardProblem.NoApp, draft.problem())
+        assertEquals(CardProblem.Builtin.NoApp, draft.problem())
         assertNull(draft.copy(target = "com.example.player").problem())
     }
 
     @Test
     fun `a card with no name is refused`() {
         val draft = CardDraft(title = "   ", target = "com.example.player")
-        assertEquals(CardProblem.NoTitle, draft.problem())
+        assertEquals(CardProblem.Builtin.NoTitle, draft.problem())
     }
 
     @Test
@@ -56,7 +58,7 @@ class CardCreatorTest {
             targetType = CardTargetType.Web,
             target = "not a website",
         )
-        assertEquals(CardProblem.BadWebsite, draft.problem())
+        assertEquals(CardProblem.Builtin.BadWebsite, draft.problem())
         assertNull(draft.copy(target = "example.com").problem())
     }
 
@@ -101,7 +103,7 @@ class CardCreatorTest {
     @Test
     fun `a kind this install does not have cannot be saved`() {
         val draft = CardDraft(kind = "barcode", title = "Loyalty")
-        assertEquals(CardProblem.UnknownKind, draft.problem())
+        assertEquals(CardProblem.Builtin.UnknownKind, draft.problem())
     }
 
     @Test
@@ -116,6 +118,52 @@ class CardCreatorTest {
         CardKinds.register(probe)
         assertTrue(CardKinds.all().any { it.id == "probe" })
         assertNull(CardDraft(kind = "probe", title = "Anything").problem())
+    }
+
+    @Test
+    fun `a registered kind explains its own rule in its own words`() {
+        val digitsOnly = object : CardKind {
+            override val id: String = "digits"
+            override val label: String = "Digits"
+            override val blurb: String = "A kind with a rule of its own."
+            override val needsTarget: Boolean = true
+            override val targetEntry: CardTargetEntry = CardTargetEntry.Field(
+                label = "Number",
+                hint = "The number under the bars",
+                input = CardTargetInput.Number,
+            )
+            override fun targetProblem(draft: CardDraft): CardProblem? = when {
+                draft.target.isBlank() -> CardProblem.Builtin.NoTarget
+                draft.target.any { !it.isDigit() } -> CardProblem.Custom("Digits only.")
+                else -> null
+            }
+        }
+        CardKinds.register(digitsOnly)
+
+        assertEquals(
+            CardProblem.Custom("Digits only."),
+            CardDraft(kind = "digits", title = "Loyalty", target = "12a").problem(),
+        )
+        assertNull(CardDraft(kind = "digits", title = "Loyalty", target = "1234").problem())
+    }
+
+    @Test
+    fun `a kind that says nothing gets the plain target rule`() {
+        val plain = object : CardKind {
+            override val id: String = "plain"
+            override val label: String = "Plain"
+            override val blurb: String = "A kind with no opinion."
+            override val needsTarget: Boolean = true
+        }
+        CardKinds.register(plain)
+
+        assertEquals(
+            CardProblem.Builtin.NoTarget,
+            CardDraft(kind = "plain", title = "Anything").problem(),
+        )
+        assertEquals(64, plain.cardHeightDp)
+        assertNull(plain.face)
+        assertNull(plain.run)
     }
 
     @Test

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -101,10 +102,15 @@ private fun CardTile(card: CapsuleCard, onClick: (() -> Unit)?) {
             contentColor = MaterialTheme.colorScheme.onSurface,
         )
     }
+    val kind = CardKinds.find(card.kind)
     val modifier = Modifier
         .width(card.width.widthDp.dp)
-        .height(64.dp)
+        .height((kind?.cardHeightDp ?: 64).dp)
+    val face = kind?.face
     val content: @Composable () -> Unit = {
+        if (face != null) {
+            face(card, Modifier.fillMaxSize())
+        } else {
         Column(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
@@ -125,6 +131,7 @@ private fun CardTile(card: CapsuleCard, onClick: (() -> Unit)?) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
         }
     }
     if (onClick == null) {
