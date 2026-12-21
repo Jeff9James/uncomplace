@@ -57,12 +57,25 @@ echo "smoke script finished"
 # never opened, and the job still passed: a screenshot comparison that two identical images
 # satisfy is not a test of the gesture. This is the cheap half of the check; the instrumented
 # tests are the half that can say what actually happened.
+# Both checks run, and the script reports every failure it found rather than stopping at the
+# first: a run that says "the screenshots are identical" and nothing else has not told us whether
+# the handle is even where it is drawn.
+FAILED=""
 if cmp -s shots/home.png shots/pie-open.png; then
     echo "FAILED: the ring did not open. home.png and pie-open.png are identical."
-    exit 1
+    FAILED="the ring did not open"
 fi
-echo "the ring changed the screen"
+echo "the screenshot comparison is done"
 
 # The instrumented tests run on this same emulator: they can assert where the handle is and
 # whether a real gesture opened the ring, which no screenshot can.
-sh scripts/instrumented.sh
+if ! sh scripts/instrumented.sh; then
+    echo "FAILED: the instrumented tests did not pass."
+    FAILED="$FAILED instrumented-tests"
+fi
+
+if [ -n "$FAILED" ]; then
+    echo "FAILED:$FAILED"
+    exit 1
+fi
+echo "the ring opened, and the instrumented tests passed"

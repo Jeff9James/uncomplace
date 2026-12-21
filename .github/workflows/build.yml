@@ -201,6 +201,13 @@ jobs:
       - name: Verdict
         run: |
           set -euo pipefail
+          # The emulator step is continue-on-error so a runner without KVM gets a clear verdict
+          # instead of a red step. That also meant a smoke script that failed was swallowed and
+          # the job passed on two identical screenshots. Its outcome is the verdict.
+          if [ "${{ steps.emulator.outcome }}" = "failure" ]; then
+            echo "Android runtime check FAILED: the smoke script or the instrumented tests failed."
+            exit 1
+          fi
           if [ "${{ steps.kvm.outputs.available }}" != "true" ]; then
             echo "Android runtime not verified: this runner has no KVM, so no emulator could boot."
             exit 0
