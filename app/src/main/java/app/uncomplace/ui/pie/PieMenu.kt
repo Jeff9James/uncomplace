@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -212,10 +213,11 @@ fun PieLayer(
         val marginPx = with(density) { 12.dp.toPx() }
         val topPx = with(density) { bars.calculateTopPadding().toPx() } + marginPx
         val bottomPx = with(density) { bars.calculateBottomPadding().toPx() } + marginPx
-        // The handle belongs to the edge, not floating inward over the content: its outer edge
-        // sits against the screen, far enough in to stay out of the system's back-gesture strip
-        // and no further.
-        val edgePx = with(density) { gestureEnd.toPx() }.coerceAtLeast(with(density) { 2.dp.toPx() })
+        // The handle's touch target starts at the screen edge. It used to be inset by the system
+        // gesture strip, which put the box between the strip and the content: a finger landing
+        // near the edge missed it, and the ring never opened. The mark is still drawn at the
+        // outer edge of the box, so the mark itself sits on the edge where it belongs.
+        val edgePx = 0f
 
         val bandPx = (heightPx - topPx - bottomPx - handleLengthPx).coerceAtLeast(0f)
         val handleTop = topPx + bandPx * setup.handlePosition.coerceIn(0f, 1f)
@@ -274,6 +276,7 @@ fun PieLayer(
                 ringName = ringName(context, ring),
                 modifier = Modifier
                     .fillMaxSize()
+                    .testTag(RING_TAG)
                     .pointerInput(ringId, items.size) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -346,7 +349,9 @@ fun PieLayer(
             x = handleX,
             y = handleTop,
             colors = colors,
-            modifier = Modifier.pointerInput(setup.side, radiusPx, holePx) {
+            modifier = Modifier
+                .testTag(HANDLE_TAG)
+                .pointerInput(setup.side, radiusPx, holePx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val origin = Offset(handleX, handleTop)
@@ -1019,7 +1024,16 @@ private fun DrawScope.drawRingGlyph(color: Color) {
 }
 
 /** The touch strip is wider than the mark it draws: the mark is the hint, the strip is the target. */
-private val HANDLE_HIT_DP = 28
+/**
+ * How wide the handle's touch target is. The mark itself is 6dp; the target is the platform's
+ * 48dp, because a mark you cannot hit is a mark that does not exist. The mark is still drawn at
+ * the outer edge of this box, so widening the target does not move it off the edge.
+ */
+private val HANDLE_HIT_DP = 48
+
+/** The handle and the ring carry tags so a test can find them and drive them like a finger. */
+internal const val HANDLE_TAG = "pie_handle"
+internal const val RING_TAG = "pie_ring"
 
 /** How long the first-look hint stays up. */
 private const val HINT_MS = 6000L
