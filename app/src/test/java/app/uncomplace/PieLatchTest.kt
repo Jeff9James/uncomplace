@@ -35,6 +35,12 @@ import org.robolectric.annotation.GraphicsMode
  *
  * The gesture is driven the way a finger drives it, through the same pointer input the phone runs,
  * and the assertion is on the ring's presence after the gesture has ended.
+ *
+ * One case deliberately lives in the instrumented test instead of here: a finger landing at an
+ * absolute point near the screen edge. In this harness the handle reports its bounds at the
+ * top-left of the window, so an absolute point cannot be trusted to be on the handle, and a test
+ * that failed on that would be reporting the harness rather than the app. HandleEdgeTest asks the
+ * same question on the emulator, where the layout is real.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -102,22 +108,6 @@ class PieLatchTest {
         }
         composeRule.waitForIdle()
         composeRule.mainClock.advanceTimeBy(2_000)
-        composeRule.onNodeWithTag(RING_TAG).assertExists()
-    }
-
-    /**
-     * The gesture the emulator smoke makes: a finger landing 38dp in from the right edge, at the
-     * middle of the screen, and dragging inward. It has to land on the handle, or the ring never
-     * opens no matter how correct the ring is.
-     */
-    @Test
-    fun aDragThatStartsWhereAFingerWouldOpensTheRing() {
-        render(PieSetup())
-        composeRule.onRoot().performTouchInput {
-            val start = Offset(width - 38.dp.toPx(), height / 2f)
-            swipe(start = start, end = start - Offset(160.dp.toPx(), 0f), durationMillis = 900)
-        }
-        composeRule.waitForIdle()
         composeRule.onNodeWithTag(RING_TAG).assertExists()
     }
 
