@@ -168,20 +168,24 @@ fun ControlScrim(modifier: Modifier = Modifier) {
     }
 }
 
+/** One button in a dialog: its label and what it does. */
+data class DialogAction(val label: String, val onClick: () -> Unit)
+
 /**
  * A dialog in the theme's language, on the theme's scrim.
  *
  * Material's dialog is the same dialog in every app; this one is a glass sheet, a boxed terminal
- * panel or a printed card, and the page behind it steps back the way that theme steps back.
+ * panel or a printed card, and the page behind it steps back the way that theme steps back. The
+ * frame takes the app's own content, because a dialog here can hold a text field, a preview or a
+ * schema and still belong to the theme.
  */
 @Composable
-fun ControlDialog(
+fun ControlDialogFrame(
     title: String? = null,
-    body: String,
-    confirm: String,
-    cancel: String,
-    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    confirm: DialogAction,
+    dismiss: DialogAction? = null,
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -197,29 +201,61 @@ fun ControlDialog(
                     .fillMaxWidth(),
             ) {
                 Column {
-                    Text(
-                        text = title,
-                        style = controlTextStyle(Control.DIALOG),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = body,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    )
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = controlTextStyle(Control.DIALOG),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    content()
                     Spacer(Modifier.height(20.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        ControlButton(label = cancel, primary = false, onClick = onDismiss)
-                        Spacer(Modifier.width(10.dp))
-                        ControlButton(label = confirm, primary = true, onClick = onConfirm)
+                        if (dismiss != null) {
+                            ControlButton(
+                                label = dismiss.label,
+                                primary = false,
+                                onClick = dismiss.onClick,
+                            )
+                            Spacer(Modifier.width(10.dp))
+                        }
+                        ControlButton(
+                            label = confirm.label,
+                            primary = true,
+                            onClick = confirm.onClick,
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+/** A dialog that is one sentence and one button, the shape most of them have. */
+@Composable
+fun ControlDialog(
+    title: String? = null,
+    body: String,
+    confirm: String,
+    cancel: String? = null,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ControlDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        confirm = DialogAction(confirm, onConfirm),
+        dismiss = cancel?.let { DialogAction(it, onDismiss) },
+    ) {
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+        )
     }
 }
 
@@ -267,8 +303,9 @@ fun ControlButton(
 @Composable
 fun ControlSwitch(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val rule = controlRule(Control.TOGGLE)
     val accent = MaterialTheme.colorScheme.primary
@@ -280,7 +317,13 @@ fun ControlSwitch(
         control = Control.TOGGLE,
         modifier = modifier
             .size(width, track)
-            .clickable { onCheckedChange(!checked) },
+            .then(
+                if (enabled && onCheckedChange != null) {
+                    Modifier.clickable { onCheckedChange(!checked) }
+                } else {
+                    Modifier
+                },
+            ),
         contentPadding = 0.dp,
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -302,7 +345,8 @@ fun ControlSwitch(
             } else {
                 val d = size.height - 2 * pad
                 val cx = if (checked) size.width - pad - d / 2f else pad + d / 2f
-                drawCircle(accent, radius = d / 2f, center = Offset(cx, size.height / 2f))
+                val knobColour = if (enabled) accent else accent.copy(alpha = 0.35f)
+                drawCircle(knobColour, radius = d / 2f, center = Offset(cx, size.height / 2f))
                 // the lit edge the rest of the material has, so the knob is the same stuff
                 drawArc(
                     color = Color.White.copy(alpha = 0.5f),

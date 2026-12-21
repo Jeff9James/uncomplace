@@ -740,6 +740,7 @@ fun HomeScreen(
     // The dock is one sheet of the material, not a row of separate pills: one refraction across
     // the whole width, with the apps inside it at the concentric radius.
     if (glass.draws() && glass.dock && state.apps.isNotEmpty()) {
+        Box(Modifier.fillMaxSize()) {
         GlassDock(
             apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
             glass = glass,
@@ -749,6 +750,7 @@ fun HomeScreen(
             onLaunch = onLaunch,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        }
     }
 
     if (selection.isNotEmpty()) {

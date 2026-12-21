@@ -157,6 +157,25 @@ fun ControlSurface(
  * 16, and the component asks for `row` rather than for a number.
  */
 @Composable
+fun controlTextStyleFor(role: String): TextStyle {
+    val themeset = LocalThemeset.current
+    val base = when (role) {
+        "display" -> MaterialTheme.typography.displayMedium
+        "title" -> MaterialTheme.typography.titleLarge
+        "sheetTitle" -> MaterialTheme.typography.headlineSmall
+        "search" -> MaterialTheme.typography.titleMedium
+        "row" -> MaterialTheme.typography.bodyLarge
+        "label" -> MaterialTheme.typography.labelLarge
+        "caption" -> MaterialTheme.typography.labelSmall
+        "section" -> MaterialTheme.typography.labelMedium
+        "state" -> MaterialTheme.typography.labelLarge
+        else -> MaterialTheme.typography.bodyMedium
+    }
+    val size = themeset.type.ramp[role]
+    return if (size == null) base else base.copy(fontSize = (size * themeset.type.scale).sp)
+}
+
+@Composable
 fun controlTextStyle(control: Control): TextStyle {
     val rule = controlRule(control)
     val themeset = LocalThemeset.current
