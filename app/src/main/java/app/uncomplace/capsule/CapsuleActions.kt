@@ -12,17 +12,30 @@ import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.provider.Settings
+import app.uncomplace.flow.FlowAction
+import app.uncomplace.flow.FlowRuntime
 
 /**
- * What a gesture actually does. Every action here is one a third-party app can run without an
- * accessibility service; the three that need one are listed in [CapsuleAction] and refused rather
- * than faked.
+ * What a gesture actually does.
+ *
+ * The system actions go through [app.uncomplace.flow.FlowRunner], the code the automation rules
+ * already use, so a screenshot or the shade has one implementation in the app. The ones that
+ * need a grant say which in [CapsuleAction] and ask for it rather than failing quietly. The two
+ * the overlay draws itself, the menu and the mirror, are not actions a service can run, so they
+ * stay refused here.
  */
 class CapsuleActions(private val context: Context) {
 
     private val cameraManager = context.getSystemService(CameraManager::class.java)
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val targets = CapsuleTargets(context)
+
+    /**
+     * The same runner the rules use, holding the accessibility service the person already
+     * granted: [FlowRuntime.runner] resolves the live service at the moment an action runs, so a
+     * gesture works after the service has been turned off and on again without a restart.
+     */
+    private val flow = FlowRuntime.runner(context)
 
     private var torchOn = false
     private var torchId: String? = null
@@ -55,10 +68,18 @@ class CapsuleActions(private val context: Context) {
         CapsuleAction.OpenApp -> targets.openApp(context)
         CapsuleAction.Call -> targets.callContact(context)
         CapsuleAction.OpenWebsite -> targets.openWebsite(context)
+        CapsuleAction.OpenNotifications ->
+            system(FlowAction(FlowAction.TYPE_GLOBAL, target = "notifications"))
+        CapsuleAction.Screenshot ->
+            system(FlowAction(FlowAction.TYPE_GLOBAL, target = "screenshot"))
+        CapsuleAction.QuickSettings ->
+            system(FlowAction(FlowAction.TYPE_GLOBAL, target = "quickSettings"))
+        CapsuleAction.ScrollDown ->
+            system(FlowAction(FlowAction.TYPE_SCROLL, target = "forward"))
+        CapsuleAction.ScrollUp ->
+            system(FlowAction(FlowAction.TYPE_SCROLL, target = "backward"))
         // Opening the menu and expanding are the overlay's own business, not an action.
         CapsuleAction.OpenMenu,
-        CapsuleAction.OpenNotifications,
-        CapsuleAction.Screenshot,
         // The mirror is the overlay's own card, not an action a service can run from here.
         CapsuleAction.Mirror,
         -> false
@@ -78,6 +99,13 @@ class CapsuleActions(private val context: Context) {
         }
         return runCatching { context.startActivity(intent) }.isSuccess
     }
+
+    /**
+     * A system action, run by the code the rules already use. The step result carries the reason
+     * when it fails, and the settings page names the grant an action needs before anyone picks
+     * it, so nothing here fails silently.
+     */
+    private fun system(action: FlowAction): Boolean = flow.perform(action).ok
 
     private fun transport(block: (MediaController) -> Unit): Boolean {
         val controller = media ?: return false

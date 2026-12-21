@@ -57,6 +57,9 @@ enum class CapsuleAction(
     OpenWebsite("url", "Open a website", CapsuleActionNeed.Nothing),
     RotateToggle("rotate", "Auto-rotate on or off", CapsuleActionNeed.WriteSettings),
     DndToggle("dnd", "Do Not Disturb on or off", CapsuleActionNeed.NotificationPolicy),
+    QuickSettings("qs", "Open quick settings", CapsuleActionNeed.Accessibility),
+    ScrollDown("scrolldown", "Scroll down", CapsuleActionNeed.Accessibility),
+    ScrollUp("scrollup", "Scroll up", CapsuleActionNeed.Accessibility),
     ;
 
     companion object {

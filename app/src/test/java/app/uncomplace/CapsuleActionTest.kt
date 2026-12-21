@@ -56,7 +56,7 @@ class CapsuleActionTest {
     @Test
     fun `every action that takes a target says so, and the six rows are all there`() {
         val ids = CapsuleAction.entries.map { it.id }
-        listOf("back", "home", "recents", "lock", "app", "dial", "url", "rotate", "dnd")
+        listOf("back", "home", "recents", "lock", "app", "dial", "url", "rotate", "dnd", "qs", "scrolldown", "scrollup")
             .forEach { assertTrue("$it is missing", ids.contains(it)) }
         // The two the platform will not give a third-party app stay refused, not quietly mapped.
         assertEquals(CapsuleActionNeed.Accessibility, CapsuleAction.OpenNotifications.needs)

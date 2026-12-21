@@ -31,6 +31,13 @@ class FlowRunner(
     private val clipboard: ClipboardHistory? = null,
 ) {
 
+    /**
+     * One action on its own, for a caller that has already decided what to run: the capsule's
+     * gestures come through here, so a system action has one implementation in the app rather
+     * than one for rules and another for the notch.
+     */
+    fun perform(action: FlowAction): FlowStepResult = runOne(action, mutableMapOf(), 0)
+
     /** Executes [run] in order. Chained rules run too, but never in a loop. */
     fun execute(run: FlowRun, depth: Int = 0, vars: MutableMap<String, String> = mutableMapOf()): List<FlowStepResult> {
         val results = ArrayList<FlowStepResult>(run.actions.size)
