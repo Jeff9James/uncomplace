@@ -1,5 +1,9 @@
 package app.uncomplace.ui.flow
 
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.settings.PermissionBanner
@@ -95,16 +99,10 @@ fun FlowScreen(onBack: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.flow_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            ControlTopBar(
+                title = stringResource(R.string.flow_title),
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
             )
         },
     ) { padding ->
@@ -241,19 +239,19 @@ fun FlowScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    TextButton(onClick = { recording = true }) {
+                    ControlDialogButton(onClick = { recording = true }) {
                         Text(stringResource(R.string.flow_record_gesture), maxLines = 1, softWrap = false)
                     }
-                    TextButton(onClick = { pasting = true }) {
+                    ControlDialogButton(onClick = { pasting = true }) {
                         Text(stringResource(R.string.flow_paste), maxLines = 1, softWrap = false)
                     }
-                    TextButton(onClick = {
+                    ControlDialogButton(onClick = {
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.flow_copied)
                     }) {
                         Text(stringResource(R.string.flow_copy), maxLines = 1, softWrap = false)
                     }
-                    TextButton(onClick = { showingSchema = true }) {
+                    ControlDialogButton(onClick = { showingSchema = true }) {
                         Text(stringResource(R.string.flow_schema), maxLines = 1, softWrap = false)
                     }
                 }
@@ -341,10 +339,10 @@ fun FlowScreen(onBack: () -> Unit) {
     }
 
     if (pasting) {
-        AlertDialog(
-            onDismissRequest = { pasting = false },
-            title = { Text(stringResource(R.string.flow_paste)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { pasting = false },
+            title = stringResource(R.string.flow_paste),
+            content = {
                 Column {
                     Text(
                         text = stringResource(R.string.flow_paste_note),
@@ -359,8 +357,8 @@ fun FlowScreen(onBack: () -> Unit) {
                     )
                 }
             },
-            confirmButton = {
-                TextButton(onClick = {
+            confirmSlot = {
+                ControlDialogButton(onClick = {
                     store.import(pasted).fold(
                         onSuccess = { rules ->
                             message = context.getString(R.string.flow_imported, rules.size)
@@ -371,17 +369,17 @@ fun FlowScreen(onBack: () -> Unit) {
                     )
                 }) { Text(stringResource(R.string.flow_import)) }
             },
-            dismissButton = {
-                TextButton(onClick = { pasting = false }) { Text(stringResource(R.string.flow_cancel)) }
+            dismissSlot = {
+                ControlDialogButton(onClick = { pasting = false }) { Text(stringResource(R.string.flow_cancel)) }
             },
         )
     }
 
     if (showingSchema) {
-        AlertDialog(
-            onDismissRequest = { showingSchema = false },
-            title = { Text(stringResource(R.string.flow_schema)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { showingSchema = false },
+            title = stringResource(R.string.flow_schema),
+            content = {
                 OutlinedTextField(
                     value = store.schema(),
                     onValueChange = {},
@@ -390,8 +388,8 @@ fun FlowScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().height(320.dp),
                 )
             },
-            confirmButton = {
-                TextButton(onClick = {
+            confirmSlot = {
+                ControlDialogButton(onClick = {
                     clipboard.setText(AnnotatedString(store.schema()))
                     showingSchema = false
                 }) { Text(stringResource(R.string.flow_copy)) }
@@ -443,7 +441,7 @@ private fun FlowSlider(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Slider(
+        ControlSlider(
             value = value.toFloat(),
             onValueChange = { onChange(it.toInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),

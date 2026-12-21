@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlSheet
 import app.uncomplace.R
 
 /**
@@ -70,7 +71,7 @@ fun WidgetPickerSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val gridState = rememberLazyStaggeredGridState()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ControlSheet(onDismiss = onDismiss) {
         if (groups.isEmpty()) {
             Text(
                 text = stringResourceNoWidgets(),

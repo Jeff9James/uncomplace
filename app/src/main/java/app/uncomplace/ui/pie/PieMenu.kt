@@ -459,14 +459,14 @@ private fun report(context: Context, result: PieResult) {
     when (result) {
         PieResult.Done -> Unit
         is PieResult.NeedsPermission -> {
-            Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+            app.uncomplace.ui.components.Messages.show(result.message)
             result.intent?.let { intent ->
                 runCatching { context.startActivity(intent) }
             }
         }
 
         is PieResult.Unavailable -> {
-            Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+            app.uncomplace.ui.components.Messages.show(result.message)
         }
     }
 }

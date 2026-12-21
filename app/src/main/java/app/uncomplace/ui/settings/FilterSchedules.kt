@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.R
@@ -182,20 +184,20 @@ private fun ScheduleEditorDialog(
 ) {
     var draft by remember(initial.id) { mutableStateOf(initial) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.filter_schedules)) },
-        confirmButton = {
-            TextButton(onClick = { onSave(draft) }) {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.filter_schedules),
+        confirmSlot = {
+            ControlDialogButton(onClick = { onSave(draft) }) {
                 Text(stringResource(R.string.filter_done))
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
+        dismissSlot = {
+            ControlDialogButton(onClick = onDismiss) {
                 Text(stringResource(R.string.filter_cancel))
             }
         },
-        text = {
+        content = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ControlChip(
@@ -317,7 +319,7 @@ private fun ScheduleEditorDialog(
                     }
                 }
 
-                TextButton(onClick = onDelete) {
+                ControlDialogButton(onClick = onDelete) {
                     Text(stringResource(R.string.filter_delete))
                 }
             }

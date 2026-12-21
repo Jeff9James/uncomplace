@@ -182,6 +182,21 @@ def main():
     # the check that would have caught twelve call sites for a composable nobody committed: the
     # import resolved to a symbol that did not exist anywhere in the tree.
     problems = []
+    # Every name the branch imports from outside itself, with where it comes from. A file that
+    # uses one of these without importing it does not compile, which is exactly the failure that
+    # cost a build: ColumnScope used in a file that never imported it.
+    outside = {}
+    for path in files:
+        text = open(path).read()
+        for m in IMPORT.finditer(text):
+            fqn = m.group(1)
+            if fqn.startswith('app.uncomplace.') or fqn.endswith('.*'):
+                continue
+            # Only library types: Kotlin's and Java's own names are auto-imported or come in
+            # through a star import, and judging those produces noise, not findings.
+            if not (fqn.startswith('androidx.') or fqn.startswith('com.google.')):
+                continue
+            outside.setdefault(m.group(2) or fqn.split('.')[-1], fqn)
     declared = {}
     for path in files:
         text = open(path).read()
@@ -215,6 +230,19 @@ def main():
             imported.add(m.group(2) or m.group(1).split('.')[-1])
             if m.group(1).endswith('.*'):
                 star = True
+        # a known outside symbol used here but never imported here. String literals are blanked
+        # first: the word "Dialog" in a label is not the type.
+        code = re.sub(r'"[^"\n]*"', lambda m: ' ' * len(m.group(0)), masked)
+        used = set(re.findall(r'(?<![\w.])([A-Z]\w+)', code))
+        for symbol in sorted(used):
+            if symbol not in outside or symbol in imported or star:
+                continue
+            if any(symbol in names for names in declared.values()):
+                continue
+            line = code[:re.search(r'(?<![\w.])' + symbol + r'\b', code).start()].count('\n') + 1
+            problems.append((path, line, f'{symbol} comes from {outside[symbol]} and is not '
+                                        f'imported here'))
+
         for m in CALL.finditer(masked):
             name = m.group(1)
             if name in KEYWORDS or name in STDLIB:

@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
@@ -74,7 +76,7 @@ internal fun FilterRulesSection(store: FilterStore) {
                 },
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(
+                        ControlDialogButton(
                             onClick = {
                                 store.update { config ->
                                     config.copy(
@@ -172,15 +174,15 @@ private fun AppPickerDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.filter_pick_app)) },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.filter_pick_app),
+        confirmSlot = {
+            ControlDialogButton(onClick = onDismiss) {
                 Text(stringResource(R.string.filter_cancel))
             }
         },
-        text = {
+        content = {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 items(apps.filterNot { it.packageName in already }.distinctBy { it.packageName }) { app ->
                     ControlRow(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -165,6 +167,149 @@ fun ControlScrim(modifier: Modifier = Modifier) {
                 },
         )
         else -> Box(modifier.background(Color.Black.copy(alpha = modal.amount)))
+    }
+}
+
+/**
+ * A sheet: the theme's own panel, rising from the bottom of the screen on the theme's scrim.
+ *
+ * Material's bottom sheet is the same sheet in every app, with a drag handle it owns. This one is
+ * a glass slab, a terminal panel or a printed card, and what happens to the page behind it is the
+ * theme's modal rule, the same one a dialog uses.
+ */
+@Composable
+fun ControlSheet(
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            ControlScrim(Modifier.fillMaxSize().clickable(onClick = onDismiss))
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+            ) {
+                ControlSurface(
+                    control = Control.SHEET,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(content = content)
+                }
+            }
+        }
+    }
+}
+
+/** True inside a dialog's confirm slot, so the same button draws as the primary one there. */
+val LocalPrimaryButton = androidx.compose.runtime.compositionLocalOf { false }
+
+/**
+ * A dialog's button, in the theme's own language.
+ *
+ * It takes the same shape as a Material `TextButton`, so a call site changes by its name and
+ * nothing else, and it reads [LocalPrimaryButton] to know whether it is the one the dialog is
+ * asking for.
+ */
+@Composable
+fun ControlDialogButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val primary = LocalPrimaryButton.current
+    val control = if (primary) Control.PRIMARY_BUTTON else Control.SECONDARY_BUTTON
+    val rule = controlRule(control)
+    ControlSurface(
+        control = control,
+        modifier = modifier
+            .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
+            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+        contentPadding = rule.insetDp.dp,
+    ) {
+        Box(
+            modifier = Modifier.then(
+                if (primary && rule.tint == ControlRule.TINT_ACCENT && enabled) {
+                    Modifier.drawBehind { drawRect(MaterialTheme.colorScheme.primary) }
+                } else {
+                    Modifier
+                },
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            ProvideTextStyle(
+                controlTextStyle(control).copy(
+                    color = if (primary && rule.tint == ControlRule.TINT_ACCENT) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                ),
+            ) { content() }
+        }
+    }
+}
+
+/**
+ * A dialog frame that takes the app's own buttons.
+ *
+ * Same shape as a Material `AlertDialog`, so a page keeps its own content and its own actions and
+ * only the frame, the scrim and the buttons change.
+ */
+@Composable
+fun ControlDialogFrame(
+    title: String? = null,
+    onDismiss: () -> Unit,
+    confirmSlot: @Composable () -> Unit,
+    dismissSlot: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            ControlScrim(Modifier.fillMaxSize().clickable(onClick = onDismiss))
+            ControlSurface(
+                control = Control.DIALOG,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 28.dp)
+                    .fillMaxWidth(),
+            ) {
+                Column {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = controlTextStyle(Control.DIALOG),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    content()
+                    Spacer(Modifier.height(20.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        if (dismissSlot != null) {
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                LocalPrimaryButton provides false,
+                            ) { dismissSlot() }
+                            Spacer(Modifier.width(10.dp))
+                        }
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            LocalPrimaryButton provides true,
+                        ) { confirmSlot() }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -362,12 +507,21 @@ fun ControlSwitch(
     }
 }
 
-/** A slider: the theme's rail and the theme's knob, dragged rather than reimplemented. */
+/**
+ * A slider: the theme's rail, the theme's knob, and its own range.
+ *
+ * The range is drawn, not implied. A slider with eight stops looks like a slider with eight stops,
+ * because a control that cannot show its own range comes back as a fault: the user cannot tell
+ * whether the next drag lands on 20% or on 23%.
+ */
 @Composable
 fun ControlSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    enabled: Boolean = true,
 ) {
     val rail = controlRule(Control.SLIDER_RAIL)
     val knobRule = controlRule(Control.SLIDER_KNOB)
@@ -376,25 +530,44 @@ fun ControlSlider(
     val ground = MaterialTheme.colorScheme.surface
     val terminal = rail.surface == ControlRule.SURFACE_TERMINAL
     val height = maxOf(knobRule.heightDp, rail.heightDp, 24f).dp
+    val start = valueRange.start
+    val span = (valueRange.endInclusive - start).takeIf { it > 0f } ?: 1f
     var width by remember { mutableStateOf(1) }
+
+    fun valueAt(fraction: Float): Float {
+        val raw = start + fraction.coerceIn(0f, 1f) * span
+        if (steps <= 0) return raw
+        val step = span / (steps + 1)
+        val snapped = start + Math.round((raw - start) / step) * step
+        return snapped.coerceIn(valueRange.start, valueRange.endInclusive)
+    }
+
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .onSizeChanged { width = maxOf(1, it.width) }
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    onValueChange((offset.x / width).coerceIn(0f, 1f))
-                }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
-                    onValueChange((change.position.x / width).coerceIn(0f, 1f))
-                }
-            },
+            .then(
+                if (enabled) {
+                    Modifier
+                        .pointerInput(Unit) {
+                            detectTapGestures { offset ->
+                                onValueChange(valueAt(offset.x / width))
+                            }
+                        }
+                        .pointerInput(Unit) {
+                            detectHorizontalDragGestures { change, _ ->
+                                onValueChange(valueAt(change.position.x / width))
+                            }
+                        }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         val mid = size.height / 2f
-        val fraction = value.coerceIn(0f, 1f)
+        val fraction = ((value - start) / span).coerceIn(0f, 1f)
+        val quiet = if (enabled) 1f else 0.4f
         if (terminal) {
             // a row of cells, the way a terminal draws a level
             val cells = 20
@@ -403,7 +576,7 @@ fun ControlSlider(
             val h = rail.heightDp.dp.toPx()
             for (i in 0 until cells) {
                 drawRect(
-                    color = if (i < filled) ink else ink.copy(alpha = 0.35f),
+                    color = if (i < filled) ink.copy(alpha = quiet) else ink.copy(alpha = 0.35f * quiet),
                     topLeft = Offset(i * cellW + cellW * 0.15f, mid - h / 2f),
                     size = androidx.compose.ui.geometry.Size(cellW * 0.7f, h),
                 )
@@ -413,21 +586,33 @@ fun ControlSlider(
         val railH = rail.heightDp.dp.toPx()
         val radius = if (rail.shape == ControlRule.SHAPE_CAPSULE) railH / 2f else 0f
         drawRoundRect(
-            color = ground,
+            color = ground.copy(alpha = quiet),
             topLeft = Offset(0f, mid - railH / 2f),
             size = androidx.compose.ui.geometry.Size(size.width, railH),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
         )
         drawRoundRect(
-            color = accent.copy(alpha = 0.9f),
+            color = accent.copy(alpha = 0.9f * quiet),
             topLeft = Offset(0f, mid - railH / 2f),
             size = androidx.compose.ui.geometry.Size(size.width * fraction, railH),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
         )
+        // every stop the range has, so the granularity is visible before the drag
+        if (steps in 1..24) {
+            val tick = 2.dp.toPx()
+            for (i in 0..steps + 1) {
+                val x = size.width * i / (steps + 1f)
+                drawRect(
+                    color = ink.copy(alpha = 0.45f * quiet),
+                    topLeft = Offset(x - tick / 2f, mid + railH),
+                    size = androidx.compose.ui.geometry.Size(tick, 3.dp.toPx()),
+                )
+            }
+        }
         val kd = knobRule.heightDp.dp.toPx()
         val kx = (size.width * fraction).coerceIn(kd / 2f, size.width - kd / 2f)
-        drawCircle(ground, radius = kd / 2f, center = Offset(kx, mid))
-        drawCircle(ink.copy(alpha = 0.6f), radius = kd / 2f, center = Offset(kx, mid),
+        drawCircle(ground.copy(alpha = quiet), radius = kd / 2f, center = Offset(kx, mid))
+        drawCircle(ink.copy(alpha = 0.6f * quiet), radius = kd / 2f, center = Offset(kx, mid),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
     }
 }

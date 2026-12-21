@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.permissions.Access
@@ -329,7 +330,7 @@ private fun SliderRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Slider(
+        ControlSlider(
             value = value.toFloat(),
             onValueChange = { onChange(it.toInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),

@@ -36,6 +36,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.data.InstalledApp
@@ -76,10 +78,10 @@ fun GestureRecorderDialog(
     }
     val canSave = normalised.size > 1 && action != null
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Record a gesture") },
-        text = {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        title = "Record a gesture",
+        content = {
             Column {
                 OutlinedTextField(
                     value = name,
@@ -123,7 +125,7 @@ fun GestureRecorderDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = { points = emptyList(); normalised = emptyList() }) {
+                    ControlDialogButton(onClick = { points = emptyList(); normalised = emptyList() }) {
                         Text("Clear")
                     }
                 }
@@ -189,8 +191,8 @@ fun GestureRecorderDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(
+        confirmSlot = {
+            ControlDialogButton(
                 enabled = canSave,
                 onClick = {
                     val chosen = action ?: return@TextButton
@@ -202,8 +204,8 @@ fun GestureRecorderDialog(
                 },
             ) { Text("Save") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+        dismissSlot = {
+            ControlDialogButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlSheet
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
@@ -54,7 +55,7 @@ fun AppActionsSheet(
     onUninstall: () -> Unit,
     onWidgets: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ControlSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -173,7 +174,7 @@ fun AppWidgetsSheet(
     onPick: (WidgetOffer) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ControlSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

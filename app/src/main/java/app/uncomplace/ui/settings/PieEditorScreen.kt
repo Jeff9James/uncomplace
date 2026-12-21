@@ -1,5 +1,8 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.pie.PiePreview
 import androidx.compose.foundation.Image
@@ -114,16 +117,10 @@ fun PieEditorScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.pie_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            ControlTopBar(
+                title = stringResource(R.string.pie_title),
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
             )
         },
     ) { padding ->
@@ -359,7 +356,7 @@ fun PieEditorScreen(
                             if (item.id != PieSetup.PRIMARY_RING_ID &&
                                 item.id != PieSetup.RECENT_RING_ID
                             ) {
-                                TextButton(onClick = { store.removeRing(item.id) }) {
+                                ControlDialogButton(onClick = { store.removeRing(item.id) }) {
                                     Text(stringResource(R.string.theme_delete))
                                 }
                             }
@@ -371,10 +368,10 @@ fun PieEditorScreen(
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    TextButton(onClick = { addingRing = true }) {
+                    ControlDialogButton(onClick = { addingRing = true }) {
                         Text(stringResource(R.string.pie_ring_add))
                     }
-                    TextButton(
+                    ControlDialogButton(
                         onClick = {
                             store.edit { current ->
                                 val ids = current.rings.map { it.id }.toSet()
@@ -397,17 +394,17 @@ fun PieEditorScreen(
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    TextButton(onClick = {
+                    ControlDialogButton(onClick = {
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.pie_copied)
                     }) { Text(stringResource(R.string.pie_copy)) }
-                    TextButton(onClick = { pasting = true }) {
+                    ControlDialogButton(onClick = { pasting = true }) {
                         Text(stringResource(R.string.pie_paste))
                     }
-                    TextButton(onClick = { showingSchema = true }) {
+                    ControlDialogButton(onClick = { showingSchema = true }) {
                         Text(stringResource(R.string.theme_schema))
                     }
-                    TextButton(onClick = { store.reset() }) {
+                    ControlDialogButton(onClick = { store.reset() }) {
                         Text(stringResource(R.string.pie_reset))
                     }
                 }
@@ -418,18 +415,18 @@ fun PieEditorScreen(
     }
 
     if (addingRing) {
-        AlertDialog(
-            onDismissRequest = { addingRing = false },
-            title = { Text(stringResource(R.string.pie_ring_add)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { addingRing = false },
+            title = stringResource(R.string.pie_ring_add),
+            content = {
                 OutlinedTextField(
                     value = newRingName,
                     onValueChange = { newRingName = it },
                     label = { Text(stringResource(R.string.pie_ring_name)) },
                 )
             },
-            confirmButton = {
-                TextButton(
+            confirmSlot = {
+                ControlDialogButton(
                     onClick = {
                         val created = store.addRing(newRingName.trim())
                         newRingName = ""
@@ -438,8 +435,8 @@ fun PieEditorScreen(
                     },
                 ) { Text(stringResource(R.string.theme_import)) }
             },
-            dismissButton = {
-                TextButton(onClick = { addingRing = false }) {
+            dismissSlot = {
+                ControlDialogButton(onClick = { addingRing = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -447,10 +444,10 @@ fun PieEditorScreen(
     }
 
     if (pasting) {
-        AlertDialog(
-            onDismissRequest = { pasting = false },
-            title = { Text(stringResource(R.string.pie_paste)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { pasting = false },
+            title = stringResource(R.string.pie_paste),
+            content = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.theme_paste_note),
@@ -468,8 +465,8 @@ fun PieEditorScreen(
                     )
                 }
             },
-            confirmButton = {
-                TextButton(
+            confirmSlot = {
+                ControlDialogButton(
                     onClick = {
                         store.import(pasted)
                             .onSuccess { message = context.getString(R.string.pie_imported) }
@@ -479,8 +476,8 @@ fun PieEditorScreen(
                     },
                 ) { Text(stringResource(R.string.theme_import)) }
             },
-            dismissButton = {
-                TextButton(onClick = { pasting = false }) {
+            dismissSlot = {
+                ControlDialogButton(onClick = { pasting = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -488,10 +485,10 @@ fun PieEditorScreen(
     }
 
     if (showingSchema) {
-        AlertDialog(
-            onDismissRequest = { showingSchema = false },
-            title = { Text(stringResource(R.string.theme_schema)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { showingSchema = false },
+            title = stringResource(R.string.theme_schema),
+            content = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -506,14 +503,14 @@ fun PieEditorScreen(
                     )
                 }
             },
-            confirmButton = {
-                TextButton(onClick = {
+            confirmSlot = {
+                ControlDialogButton(onClick = {
                     clipboard.setText(AnnotatedString(PieSetup.SCHEMA_DOC))
                     showingSchema = false
                 }) { Text(stringResource(R.string.theme_copy_schema)) }
             },
-            dismissButton = {
-                TextButton(onClick = { showingSchema = false }) {
+            dismissSlot = {
+                ControlDialogButton(onClick = { showingSchema = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -521,12 +518,12 @@ fun PieEditorScreen(
     }
 
     message?.let { text ->
-        AlertDialog(
-            onDismissRequest = { message = null },
-            confirmButton = {
-                TextButton(onClick = { message = null }) { Text("OK") }
+        ControlDialogFrame(
+            onDismiss = { message = null },
+            confirmSlot = {
+                ControlDialogButton(onClick = { message = null }) { Text("OK") }
             },
-            text = { Text(text) },
+            content = { Text(text) },
         )
     }
 }
@@ -557,24 +554,14 @@ private fun SliceEditor(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (ring.nameRes != 0) {
-                            stringResource(ring.nameRes)
-                        } else {
-                            ring.name.ifBlank { ring.id }
-                        },
-                    )
+            ControlTopBar(
+                title = if (ring.nameRes != 0) {
+                    stringResource(ring.nameRes)
+                } else {
+                    ring.name.ifBlank { ring.id }
                 },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
             )
         },
     ) { padding ->
@@ -666,7 +653,7 @@ private fun SliceEditor(
                 }
                 item {
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                        TextButton(onClick = { adding = true }) {
+                        ControlDialogButton(onClick = { adding = true }) {
                             Text(stringResource(R.string.pie_slice_add))
                         }
                     }
@@ -676,30 +663,30 @@ private fun SliceEditor(
     }
 
     if (adding) {
-        AlertDialog(
-            onDismissRequest = { adding = false },
-            title = { Text(stringResource(R.string.pie_slice_add)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { adding = false },
+            title = stringResource(R.string.pie_slice_add),
+            content = {
                 Column {
-                    TextButton(
+                    ControlDialogButton(
                         onClick = {
                             adding = false
                             pickingApp = true
                         },
                     ) { Text(stringResource(R.string.pie_add_app)) }
-                    TextButton(
+                    ControlDialogButton(
                         onClick = {
                             adding = false
                             pickingAction = true
                         },
                     ) { Text(stringResource(R.string.pie_add_action)) }
-                    TextButton(
+                    ControlDialogButton(
                         onClick = {
                             adding = false
                             pickingSlider = true
                         },
                     ) { Text(stringResource(R.string.pie_add_slider)) }
-                    TextButton(
+                    ControlDialogButton(
                         onClick = {
                             adding = false
                             pickingRing = true
@@ -707,17 +694,17 @@ private fun SliceEditor(
                     ) { Text(stringResource(R.string.pie_add_ring)) }
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { adding = false }) { Text(stringResource(R.string.back)) }
+            confirmSlot = {
+                ControlDialogButton(onClick = { adding = false }) { Text(stringResource(R.string.back)) }
             },
         )
     }
 
     if (pickingApp) {
-        AlertDialog(
-            onDismissRequest = { pickingApp = false },
-            title = { Text(stringResource(R.string.pie_add_app)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { pickingApp = false },
+            title = stringResource(R.string.pie_add_app),
+            content = {
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                     items(apps, key = { it.componentName.flattenToString() }) { app ->
                         ControlRow(
@@ -741,8 +728,8 @@ private fun SliceEditor(
                     }
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { pickingApp = false }) {
+            confirmSlot = {
+                ControlDialogButton(onClick = { pickingApp = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -813,10 +800,10 @@ private fun PickerDialog(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        title = title,
+        content = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 options.forEach { (id, label) ->
                     ControlRow(
@@ -825,8 +812,8 @@ private fun PickerDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+        confirmSlot = {
+            ControlDialogButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
         },
     )
 }

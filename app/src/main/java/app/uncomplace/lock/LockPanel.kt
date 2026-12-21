@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.FrameLayout
+import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.WidgetSlot
@@ -593,7 +594,7 @@ private fun ControlsPage(accent: Color) {
                 Text("${(brightness.value * 100).toInt()}%", color = Color.White.copy(alpha = 0.7f))
             }
             if (controls.canWriteBrightness()) {
-                Slider(
+                ControlSlider(
                     value = brightness.value,
                     onValueChange = { controls.setBrightness(it) },
                     valueRange = 0.05f..1f,
@@ -609,7 +610,7 @@ private fun ControlsPage(accent: Color) {
                 Text("Volume", color = Color.White, modifier = Modifier.weight(1f))
                 Text("${(volume.value * 100).toInt()}%", color = Color.White.copy(alpha = 0.7f))
             }
-            Slider(
+            ControlSlider(
                 value = volume.value,
                 onValueChange = { controls.setVolumeFraction(it) },
                 valueRange = 0f..1f,

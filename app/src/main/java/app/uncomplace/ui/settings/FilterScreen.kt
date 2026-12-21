@@ -1,5 +1,7 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
@@ -86,17 +88,13 @@ fun FilterScreen(onBack: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.filter_title)) },
-                windowInsets = bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            ControlTopBar(
+                title = stringResource(R.string.filter_title),
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
+                modifier = Modifier.windowInsetsPadding(
+                    bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
             )
         },
     ) { padding ->
@@ -341,7 +339,7 @@ internal fun ValueSlider(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Slider(
+        ControlSlider(
             value = value,
             onValueChange = onChange,
             valueRange = valueRange,

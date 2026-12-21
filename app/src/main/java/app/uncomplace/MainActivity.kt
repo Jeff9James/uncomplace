@@ -84,6 +84,9 @@ class MainActivity : ComponentActivity() {
                     return@UncomplaceTheme
                 }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                ) {
                 HomeScreen(
                     state = state,
                     settings = viewModel.settings,
@@ -97,6 +100,14 @@ class MainActivity : ComponentActivity() {
                     onUninstall = ::uninstall,
                     onBindWidget = ::requestWidgetBind,
                 )
+                // The theme's own message line, over every screen: the platform Toast could not
+                // be themed, so nothing uses it any more.
+                app.uncomplace.ui.components.ControlMessageHost(
+                    modifier = androidx.compose.ui.Modifier.align(
+                        androidx.compose.ui.Alignment.BottomCenter,
+                    ),
+                )
+                }
             }
         }
         StartupTiming.awaitFirstFrame(window.decorView)
