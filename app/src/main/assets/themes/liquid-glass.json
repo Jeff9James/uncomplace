@@ -255,7 +255,7 @@
       "tint": "adaptive",
       "shape": "rounded",
       "radiusDp": 18,
-      "heightDp": 76,
+      "heightDp": 82,
       "insetDp": 16,
       "type": "body"
     },
@@ -343,6 +343,18 @@
       "insetDp": 14,
       "type": "row"
     },
+    "iconButton": {
+      "surface": "glass",
+      "edge": "rim",
+      "light": "directional",
+      "shadow": "contact",
+      "tint": "adaptive",
+      "shape": "capsule",
+      "radiusDp": 28,
+      "heightDp": 56,
+      "insetDp": 12,
+      "type": "label"
+    },
     "toast": {
       "surface": "glass",
       "edge": "rim",
@@ -354,6 +366,11 @@
       "heightDp": 44,
       "insetDp": 18,
       "type": "label"
+    },
+    "modal": {
+      "scrim": "dim",
+      "amount": 0.55,
+      "note": "the page stays where it is and loses its light; the glass is the only lit thing left, so the dialog wins by being the light source"
     }
   }
 }

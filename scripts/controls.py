@@ -200,16 +200,18 @@ class Painter:
                 self.d.rectangle([x0 + pad, y0 + pad, x0 + (y1 - y0) - pad, y1 - pad],
                                  outline=self.ink[:3] + (255,), width=2 * S)
             return
-        # glass: a track, and a knob that carries its own rim
+        # glass: the track is a channel and the knob is a solid thing sitting in it, nearly as
+        # tall as the channel with a small inset, so the switch reads as a position, not a dot.
         self.surface(rect, rule)
-        knob_rule = self.rule('sliderKnob')
-        knob_d = (y1 - y0) - 6 * S
-        cx = (x1 - 6 * S - knob_d) if on else (x0 + 6 * S)
-        self.surface([cx, y0 + 3 * S, cx + knob_d, y0 + 3 * S + knob_d], knob_rule)
-        if on:
-            self.d.ellipse([cx + knob_d * 0.3, y0 + 3 * S + knob_d * 0.3,
-                            cx + knob_d * 0.7, y0 + 3 * S + knob_d * 0.7],
-                           fill=self.accent[:3] + (255,))
+        pad = rule.get('insetDp', 4) * S
+        knob_d = (y1 - y0) - 2 * pad
+        cx = (x1 - pad - knob_d) if on else (x0 + pad)
+        ky0 = y0 + pad
+        self.d.rounded_rectangle([cx, ky0, cx + knob_d, ky0 + knob_d], radius=knob_d / 2,
+                                 fill=self.accent[:3] + (255,))
+        # a lit top edge, so the knob is the same material as everything else on the page
+        self.d.arc([cx, ky0, cx + knob_d, ky0 + knob_d], 190, 350,
+                   fill=(255, 255, 255, 130), width=max(1, int(1.5 * S)))
 
     def slider(self, rect, fraction):
         rail = self.rule('sliderRail')
@@ -281,8 +283,11 @@ class Painter:
         kind = rule.get('surface', 'none')
         x0, y0, x1, y1 = rect
         if kind == 'terminal':
-            text = f'[ {label} ]' if primary else f'  {label}  '
-            self.text(((x0 + x1) / 2, (y0 + y1) / 2), text, 'label', anchor='mm',
+            # A terminal's button is a bordered cell. Brightness says which is the primary one;
+            # a bracketed label was never enough to say a thing can be pressed.
+            if rule.get('edge') == 'bracket':
+                self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (210,), width=1)
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, 'label', anchor='mm',
                       colour=self.ink if primary else self.ink[:3] + (170,))
             return
         if kind == 'block':
@@ -389,22 +394,47 @@ class Painter:
                   colour=self.ink[:3] + (170,))
 
     def banner(self, rect, title, body, action):
+        """A banner: a message, and the one control in it that does something.
+
+        The action is a button, sized to its own label and drawn with the theme's primary button
+        rule. Plain text at the end of a sentence says nothing about being tappable, and this is
+        the only control in the banner that does anything. The banner is as tall as its message:
+        a second line of body text is not allowed to fall out of the bottom.
+        """
         rule = self.rule('banner')
         kind = rule.get('surface', 'none')
-        x0, y0, x1, y1 = rect
+        x0, y0, x1, given = rect
+        inset = rule.get('insetDp', 16) * S
+        btn = self.rule('primaryButton')
+        btype = btn.get('type', 'label')
+        bh = min(btn.get('heightDp', 44) * S, (given - y0) - 1.4 * inset)
+        bw = self.width(action, btype) + 2 * btn.get('insetDp', 16) * S
+        bx1 = x1 - inset
+        bx0 = bx1 - bw
+        avail = (bx0 - inset) - (x0 + inset)
+        trole = rule.get('type', 'body')
+        trole, tlines = self.fit(f'! {title}' if kind == 'terminal' else title, trole, avail)
+        drole, dlines = self.fit(body, 'caption', avail)
+        tlh = self.size(trole) * S * 1.2
+        dlh = self.size(drole) * S * 1.2
+        # The border is drawn on the inside of the block, so it takes room from the last line.
+        border = 3 * S if kind == 'block' else (1 * S if rule.get('edge') != 'none' else 0)
+        need = inset + tlh + 4 * S + dlh * len(dlines) + inset + border
+        y1 = max(given, y0 + need)
+        if y1 > given + 0.5:
+            self.grown.append((f'banner: {title}', round((given - y0) / S, 1), round((y1 - y0) / S, 1)))
         if kind == 'terminal':
             self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (200,), width=1)
-            self.text((x0 + 10 * S, y0 + 12 * S), f'! {title}', 'body', anchor='la')
-            self.text((x0 + 10 * S, y0 + 30 * S), body, 'caption', anchor='la',
-                      colour=self.ink[:3] + (170,))
-            self.text((x1 - 10 * S, (y0 + y1) / 2), f'[ {action} ]', 'label', anchor='rm')
-            return
-        self.surface(rect, rule)
-        inset = rule.get('insetDp', 16) * S
-        self.text((x0 + inset, y0 + 16 * S), title, 'body', anchor='la', bold=True)
-        self.text((x0 + inset, y0 + 16 * S + self.size('body') * S * 1.5), body, 'caption',
-                  anchor='la', colour=self.ink[:3] + (185,))
-        self.text((x1 - inset, (y0 + y1) / 2), action, 'label', anchor='rm')
+        else:
+            self.surface([x0, y0, x1, y1], rule)
+        top = y0 + (y1 - y0 - (need - 2 * inset)) / 2 + inset
+        self.text((x0 + inset, top), tlines[0], trole, anchor='la', bold=kind != 'terminal')
+        for i, line in enumerate(dlines):
+            self.text((x0 + inset, top + tlh + 4 * S + i * dlh), line, drole, anchor='la',
+                      colour=self.ink[:3] + (185 if kind != 'terminal' else 170,))
+        by0 = (y0 + y1) / 2 - bh / 2
+        self.button([bx0, by0, bx1, by0 + bh], action, primary=True)
+        return y1
 
     def dialog(self, rect, title, body, confirm, cancel):
         rule = self.rule('dialog')
@@ -419,8 +449,14 @@ class Painter:
             for index, line in enumerate(body):
                 self.text((x0 + 12 * S, y0 + 44 * S + index * 18 * S), f'| {line}', 'body',
                           anchor='la')
-            self.text((x1 - 12 * S, y1 - 18 * S), f'[ {cancel} ]  [ {confirm} ]', 'label',
-                      anchor='rm')
+            btn = self.rule('primaryButton')
+            bh = btn.get('heightDp', 32) * S
+            cw = self.width(confirm, btn.get('type', 'label')) + 2 * btn.get('insetDp', 10) * S
+            xw = self.width(cancel, btn.get('type', 'label')) + 2 * btn.get('insetDp', 10) * S
+            right = x1 - 12 * S
+            self.button([right - cw, y1 - 12 * S - bh, right, y1 - 12 * S], confirm, True)
+            self.button([right - cw - 10 * S - xw, y1 - 12 * S - bh, right - cw - 10 * S,
+                         y1 - 12 * S], cancel, False)
             return
         self.surface(rect, rule)
         inset = rule.get('insetDp', 24) * S
@@ -446,6 +482,31 @@ class Painter:
         self.button([x1 - inset - bw, y1 - inset - bh, x1 - inset, y1 - inset], confirm,
                     primary=True)
 
+    def scrim(self, modal=None):
+        """What a theme does to the page behind a dialog or a sheet.
+
+        Not one grey scrim shared by three themes: glass takes the light away, a terminal goes
+        darker and keeps its scanlines, a poster takes a second impression and greys back.
+        """
+        modal = modal or self.rules.get('modal', {}) or {}
+        kind = modal.get('scrim', 'dim')
+        amount = float(modal.get('amount', 0.45))
+        w, h = self.img.size
+        layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        if kind in ('dim', 'darker'):
+            d.rectangle([0, 0, w, h], fill=(0, 0, 0, int(round(255 * amount))))
+        elif kind == 'hatch':
+            d.rectangle([0, 0, w, h], fill=self.fill[:3] + (int(round(255 * amount)),))
+            step = max(3, int(round(5 * S)))
+            dot = max(1, int(round(1.5 * S)))
+            for yy in range(step // 2, h, step):
+                offset = step // 2 if (yy // step) % 2 else 0
+                for xx in range(offset, w, step):
+                    d.rectangle([xx, yy, xx + dot, yy + dot], fill=self.ink[:3] + (105,))
+        self.img.alpha_composite(layer)
+        self.d = ImageDraw.Draw(self.img)
+
     def toast(self, rect, message):
         rule = self.rule('toast')
         x0, y0, x1, y1 = rect
@@ -455,26 +516,29 @@ class Painter:
         self.surface(rect, rule)
         self.text(((x0 + x1) / 2, (y0 + y1) / 2), message, 'label', anchor='mm')
 
-    def circular_button(self, centre, diameter, glyph):
-        """A round control, the way a lock screen's flashlight and camera are.
+    def circular_button(self, centre, diameter, glyph, word=None):
+        """A round control, the way a lock screen's flashlight and battery are.
 
         The glyph is drawn rather than typed: a font that lacks the character draws a box, and a
-        box in the middle of a button is worse than no button at all.
+        box in the middle of a button is worse than no button at all. A language that cannot draw
+        the icon says the word instead - [FLASH], not [F], because a letter is not an icon.
         """
-        rule = self.rule('secondaryButton')
+        rule = self.rule('iconButton')
         kind = rule.get('surface', 'none')
         cx, cy = centre
-        r = diameter / 2
-        box = [cx - r, cy - r, cx + r, cy + r]
         ink = self.ink[:3] + (255,)
         if kind == 'terminal':
-            self.text((cx, cy), '[ F ]' if glyph == 'flash' else '[ C ]', 'label', anchor='mm')
+            label = word or glyph.upper()
+            h = rule.get('heightDp', 28) * S
+            inset = rule.get('insetDp', 8) * S
+            w = self.width(label, rule.get('type', 'label')) + 2 * inset
+            self.d.rectangle([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2],
+                             outline=self.ink[:3] + (210,), width=1)
+            self.text((cx, cy), label, rule.get('type', 'label'), anchor='mm')
             return
-        if kind == 'block':
-            self.d.rectangle(box, fill=self.fill[:3] + (255,))
-            self.d.rectangle(box, outline=ink, width=3 * S)
-        else:
-            self.surface(box, rule)
+        r = diameter / 2
+        box = [cx - r, cy - r, cx + r, cy + r]
+        self.surface(box, rule)
         g = r * 0.42
         if glyph == 'flash':
             self.d.polygon([(cx - g * 0.35, cy - g), (cx + g * 0.55, cy - g),
@@ -482,7 +546,11 @@ class Painter:
                             (cx - g * 0.55, cy + g), (cx - g * 0.05, cy + g * 0.05),
                             (cx - g * 0.45, cy + g * 0.05)], fill=ink)
         else:
-            self.d.rounded_rectangle([cx - g, cy - g * 0.7, cx + g, cy + g * 0.7],
-                                     radius=g * 0.3, outline=ink, width=max(1, int(1.5 * S)))
-            self.d.ellipse([cx - g * 0.45, cy - g * 0.45, cx + g * 0.45, cy + g * 0.45],
-                           fill=ink)
+            # a battery: body, a nub on the far end, and a charge level inside it
+            bw, bh = g * 1.9, g * 1.15
+            self.d.rounded_rectangle([cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2],
+                                     radius=g * 0.25, outline=ink, width=max(1, int(1.5 * S)))
+            self.d.rectangle([cx + bw / 2, cy - bh * 0.22, cx + bw / 2 + g * 0.22,
+                              cy + bh * 0.22], fill=ink)
+            self.d.rectangle([cx - bw / 2 + 2 * S, cy - bh / 2 + 2 * S,
+                              cx - bw / 2 + bw * 0.55, cy + bh / 2 - 2 * S], fill=ink)

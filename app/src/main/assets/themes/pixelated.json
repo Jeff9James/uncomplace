@@ -236,7 +236,7 @@
       "tint": "ink",
       "shape": "square",
       "radiusDp": 0,
-      "heightDp": 64,
+      "heightDp": 72,
       "insetDp": 10,
       "type": "body"
     },
@@ -312,6 +312,18 @@
       "insetDp": 0,
       "type": "display"
     },
+    "iconButton": {
+      "surface": "block",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "hard",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 40,
+      "insetDp": 8,
+      "type": "label"
+    },
     "drawerRow": {
       "surface": "block",
       "edge": "border",
@@ -335,6 +347,11 @@
       "heightDp": 40,
       "insetDp": 10,
       "type": "label"
+    },
+    "modal": {
+      "scrim": "hatch",
+      "amount": 0.5,
+      "note": "a second impression over the first: the page greys back and takes a dot hatch, the way a poster under another poster reads"
     }
   }
 }

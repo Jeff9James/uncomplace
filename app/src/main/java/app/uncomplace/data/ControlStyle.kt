@@ -30,6 +30,7 @@ enum class Control(val id: String, val label: String) {
     APP_LABEL("appLabel", "App label"),
     CLOCK("clock", "Clock"),
     DRAWER_ROW("drawerRow", "Drawer row"),
+    ICON_BUTTON("iconButton", "Round icon button"),
     TOAST("toast", "Toast"),
     ;
 
@@ -133,6 +134,40 @@ data class ControlRule(
 }
 
 /**
+ * What a theme does to the page behind a dialog or a sheet.
+ *
+ * A modal that does not separate itself from the page is two things competing for the same
+ * attention, and every theme answers this in its own language rather than sharing one grey scrim:
+ * glass takes the light away, a terminal goes darker, a poster takes a second impression.
+ */
+data class Modal(
+    val scrim: String = SCRIM_DIM,
+    val amount: Float = 0.45f,
+    val note: String = "",
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("scrim", scrim)
+        .put("amount", amount.toDouble())
+        .put("note", note)
+
+    companion object {
+        const val SCRIM_DIM = "dim"
+        const val SCRIM_DARKER = "darker"
+        const val SCRIM_HATCH = "hatch"
+        val SCRIMS = setOf(SCRIM_DIM, SCRIM_DARKER, SCRIM_HATCH)
+
+        fun fromJson(json: JSONObject?, fallback: Modal = Modal()): Modal {
+            if (json == null) return fallback
+            val scrim = json.optString("scrim").takeIf { it in SCRIMS } ?: fallback.scrim
+            val amount = json.optDouble("amount").let {
+                if (it.isNaN() || it.isInfinite()) fallback.amount else it.toFloat()
+            }.coerceIn(0f, 1f)
+            return Modal(scrim = scrim, amount = amount, note = json.optString("note", fallback.note))
+        }
+    }
+}
+
+/**
  * A theme's control language: one rule per control, and the rule every other control falls back to.
  *
  * The fallback exists so a themeset a model writes from a paragraph still applies to every control;
@@ -141,6 +176,8 @@ data class ControlRule(
 data class Controls(
     val default: ControlRule = ControlRule(),
     val rules: Map<String, ControlRule> = emptyMap(),
+    /** What happens to the page behind a modal. Part of the contract, not a per-screen decision. */
+    val modal: Modal = Modal(),
 ) {
     /** The rule in force for [control]: its own, or the theme's default. */
     fun of(control: Control): ControlRule = rules[control.id] ?: default
@@ -154,6 +191,7 @@ data class Controls(
     fun toJson(): JSONObject {
         val json = JSONObject().put("default", default.toJson())
         rules.forEach { (id, rule) -> json.put(id, rule.toJson()) }
+        json.put("modal", modal.toJson())
         return json
     }
 
@@ -170,7 +208,7 @@ data class Controls(
                 if (key !in Control.BY_ID) return@forEach
                 rules[key] = ruleOf(json.optJSONObject(key), base)
             }
-            return Controls(default = base, rules = rules)
+            return Controls(default = base, rules = rules, modal = Modal.fromJson(json.optJSONObject("modal"), fallback.modal))
         }
 
         private fun ruleOf(json: JSONObject?, base: ControlRule): ControlRule {

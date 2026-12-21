@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.Control
 import app.uncomplace.data.ControlRule
 import app.uncomplace.data.Controls
+import app.uncomplace.data.Modal
 import app.uncomplace.data.Themeset
 import app.uncomplace.data.ThemesetStore
 import org.junit.Assert.assertEquals
@@ -30,6 +31,33 @@ class ControlContractTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val builtIns: List<Themeset> get() = ThemesetStore(context).builtIns
+
+    @Test
+    fun everyBuiltInThemeSaysWhatHappensBehindAModal() {
+        // A dialog that does not separate itself from the page is two things competing for the
+        // same attention. Each theme answers it in its own language, so the answers must differ.
+        for (theme in builtIns) {
+            assertTrue(
+                "${theme.id} names a modal scrim this build cannot draw: ${theme.controls.modal.scrim}",
+                theme.controls.modal.scrim in Modal.SCRIMS,
+            )
+            assertTrue(
+                "${theme.id} scrims the page by ${theme.controls.modal.amount}, which is no change at all",
+                theme.controls.modal.amount > 0.1f,
+            )
+            assertTrue("${theme.id} has no note explaining its modal rule", theme.controls.modal.note.isNotBlank())
+        }
+        val scrims = builtIns.map { it.controls.modal.scrim }.toSet()
+        assertEquals("the themes all scrim the same way, so none of them has a language here: $scrims",
+            builtIns.size, scrims.size)
+    }
+
+    @Test
+    fun theModalRuleSurvivesARoundTrip() {
+        val controls = builtIns.first().controls
+        val again = Controls.fromJson(controls.toJson())
+        assertEquals(controls.modal, again.modal)
+    }
 
     @Test
     fun everyControlHasARuleInEveryBuiltInTheme() {

@@ -96,6 +96,19 @@ It also fails when a rule names a surface, edge, light, shadow, tint, shape or t
 cannot draw, when two built-in themes describe every control the same way, and when the rules do
 not survive a round trip through `toJson`.
 
+Three things the contract settles that used to be per-screen decisions:
+
+- **A banner's action is a button.** It is sized to its own label and drawn with the theme's
+  primary button rule, because plain text at the end of a sentence says nothing about being
+  tappable. A theme that cannot draw an icon says the word: `[FLASH]`, never `[F]`, because a
+  letter is not an icon.
+- **A modal separates itself from the page.** `controls.modal` gives a scrim and an amount, and
+  every theme answers in its own language: glass takes the light away (`dim`), a terminal goes
+  darker and keeps its scanlines (`darker`), a poster takes a second impression and greys back
+  (`hatch`). One grey scrim shared by three themes is the same failure as one layout recoloured.
+- **A control's height is measured, not assumed.** The banner is as tall as its message, and a
+  border drawn on the inside takes room from the last line.
+
 A control's label wraps inside its own inset and never runs under the control beside it, and a
 control never changes its label's size to fit: two rows in one list at two sizes is the same fault
 as two names at two sizes in one grid. The theme's `heightDp` for a control is the height its

@@ -59,6 +59,14 @@ fun main() {
         println("$id round-trip: ${again == pair.first}")
     }
 
+    // The modal rule: what each theme does to the page behind a dialog.
+    for ((id, pair) in loaded) {
+        val m = pair.first.modal
+        println("$id modal: scrim=${m.scrim} amount=${m.amount} note=${m.note.take(40)}...")
+    }
+    val scrims = loaded.values.map { it.first.modal.scrim }.toSet()
+    println("distinct scrims: ${scrims.size}/${loaded.size} $scrims")
+
     // Ramps.
     for (id in ids) {
         val root = JSONObject(File(dir, "$id.json").readText())

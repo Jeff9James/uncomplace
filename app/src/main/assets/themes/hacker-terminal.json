@@ -232,7 +232,7 @@
       "tint": "ink",
       "shape": "square",
       "radiusDp": 0,
-      "heightDp": 46,
+      "heightDp": 68,
       "insetDp": 10,
       "type": "body"
     },
@@ -320,6 +320,18 @@
       "insetDp": 10,
       "type": "row"
     },
+    "iconButton": {
+      "surface": "terminal",
+      "edge": "bracket",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 28,
+      "insetDp": 8,
+      "type": "label"
+    },
     "toast": {
       "surface": "terminal",
       "edge": "bracket",
@@ -331,6 +343,11 @@
       "heightDp": 28,
       "insetDp": 10,
       "type": "label"
+    },
+    "modal": {
+      "scrim": "darker",
+      "amount": 0.62,
+      "note": "the field goes dark and the scanlines keep running through it; the dialog is a brighter terminal than the one behind it"
     }
   }
 }

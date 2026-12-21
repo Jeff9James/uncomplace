@@ -20,7 +20,7 @@ BASE = {
                                   tint='accent', type='label'),
             'secondaryButton': dict(shape='capsule', radiusDp=24, heightDp=48, insetDp=20,
                                     tint='surface', type='label'),
-            'banner': dict(radiusDp=18, heightDp=76, insetDp=16, type='body'),
+            'banner': dict(radiusDp=18, heightDp=82, insetDp=16, type='body'),
             'dialog': dict(radiusDp=28, heightDp=0, insetDp=24, type='title'),
             'sheet': dict(radiusDp=30, heightDp=0, insetDp=20, type='title'),
             'dock': dict(shape='capsule', radiusDp=30, heightDp=76, insetDp=12, type='label'),
@@ -29,9 +29,14 @@ BASE = {
             'clock': dict(surface='none', edge='none', light='none', shadow='none', tint='none',
                           shape='square', radiusDp=0, heightDp=0, insetDp=0, type='display'),
             'drawerRow': dict(shape='capsule', radiusDp=18, heightDp=52, insetDp=14, type='row'),
+            'iconButton': dict(shape='capsule', radiusDp=28, heightDp=56, insetDp=12,
+                               type='label'),
             'toast': dict(shape='capsule', radiusDp=20, heightDp=44, insetDp=18, tint='ink',
                           type='label'),
         },
+        'modal': dict(scrim='dim', amount=0.55,
+                      note='the page stays where it is and loses its light; the glass is the only '
+                           'lit thing left, so the dialog wins by being the light source'),
         'ramp': dict(display=96, title=24, sheetTitle=22, search=17, row=16, body=15, label=13,
                      caption=11, section=12),
         'family': 'allo',
@@ -50,7 +55,7 @@ BASE = {
             'segmentedChips': dict(edge='none', heightDp=30, type='label'),
             'primaryButton': dict(edge='bracket', heightDp=32, type='label'),
             'secondaryButton': dict(edge='none', heightDp=32, type='label'),
-            'banner': dict(edge='rule', heightDp=46, type='body'),
+            'banner': dict(edge='rule', heightDp=68, type='body'),
             'dialog': dict(edge='bracket', heightDp=0, insetDp=16, type='title'),
             'sheet': dict(edge='bracket', heightDp=0, insetDp=16, type='title'),
             'dock': dict(edge='rule', heightDp=46, insetDp=8, type='label'),
@@ -58,8 +63,12 @@ BASE = {
             'appLabel': dict(edge='none', heightDp=16, insetDp=0, type='label'),
             'clock': dict(edge='none', heightDp=0, insetDp=0, type='display'),
             'drawerRow': dict(edge='none', heightDp=30, type='row'),
+            'iconButton': dict(edge='bracket', heightDp=28, insetDp=8, type='label'),
             'toast': dict(edge='bracket', heightDp=28, type='label'),
         },
+        'modal': dict(scrim='darker', amount=0.62,
+                      note='the field goes dark and the scanlines keep running through it; the '
+                           'dialog is a brighter terminal than the one behind it'),
         'ramp': dict(display=96, title=18, sheetTitle=18, search=14, row=14, body=14, label=12,
                      caption=11, section=11),
         'family': 'mono',
@@ -78,16 +87,20 @@ BASE = {
             'segmentedChips': dict(heightDp=34, type='label'),
             'primaryButton': dict(heightDp=44, tint='accent', type='label'),
             'secondaryButton': dict(heightDp=44, type='label'),
-            'banner': dict(heightDp=64, type='body'),
+            'banner': dict(heightDp=72, type='body'),
             'dialog': dict(heightDp=0, insetDp=16, type='title'),
             'sheet': dict(heightDp=0, insetDp=16, type='title'),
             'dock': dict(heightDp=64, insetDp=8, type='label'),
             'appTile': dict(heightDp=58, insetDp=0, type='label'),
             'appLabel': dict(heightDp=0, insetDp=6, type='label'),
             'clock': dict(edge='none', heightDp=0, insetDp=0, type='display'),
+            'iconButton': dict(heightDp=40, insetDp=8, type='label'),
             'drawerRow': dict(heightDp=44, type='row'),
             'toast': dict(heightDp=40, type='label'),
         },
+        'modal': dict(scrim='hatch', amount=0.5,
+                      note='a second impression over the first: the page greys back and takes a '
+                           'dot hatch, the way a poster under another poster reads'),
         'ramp': dict(display=96, title=26, sheetTitle=24, search=16, row=16, body=14, label=12,
                      caption=11, section=11),
         'family': 'pixel',
@@ -109,6 +122,7 @@ if __name__ == '__main__':
             rule = dict(spec['default'])
             rule.update(overrides)
             controls[control] = rule
+        controls['modal'] = spec['modal']
         data['controls'] = controls
         data.setdefault('type', {})['family'] = spec['family']
         data['type']['ramp'] = spec['ramp']

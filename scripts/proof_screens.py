@@ -73,9 +73,9 @@ def settings_page(p, y0=0, banner=False, compact=False):
 
     if banner:
         bh = p.rule('banner')['heightDp'] * S
-        p.banner([M, y, x1, y + bh], 'Accessibility off',
-                 'The filter needs it to draw over other apps.', 'Open')
-        y += bh + 18 * S
+        bottom = p.banner([M, y, x1, y + bh], 'Accessibility off',
+                          'The filter needs it to draw over other apps.', 'Open')
+        y = bottom + 18 * S
 
     sh = p.rule('searchField')['heightDp'] * S
     p.search([M, y, x1, y + sh], 'Search settings')
@@ -129,8 +129,8 @@ def screen_settings(theme, kind, banner=False, dialog=None):
     p = Painter(theme, img)
     settings_page(p, banner=banner, compact=banner)
     if dialog:
-        dim = Image.new('RGBA', img.size, (0, 0, 0, 130))
-        img.alpha_composite(dim)
+        # The page behind a modal is the theme's decision, not one grey scrim shared by three.
+        p.scrim()
         p = Painter(theme, img)
         dh = 220 * S
         p.dialog([28 * S, (H * S - dh) / 2, W * S - 28 * S, (H * S + dh) / 2], dialog[0],
@@ -162,8 +162,8 @@ def screen_lock(theme, kind):
 
     # The two round controls, and the row of shortcuts: the dock's rule on the lock screen.
     d = 56 * S
-    p.circular_button((W * S / 2 - 46 * S, 430 * S), d, 'flash')
-    p.circular_button((W * S / 2 + 46 * S, 430 * S), d, 'camera')
+    p.circular_button((W * S / 2 - 46 * S, 430 * S), d, 'flash', word='FLASH')
+    p.circular_button((W * S / 2 + 46 * S, 430 * S), d, 'battery', word='CHARGE')
 
     dock_h = p.rule('dock')['heightDp'] * S
     p.text((M, 520 * S), 'SHORTCUTS', 'section')
