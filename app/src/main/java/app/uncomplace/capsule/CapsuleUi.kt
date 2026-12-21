@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -79,6 +81,8 @@ fun CapsuleOverlay(
     controller: CapsuleController,
     settings: CapsuleSettings,
     onAction: (CapsuleAction) -> Unit,
+    onReply: (String, String) -> Unit,
+    onReplyFocus: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val visible = controller.activities.filter(settings::shows)
@@ -115,6 +119,8 @@ fun CapsuleOverlay(
                 now = now,
                 onAction = onAction,
                 onCollapse = { expanded = false },
+                onReply = onReply,
+                onReplyFocus = onReplyFocus,
             )
         }
     }
@@ -173,6 +179,8 @@ private fun ExpandedCard(
     now: Long,
     onAction: (CapsuleAction) -> Unit,
     onCollapse: () -> Unit,
+    onReply: (String, String) -> Unit,
+    onReplyFocus: (Boolean) -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(CapsuleGeometry.EXPANDED_CORNER_DP.dp),
@@ -188,7 +196,7 @@ private fun ExpandedCard(
                 is CapsuleActivity.Music -> MusicCard(activity, onAction)
                 is CapsuleActivity.Timer -> TimerCard(activity, now)
                 is CapsuleActivity.Download -> DownloadCard(activity)
-                is CapsuleActivity.Message -> MessageCard(activity)
+                is CapsuleActivity.Message -> MessageCard(activity, onReply, onReplyFocus)
                 is CapsuleActivity.Call -> CallCard(activity)
                 is CapsuleActivity.Charging -> ChargingCard(activity)
                 null -> EmptyCard()
@@ -269,7 +277,11 @@ private fun DownloadCard(activity: CapsuleActivity.Download) {
 }
 
 @Composable
-private fun MessageCard(activity: CapsuleActivity.Message) {
+private fun MessageCard(
+    activity: CapsuleActivity.Message,
+    onReply: (String, String) -> Unit,
+    onReplyFocus: (Boolean) -> Unit,
+) {
     Text(
         text = activity.appLabel,
         style = MaterialTheme.typography.labelMedium,
@@ -288,6 +300,43 @@ private fun MessageCard(activity: CapsuleActivity.Message) {
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+    if (!CapsuleReplies.canReply(activity.key)) return
+    var replying by remember(activity.key) { mutableStateOf(false) }
+    var draft by remember(activity.key) { mutableStateOf("") }
+    Spacer(Modifier.height(8.dp))
+    if (!replying) {
+        FilledTonalButton(
+            onClick = {
+                replying = true
+                onReplyFocus(true)
+            },
+        ) { Text("Reply") }
+    } else {
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            placeholder = { Text("Reply to ${activity.appLabel}") },
+            singleLine = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(
+                onClick = {
+                    replying = false
+                    draft = ""
+                    onReplyFocus(false)
+                },
+            ) { Text("Cancel") }
+            FilledTonalButton(
+                onClick = {
+                    onReply(activity.key, draft)
+                    replying = false
+                    draft = ""
+                    onReplyFocus(false)
+                },
+            ) { Text("Send") }
+        }
     }
 }
 

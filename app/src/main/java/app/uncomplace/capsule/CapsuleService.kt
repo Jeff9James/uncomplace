@@ -44,6 +44,7 @@ class CapsuleService : Service() {
     private var view: ComposeView? = null
     private var actions: CapsuleActions? = null
     private var batteryReceiver: BroadcastReceiver? = null
+    private var focusable = false
 
     override fun onCreate() {
         super.onCreate()
@@ -63,6 +64,12 @@ class CapsuleService : Service() {
         view = overlay
 
         CapsuleRuntime.layoutRefresh = { applyLayout() }
+        CapsuleRuntime.requestWindowFocus = { wants ->
+            if (focusable != wants) {
+                focusable = wants
+                applyLayout()
+            }
+        }
         registerBattery()
         running = true
     }
@@ -74,6 +81,10 @@ class CapsuleService : Service() {
                 controller = CapsuleRuntime.controller,
                 settings = settings,
                 onAction = { action -> actions?.run(action) },
+                onReply = { notificationKey, text ->
+                    CapsuleReplies.send(this, notificationKey, text)
+                },
+                onReplyFocus = { wants -> CapsuleRuntime.requestWindowFocus?.invoke(wants) },
             )
         }
     }
@@ -85,6 +96,7 @@ class CapsuleService : Service() {
     override fun onDestroy() {
         running = false
         CapsuleRuntime.layoutRefresh = null
+        CapsuleRuntime.requestWindowFocus = null
         batteryReceiver?.let { runCatching { unregisterReceiver(it) } }
         batteryReceiver = null
         view?.let { runCatching { windowManager.removeView(it) } }
@@ -118,16 +130,23 @@ class CapsuleService : Service() {
             offsetXDp = settings.offsetXDp,
             offsetYDp = settings.offsetYDp,
         )
+        val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            if (focusable) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         return WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            flags,
             PixelFormat.TRANSLUCENT,
         ).apply {
+            softInputMode = if (focusable) {
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                    WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            }
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = (settings.offsetXDp * density).toInt()
             y = metrics.topPx
