@@ -846,6 +846,7 @@ internal fun FooterBand(
         FooterStyle.STYLE_RULE -> Box(
             modifier = modifier
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
                 .padding(bottom = bottomInset)
                 .padding(horizontal = themeset.grid.edgePaddingDp.dp),
         ) {
@@ -855,9 +856,13 @@ internal fun FooterBand(
             )
         }
 
+        // The footer sits over a grid that scrolls under it, so it carries the ground with it.
+        // Without that, the last row of icons and their names show through the text and the
+        // footer reads as a bug rather than as a band.
         FooterStyle.STYLE_STATUS -> Row(
             modifier = modifier
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
                 .padding(bottom = bottomInset)
                 .padding(horizontal = themeset.grid.edgePaddingDp.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
