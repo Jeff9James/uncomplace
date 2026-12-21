@@ -889,15 +889,7 @@ private fun ChoiceChips(
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (id, text) ->
-                FilterChip(
-                    selected = id == selected,
-                    onClick = { onSelect(id) },
-                    label = { Text(text) },
-                )
-            }
-        }
+        ChipRow(options = options, selected = selected, onSelect = onSelect, horizontalPadding = 0)
     }
 }
 
