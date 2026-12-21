@@ -1,0 +1,81 @@
+# The one handed mode: the action catalog
+
+74 actions, in five groups. Every one is either done with a public Android API, sent to the single
+grant it needs, or reported as impossible on this phone. Nothing in this list is a stub that
+reports success.
+
+This file is the list, not the code. The list lives in `data/OneHanded.kt` (the `OneHandedAction`
+enum) and the order the picker offers it in lives in `onehanded/OneHandedActions.kt`
+(`OneHandedCatalog.groups`). A test, `OneHandedActionCatalogTest`, holds the two to the same set,
+so an action added to one and forgotten in the other fails the build.
+
+Nothing here changes a stored key, a resource id, a test tag or a rule id. `pie.hintShown`,
+`pieSetup`, `pieRecent`, the rule id `pie`, the `pie_action_*` resource ids and the `pie`,
+`pie_handle` and `pie_ring` test tags are all deliberately unchanged, so a saved setup survives
+the update. Only code names say OneHanded.
+
+## What changed against Sensu's count
+
+Sensu publishes "over 70 actions". Before this work the ring had 13. It now has 74: the original
+13, and 61 that are new.
+
+| Group | Count | What is in it |
+| --- | --- | --- |
+| System | 13 | back, home, recents, notifications, quick settings, power menu, lock screen, screenshot, scroll down, scroll up, lock to portrait, lock to landscape, rotate with the phone |
+| Media | 6 | play or pause, next track, previous track, stop playing, forward, rewind |
+| Toggles | 20 | flashlight, auto-rotate, Do Not Disturb, Wi-Fi, adaptive brightness, ring, vibrate, silent, volume up, volume down, brighter, dimmer, volume panel, Wi-Fi and mobile data, NFC, cast, Bluetooth, location, airplane mode, hotspot |
+| Apps | 15 | camera, phone, alarms, timers, voice assistant, search the web, calculator, calendar, contacts, email, photos, maps, Play Store, messages, music |
+| Settings | 20 | settings, battery, battery saver, display, Night Light, sound, apps, notifications, network, storage, accessibility, language, keyboard, privacy, security, accounts, date and time, about phone, developer options, default home app |
+
+Two sliders are new as well: flashlight strength and song position. The ring now offers six
+sliders, four of which were already there.
+
+## How each one runs
+
+- **System** goes through the app's one accessibility service, `flow/FlowAccessibilityService`,
+  by way of `OneHandedRuntime.runFlow`, which is the same call the drawer's rules make. Scrolling
+  and rotation are `FlowAction`s of the types the runner already has. Scroll down and scroll up
+  are a swipe up or down the middle of the screen through the accessibility gesture API, not
+  "page down by name": the service is declared without `canRetrieveWindowContent`, so it cannot
+  read what is on the screen to find a list. Rotation is `Settings.System`, which needs
+  modify-system-settings.
+- **Media** goes through the capsule's one action set, `capsule/CapsuleActions`, with the session
+  found by `OneHandedMedia`. Stop, forward and rewind were added to that set rather than
+  reimplemented, so a play from the ring and a play from the capsule are the same call.
+- **Toggles** are real system reads and writes: `Settings.System` for rotation, adaptive
+  brightness and brightness; `AudioManager` for volume and the ringer; `Settings.Panel` for the
+  panels Android publishes, with the settings page as the fallback below Android 10. Android
+  publishes no hotspot panel, so the hotspot slice opens the internet panel, the closest thing to
+  a hotspot control the platform exposes. Notifications opens the all-apps notification page,
+  because `ACTION_NOTIFICATION_SETTINGS` is not public API.
+- **Apps** are found by the categories Android reserves for them (`CATEGORY_APP_CALENDAR` and the
+  rest), so nothing here names a package. A phone with no app for a category says so.
+- **Settings pages** are documented `Settings.ACTION_*` intents.
+
+## What is deliberately absent
+
+**Shizuku.** Night Light as a toggle, grayscale, animation speed and show taps all need secure
+settings, which means Shizuku or adb. The user ruled Shizuku out as a privilege path, so none of
+them is offered here even though Sensu sells them. The parity audit keeps those rows open by that
+decision, not by oversight. Night Light is reachable as a settings page, which is the honest
+version of it for a launcher.
+
+**Force stop.** It needs Shizuku or a path through the accessibility service into the system
+Settings app. Not offered.
+
+**Anything targeted at one app.** App info, uninstall and force stop for "the app you are in" need
+a slice that carries a target app, which this catalog does not model yet.
+
+## The grants
+
+The picker shows, under each row, what the action will ask for:
+
+| Grant | Actions |
+| --- | --- |
+| None | the toggles, the app launches, the settings pages |
+| The accessibility service | the thirteen system actions |
+| Modify system settings | rotation, adaptive brightness, brighter, dimmer |
+| Do Not Disturb access | Do Not Disturb, ring, vibrate, silent |
+| Notification access | the six media actions, and the song position slider |
+
+An action without its grant opens the page that grants it and says why, rather than doing nothing.

@@ -54,6 +54,9 @@ class CapsuleActions(private val context: Context) {
         }
         CapsuleAction.Next -> transport { it.transportControls.skipToNext() }
         CapsuleAction.Previous -> transport { it.transportControls.skipToPrevious() }
+        CapsuleAction.Stop -> transport { it.transportControls.stop() }
+        CapsuleAction.FastForward -> transport { it.transportControls.fastForward() }
+        CapsuleAction.Rewind -> transport { it.transportControls.rewind() }
         CapsuleAction.Flashlight -> toggleTorch()
         CapsuleAction.VolumeUp -> adjustVolume(AudioManager.ADJUST_RAISE)
         CapsuleAction.VolumeDown -> adjustVolume(AudioManager.ADJUST_LOWER)

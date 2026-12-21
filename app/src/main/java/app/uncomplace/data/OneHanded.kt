@@ -45,8 +45,84 @@ enum class OneHandedAction(
     POWER_MENU("power-menu", R.string.pie_action_power_menu, "powerDialog"),
     LOCK_SCREEN("lock-screen", R.string.pie_action_lock_screen, "lockScreen"),
     SCREENSHOT("screenshot", R.string.pie_action_screenshot, "screenshot"),
-    ;
 
+    // The rest of the catalog. None of these is a global action and none of them is done here:
+    // each one goes through app.uncomplace.pie.OneHandedRun, which performs it with a public API,
+    // sends the person to the single grant it needs, or says this phone cannot do it. The order
+    // the picker offers them in lives in OneHandedCatalog, not in this list.
+
+    // Scrolling and rotation, through the app's own flow runner.
+    SCROLL_DOWN("scroll-down", R.string.onehanded_action_scroll_down),
+    SCROLL_UP("scroll-up", R.string.onehanded_action_scroll_up),
+    ROTATE_PORTRAIT("rotate-portrait", R.string.onehanded_action_rotate_portrait),
+    ROTATE_LANDSCAPE("rotate-landscape", R.string.onehanded_action_rotate_landscape),
+    ROTATE_AUTO("rotate-auto", R.string.onehanded_action_rotate_auto),
+
+    // Media transport, through the capsule's action set.
+    PLAY_PAUSE("play-pause", R.string.onehanded_action_play_pause),
+    NEXT_TRACK("next-track", R.string.onehanded_action_next_track),
+    PREVIOUS_TRACK("previous-track", R.string.onehanded_action_previous_track),
+    STOP_MEDIA("stop-media", R.string.onehanded_action_stop_media),
+    FAST_FORWARD("fast-forward", R.string.onehanded_action_fast_forward),
+    REWIND("rewind", R.string.onehanded_action_rewind),
+
+    // Toggles and the panels that stand in for them.
+    ADAPTIVE_BRIGHTNESS("adaptive-brightness", R.string.onehanded_action_adaptive_brightness),
+    RINGER_NORMAL("ringer-normal", R.string.onehanded_action_ringer_normal),
+    RINGER_VIBRATE("ringer-vibrate", R.string.onehanded_action_ringer_vibrate),
+    RINGER_SILENT("ringer-silent", R.string.onehanded_action_ringer_silent),
+    VOLUME_UP("volume-up", R.string.onehanded_action_volume_up),
+    VOLUME_DOWN("volume-down", R.string.onehanded_action_volume_down),
+    BRIGHTNESS_UP("brightness-up", R.string.onehanded_action_brightness_up),
+    BRIGHTNESS_DOWN("brightness-down", R.string.onehanded_action_brightness_down),
+    VOLUME_PANEL("volume-panel", R.string.onehanded_action_volume_panel),
+    INTERNET_PANEL("internet-panel", R.string.onehanded_action_internet_panel),
+    NFC_PANEL("nfc-panel", R.string.onehanded_action_nfc_panel),
+    CAST("cast", R.string.onehanded_action_cast),
+    BLUETOOTH("bluetooth", R.string.onehanded_action_bluetooth),
+    LOCATION("location", R.string.onehanded_action_location),
+    AIRPLANE("airplane", R.string.onehanded_action_airplane),
+    HOTSPOT("hotspot", R.string.onehanded_action_hotspot),
+
+    // The apps every phone has, found by the category Android reserves for them, so nothing here
+    // names a package.
+    CAMERA("camera", R.string.onehanded_action_camera),
+    DIALER("dialer", R.string.onehanded_action_dialer),
+    ALARMS("alarms", R.string.onehanded_action_alarms),
+    TIMERS("timers", R.string.onehanded_action_timers),
+    VOICE_ASSISTANT("voice-assistant", R.string.onehanded_action_voice_assistant),
+    WEB_SEARCH("web-search", R.string.onehanded_action_web_search),
+    APP_CALCULATOR("app-calculator", R.string.onehanded_action_app_calculator),
+    APP_CALENDAR("app-calendar", R.string.onehanded_action_app_calendar),
+    APP_CONTACTS("app-contacts", R.string.onehanded_action_app_contacts),
+    APP_EMAIL("app-email", R.string.onehanded_action_app_email),
+    APP_GALLERY("app-gallery", R.string.onehanded_action_app_gallery),
+    APP_MAPS("app-maps", R.string.onehanded_action_app_maps),
+    APP_MARKET("app-market", R.string.onehanded_action_app_market),
+    APP_MESSAGING("app-messaging", R.string.onehanded_action_app_messaging),
+    APP_MUSIC("app-music", R.string.onehanded_action_app_music),
+
+    // Settings pages, every one of them a documented Android intent.
+    BATTERY("battery", R.string.onehanded_action_battery),
+    BATTERY_SAVER("battery-saver", R.string.onehanded_action_battery_saver),
+    DISPLAY("display", R.string.onehanded_action_display),
+    NIGHT_LIGHT("night-light", R.string.onehanded_action_night_light),
+    SOUND("sound", R.string.onehanded_action_sound),
+    APPS("apps", R.string.onehanded_action_apps),
+    NOTIFICATION_SETTINGS("notification-settings", R.string.onehanded_action_notification_settings),
+    NETWORK("network", R.string.onehanded_action_network),
+    STORAGE("storage", R.string.onehanded_action_storage),
+    ACCESSIBILITY("accessibility", R.string.onehanded_action_accessibility),
+    LANGUAGE("language", R.string.onehanded_action_language),
+    KEYBOARD("keyboard", R.string.onehanded_action_keyboard),
+    PRIVACY("privacy", R.string.onehanded_action_privacy),
+    SECURITY("security", R.string.onehanded_action_security),
+    ACCOUNTS("accounts", R.string.onehanded_action_accounts),
+    DATE_TIME("date-time", R.string.onehanded_action_date_time),
+    ABOUT("about", R.string.onehanded_action_about),
+    DEVELOPER("developer", R.string.onehanded_action_developer),
+    HOME_APP("home-app", R.string.onehanded_action_home_app),
+    ;
     companion object {
         fun of(id: String): OneHandedAction? = entries.firstOrNull { it.id == id }
     }
@@ -57,7 +133,13 @@ enum class OneHandedSlider(val id: String, @StringRes val labelRes: Int) {
     MEDIA_VOLUME("media-volume", R.string.pie_slider_media),
     RING_VOLUME("ring-volume", R.string.pie_slider_ring),
     ALARM_VOLUME("alarm-volume", R.string.pie_slider_alarm),
-    BRIGHTNESS("brightness", R.string.pie_slider_brightness);
+    BRIGHTNESS("brightness", R.string.pie_slider_brightness),
+
+    /** Torch strength, on the phones that report levels. A phone without them says so. */
+    FLASHLIGHT_STRENGTH("flashlight-strength", R.string.onehanded_slider_flashlight_strength),
+
+    /** How far into the song the media session is. Writing it seeks. */
+    SONG_POSITION("song-position", R.string.onehanded_slider_song_position);
 
     companion object {
         fun of(id: String): OneHandedSlider? = entries.firstOrNull { it.id == id }
@@ -259,7 +341,7 @@ data class OneHandedSetup(
                 { "id": "string", "kind": "static | recent", "name": "string, optional",
                   "slices": [
                     { "kind": "app", "value": "com.example/.Main" },
-                    { "kind": "action", "value": "flashlight | auto-rotate | do-not-disturb | wifi | settings" },
+                    { "kind": "action", "value": "any action id; docs/ONE-HANDED-ACTIONS.md lists all 74" },
                     { "kind": "slider", "value": "media-volume | ring-volume | alarm-volume | brightness" },
                     { "kind": "ring", "value": "the id of another ring" },
                     { "kind": "action", "value": "flashlight", "hold": "do-not-disturb", "label": "optional" }

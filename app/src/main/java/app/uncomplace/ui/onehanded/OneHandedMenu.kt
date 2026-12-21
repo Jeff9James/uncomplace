@@ -70,7 +70,9 @@ import app.uncomplace.data.OneHandedSide
 import app.uncomplace.data.OneHandedSlider
 import app.uncomplace.data.OneHandedSliceKind
 import app.uncomplace.data.OneHandedTheme
+import app.uncomplace.onehanded.OneHandedCatalog
 import app.uncomplace.onehanded.OneHandedGeometry
+import app.uncomplace.onehanded.OneHandedGroup
 import app.uncomplace.onehanded.OneHandedResult
 import app.uncomplace.onehanded.OneHandedRuntime
 import app.uncomplace.ui.systemBarsInsets
@@ -1005,8 +1007,139 @@ private fun DrawScope.drawActionGlyph(action: OneHandedAction, color: Color, on:
                 style = Stroke(width = stroke),
             )
         }
+
+        // Everything the catalog added. The transport actions get their own marks because they
+        // are the group a thumb reaches for; the rest are drawn by their group, so a settings
+        // page reads as a settings page and a toggle reads as a switch.
+        else -> drawOneHandedGlyph(action, color, stroke, w, h)
     }
 }
+
+private fun DrawScope.drawOneHandedGlyph(
+    action: OneHandedAction,
+    color: Color,
+    stroke: Float,
+    w: Float,
+    h: Float,
+) {
+    when (action) {
+        OneHandedAction.PLAY_PAUSE -> drawPath(mediaTriangle(w, h, 0.3f, false), color = color)
+
+        OneHandedAction.NEXT_TRACK -> {
+            drawPath(mediaTriangle(w, h, 0.18f, false), color = color)
+            drawLine(
+                color = color,
+                start = Offset(w * 0.8f, h * 0.22f),
+                end = Offset(w * 0.8f, h * 0.78f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        OneHandedAction.PREVIOUS_TRACK -> {
+            drawLine(
+                color = color,
+                start = Offset(w * 0.2f, h * 0.22f),
+                end = Offset(w * 0.2f, h * 0.78f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+            drawPath(mediaTriangle(w, h, 0.18f, true), color = color)
+        }
+
+        OneHandedAction.STOP_MEDIA -> drawRoundRect(
+            color = color,
+            topLeft = Offset(w * 0.28f, h * 0.28f),
+            size = Size(w * 0.44f, h * 0.44f),
+            cornerRadius = CornerRadius(stroke),
+        )
+
+        OneHandedAction.FAST_FORWARD -> {
+            drawPath(mediaTriangle(w, h, 0.06f, false), color = color)
+            drawPath(mediaTriangle(w, h, 0.44f, false), color = color)
+        }
+
+        OneHandedAction.REWIND -> {
+            drawPath(mediaTriangle(w, h, 0.06f, true), color = color)
+            drawPath(mediaTriangle(w, h, 0.44f, true), color = color)
+        }
+
+        else -> when (OneHandedCatalog.group(action)) {
+            OneHandedGroup.System -> {
+                // A chevron: "go on from here".
+                val path = Path().apply {
+                    moveTo(w * 0.36f, h * 0.2f)
+                    lineTo(w * 0.64f, h * 0.5f)
+                    lineTo(w * 0.36f, h * 0.8f)
+                }
+                drawPath(path, color = color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+            }
+
+            OneHandedGroup.Media -> drawPath(mediaTriangle(w, h, 0.3f, false), color = color)
+
+            OneHandedGroup.Toggles -> {
+                // A switch, thrown to the right.
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(w * 0.1f, h * 0.32f),
+                    size = Size(w * 0.8f, h * 0.36f),
+                    cornerRadius = CornerRadius(h * 0.18f),
+                    style = Stroke(width = stroke),
+                )
+                drawCircle(color = color, radius = h * 0.11f, center = Offset(w * 0.72f, h * 0.5f))
+            }
+
+            OneHandedGroup.Apps -> {
+                val side = w * 0.3f
+                listOf(0.1f to 0.1f, 0.6f to 0.1f, 0.1f to 0.6f, 0.6f to 0.6f).forEach { (x, y) ->
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(w * x, h * y),
+                        size = Size(side, side),
+                        cornerRadius = CornerRadius(stroke),
+                        style = Stroke(width = stroke),
+                    )
+                }
+            }
+
+            OneHandedGroup.SettingsPages -> {
+                drawCircle(
+                    color = color,
+                    radius = w * 0.3f,
+                    center = Offset(w / 2f, h / 2f),
+                    style = Stroke(width = stroke),
+                )
+                drawCircle(color = color, radius = w * 0.09f, center = Offset(w / 2f, h / 2f))
+                listOf(0f, 90f, 180f, 270f).forEach { angle ->
+                    val radians = Math.toRadians(angle.toDouble())
+                    val cos = cos(radians).toFloat()
+                    val sin = sin(radians).toFloat()
+                    drawLine(
+                        color = color,
+                        start = Offset(w / 2f + cos * w * 0.3f, h / 2f + sin * h * 0.3f),
+                        end = Offset(w / 2f + cos * w * 0.44f, h / 2f + sin * h * 0.44f),
+                        strokeWidth = stroke,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A filled triangle for the transport marks. [left] is where it starts, [flip] points it back. */
+private fun mediaTriangle(w: Float, h: Float, left: Float, flip: Boolean): Path {
+    val start = if (flip) left + 0.44f else left
+    val end = if (flip) left else left + 0.44f
+    return Path().apply {
+        moveTo(w * start, h * 0.18f)
+        lineTo(w * end, h * 0.5f)
+        lineTo(w * start, h * 0.82f)
+        close()
+    }
+}
+
+
 
 private fun DrawScope.drawSliderGlyph(color: Color) {
     val w = size.width

@@ -34,6 +34,9 @@ enum class CapsuleAction(
     PlayPause("play", "Play or pause", CapsuleActionNeed.Nothing),
     Next("next", "Next track", CapsuleActionNeed.Nothing),
     Previous("previous", "Previous track", CapsuleActionNeed.Nothing),
+    Stop("stop", "Stop playing", CapsuleActionNeed.Nothing),
+    FastForward("ffwd", "Forward", CapsuleActionNeed.Nothing),
+    Rewind("rewind", "Rewind", CapsuleActionNeed.Nothing),
     Flashlight("torch", "Flashlight", CapsuleActionNeed.Nothing),
     /** Row H6: the front camera, shown mirrored, opened from the capsule. */
     Mirror("mirror", "Quick mirror", CapsuleActionNeed.Camera),

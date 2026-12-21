@@ -15,6 +15,9 @@ Pie is **not a launcher**. It is a pie menu drawn by an **accessibility service*
 is on screen: the handle floats on the edge everywhere, the ring opens over other apps, and the
 slices are system actions (back, recents, the shade, quick settings, lock, screenshot).
 
+The action catalog itself is now 74 actions and has its own page: `docs/ONE-HANDED-ACTIONS.md`
+records every one of them, which grant it needs, and what is deliberately absent.
+
 A home screen has no accessibility service, so the same ring can only be drawn on the home screen,
 and the actions it can perform are the ones a launcher is allowed to perform. That is the honest
 line this page draws.
@@ -116,7 +119,7 @@ Schema), in `OneHandedSetup.SCHEMA_DOC`, and here:
     { "id": "string", "kind": "static | recent", "name": "string, optional",
       "slices": [
         { "kind": "app", "value": "com.example/.Main" },
-        { "kind": "action", "value": "flashlight | auto-rotate | do-not-disturb | wifi | settings" },
+        { "kind": "action", "value": "any action id; docs/ONE-HANDED-ACTIONS.md lists all 74" },
         { "kind": "slider", "value": "media-volume | ring-volume | alarm-volume | brightness" },
         { "kind": "ring", "value": "the id of another ring" },
         { "kind": "action", "value": "flashlight", "hold": "do-not-disturb", "label": "optional" }

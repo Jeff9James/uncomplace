@@ -49,6 +49,9 @@ object OneHandedRuntime {
     /** What this app last set the torch to. Android offers no way to read it back. */
     private var torchOn = false
 
+    /** The strength this app last set, on the phones whose flash has levels. */
+    private var torchStrength = 1
+
     /**
      * Whether a toggle is on, for the dot on its slice. Null means "not knowable from here",
      * which is drawn as no dot rather than as off.
@@ -71,19 +74,25 @@ object OneHandedRuntime {
 
         // The torch has no readable state: the camera service does not hand it back.
         OneHandedAction.FLASHLIGHT -> if (torchCamera == null) null else torchOn
-        // A global action is a press, not a state.
-        OneHandedAction.WIFI,
-        OneHandedAction.SETTINGS,
-        OneHandedAction.BACK,
-        OneHandedAction.HOME,
-        OneHandedAction.RECENTS,
-        OneHandedAction.NOTIFICATIONS,
-        OneHandedAction.QUICK_SETTINGS,
-        OneHandedAction.POWER_MENU,
-        OneHandedAction.LOCK_SCREEN,
-        OneHandedAction.SCREENSHOT,
-        -> null
+
+        OneHandedAction.ADAPTIVE_BRIGHTNESS -> Settings.System.getInt(
+            context.contentResolver,
+            Settings.System.SCREEN_BRIGHTNESS_MODE,
+            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+        ) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+
+        OneHandedAction.RINGER_SILENT -> ringerMode(context) == AudioManager.RINGER_MODE_SILENT
+        OneHandedAction.RINGER_VIBRATE -> ringerMode(context) == AudioManager.RINGER_MODE_VIBRATE
+        OneHandedAction.RINGER_NORMAL -> ringerMode(context) == AudioManager.RINGER_MODE_NORMAL
+
+        // Everything else is a press, a page or a step, not a state to show a dot for.
+        else -> null
     }
+
+    private fun ringerMode(context: Context): Int =
+        runCatching {
+            context.getSystemService(AudioManager::class.java)?.ringerMode
+        }.getOrNull() ?: AudioManager.RINGER_MODE_NORMAL
 
     fun run(context: Context, action: OneHandedAction): OneHandedResult {
         val global = action.global
@@ -94,7 +103,9 @@ object OneHandedRuntime {
             OneHandedAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context)
             OneHandedAction.WIFI -> openWifi(context)
             OneHandedAction.SETTINGS -> openSettings(context)
-            else -> OneHandedResult.Unavailable(R.string.pie_action_missing)
+            // The rest of the catalog: scrolling, media, toggles, app launches and settings
+            // pages, each one either done with a public API or reported with the grant it needs.
+            else -> OneHandedRun.run(context, action)
         }
     }
 
@@ -107,8 +118,22 @@ object OneHandedRuntime {
      * accessibility off the slice says so and opens the page that turns it on; nothing else in
      * the ring depends on it.
      */
-    fun runGlobal(context: Context, name: String): OneHandedResult {
-        if (!FlowRuntime.hasAccessibility()) {
+    fun runGlobal(context: Context, name: String): OneHandedResult =
+        runFlow(context, FlowAction(FlowAction.TYPE_GLOBAL, target = name))
+
+    /**
+     * One step through the app's single flow runner: a global action, a scroll, a rotation.
+     *
+     * Serial 13's FlowAccessibilityService is the app's only accessibility service, so this is
+     * the same call the drawer's rules make. [needsAccessibility] is false for the steps that
+     * need a different grant and check it themselves.
+     */
+    internal fun runFlow(
+        context: Context,
+        action: FlowAction,
+        needsAccessibility: Boolean = true,
+    ): OneHandedResult {
+        if (needsAccessibility && !FlowRuntime.hasAccessibility()) {
             return OneHandedResult.NeedsPermission(
                 Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -116,9 +141,8 @@ object OneHandedRuntime {
             )
         }
         val rule = FlowRule(id = ONE_HANDED_RULE_ID, name = ONE_HANDED_RULE_NAME)
-        val step = FlowAction(FlowAction.TYPE_GLOBAL, target = name)
         val results = runCatching {
-            FlowRuntime.runner(context).execute(FlowRun(rule, listOf(step)))
+            FlowRuntime.runner(context).execute(FlowRun(rule, listOf(action)))
         }.getOrElse {
             return OneHandedResult.Unavailable(R.string.pie_action_missing)
         }
@@ -144,6 +168,46 @@ object OneHandedRuntime {
             OneHandedResult.Done
         }.getOrElse { OneHandedResult.Unavailable(R.string.pie_flashlight_missing) }
     }
+
+    /**
+     * How strong the torch can be, and where it is now.
+     *
+     * Android hands back no current level, so the slider shows the level this app last set and
+     * says nothing on a phone whose flash has only one level, which is most of them.
+     */
+    private fun torchStrengthFraction(context: Context): Float {
+        val max = torchMaxLevel(context)
+        if (max <= 1) return 1f
+        return (torchStrength.toFloat() / max.toFloat()).coerceIn(0f, 1f)
+    }
+
+    private fun setTorchStrength(context: Context, value: Float): OneHandedResult {
+        val manager = context.getSystemService(CameraManager::class.java)
+            ?: return OneHandedResult.Unavailable(R.string.pie_flashlight_missing)
+        val camera = torchCamera ?: findTorchCamera(manager)
+            ?: return OneHandedResult.Unavailable(R.string.pie_flashlight_missing)
+        torchCamera = camera
+        val max = torchMaxLevel(context)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || max <= 1) {
+            return OneHandedResult.Unavailable(R.string.onehanded_torch_no_levels)
+        }
+        val level = Math.round(value.coerceIn(0f, 1f) * max).coerceIn(1, max)
+        return runCatching {
+            manager.turnOnTorchWithStrengthLevel(camera, level)
+            torchOn = true
+            torchStrength = level
+            OneHandedResult.Done
+        }.getOrElse { OneHandedResult.Unavailable(R.string.pie_flashlight_missing) }
+    }
+
+    /** The strongest level this phone's flash reports. 0 when there is no flash to ask. */
+    private fun torchMaxLevel(context: Context): Int = runCatching {
+        val manager = context.getSystemService(CameraManager::class.java) ?: return 0
+        val camera = torchCamera ?: findTorchCamera(manager) ?: return 0
+        torchCamera = camera
+        manager.getCameraCharacteristics(camera)
+            .get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL) ?: 1
+    }.getOrDefault(0)
 
     private fun findTorchCamera(manager: CameraManager): String? = runCatching {
         manager.cameraIdList.firstOrNull { id ->
@@ -217,7 +281,7 @@ object OneHandedRuntime {
         OneHandedResult.Done
     }.getOrElse { OneHandedResult.Unavailable(R.string.pie_wifi_missing) }
 
-    private fun writeSettingsIntent(context: Context): Intent =
+    internal fun writeSettingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
             .setData(Uri.parse("package:${context.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -231,6 +295,8 @@ object OneHandedRuntime {
             OneHandedSlider.RING_VOLUME -> volumeFraction(context, AudioManager.STREAM_RING)
             OneHandedSlider.ALARM_VOLUME -> volumeFraction(context, AudioManager.STREAM_ALARM)
             OneHandedSlider.BRIGHTNESS -> brightnessFraction(context)
+            OneHandedSlider.FLASHLIGHT_STRENGTH -> torchStrengthFraction(context)
+            OneHandedSlider.SONG_POSITION -> OneHandedMedia.positionFraction(context)
         }
     }.getOrDefault(0f)
 
@@ -240,6 +306,8 @@ object OneHandedRuntime {
             OneHandedSlider.RING_VOLUME -> setVolume(context, AudioManager.STREAM_RING, value)
             OneHandedSlider.ALARM_VOLUME -> setVolume(context, AudioManager.STREAM_ALARM, value)
             OneHandedSlider.BRIGHTNESS -> setBrightness(context, value)
+            OneHandedSlider.FLASHLIGHT_STRENGTH -> setTorchStrength(context, value)
+            OneHandedSlider.SONG_POSITION -> OneHandedMedia.seek(context, value)
         }
     }.getOrElse {
         OneHandedResult.NeedsPermission(writeSettingsIntent(context), R.string.pie_needs_write_settings)

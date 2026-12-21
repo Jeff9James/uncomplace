@@ -479,4 +479,94 @@
     <string name="page_dynamic_island">Dynamic Island</string>
     <string name="page_dynamic_island_desc">A capsule around the camera that shows what is running</string>
     <string name="pie_preview_caption">Preview only. Drag the handle on the home screen.</string>
+
+    <!-- The one handed mode's action catalog. New code says OneHanded; the strings this
+         replaces said pie, and the rename commit takes the old ones with it. -->
+    <string name="onehanded_group_system">System</string>
+    <string name="onehanded_group_media">Media</string>
+    <string name="onehanded_group_toggles">Toggles</string>
+    <string name="onehanded_group_apps">Apps</string>
+    <string name="onehanded_group_settings">Settings</string>
+
+    <string name="onehanded_need_nothing">Works straight away</string>
+    <string name="onehanded_need_write_settings">Needs modify system settings</string>
+    <string name="onehanded_need_policy_access">Needs Do Not Disturb access</string>
+    <string name="onehanded_need_accessibility">Needs the accessibility service</string>
+    <string name="onehanded_need_notification_access">Needs notification access</string>
+
+    <string name="onehanded_action_scroll_down">Scroll down</string>
+    <string name="onehanded_action_scroll_up">Scroll up</string>
+    <string name="onehanded_action_rotate_portrait">Lock to portrait</string>
+    <string name="onehanded_action_rotate_landscape">Lock to landscape</string>
+    <string name="onehanded_action_rotate_auto">Rotate with the phone</string>
+
+    <string name="onehanded_action_play_pause">Play or pause</string>
+    <string name="onehanded_action_next_track">Next track</string>
+    <string name="onehanded_action_previous_track">Previous track</string>
+    <string name="onehanded_action_stop_media">Stop playing</string>
+    <string name="onehanded_action_fast_forward">Forward</string>
+    <string name="onehanded_action_rewind">Rewind</string>
+
+    <string name="onehanded_action_adaptive_brightness">Adaptive brightness</string>
+    <string name="onehanded_action_ringer_normal">Ring</string>
+    <string name="onehanded_action_ringer_vibrate">Vibrate</string>
+    <string name="onehanded_action_ringer_silent">Silent</string>
+    <string name="onehanded_action_volume_up">Volume up</string>
+    <string name="onehanded_action_volume_down">Volume down</string>
+    <string name="onehanded_action_brightness_up">Brighter</string>
+    <string name="onehanded_action_brightness_down">Dimmer</string>
+    <string name="onehanded_action_volume_panel">Volume panel</string>
+    <string name="onehanded_action_internet_panel">Wi-Fi and mobile data</string>
+    <string name="onehanded_action_nfc_panel">NFC</string>
+    <string name="onehanded_action_cast">Cast</string>
+    <string name="onehanded_action_bluetooth">Bluetooth</string>
+    <string name="onehanded_action_location">Location</string>
+    <string name="onehanded_action_airplane">Airplane mode</string>
+    <string name="onehanded_action_hotspot">Hotspot</string>
+
+    <string name="onehanded_action_camera">Camera</string>
+    <string name="onehanded_action_dialer">Phone</string>
+    <string name="onehanded_action_alarms">Alarms</string>
+    <string name="onehanded_action_timers">Timers</string>
+    <string name="onehanded_action_voice_assistant">Voice assistant</string>
+    <string name="onehanded_action_web_search">Search the web</string>
+    <string name="onehanded_action_app_calculator">Calculator</string>
+    <string name="onehanded_action_app_calendar">Calendar</string>
+    <string name="onehanded_action_app_contacts">Contacts</string>
+    <string name="onehanded_action_app_email">Email</string>
+    <string name="onehanded_action_app_gallery">Photos</string>
+    <string name="onehanded_action_app_maps">Maps</string>
+    <string name="onehanded_action_app_market">Play Store</string>
+    <string name="onehanded_action_app_messaging">Messages</string>
+    <string name="onehanded_action_app_music">Music</string>
+
+    <string name="onehanded_action_battery">Battery</string>
+    <string name="onehanded_action_battery_saver">Battery saver</string>
+    <string name="onehanded_action_display">Display</string>
+    <string name="onehanded_action_night_light">Night Light</string>
+    <string name="onehanded_action_sound">Sound</string>
+    <string name="onehanded_action_apps">Apps</string>
+    <string name="onehanded_action_notification_settings">Notifications</string>
+    <string name="onehanded_action_network">Network</string>
+    <string name="onehanded_action_storage">Storage</string>
+    <string name="onehanded_action_accessibility">Accessibility</string>
+    <string name="onehanded_action_language">Language</string>
+    <string name="onehanded_action_keyboard">Keyboard</string>
+    <string name="onehanded_action_privacy">Privacy</string>
+    <string name="onehanded_action_security">Security</string>
+    <string name="onehanded_action_accounts">Accounts</string>
+    <string name="onehanded_action_date_time">Date and time</string>
+    <string name="onehanded_action_about">About phone</string>
+    <string name="onehanded_action_developer">Developer options</string>
+    <string name="onehanded_action_home_app">Default home app</string>
+
+    <string name="onehanded_slider_flashlight_strength">Flashlight strength</string>
+    <string name="onehanded_slider_song_position">Song position</string>
+
+    <string name="onehanded_action_failed">The phone refused that.</string>
+    <string name="onehanded_no_page">No settings page for that on this phone.</string>
+    <string name="onehanded_no_app">No app on this phone answers that.</string>
+    <string name="onehanded_media_missing">Nothing is playing right now.</string>
+    <string name="onehanded_needs_notification_access">Android needs you to allow notification access for media controls.</string>
+    <string name="onehanded_torch_no_levels">The flash on this phone has no brightness levels.</string>
 </resources>

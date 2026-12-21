@@ -66,6 +66,8 @@ import app.uncomplace.data.OneHandedSlice
 import app.uncomplace.data.OneHandedSliceKind
 import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.OneHandedTheme
+import app.uncomplace.onehanded.OneHandedCatalog
+import app.uncomplace.onehanded.OneHandedNeed
 import app.uncomplace.ui.systemBarsInsets
 import androidx.compose.foundation.layout.asPaddingValues
 
@@ -598,6 +600,17 @@ private fun SliceEditor(
     var holdingFor by remember { mutableStateOf<Int?>(null) }
     val dynamic = ring.kind != app.uncomplace.data.OneHandedRingKind.STATIC
 
+    // The catalog is seventy-odd actions, so the picker lists them under the group they belong
+    // to. The order comes from OneHandedCatalog, which a test holds to the enum.
+    val actionSections = OneHandedCatalog.groups.map { (group, actions) ->
+        stringResource(group.labelRes) to actions.map { it.id to stringResource(it.labelRes) }
+    }
+    // The grants, on the rows that need one, so nothing in the list is a surprise after a pick.
+    val needNotes = OneHandedCatalog.all.mapNotNull { action ->
+        val need = OneHandedCatalog.need(action)
+        if (need == OneHandedNeed.Nothing) null else action.id to stringResource(need.labelRes)
+    }.toMap()
+
     fun write(slices: List<OneHandedSlice>) {
         store.putRing(ring.copy(slices = slices.take(OneHandedSetup.MAX_SLICES)))
     }
@@ -798,9 +811,10 @@ private fun SliceEditor(
     }
 
     if (pickingAction) {
-        PickerDialog(
+        GroupedPickerDialog(
             title = stringResource(R.string.pie_add_action),
-            options = OneHandedAction.entries.map { it.id to stringResource(it.labelRes) },
+            sections = actionSections,
+            notes = needNotes,
             onDismiss = { pickingAction = false },
             onPick = { id ->
                 write(ring.slices + OneHandedSlice(OneHandedSliceKind.ACTION, id))
@@ -838,10 +852,11 @@ private fun SliceEditor(
     holdingFor?.let { index ->
         val slice = ring.slices.getOrNull(index)
         if (slice != null) {
-            PickerDialog(
+            GroupedPickerDialog(
                 title = stringResource(R.string.pie_slice_hold),
-                options = listOf("" to stringResource(R.string.pie_slice_hold_none)) +
-                    OneHandedAction.entries.map { it.id to stringResource(it.labelRes) },
+                sections = actionSections,
+                notes = needNotes,
+                leading = "" to stringResource(R.string.pie_slice_hold_none),
                 onDismiss = { holdingFor = null },
                 onPick = { id ->
                     val next = ring.slices.toMutableList()
@@ -852,6 +867,65 @@ private fun SliceEditor(
             )
         }
     }
+}
+
+/**
+ * The same list, with its groups as headings, for the action catalog.
+ *
+ * A flat list of seventy actions is a scroll with no shape to it; a heading per group is what
+ * makes "the media ones" findable without reading every row. [leading] is the one option that
+ * belongs above every group, which the hold picker uses for "Nothing".
+ */
+@Composable
+private fun GroupedPickerDialog(
+    title: String,
+    sections: List<Pair<String, List<Pair<String, String>>>>,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+    notes: Map<String, String> = emptyMap(),
+    leading: Pair<String, String>? = null,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                leading?.let { (id, label) ->
+                    ListItem(
+                        modifier = Modifier.clickable { onPick(id) },
+                    ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
+                }
+                sections.forEach { (heading, options) ->
+                    Text(
+                        text = heading.uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+                    )
+                    options.forEach { (id, label) ->
+                        val note = notes[id]
+                        ListItem(
+                            modifier = Modifier.clickable { onPick(id) },
+                        ) {
+                            Column {
+                                Text(label, style = MaterialTheme.typography.bodyMedium)
+                                if (note != null) {
+                                    Text(
+                                        text = note,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+        },
+    )
 }
 
 @Composable
