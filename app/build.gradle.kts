@@ -14,8 +14,9 @@ android {
         applicationId = "app.uncomplace"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "0.9.8"
+        // The tag and these two must agree; the release job refuses to publish otherwise.
+        versionCode = 39
+        versionName = "0.9.13"
     }
 
     signingConfigs {
