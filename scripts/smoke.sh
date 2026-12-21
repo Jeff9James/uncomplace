@@ -27,12 +27,13 @@ echo "captured the home screen"
 SIZE="$(adb shell wm size | tr -d '\r' | sed 's/.*: //')"
 WIDTH="$(echo "$SIZE" | cut -dx -f1)"
 HEIGHT="$(echo "$SIZE" | cut -dx -f2)"
-# The handle sits at 40% of the usable band, which on a 640px screen is about y=280; the middle
-# of the screen missed it on the first attempt.
-MIDDLE=$((HEIGHT * 2 / 5))
-# The handle's hit box is 28dp wide and sits just inside the gesture inset, so the swipe has to
-# start on the box in dp, not on the last few pixels: 38dp in from the edge is the middle of it
-# (24dp of gesture inset plus half the 28dp box).
+# The handle sits at the middle of the usable band by default (handlePosition 0.5), so the middle
+# of the screen is inside its 132dp-tall box. This used to swipe at 40% of the height, which
+# landed above the mark and missed it: the instrumented test proved the handle is on the edge and
+# that a swipe from the mark opens the ring, so the finger was the thing in the wrong place.
+MIDDLE=$((HEIGHT / 2))
+# The handle's touch target is 48dp wide and starts at the screen edge, so 38dp in from the edge
+# lands on it with 10dp to spare.
 DENSITY="$(adb shell wm density | tr -d '\r' | sed 's/.*: //')"
 test -n "$DENSITY"
 OFFSET=$((38 * DENSITY / 160))
