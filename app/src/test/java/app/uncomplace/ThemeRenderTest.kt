@@ -93,15 +93,17 @@ class ThemeRenderTest {
      * app decides the icon outline, so this is the whole path from JSON to pixels.
      */
     @Test
-    fun theThemeDecidesTheIconOutline() {
-        // The packs that keep the artwork filling the mask. tui-retro is an outline pack now,
-        // so its corner is the plate by design and it is not evidence about the mask.
-        val squareThemes = listOf("pixelated", "instrument")
+    fun everyThemeUsesTheOneIconMask() {
+        // A theme used to pick the icon's outline, so a square theme drew a square icon and this
+        // test proved it. The rule is the other way round now: an icon has one mask, the
+        // platform's, whatever the theme says. So every theme has to leave the icon box's corner
+        // cut away, and the surface behind shows there instead of artwork.
+        val themes = listOf("pixelated", "instrument", "default")
         composeRule.setContent {
             // A column, not a row: a tile pushed off the window edge is not captured, and a
             // capture of a node that is not on screen is not evidence of anything.
             Column {
-                squareThemes.forEach { id ->
+                themes.forEach { id ->
                     Box(modifier = Modifier.size(100.dp)) {
                         ThemeSurface(theme(id)) {
                             Surface(color = Color.Black) {
@@ -117,20 +119,6 @@ class ThemeRenderTest {
                         }
                     }
                 }
-                Box(modifier = Modifier.size(100.dp)) {
-                    ThemeSurface(theme("default")) {
-                        Surface(color = Color.Black) {
-                            AppTile(
-                                app = SampleApps.first(),
-                                onClick = {},
-                                onLongClick = {},
-                                modifier = Modifier.testTag("tile-default"),
-                                iconSizeDp = 72,
-                                labelLines = 1,
-                            )
-                        }
-                    }
-                }
             }
         }
         composeRule.waitForIdle()
@@ -141,30 +129,15 @@ class ThemeRenderTest {
         val cornerX = (14 * density).toInt() + 2
         val cornerY = (10 * density).toInt() + 2
 
-        squareThemes.forEach { id ->
+        themes.forEach { id ->
             val pixels = composeRule.onNodeWithTag("tile-$id").captureToImage().toPixelMap()
             val corner = pixels[cornerX, cornerY]
-            // Artwork at the corner, or the black surface behind the mask. The colour itself is
-            // no longer a fixed blue: a mono theme maps the artwork's luminance into the theme's
-            // colour, so this asks what the test is about, which is whether the corner was cut.
-            val ink = kotlin.math.abs(corner.red) + kotlin.math.abs(corner.green) +
-                kotlin.math.abs(corner.blue)
             assertTrue(
-                "$id asks for a square icon, so the corner of the icon box must be the " +
-                    "artwork, but it was ${corner.red},${corner.green},${corner.blue},${corner.alpha}",
-                ink > 0.05f,
+                "$id: the icon's corner must be cut by the one mask and show the surface " +
+                    "behind it, but it was ${corner.red},${corner.green},${corner.blue}",
+                corner.red < 0.05f && corner.green < 0.05f && corner.blue < 0.05f,
             )
         }
-
-        // The squircle cuts that corner away, so what is left there is the surface behind the
-        // icon (black), not the artwork's own blue.
-        val squircle = composeRule.onNodeWithTag("tile-default").captureToImage().toPixelMap()
-        val corner = squircle[cornerX, cornerY]
-        assertTrue(
-            "the squircle must cut the corner away, but it was " +
-                "${corner.red},${corner.green},${corner.blue},${corner.alpha}",
-            corner.blue < 0.05f,
-        )
     }
 
     /**
