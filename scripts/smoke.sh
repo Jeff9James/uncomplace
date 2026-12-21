@@ -27,14 +27,20 @@ echo "captured the home screen"
 SIZE="$(adb shell wm size | tr -d '\r' | sed 's/.*: //')"
 WIDTH="$(echo "$SIZE" | cut -dx -f1)"
 HEIGHT="$(echo "$SIZE" | cut -dx -f2)"
-MIDDLE=$((HEIGHT / 2))
+# The handle sits at 40% of the usable band, which on a 640px screen is about y=280; the middle
+# of the screen missed it on the first attempt.
+MIDDLE=$((HEIGHT * 2 / 5))
 EDGE=$((WIDTH - 4))
 INWARD=$((WIDTH - 220))
 echo "swiping from $EDGE to $INWARD at y=$MIDDLE on ${WIDTH}x${HEIGHT}"
-adb shell input swipe "$EDGE" "$MIDDLE" "$INWARD" "$MIDDLE" 400 || true
+# Slow enough for the drag threshold to be crossed rather than read as a fling.
+adb shell input swipe "$EDGE" "$MIDDLE" "$INWARD" "$MIDDLE" 900 || true
 sleep 2
 adb exec-out screencap -p > shots/pie-open.png
 echo "captured the pie"
+sleep 4
+adb exec-out screencap -p > shots/pie-after.png
+echo "captured the pie four seconds later"
 
 adb logcat -d > logcat.txt
 adb shell dumpsys activity activities > activities.txt
