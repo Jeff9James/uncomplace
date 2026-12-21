@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -62,21 +63,28 @@ fun PiePreview(
             ringName = ring.name,
             modifier = Modifier.fillMaxSize(),
         )
-        // The handle, at the edge it would be on the home screen.
+        // The handle, drawn by the same renderer the home screen uses, at the length and the
+        // shape the setup asks for. It used to be a fixed 6dp by 120dp capsule here, which is
+        // why the Shape and Handle length rows changed nothing he could see: the picture was
+        // lying about the thing it exists to show. It is still a picture, not a control.
         Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val thickness = 6.dp.toPx()
-                val x = if (setup.side == app.uncomplace.data.PieSide.LEFT) {
-                    thickness
-                } else {
-                    size.width - thickness
+                val handleHeight = with(density) { setup.handleLengthDp.dp.toPx() }
+                val centreY = size.height * setup.handlePosition
+                val top = (centreY - handleHeight / 2f)
+                    .coerceIn(0f, (size.height - handleHeight).coerceAtLeast(0f))
+                translate(top = top) {
+                    drawHandle(
+                        shape = setup.shape,
+                        color = colors.handle.copy(
+                            alpha = setup.handleOpacity.coerceAtLeast(HANDLE_MIN_OPACITY),
+                        ),
+                        thicknessDp = 6f,
+                        outerRight = setup.side != app.uncomplace.data.PieSide.LEFT,
+                        boxWidth = size.width,
+                        boxHeight = handleHeight,
+                    )
                 }
-                drawRoundRect(
-                    color = colors.handle.copy(alpha = setup.handleOpacity),
-                    topLeft = Offset(x - thickness / 2f, size.height * setup.handlePosition - 60.dp.toPx()),
-                    size = androidx.compose.ui.geometry.Size(thickness, 120.dp.toPx()),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(thickness / 2f),
-                )
             }
         }
     }

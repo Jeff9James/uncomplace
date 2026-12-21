@@ -552,14 +552,16 @@ private fun PieHandle(
     }
 }
 
-private fun DrawScope.drawHandle(
+internal fun DrawScope.drawHandle(
     shape: PieShape,
     color: Color,
     thicknessDp: Float = 6f,
     outerRight: Boolean = true,
+    boxWidth: Float = size.width,
+    boxHeight: Float = size.height,
 ) {
-    val w = size.width
-    val h = size.height
+    val w = boxWidth
+    val h = boxHeight
     val thickness = thicknessDp.dp.toPx()
     val left = if (outerRight) w - thickness else 0f
     when (shape) {

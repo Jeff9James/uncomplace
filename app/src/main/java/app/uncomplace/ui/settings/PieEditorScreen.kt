@@ -138,6 +138,14 @@ fun PieEditorScreen(
             // other apps.
             item {
                 setup.rings.firstOrNull { it.id == setup.primaryRingId }?.let { preview ->
+                    // It is a picture, and it says so, so it does not look like a control that
+                    // has failed to respond. The real handle is on the home screen.
+                    Text(
+                        text = stringResource(R.string.pie_preview_caption),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+                    )
                     PiePreview(
                         setup = setup,
                         ring = preview,
