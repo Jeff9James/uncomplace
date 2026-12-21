@@ -151,7 +151,6 @@ fun SettingsScreen(
                 settingsHub(uriHandler) { page = it }
             } else {
             if (page == SettingsPage.APPEARANCE) {
-            item { SectionHeader(stringResource(R.string.section_appearance)) }
             item {
                 val themesetStore = LocalThemesetStore.current
                 ListItem(
@@ -242,7 +241,6 @@ fun SettingsScreen(
             }
 
             if (page == SettingsPage.WIDGETS) {
-            item { SectionHeader(stringResource(R.string.section_widgets)) }
             item {
                 ListItem(
                     supportingContent = {
@@ -266,7 +264,6 @@ fun SettingsScreen(
             }
             }
             if (page == SettingsPage.ONE_HAND) {
-            item { SectionHeader(stringResource(R.string.pie_title)) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { showPie = true },
@@ -296,7 +293,6 @@ fun SettingsScreen(
             }
             }
             if (page == SettingsPage.LOCK_SCREEN) {
-            item { SectionHeader(stringResource(R.string.section_lock_screen)) }
             item { LockScreenSettings() }
             }
 
@@ -329,7 +325,6 @@ fun SettingsScreen(
             }
 
             if (page == SettingsPage.ACTION_CENTER) {
-            item { SectionHeader(stringResource(R.string.section_flow)) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { showFlow = true },
