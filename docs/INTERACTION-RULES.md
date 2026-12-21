@@ -90,6 +90,16 @@ the field and the buttons; these rules own the timing.
 | The ring's fill | A value that changes when the battery reports, not per frame; nothing but opacity moves | sweep `480 ms` strong ease-out; the glow pulses `1.44 s` each way, opacity only | `animate/SKILL.md` §4 Properties (transform and opacity only) |
 | The ring at 0% | A still ring at nothing is not animated | no arc drawn, no pulse on the fill | `animate/SKILL.md` §1 frequency gate |
 
+## The one handed mode's second actions and its way back
+
+| Interaction | Rule applied | Value | Source |
+| --- | --- | --- | --- |
+| A tap in the centre of a nested ring | The thing that took you in is the thing that takes you back; it must not close the ring | pops one level immediately, one haptic at level 2 | `gestures/SKILL.md` Release phase rules (the release does what the finger chose) |
+| A tap in the centre of the ring the handle opened | There is nowhere to go back to, so the centre is "away" | closes the ring | `animate/SKILL.md` §1 frequency gate |
+| A hold on the ring's centre | The deliberate phase is the point of a hold, and it is the same hold as a slice's | `500 ms`, the slice hold's own threshold, then the ring's second action; one haptic at level 3 | `gestures/SKILL.md` "Hold gestures are asymmetric" |
+| A hold on a group slice | A group is a slice, so its hold is a slice hold | same `500 ms`; a ring target opens that ring and keeps the ring open, anything else runs and closes | same |
+| The ring stepping aside | Nothing is drawn differently and nothing moves: the handle simply does not answer | no feedback at all | `animate/SKILL.md` §1 (a thing that does not happen gets no animation) |
+
 ## Insets and touch targets
 
 Not motion, but the same class of decision, and recorded because it shipped wrong once: the

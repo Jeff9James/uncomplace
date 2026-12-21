@@ -1,6 +1,7 @@
 package app.uncomplace.onehanded
 
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
@@ -12,6 +13,7 @@ import android.provider.Settings
 import androidx.annotation.StringRes
 import app.uncomplace.R
 import app.uncomplace.data.OneHandedAction
+import app.uncomplace.data.OneHandedHold
 import app.uncomplace.data.OneHandedSlider
 import app.uncomplace.flow.FlowAction
 import app.uncomplace.flow.FlowRule
@@ -155,6 +157,56 @@ object OneHandedRuntime {
 
     fun runHold(context: Context, actionId: String): OneHandedResult? =
         OneHandedAction.of(actionId)?.let { run(context, it) }
+
+    /**
+     * Running a hold's target, wherever the hold was: on a slice, on a group, or on the ring's
+     * centre. [OneHandedHold.Ring] returns null, because opening a ring is the ring's own move.
+     */
+    fun runTarget(
+        context: Context,
+        hold: OneHandedHold,
+        appComponent: String?,
+    ): OneHandedResult? = when (hold) {
+        is OneHandedHold.Ring -> null
+        is OneHandedHold.Action -> run(context, hold.action)
+        is OneHandedHold.App -> openApp(context, hold.component)
+        OneHandedHold.AppInfo -> openAppInfo(context, appComponent)
+    }
+
+    /** The app's own launcher entry, the same intent the home screen uses to open it. */
+    private fun openApp(context: Context, component: String): OneHandedResult {
+        val name = ComponentName.unflattenFromString(component)
+            ?: return OneHandedResult.Unavailable(R.string.pie_action_missing)
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            this.component = name
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            OneHandedResult.Done
+        }.getOrElse { OneHandedResult.Unavailable(R.string.pie_action_missing) }
+    }
+
+    /**
+     * The app's own settings page, which is what "app info" means on Android and the only route
+     * that needs no permission and no service. Force stop is deliberately not here: it needs
+     * either KILL_BACKGROUND_PROCESSES, which cannot stop a foreground app, or a click-by-text
+     * step in the flow runner, which does not exist yet. See docs/ONE-HANDED.md.
+     */
+    private fun openAppInfo(context: Context, appComponent: String?): OneHandedResult {
+        val packageName = appComponent
+            ?.let { ComponentName.unflattenFromString(it)?.packageName }
+            ?: return OneHandedResult.Unavailable(R.string.pie_action_missing)
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:$packageName")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            OneHandedResult.Done
+        }.getOrElse { OneHandedResult.Unavailable(R.string.pie_action_missing) }
+    }
 
     private fun toggleTorch(context: Context): OneHandedResult {
         val manager = context.getSystemService(CameraManager::class.java)

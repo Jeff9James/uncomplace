@@ -30,14 +30,17 @@ line this page draws.
 | Eight handle shapes | `handle.shape`: capsule, line, dot, notch, tab, chevron, wedge, pill. All eight, no purchase |
 | Swipe in from the handle, slide onto a slice, let go | The handle owns the whole gesture; release runs the slice |
 | Ready-made rings, plus one ring of your own | Four rings ship: your ring, toggles, sound and screen, recent apps. Any number more |
-| Rings inside rings (Pro in Pie) | A slice of kind `ring` opens that ring in place |
+| Rings inside rings (Pro in Pie) | A slice of kind `ring` opens that ring in place, and one tap in the ring's centre goes back to the ring it came from rather than closing everything |
 | Apps and their icons in the ring | Slice kind `app`, with the app's own label and icon |
 | Sliders that bend round the ring | Slice kind `slider`: media, ring and alarm volume, brightness. Dragged along its own arc, written while the finger moves |
 | Recent apps | A ring of the apps this launcher opened, most recent first |
 | Ring size, hole, gap, and how fast it opens down to instant | `look.sizeDp`, `look.holeDp`, `look.gapDeg`, `look.speedMs` (0 is instant) |
 | Haptics, and soft sounds | `look.haptic` 0-3, `look.sound` |
 | Colour styles | `look.theme`: tonal, AMOLED black, one colour of your own |
-| Hold a slice for a second action (Pro in Pie) | A slice's `hold` field, run when the slice is held 500 ms |
+| Hold a slice for a second action (Pro in Pie) | A slice's `hold` field, run when the slice is held 500 ms. It can run an action, open an app, open another ring, or show that app's own info page |
+| Hold a group or a ring for a second action (Pro in Pie) | A group is a `ring` slice and a ring has its own `hold`; the same 500 ms on a group slice or on the ring's centre runs it |
+| Steps aside in the apps you pick (Pro in Pie) | `stepAside` in the setup: a list of packages, and the ring does not open in them |
+| App info for a chosen app (Pro in Pie) | A hold target `appinfo` on an app slice opens that app's own settings page |
 | Backup and restore of the whole setup (Pro in Pie) | The setup is JSON: copy it out, paste one in, hand the schema to a model |
 | Pause it without turning it off | `enabled` in the setup, and the switch at the top of its settings |
 
@@ -72,9 +75,43 @@ feature, so it can be edited, renamed, or deleted like any other.
 - Page up / page down, scroll to top / bottom, act on the current app: these need the service to
   read or drive the screen's content, which `canRetrieveWindowContent=false` deliberately does not
   do.
-- Steps aside in games, full-screen video, landscape and the lock screen: a launcher is not on
-  screen there to step aside.
+- Steps aside in full-screen video, in landscape and on the lock screen. The list and the gate
+  exist (see below); those three triggers are separate work, and a launcher is not on screen in
+  two of them.
+- Force stop, for the app a slice points at. It needs either `KILL_BACKGROUND_PROCESSES`, which
+  cannot stop a foreground app and which this app does not hold, or a click-by-text step in the
+  flow runner, which does not exist yet. App info is built; force stop is the one row left open.
 - The Shizuku/adb actions: Night Light, grayscale, animation speed, show taps.
+
+## Second actions, rings inside rings, and stepping aside
+
+The one handed mode's four structural pieces, added together because they are one shape: a ring
+can hold another ring, a group can do something else when held, and the whole thing can keep out
+of the apps you choose.
+
+- **A ring inside a ring has a way back.** Releasing a `ring` slice pushes the ring it names onto
+  a stack. A tap in the centre of a ring that has a parent pops one level and leaves the ring
+  open; a tap in the centre of the ring the handle opened closes it, and so does a tap outside the
+  slices. The stack is `OneHandedRings`, and it is pure and tested.
+- **A hold runs a target, not just an action.** `hold` on a slice and on a ring is written as
+  `action:<id>`, `app:<flattened component>`, `ring:<ring id>` or `appinfo`. A bare action id is
+  still read as an action, so every setup written before targets existed keeps working. A group's
+  hold naming a ring opens that ring; anything else runs. The ring's own centre gets the same
+  treatment, so a ring is a group with a second action of its own. Both use the same 500 ms the
+  slice hold already used, so there is one hold threshold in the app, not two.
+- **Step-aside is a list, a rule and a gate.** `stepAside` holds package names; `OneHandedStepAside`
+  decides whether the ring stays shut; the handle asks it before it opens, and the settings page
+  lists every app with a switch. Honest status: the home screen is the app in front, so it passes
+  no foreground and the list never fires there. It takes effect the moment a host that draws the
+  ring over other apps passes the real package, which is the accessibility-overlay host and not
+  this work. The gate is in place and tested rather than left out, so that host only has to hand
+  the package over.
+
+The two surfaces a person sets this on are captured from the same composables the app draws, so a
+row that loses its switch or a picker that flattens seventy actions into one list shows up in a
+frame: `docs/screenshots/onehanded-step-aside.png` is the list of apps the ring stays out of, and
+`docs/screenshots/onehanded-hold-picker.png` is the hold picker, actions under their groups and
+what a hold can open under its own. Both come from `OneHandedHoldRenderTest`.
 
 ## Two handles, two edges
 
@@ -115,16 +152,19 @@ Schema), in `OneHandedSetup.SCHEMA_DOC`, and here:
     "theme": "tonal | amoled | custom", "color": "ARGB int, custom only"
   },
   "primaryRing": "the id of the ring the handle opens",
+  "stepAside": ["com.example.game", "the packages the ring stays shut in"],
   "rings": [
     { "id": "string", "kind": "static | recent", "name": "string, optional",
+      "hold": "what a hold on the ring's centre runs",
       "slices": [
         { "kind": "app", "value": "com.example/.Main" },
         { "kind": "action", "value": "any action id; docs/ONE-HANDED-ACTIONS.md lists all 74" },
         { "kind": "slider", "value": "media-volume | ring-volume | alarm-volume | brightness" },
         { "kind": "ring", "value": "the id of another ring" },
-        { "kind": "action", "value": "flashlight", "hold": "do-not-disturb", "label": "optional" }
+        { "kind": "action", "value": "flashlight", "hold": "action:do-not-disturb", "label": "optional" }
       ] }
-  ]
+  ],
+  "hold targets": "action:<id> | app:<flattened component> | ring:<ring id> | appinfo"
 }
 ```
 

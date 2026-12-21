@@ -163,8 +163,10 @@ enum class OneHandedSliceKind(val id: String) {
  * a ring. [label] is empty unless someone named the slice themselves; an app shows its own name
  * and an action its own label, so nothing on the ring is a word this file made up.
  *
- * [hold] is a second action id, run when the slice is held for a second before release. It is a
- * capability, not a paid feature: Pie sells it, this app does not.
+ * [hold] is what a hold on the slice runs: a target written by [OneHandedHolds], which is an
+ * action, an app, another ring, or the app's own info page. A bare action id is still read as an
+ * action, so a setup written before targets existed keeps working. It is a capability, not a paid
+ * feature: Pie sells it, this app does not.
  */
 data class OneHandedSlice(
     val kind: OneHandedSliceKind,
@@ -206,13 +208,19 @@ enum class OneHandedRingKind(val id: String) {
     }
 }
 
-/** A ring. [nameRes] is set for the rings that ship; a ring someone made carries [name]. */
+/**
+ * A ring. [nameRes] is set for the rings that ship; a ring someone made carries [name].
+ *
+ * [hold] is what a hold on the ring's own centre runs, in the same form as [OneHandedSlice.hold]: a
+ * ring is a group, and a group gets a second action of its own.
+ */
 data class OneHandedRing(
     val id: String,
     @StringRes val nameRes: Int = 0,
     val name: String = "",
     val kind: OneHandedRingKind = OneHandedRingKind.STATIC,
     val slices: List<OneHandedSlice> = emptyList(),
+    val hold: String = "",
 ) {
     fun toJson(): JSONObject {
         val array = JSONArray()
@@ -222,6 +230,7 @@ data class OneHandedRing(
             .put("kind", kind.id)
             .put("name", name)
             .put("slices", array)
+            .also { json -> if (hold.isNotBlank()) json.put("hold", hold) }
     }
 }
 
@@ -276,6 +285,8 @@ data class OneHandedSetup(
     val color: Int? = null,
     val primaryRingId: String = PRIMARY_RING_ID,
     val rings: List<OneHandedRing> = defaultRings(),
+    /** Packages the ring stays shut in. Read by [OneHandedStepAside]. */
+    val stepAside: List<String> = emptyList(),
     val ignoredFields: List<String> = emptyList(),
 ) {
     fun ring(id: String): OneHandedRing? = rings.firstOrNull { it.id == id }
@@ -302,6 +313,7 @@ data class OneHandedSetup(
                 .put("theme", theme.id)
                 .also { json -> color?.let { json.put("color", it) } })
             .put("primaryRing", primaryRingId)
+            .put("stepAside", JSONArray(stepAside))
             .put("rings", array)
     }
 
@@ -337,16 +349,19 @@ data class OneHandedSetup(
                 "theme": "tonal | amoled | custom", "color": "ARGB int, custom only"
               },
               "primaryRing": "the id of the ring the handle opens",
+              "stepAside": ["com.example.game", "the packages the ring stays shut in"],
               "rings": [
                 { "id": "string", "kind": "static | recent", "name": "string, optional",
+                  "hold": "what a hold on the ring's centre runs",
                   "slices": [
                     { "kind": "app", "value": "com.example/.Main" },
                     { "kind": "action", "value": "any action id; docs/ONE-HANDED-ACTIONS.md lists all 74" },
                     { "kind": "slider", "value": "media-volume | ring-volume | alarm-volume | brightness" },
                     { "kind": "ring", "value": "the id of another ring" },
-                    { "kind": "action", "value": "flashlight", "hold": "do-not-disturb", "label": "optional" }
+                    { "kind": "action", "value": "flashlight", "hold": "action:do-not-disturb", "label": "optional" }
                   ] }
-              ]
+              ],
+              "hold targets": "action:<id> | app:<flattened component> | ring:<ring id> | appinfo"
             }
         """.trimIndent()
 
@@ -416,7 +431,15 @@ data class OneHandedSetup(
 
         fun fromJson(json: JSONObject, fallback: OneHandedSetup = Default): OneHandedSetup {
             val ignored = ArrayList<String>()
-            val known = setOf("schemaVersion", "enabled", "handle", "look", "primaryRing", "rings")
+            val known = setOf(
+                "schemaVersion",
+                "enabled",
+                "handle",
+                "look",
+                "primaryRing",
+                "stepAside",
+                "rings",
+            )
             json.keys().forEach { key -> if (key !in known) ignored += key }
 
             val handle = json.optJSONObject("handle")
@@ -452,8 +475,17 @@ data class OneHandedSetup(
                 color = if (look?.has("color") == true) look.optInt("color") else fallback.color,
                 primaryRingId = if (rings.any { it.id == primary }) primary else rings.first().id,
                 rings = rings,
+                stepAside = readStrings(json.optJSONArray("stepAside")),
                 ignoredFields = ignored,
             )
+        }
+
+        /** A plain list of strings, with blank entries dropped rather than kept as holes. */
+        private fun readStrings(array: JSONArray?): List<String> {
+            if (array == null) return emptyList()
+            return (0 until array.length())
+                .mapNotNull { index -> array.optString(index).trim().ifEmpty { null } }
+                .distinct()
         }
 
         /**
@@ -482,6 +514,7 @@ data class OneHandedSetup(
                     name = entry.optString("name"),
                     kind = OneHandedRingKind.of(entry.optString("kind")) ?: OneHandedRingKind.STATIC,
                     slices = slices,
+                    hold = entry.optString("hold"),
                 )
             }
             return rings.ifEmpty { fallback }

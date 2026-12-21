@@ -61,6 +61,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.OneHandedHold
+import app.uncomplace.data.OneHandedHolds
+import app.uncomplace.data.OneHandedRings
+import app.uncomplace.data.OneHandedStepAside
 import app.uncomplace.data.OneHandedAction
 import app.uncomplace.data.OneHandedRing
 import app.uncomplace.data.OneHandedRingKind
@@ -122,6 +126,13 @@ fun OneHandedLayer(
     modifier: Modifier = Modifier,
     hintShown: Boolean = true,
     onHintSeen: () -> Unit = {},
+    /**
+     * The app in front, when the host knows it. The home screen is the app in front, so it passes
+     * nothing; a host that draws the ring over other apps passes the real package and the
+     * step-aside list starts doing its job.
+     */
+    foreground: String? = null,
+    stepAside: List<String> = emptyList(),
 ) {
     if (!setup.enabled) return
 
@@ -135,7 +146,9 @@ fun OneHandedLayer(
         .calculateRightPadding(layoutDirection)
 
     var open by remember { mutableStateOf(false) }
-    var ringId by remember { mutableStateOf(setup.primaryRingId) }
+    // Which ring is open, as a stack, so a ring inside a ring can come back to its parent.
+    var ringStack by remember { mutableStateOf(OneHandedRings.open(setup.primaryRingId)) }
+    val ringId = OneHandedRings.current(ringStack, setup.primaryRingId)
     var selected by remember { mutableIntStateOf(-1) }
     var holdReady by remember { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }
@@ -177,12 +190,28 @@ fun OneHandedLayer(
         return index
     }
 
+    /** Whether a point is in the ring's hole, which is the centre and the way back. */
+    fun inHole(position: Offset, holePx: Float): Boolean {
+        val dx = position.x - center.x
+        val dy = position.y - center.y
+        return OneHandedGeometry.distance(dx, dy) < holePx / 2f
+    }
+
     /** What a released slice does. A ring slice leaves the ring open on the ring it names. */
     fun run(index: Int, held: Boolean) {
         val item = liveItems.getOrNull(index) ?: return
-        val holdId = liveRing.slices.getOrNull(index)?.hold.orEmpty()
-        if (held && holdId.isNotBlank()) {
-            report(context, OneHandedRuntime.runHold(context, holdId) ?: return)
+        val hold = OneHandedHolds.parse(liveRing.slices.getOrNull(index)?.hold.orEmpty())
+        if (held && hold != null) {
+            // A group's hold can open the ring it names instead of running anything; everything
+            // else goes through the one place that knows how to run a target.
+            if (hold is OneHandedHold.Ring) {
+                ringStack = OneHandedRings.descend(ringStack, hold.ringId)
+                selected = -1
+                haptic(2)
+            } else {
+                val component = (item as? OneHandedItem.App)?.app?.componentName?.flattenToString()
+                OneHandedRuntime.runTarget(context, hold, component)?.let { report(context, it) }
+            }
             return
         }
         when (item) {
@@ -201,10 +230,23 @@ fun OneHandedLayer(
             is OneHandedItem.Action -> report(context, OneHandedRuntime.run(context, item.action))
             is OneHandedItem.Slider -> Unit
             is OneHandedItem.Ring -> {
-                ringId = item.ringId
+                ringStack = OneHandedRings.descend(ringStack, item.ringId)
                 selected = -1
                 haptic(2)
             }
+        }
+    }
+
+    /** What a hold on the ring's own centre runs. A ring target descends; anything else runs. */
+    fun runRingHold() {
+        val hold = OneHandedHolds.parse(liveRing.hold) ?: return
+        haptic(3)
+        if (hold is OneHandedHold.Ring) {
+            ringStack = OneHandedRings.descend(ringStack, hold.ringId)
+            selected = -1
+        } else {
+            OneHandedRuntime.runTarget(context, hold, null)?.let { report(context, it) }
+            open = false
         }
     }
 
@@ -285,12 +327,15 @@ fun OneHandedLayer(
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             down.consume()
+                            val downAt = System.currentTimeMillis()
+                            var at = down.position
                             selected = sliceAt(down.position, radiusPx, holePx)
                             var last = selected
                             var released = false
                             while (!released) {
                                 val event = awaitPointerEvent(PointerEventPass.Main)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                at = change.position
                                 val index = sliceAt(change.position, radiusPx, holePx)
                                 if (index != last) {
                                     last = index
@@ -301,13 +346,22 @@ fun OneHandedLayer(
                                 if (!change.pressed) released = true
                             }
                             val choice = selected
-                            if (choice >= 0) {
-                                run(choice, liveHold)
-                                open = liveItems.getOrNull(choice) is OneHandedItem.Ring
-                            } else {
-                                // A tap that is not on a slice closes the ring: the hole in the
-                                // middle and the space around it are both "away".
-                                open = false
+                            val hole = choice < 0 && inHole(at, holePx)
+                            val heldLongEnough = System.currentTimeMillis() - downAt >= HOLD_MS
+                            when {
+                                choice >= 0 -> {
+                                    run(choice, liveHold)
+                                    open = liveItems.getOrNull(choice) is OneHandedItem.Ring
+                                }
+                                // The centre is the way back: one tap goes up a level, and the
+                                // ring stays open. Only the ring the handle opened closes.
+                                hole && heldLongEnough && liveRing.hold.isNotBlank() -> runRingHold()
+                                hole && OneHandedRings.canGoBack(ringStack) -> {
+                                    ringStack = OneHandedRings.back(ringStack)
+                                    selected = -1
+                                    haptic(2)
+                                }
+                                else -> open = false
                             }
                         }
                     },
@@ -356,7 +410,9 @@ fun OneHandedLayer(
             // Applied inside the handle, after the offset and the size, so the gesture's area is
             // the box that is drawn. Outside them it is a pointer node on a box that has not been
             // sized yet, and the touch is not routed to the mark at all.
-            gesture = Modifier.pointerInput(setup.side, radiusPx, holePx) {
+            gesture = Modifier.pointerInput(setup.side, radiusPx, holePx, foreground, stepAside) {
+                // Steps aside in the apps it was told to: the handle draws, and does nothing.
+                if (OneHandedStepAside.blocks(stepAside, foreground)) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val origin = Offset(handleX, handleTop)
@@ -372,7 +428,7 @@ fun OneHandedLayer(
                             }
                             if (inward > with(density) { OneHandedSetup.OPEN_DISTANCE_DP.dp.toPx() }) {
                                 dragging = true
-                                ringId = setup.primaryRingId
+                                ringStack = OneHandedRings.open(setup.primaryRingId)
                                 selected = -1
                                 open = true
                                 haptic(1)
@@ -395,7 +451,7 @@ fun OneHandedLayer(
                         } else if (!change.pressed) {
                             // A tap on the handle opens the ring: there is no app underneath on
                             // the home screen to pass it through to. Recorded in docs/ONE-HANDED.md.
-                            ringId = setup.primaryRingId
+                            ringStack = OneHandedRings.open(setup.primaryRingId)
                             selected = -1
                             open = true
                             haptic(1)

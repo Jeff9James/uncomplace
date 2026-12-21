@@ -398,6 +398,18 @@
     <string name="pie_slice_move_down">Move it later</string>
     <string name="pie_slice_hold">Second action on hold</string>
     <string name="pie_slice_hold_none">Nothing</string>
+    <!-- The one handed mode's second actions and its step-aside list. -->
+    <string name="onehanded_hold_app_info">App info</string>
+    <string name="onehanded_hold_open_ring">Open %1$s</string>
+    <string name="onehanded_section_hold_open">What a hold opens</string>
+    <string name="onehanded_ring_hold">Second action on a hold of the centre</string>
+    <string name="onehanded_ring_hold_note">A hold on the ring\'s centre runs this. One tap in the centre goes back to the ring you came from.</string>
+    <string name="onehanded_section_step_aside">Steps aside</string>
+    <string name="onehanded_step_aside">Apps it stays out of</string>
+    <string name="onehanded_step_aside_note">The ring will not open in these apps. It takes effect wherever the ring is told which app is in front.</string>
+    <string name="onehanded_step_aside_none">None</string>
+    <string name="onehanded_step_aside_count">%1$d apps</string>
+    <string name="onehanded_search_apps">Search apps</string>
     <string name="pie_slices_empty">This ring has no slices yet.</string>
     <string name="pie_add_app">An app</string>
     <string name="pie_add_action">An action</string>

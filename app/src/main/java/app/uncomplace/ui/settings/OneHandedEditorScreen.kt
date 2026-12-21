@@ -56,6 +56,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.OneHandedHold
+import app.uncomplace.data.OneHandedHolds
+import app.uncomplace.data.OneHandedStepAside
 import app.uncomplace.data.OneHandedAction
 import app.uncomplace.data.OneHandedRing
 import app.uncomplace.data.OneHandedSetup
@@ -101,6 +104,7 @@ fun OneHandedEditorScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var showMore by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
+    var pickingStepAside by remember { mutableStateOf(false) }
 
     val ring = editingRing?.let { setup.ring(it) }
     if (ring != null) {
@@ -354,6 +358,37 @@ fun OneHandedEditorScreen(
             }
             }
 
+            item { SectionHeader(stringResource(R.string.onehanded_section_step_aside)) }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.onehanded_step_aside_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        TextButton(onClick = { pickingStepAside = true }) {
+                            Text(
+                                if (setup.stepAside.isEmpty()) {
+                                    stringResource(R.string.onehanded_step_aside_none)
+                                } else {
+                                    stringResource(
+                                        R.string.onehanded_step_aside_count,
+                                        setup.stepAside.size,
+                                    )
+                                },
+                            )
+                        }
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.onehanded_step_aside),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
             item { SectionHeader(stringResource(R.string.pie_section_rings)) }
             item {
                 Text(
@@ -570,6 +605,21 @@ fun OneHandedEditorScreen(
         )
     }
 
+    if (pickingStepAside) {
+        StepAsideDialog(
+            apps = apps,
+            selected = setup.stepAside,
+            onToggle = { packageName ->
+                store.edit { current ->
+                    current.copy(
+                        stepAside = OneHandedStepAside.toggle(current.stepAside, packageName),
+                    )
+                }
+            },
+            onDismiss = { pickingStepAside = false },
+        )
+    }
+
     message?.let { text ->
         AlertDialog(
             onDismissRequest = { message = null },
@@ -598,6 +648,7 @@ private fun SliceEditor(
     var pickingSlider by remember { mutableStateOf(false) }
     var pickingRing by remember { mutableStateOf(false) }
     var holdingFor by remember { mutableStateOf<Int?>(null) }
+    var holdingRing by remember { mutableStateOf(false) }
     val dynamic = ring.kind != app.uncomplace.data.OneHandedRingKind.STATIC
 
     // The catalog is seventy-odd actions, so the picker lists them under the group they belong
@@ -667,7 +718,7 @@ private fun SliceEditor(
                         leadingContent = { SliceLeading(slice, apps) },
                         supportingContent = {
                             Text(
-                                text = sliceLine(slice),
+                                text = sliceLine(slice, setup.rings),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         },
@@ -730,6 +781,26 @@ private fun SliceEditor(
                         TextButton(onClick = { adding = true }) {
                             Text(stringResource(R.string.pie_slice_add))
                         }
+                    }
+                }
+                item {
+                    ListItem(
+                        supportingContent = {
+                            Text(
+                                text = stringResource(R.string.onehanded_ring_hold_note),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            TextButton(onClick = { holdingRing = true }) {
+                                Text(holdLabel(ring.hold, setup.rings))
+                            }
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.onehanded_ring_hold),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
                     }
                 }
             }
@@ -854,19 +925,175 @@ private fun SliceEditor(
         if (slice != null) {
             GroupedPickerDialog(
                 title = stringResource(R.string.pie_slice_hold),
-                sections = actionSections,
+                sections = holdSections(
+                    rings = setup.rings,
+                    withAppInfo = slice.kind == OneHandedSliceKind.APP,
+                ),
                 notes = needNotes,
                 leading = "" to stringResource(R.string.pie_slice_hold_none),
                 onDismiss = { holdingFor = null },
-                onPick = { id ->
+                onPick = { picked ->
                     val next = ring.slices.toMutableList()
-                    next[index] = slice.copy(hold = id)
+                    next[index] = slice.copy(hold = holdValue(picked))
                     write(next)
                     holdingFor = null
                 },
             )
         }
     }
+
+    if (holdingRing) {
+        RingHoldPicker(
+            // The ring being edited is not offered: a ring that opens itself is no move.
+            rings = setup.rings.filter { it.id != ring.id },
+            onPick = { value ->
+                store.putRing(ring.copy(hold = value))
+                holdingRing = false
+            },
+            onDismiss = { holdingRing = false },
+        )
+    }
+}
+
+@Composable
+internal fun RingHoldPicker(
+    rings: List<OneHandedRing>,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    GroupedPickerDialog(
+        title = stringResource(R.string.onehanded_ring_hold),
+        sections = holdSections(rings = rings, withAppInfo = false),
+        notes = holdNotes(),
+        leading = "" to stringResource(R.string.pie_slice_hold_none),
+        onDismiss = onDismiss,
+        onPick = { picked -> onPick(holdValue(picked)) },
+    )
+}
+
+/** The label for a stored hold, so the page says what will run instead of its wire form. */
+@Composable
+private fun holdLabel(raw: String, rings: List<OneHandedRing>): String {
+    if (raw.isBlank()) return stringResource(R.string.pie_slice_hold_none)
+    val hold = OneHandedHolds.parse(raw) ?: return raw
+    return when (hold) {
+        is OneHandedHold.Action -> stringResource(hold.action.labelRes)
+        is OneHandedHold.App -> hold.component
+        is OneHandedHold.Ring -> {
+            val target = rings.firstOrNull { it.id == hold.ringId }
+            stringResource(
+                R.string.onehanded_hold_open_ring,
+                if (target == null) hold.ringId else ringName(target),
+            )
+        }
+        OneHandedHold.AppInfo -> stringResource(R.string.onehanded_hold_app_info)
+    }
+}
+
+/**
+ * What a hold can be set to, in the picker's shape: every action under the group it belongs to,
+ * then one group of the things a hold opens (another ring, and the app's own info page when the
+ * slice is an app). The catalog is seventy-odd actions, so it is grouped rather than one list.
+ */
+@Composable
+private fun holdSections(
+    rings: List<OneHandedRing>,
+    withAppInfo: Boolean,
+): List<Pair<String, List<Pair<String, String>>>> {
+    val actions = OneHandedCatalog.groups.map { (group, list) ->
+        stringResource(group.labelRes) to list.map { it.id to stringResource(it.labelRes) }
+    }
+    val opens = ArrayList<Pair<String, String>>()
+    if (withAppInfo) {
+        opens += OneHandedHolds.APP_INFO to stringResource(R.string.onehanded_hold_app_info)
+    }
+    rings.forEach { ring ->
+        opens += OneHandedHolds.format(OneHandedHold.Ring(ring.id)) to
+            stringResource(R.string.onehanded_hold_open_ring, ringName(ring))
+    }
+    if (opens.isEmpty()) return actions
+    return actions + (stringResource(R.string.onehanded_section_hold_open) to opens)
+}
+
+/** A picked id as the value a hold stores: a bare action id is written as `action:<id>`. */
+private fun holdValue(picked: String): String {
+    if (picked.isBlank()) return ""
+    val action = OneHandedAction.of(picked) ?: return picked
+    return OneHandedHolds.format(OneHandedHold.Action(action))
+}
+
+/** The grants, on the rows that need one, so a hold never picks an action that will not run. */
+@Composable
+private fun holdNotes(): Map<String, String> = OneHandedCatalog.all.mapNotNull { action ->
+    val need = OneHandedCatalog.need(action)
+    if (need == OneHandedNeed.Nothing) null else action.id to stringResource(need.labelRes)
+}.toMap()
+
+/** A ring's name as the page says it: its own string when it ships, its name when someone made it. */
+@Composable
+private fun ringName(ring: OneHandedRing): String = when {
+    ring.nameRes != 0 -> stringResource(ring.nameRes)
+    ring.name.isNotBlank() -> ring.name
+    else -> ring.id
+}
+
+/** Every app, with a switch each: the ring stays out of the ones that are on. */
+@Composable
+internal fun StepAsideDialog(
+    apps: List<InstalledApp>,
+    selected: List<String>,
+    onToggle: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val shown = remember(query, apps) {
+        if (query.isBlank()) {
+            apps
+        } else {
+            apps.filter { it.label.contains(query, ignoreCase = true) }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.onehanded_step_aside)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = { Text(stringResource(R.string.onehanded_search_apps)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                    items(shown, key = { it.componentName.flattenToString() }) { app ->
+                        val packageName = app.componentName.packageName
+                        ListItem(
+                            leadingContent = {
+                                Image(
+                                    bitmap = app.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            },
+                            trailingContent = {
+                                Switch(
+                                    checked = OneHandedStepAside.contains(selected, packageName),
+                                    onCheckedChange = { onToggle(packageName) },
+                                )
+                            },
+                            modifier = Modifier.clickable { onToggle(packageName) },
+                        ) {
+                            Text(app.label, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+        },
+    )
 }
 
 /**
@@ -1015,8 +1242,13 @@ private fun sliceTitle(slice: OneHandedSlice, apps: List<InstalledApp>): String 
     OneHandedSliceKind.RING -> slice.label.ifBlank { slice.value }
 }
 
-private fun sliceLine(slice: OneHandedSlice): String =
-    if (slice.hold.isBlank()) slice.kind.id else "${slice.kind.id} · hold: ${slice.hold}"
+@Composable
+private fun sliceLine(slice: OneHandedSlice, rings: List<OneHandedRing>): String =
+    if (slice.hold.isBlank()) {
+        slice.kind.id
+    } else {
+        slice.kind.id + " · " + holdLabel(slice.hold, rings)
+    }
 
 @Composable
 private fun SectionHeader(text: String) {
