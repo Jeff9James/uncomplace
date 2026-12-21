@@ -216,9 +216,4 @@ class WidgetStoreTest {
         assertEquals(0, reloaded.slotsOn(WidgetSurface.HOME).size)
     }
 
-    private fun widget(id: Int, label: String) = PlacedWidget(
-        appWidgetId = id,
-        provider = ComponentName("com.example", "Clock"),
-        label = label,
-    )
 }
