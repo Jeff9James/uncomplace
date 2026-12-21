@@ -319,6 +319,13 @@ data class OneHandedSetup(
     val haptic: Int = 2,
     val sound: Boolean = true,
     val theme: OneHandedTheme = OneHandedTheme.TONAL,
+
+    /**
+     * The ring's form, which is a different axis from the colour style above.
+     * [OneHandedRingTheme.EXPRESSIVE] is the ring as it has always been drawn, so a setup saved
+     * before this field existed renders exactly as it did.
+     */
+    val ringTheme: OneHandedRingTheme = OneHandedRingTheme.EXPRESSIVE,
     /** The custom colour, ARGB, used when [theme] is [OneHandedTheme.CUSTOM]. */
     val color: Int? = null,
     val primaryRingId: String = PRIMARY_RING_ID,
@@ -349,6 +356,7 @@ data class OneHandedSetup(
                 .put("haptic", haptic)
                 .put("sound", sound)
                 .put("theme", theme.id)
+                .put("ringTheme", ringTheme.id)
                 .also { json -> color?.let { json.put("color", it) } })
             .put("primaryRing", primaryRingId)
             .put("stepAside", JSONArray(stepAside))
@@ -384,7 +392,8 @@ data class OneHandedSetup(
                 "sizeDp": "160-320", "holeDp": "40-120, smaller than half the size",
                 "gapDeg": "0-12", "speedMs": "0-400, 0 is instant",
                 "haptic": "0-3", "sound": true,
-                "theme": "tonal | amoled | custom", "color": "ARGB int, custom only"
+                "theme": "tonal | amoled | custom", "color": "ARGB int, custom only",
+                "ringTheme": "expressive | glass | monolith | retro, the ring's form"
               },
               "primaryRing": "the id of the ring the handle opens",
               "stepAside": ["com.example.game", "the packages the ring stays shut in"],
@@ -510,6 +519,9 @@ data class OneHandedSetup(
                 sound = look?.optBoolean("sound") ?: fallback.sound,
                 theme = OneHandedTheme.entries.firstOrNull { it.id == look?.optString("theme") }
                     ?: fallback.theme,
+                ringTheme = OneHandedRingTheme.fromId(
+                    look?.optString("ringTheme")?.ifBlank { null } ?: fallback.ringTheme.id,
+                ),
                 color = if (look?.has("color") == true) look.optInt("color") else fallback.color,
                 primaryRingId = if (rings.any { it.id == primary }) primary else rings.first().id,
                 rings = rings,
