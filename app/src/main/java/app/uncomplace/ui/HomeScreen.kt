@@ -440,6 +440,7 @@ fun HomeScreen(
                                         showWidgetPicker = true
                                     } else {
                                         homePeek = true
+                                        settings.updateWidgetHintSeen(true)
                                     }
                                 },
                             )
@@ -458,6 +459,18 @@ fun HomeScreen(
                     if (!state.isDefaultLauncher) {
                         item(key = "home-role", span = { GridItemSpan(maxLineSpan) }) {
                             SetAsHomeCard(onSetAsDefault = onSetAsDefault)
+                        }
+                    }
+                    // The long press that brings hidden widgets back has no other signifier on this
+                    // screen, so it says itself here until the gesture has been used once.
+                    if (!settings.widgetsOnHome && !settings.widgetHintSeen) {
+                        item(key = "widget-hint", span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                text = stringResource(R.string.widget_reveal),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            )
                         }
                     }
                     if (jsonWidgets.isNotEmpty()) {
