@@ -1081,26 +1081,27 @@ private fun DrawScope.drawOneHandedGlyph(
     when (action) {
         OneHandedAction.PLAY_PAUSE -> drawPath(mediaTriangle(w, h, 0.3f, false), color = color)
 
+        // A skip is a short triangle against a heavy end bar. The bar is deliberately thicker
+        // than the glyph stroke and the triangle shorter than the others: at ring size a thin
+        // bar beside a long triangle read the same as the system chevron next to it.
         OneHandedAction.NEXT_TRACK -> {
-            drawPath(mediaTriangle(w, h, 0.18f, false), color = color)
-            drawLine(
+            drawPath(mediaTriangle(w, h, 0.14f, false, width = 0.42f, top = 0.16f, bottom = 0.84f), color = color)
+            drawRoundRect(
                 color = color,
-                start = Offset(w * 0.8f, h * 0.22f),
-                end = Offset(w * 0.8f, h * 0.78f),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
+                topLeft = Offset(w * 0.74f, h * 0.16f),
+                size = Size(w * 0.12f, h * 0.68f),
+                cornerRadius = CornerRadius(w * 0.03f),
             )
         }
 
         OneHandedAction.PREVIOUS_TRACK -> {
-            drawLine(
+            drawRoundRect(
                 color = color,
-                start = Offset(w * 0.2f, h * 0.22f),
-                end = Offset(w * 0.2f, h * 0.78f),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
+                topLeft = Offset(w * 0.14f, h * 0.16f),
+                size = Size(w * 0.12f, h * 0.68f),
+                cornerRadius = CornerRadius(w * 0.03f),
             )
-            drawPath(mediaTriangle(w, h, 0.18f, true), color = color)
+            drawPath(mediaTriangle(w, h, 0.44f, true, width = 0.42f, top = 0.16f, bottom = 0.84f), color = color)
         }
 
         OneHandedAction.STOP_MEDIA -> drawRoundRect(
@@ -1122,13 +1123,21 @@ private fun DrawScope.drawOneHandedGlyph(
 
         else -> when (OneHandedCatalog.group(action)) {
             OneHandedGroup.System -> {
-                // A chevron: "go on from here".
+                // A chevron: "go on from here". Longer arms and a lighter line than any
+                // transport mark, so it cannot be read as a skip.
                 val path = Path().apply {
-                    moveTo(w * 0.36f, h * 0.2f)
-                    lineTo(w * 0.64f, h * 0.5f)
-                    lineTo(w * 0.36f, h * 0.8f)
+                    moveTo(w * 0.34f, h * 0.14f)
+                    lineTo(w * 0.66f, h * 0.5f)
+                    lineTo(w * 0.34f, h * 0.86f)
                 }
-                drawPath(path, color = color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+                drawPath(
+                    path,
+                    color = color,
+                    style = Stroke(
+                        width = (stroke * 0.8f).coerceAtLeast(1f),
+                        cap = StrokeCap.Round,
+                    ),
+                )
             }
 
             OneHandedGroup.Media -> drawPath(mediaTriangle(w, h, 0.3f, false), color = color)
@@ -1197,13 +1206,21 @@ private fun DrawScope.drawOneHandedGlyph(
 }
 
 /** A filled triangle for the transport marks. [left] is where it starts, [flip] points it back. */
-private fun mediaTriangle(w: Float, h: Float, left: Float, flip: Boolean): Path {
-    val start = if (flip) left + 0.44f else left
-    val end = if (flip) left else left + 0.44f
+private fun mediaTriangle(
+    w: Float,
+    h: Float,
+    left: Float,
+    flip: Boolean,
+    width: Float = 0.44f,
+    top: Float = 0.18f,
+    bottom: Float = 0.82f,
+): Path {
+    val start = if (flip) left + width else left
+    val end = if (flip) left else left + width
     return Path().apply {
-        moveTo(w * start, h * 0.18f)
+        moveTo(w * start, h * top)
         lineTo(w * end, h * 0.5f)
-        lineTo(w * start, h * 0.82f)
+        lineTo(w * start, h * bottom)
         close()
     }
 }

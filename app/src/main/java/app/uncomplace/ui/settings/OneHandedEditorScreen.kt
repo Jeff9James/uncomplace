@@ -1185,8 +1185,24 @@ internal fun OneHandedActionRows(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
             )
+            // When every action in the group needs the same grant, the group says it once. Ten
+            // rows repeating "Needs the accessibility service" is a wall, not information. A row
+            // that needs something its group does not still says so on the row itself.
+            val sharedNote = options
+                .takeIf { rows -> rows.isNotEmpty() && rows.all { (id, _) -> notes[id] != null } }
+                ?.mapNotNull { (id, _) -> notes[id] }
+                ?.distinct()
+                ?.singleOrNull()
+            if (sharedNote != null) {
+                Text(
+                    text = sharedNote,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                )
+            }
             options.forEach { (id, label) ->
-                val note = notes[id]
+                val note = if (sharedNote == null) notes[id] else null
                 ListItem(
                     modifier = Modifier.clickable { onPick(id) },
                 ) {
