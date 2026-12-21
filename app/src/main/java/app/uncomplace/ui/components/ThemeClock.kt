@@ -67,6 +67,8 @@ fun ThemeClock(
     modifier: Modifier = Modifier,
     batteryPercent: Int? = null,
     charging: Boolean = false,
+    /** The prefix of this clock's test tags, so two clocks on one screen can both be measured. */
+    tag: String = "clock",
 ) {
     val clock = themeset.clock
     if (clock.placement == ClockStyle.PLACEMENT_NONE) return
@@ -97,9 +99,9 @@ fun ThemeClock(
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = horizontal) {
         Column(modifier = Modifier.fillMaxWidth().then(plate), horizontalAlignment = horizontal) {
             when (clock.style) {
-                "bitmap" -> BlockClock(timeText, scale, ink, horizontal, Modifier.testTag("clock-face"))
-                "ascii" -> AsciiClock(timeText, scale, ink, horizontal, Modifier.testTag("clock-face"))
-                "hairline" -> HairlineClock(timeText, scale, ink, horizontal, Modifier.testTag("clock-face"))
+                "bitmap" -> BlockClock(timeText, scale, ink, horizontal, Modifier.testTag("$tag-face"))
+                "ascii" -> AsciiClock(timeText, scale, ink, horizontal, Modifier.testTag("$tag-face"))
+                "hairline" -> HairlineClock(timeText, scale, ink, horizontal, Modifier.testTag("$tag-face"))
                 "panel" -> PanelClock(
                     timeText = timeText,
                     dateText = shortDateText.uppercase(),
@@ -153,7 +155,7 @@ fun ThemeClock(
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.em),
                     color = ink,
                     maxLines = 1,
-                    modifier = Modifier.testTag("clock-date"),
+                    modifier = Modifier.testTag("$tag-date"),
                 )
             }
         }

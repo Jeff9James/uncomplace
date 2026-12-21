@@ -285,18 +285,21 @@ BLOCK = {
 }
 
 ASCII = {
-    '0': [" _ ", "| |", "|_|"],
-    '1': ["   ", "  |", "  |"],
-    '2': [" _ ", " _|", "|_ "],
-    '3': [" _ ", " _|", " _|"],
-    '4': ["   ", "|_|", "  |"],
-    '5': [" _ ", "|_ ", " _|"],
-    '6': [" _ ", "|_ ", "|_|"],
-    '7': [" _ ", "  |", "  |"],
-    '8': [" _ ", "|_|", "|_|"],
-    '9': [" _ ", "|_|", " _|"],
-    ':': ["   ", " . ", "   "],
+    '0': ["  ___  ", " / _ \\ ", "| | | |", "| |_| |", " \\___/ "],
+    '1': ["  _    ", " / |   ", " | |   ", " | |   ", " |_|   "],
+    '2': ["  ___  ", " |__ \\ ", "   / / ", "  / /_ ", " |____|"],
+    '3': ["  ___  ", " |__ \\ ", "   _) |", "  __/ /", " |___/ "],
+    '4': ["  _  _ ", " | || |", " | || |", " |__  |", "    |_|"],
+    '5': ["  ___  ", " | __| ", " | _|  ", " | |___", " |____|"],
+    '6': ["   __  ", "  / /  ", " | |   ", " | |__ ", "  \\___|"],
+    '7': [" _____ ", "|___  |", "   / / ", "  / /  ", " /_/   "],
+    '8': ["  ___  ", " ( _ ) ", " / _ \\ ", "| (_) |", " \\___/ "],
+    '9': ["  ___  ", " / _ \\ ", "| (_) |", " \\__, |", "   /_/ "],
+    ':': ["       ", "   _   ", "  (_)  ", "   _   ", "  (_)  "],
+    ' ': ["       ", "       ", "       ", "       ", "       "],
 }
+
+CLOCK_DATE_GAP = 10  # the stated clearance under a drawn clock, as ThemeClock.CLOCK_DATE_GAP_DP
 
 SEG = {
     '0': 0b0111111, '1': 0b0000110, '2': 0b1011011, '3': 0b1001111, '4': 0b1100110,
@@ -332,16 +335,15 @@ def draw_block_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
 
 def draw_ascii_clock(img, x_dp, y_dp, time_text, scale, ink, align):
     d = ImageDraw.Draw(img)
-    size = 22 * scale
+    size = 13 * scale
     f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf', int(size * S))
-    lines = ["".join(ASCII.get(ch, ["   "] * 3)[row] for ch in time_text) for row in range(3)]
+    lines = ["".join(ASCII.get(ch, ["       "] * 5)[row] for ch in time_text) for row in range(5)]
     width = max(f.getlength(l) for l in lines)
     x = x_dp if align == 'start' else (x_dp + (360 - width / S) / 2 if align == 'center' else x_dp)
-    step = size * 0.85
+    step = size
     for i, line in enumerate(lines):
-        d.text((x * S, (y_dp + i * step) * S), line, font=f, fill=ink, stroke_width=1,
-               stroke_fill=ink)
-    return step * 3 + 4
+        d.text((x * S, (y_dp + i * step) * S), line, font=f, fill=ink)
+    return step * 5
 
 
 def draw_hairline_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
@@ -412,7 +414,7 @@ def draw_clock(img, theme, x_dp, y_dp, width_dp, time_text, date_text, short_dat
             y_dp += 16
     elif style == 'ascii':
         h = draw_ascii_clock(img, x_dp, y_dp, time_text, scale, ink, align)
-        y_dp += h + 4
+        y_dp += h + CLOCK_DATE_GAP
         if theme.clock.get('showDate', True):
             f = allo(11, 600, rond, 0.1)
             draw_text(d, (x_dp * S, y_dp * S), date_text.upper(), f, ink)
