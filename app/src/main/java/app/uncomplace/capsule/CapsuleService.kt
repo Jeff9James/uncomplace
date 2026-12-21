@@ -12,6 +12,7 @@ import android.graphics.PixelFormat
 import android.os.BatteryManager
 import android.os.Build
 import android.hardware.display.DisplayManager
+import android.view.Display
 import android.os.IBinder
 import android.view.Gravity
 import android.view.WindowManager
