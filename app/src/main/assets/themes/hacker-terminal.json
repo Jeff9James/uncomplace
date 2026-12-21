@@ -6,7 +6,7 @@
   "palette": { "mode": "static", "background": "#000000", "surface": "#04140A", "onSurface": "#39FF6A", "primary": "#39FF6A", "onPrimary": "#00170A", "secondary": "#39FF6A", "tertiary": "#39FF6A" },
   "type": { "family": "allo", "roundness": 0, "labelStyle": "mono", "weightShift": -50, "trackingEm": 0.01, "scale": 0.95 },
   "grid": { "flow": "list", "columns": 1, "iconSizeDp": 28, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 0, "rowSpacingDp": 0, "edgePaddingDp": 14, "labelGapDp": 0, "listIndex": true },
-  "clock": { "style": "ascii", "placement": "top", "scale": 1.3, "plate": "none", "showDate": true, "align": "start", "rule": true },
+  "clock": { "style": "segments", "placement": "top", "scale": 1.0, "plate": "none", "showDate": true, "align": "start", "rule": true },
   "label": { "show": true, "shadow": false, "plate": "none", "align": "start" },
   "footer": { "style": "status" },
   "texture": { "style": "scanlines", "alpha": 0.07, "scaleDp": 3 },

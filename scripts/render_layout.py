@@ -284,21 +284,6 @@ BLOCK = {
     '9': [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
 }
 
-ASCII = {
-    '0': ["  ___  ", " / _ \\ ", "| | | |", "| |_| |", " \\___/ "],
-    '1': ["  _    ", " / |   ", " | |   ", " | |   ", " |_|   "],
-    '2': ["  ___  ", " |__ \\ ", "   / / ", "  / /_ ", " |____|"],
-    '3': ["  ___  ", " |__ \\ ", "   _) |", "  __/ /", " |___/ "],
-    '4': ["  _  _ ", " | || |", " | || |", " |__  |", "    |_|"],
-    '5': ["  ___  ", " | __| ", " | _|  ", " | |___", " |____|"],
-    '6': ["   __  ", "  / /  ", " | |   ", " | |__ ", "  \\___|"],
-    '7': [" _____ ", "|___  |", "   / / ", "  / /  ", " /_/   "],
-    '8': ["  ___  ", " ( _ ) ", " / _ \\ ", "| (_) |", " \\___/ "],
-    '9': ["  ___  ", " / _ \\ ", "| (_) |", " \\__, |", "   /_/ "],
-    ':': ["       ", "   _   ", "  (_)  ", "   _   ", "  (_)  "],
-    ' ': ["       ", "       ", "       ", "       ", "       "],
-}
-
 CLOCK_DATE_GAP = 10  # the stated clearance under a drawn clock, as ThemeClock.CLOCK_DATE_GAP_DP
 
 SEG = {
@@ -333,17 +318,44 @@ def draw_block_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
     return cell * 7
 
 
-def draw_ascii_clock(img, x_dp, y_dp, time_text, scale, ink, align):
+def draw_segment_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
+    """Seven bars a digit, drawn: the same geometry ThemeClock.SegmentClock uses."""
     d = ImageDraw.Draw(img)
-    size = 13 * scale
-    f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf', int(size * S))
-    lines = ["".join(ASCII.get(ch, ["       "] * 5)[row] for ch in time_text) for row in range(5)]
-    width = max(f.getlength(l) for l in lines)
-    x = x_dp if align == 'start' else (x_dp + (360 - width / S) / 2 if align == 'center' else x_dp)
-    step = size
-    for i, line in enumerate(lines):
-        d.text((x * S, (y_dp + i * step) * S), line, font=f, fill=ink)
-    return step * 5
+    w = 22 * scale
+    h = 34 * scale
+    stroke = max(2, int(4 * scale * S))
+    o = stroke / S / 2
+    inset = w * 0.07
+    gap = w * 0.42
+    colon = stroke / S * 1.6
+    total = sum(colon + gap if ch == ':' else w + gap for ch in time_text)
+    x = x_dp if align == 'start' else (x_dp + (width_dp - total) / 2 if align == 'center'
+                                       else x_dp + width_dp - total)
+    for ch in time_text:
+        if ch == ':':
+            dot = int(stroke * 1.3)
+            d.rectangle([(x + o) * S, (y_dp + h * 0.3 + o) * S, (x + o) * S + dot,
+                         (y_dp + h * 0.3 + o) * S + dot], fill=ink)
+            d.rectangle([(x + o) * S, (y_dp + h * 0.64 + o) * S, (x + o) * S + dot,
+                         (y_dp + h * 0.64 + o) * S + dot], fill=ink)
+            x += colon + gap
+        else:
+            mask = SEG.get(ch, 0)
+            segs = [
+                ((x + inset, y_dp), (x + w - inset, y_dp)),
+                ((x + w, y_dp + inset), (x + w, y_dp + h / 2)),
+                ((x + w, y_dp + h / 2), (x + w, y_dp + h - inset)),
+                ((x + inset, y_dp + h), (x + w - inset, y_dp + h)),
+                ((x, y_dp + h / 2), (x, y_dp + h - inset)),
+                ((x, y_dp + inset), (x, y_dp + h / 2)),
+                ((x + inset, y_dp + h / 2), (x + w - inset, y_dp + h / 2)),
+            ]
+            for i, (a, b) in enumerate(segs):
+                if (mask >> i) & 1 == 1:
+                    d.line([(a[0] + o) * S, (a[1] + o) * S, (b[0] + o) * S, (b[1] + o) * S],
+                           fill=ink, width=stroke)
+            x += w + gap
+    return h
 
 
 def draw_hairline_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
@@ -369,11 +381,11 @@ def draw_hairline_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align)
             mask = SEG.get(ch, 0)
             segs = [
                 ((x + inset, y_dp), (x + w - inset, y_dp)),
-                ((x + w, y_dp + inset), (x + w, y_dp + h / 2 - inset)),
-                ((x + w, y_dp + h / 2 + inset), (x + w, y_dp + h - inset)),
+                ((x + w, y_dp + inset), (x + w, y_dp + h / 2)),
+                ((x + w, y_dp + h / 2), (x + w, y_dp + h - inset)),
                 ((x + inset, y_dp + h), (x + w - inset, y_dp + h)),
-                ((x, y_dp + h / 2 + inset), (x, y_dp + h - inset)),
-                ((x, y_dp + inset), (x, y_dp + h / 2 - inset)),
+                ((x, y_dp + h / 2), (x, y_dp + h - inset)),
+                ((x, y_dp + inset), (x, y_dp + h / 2)),
                 ((x + inset, y_dp + h / 2), (x + w - inset, y_dp + h / 2)),
             ]
             for i, (a, b) in enumerate(segs):
@@ -412,8 +424,8 @@ def draw_clock(img, theme, x_dp, y_dp, width_dp, time_text, date_text, short_dat
             f = allo(11, 600, rond, 0.1)
             draw_text(d, (x_dp * S, y_dp * S), date_text.upper(), f, ink)
             y_dp += 16
-    elif style == 'ascii':
-        h = draw_ascii_clock(img, x_dp, y_dp, time_text, scale, ink, align)
+    elif style in ('segments', 'ascii'):
+        h = draw_segment_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align)
         y_dp += h + CLOCK_DATE_GAP
         if theme.clock.get('showDate', True):
             f = allo(11, 600, rond, 0.1)

@@ -9,7 +9,7 @@ NAMES = {
 }
 NOTES = [
     'Hacker terminal: a list. One app per row, numbered, 28dp monochrome icon, name beside it; '
-    'the time drawn in characters; scanlines on its own black.',
+    'the time as seven-segment bars; scanlines on its own black.',
     'Pixelated: a poster. Block digits at 1.6x, three columns of 64dp pixel icons, no names at all, '
     'a 6dp margin on the left and a 26dp one on the right.',
     'Glassmorphism: a surface. A centred compact clock on a rounded glass plate, four columns of '

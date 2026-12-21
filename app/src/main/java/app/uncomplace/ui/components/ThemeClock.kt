@@ -100,7 +100,8 @@ fun ThemeClock(
         Column(modifier = Modifier.fillMaxWidth().then(plate), horizontalAlignment = horizontal) {
             when (clock.style) {
                 "bitmap" -> BlockClock(timeText, scale, ink, horizontal, Modifier.testTag("$tag-face"))
-                "ascii" -> AsciiClock(timeText, scale, ink, horizontal, Modifier.testTag("$tag-face"))
+                "segments", "ascii" ->
+                    SegmentClock(timeText, scale, ink, horizontal, Modifier.testTag("$tag-face"))
                 "hairline" -> HairlineClock(timeText, scale, ink, horizontal, Modifier.testTag("$tag-face"))
                 "panel" -> PanelClock(
                     timeText = timeText,
@@ -147,7 +148,8 @@ fun ThemeClock(
                 }
             }
             if (clock.style != "panel" && clock.style != "compact" && clock.showDate &&
-                (clock.style == "bitmap" || clock.style == "ascii" || clock.style == "hairline")
+                (clock.style == "bitmap" || clock.style == "segments" || clock.style == "ascii" ||
+                    clock.style == "hairline")
             ) {
                 Spacer(Modifier.height(CLOCK_DATE_GAP_DP.dp))
                 Text(
@@ -251,44 +253,92 @@ private fun BlockClock(
 }
 
 /**
- * The time in characters, three rows tall, in a monospaced face: what a terminal draws.
+ * The time as seven-segment strokes: the display a terminal or a bench instrument has.
  *
- * The face is the platform's monospace and not the theme's own, because ASCII art only lines up
- * if every character is the same width, and a theme's display face is not.
+ * It is drawn, not set in a font. A character table looked like the cheaper way to do this and was
+ * the wrong way twice over: the glyphs only line up in a monospace face at the size the table was
+ * designed for, and a character the font happens not to cover draws as the font's own placeholder,
+ * which is how a clock turned into a row of hexagons. Seven strokes have no font, no coverage and
+ * no fallback, and they are legible by construction.
+ *
+ * The weight is the difference between this and [HairlineClock]: these are bars, that is a hairline
+ * with the unlit segments ghosted in.
  */
 @Composable
-private fun AsciiClock(
+private fun SegmentClock(
     timeText: String,
     scale: Float,
     ink: Color,
     align: Alignment.Horizontal,
     modifier: Modifier = Modifier,
 ) {
-    // A terminal banner is five lines of characters, so the line box is the character cell and
-    // nothing else: 1.0em leading is what makes the underscores of one line meet the pipes of the
-    // next. Tighter leading overlapped them and the digits read as one smear.
-    val size = 13f * scale
-    val style = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
-        fontSize = size.sp,
-        lineHeight = size.sp,
-        letterSpacing = 0.sp,
-    )
-    Text(
-        text = AsciiDigits.lines(timeText).joinToString("\n"),
-        style = style,
-        color = ink,
-        maxLines = AsciiDigits.ROWS,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
-        textAlign = when (align) {
-            Alignment.CenterHorizontally -> TextAlign.Center
-            Alignment.End -> TextAlign.End
-            else -> TextAlign.Start
-        },
-        modifier = modifier.fillMaxWidth(),
-    )
+    // Sized against the rows it heads, not against the panel: a clock twice the height of a row
+    // stops being a header and becomes the screen.
+    val digitWidth = 22.dp * scale
+    val digitHeight = 34.dp * scale
+    val stroke = (4f * scale).dp
+    // Half a stroke of room on every side: a bar centred on the edge of the box is drawn half
+    // outside it, which reads as a bottom bar that is thinner than the rest.
+    Canvas(modifier = modifier.fillMaxWidth().height(digitHeight + stroke)) {
+        val w = digitWidth.toPx()
+        val h = digitHeight.toPx()
+        val strokePx = stroke.toPx()
+        val o = strokePx / 2f
+        // A small gap at the corners: enough that the bars read as segments, small enough that
+        // the digit reads as one figure rather than as scattered marks.
+        val inset = w * 0.07f
+        val gap = w * 0.42f
+        val colonWidth = strokePx * 1.6f
+        var total = 0f
+        timeText.forEach { char -> total += if (char == ':') colonWidth + gap else w + gap }
+        var x = when (align) {
+            Alignment.CenterHorizontally -> (size.width - total) / 2f
+            Alignment.End -> size.width - total
+            else -> 0f
+        }
+
+        fun segment(from: Offset, to: Offset) {
+            drawLine(
+                color = ink,
+                start = Offset(from.x + o, from.y + o),
+                end = Offset(to.x + o, to.y + o),
+                strokeWidth = strokePx,
+            )
+        }
+
+        timeText.forEach { char ->
+            if (char == ':') {
+                val dot = strokePx * 1.3f
+                drawRect(ink, topLeft = Offset(x + o, h * 0.3f + o), size = Size(dot, dot))
+                drawRect(ink, topLeft = Offset(x + o, h * 0.64f + o), size = Size(dot, dot))
+                x += colonWidth + gap
+            } else {
+                // a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle.
+                if (SegmentDigits.isLit(char, 0)) {
+                    segment(Offset(x + inset, 0f), Offset(x + w - inset, 0f))
+                }
+                if (SegmentDigits.isLit(char, 1)) {
+                    segment(Offset(x + w, inset), Offset(x + w, h / 2f))
+                }
+                if (SegmentDigits.isLit(char, 2)) {
+                    segment(Offset(x + w, h / 2f), Offset(x + w, h - inset))
+                }
+                if (SegmentDigits.isLit(char, 3)) {
+                    segment(Offset(x + inset, h), Offset(x + w - inset, h))
+                }
+                if (SegmentDigits.isLit(char, 4)) {
+                    segment(Offset(x, h / 2f), Offset(x, h - inset))
+                }
+                if (SegmentDigits.isLit(char, 5)) {
+                    segment(Offset(x, inset), Offset(x, h / 2f))
+                }
+                if (SegmentDigits.isLit(char, 6)) {
+                    segment(Offset(x + inset, h / 2f), Offset(x + w - inset, h / 2f))
+                }
+                x += w + gap
+            }
+        }
+    }
 }
 
 /**

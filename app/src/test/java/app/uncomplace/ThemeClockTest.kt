@@ -70,7 +70,7 @@ class ThemeClockTest {
      */
     @Test
     fun theDateClearsEveryDrawnClock() {
-        val styles = listOf("bitmap", "ascii", "hairline")
+        val styles = listOf("bitmap", "segments", "hairline")
         val themes = styles.associateWith { clockOf(it) }
         composeRule.setContent {
             Column(modifier = Modifier.background(Color.Black)) {
@@ -111,7 +111,7 @@ class ThemeClockTest {
      */
     @Test
     fun everyDigitIsDrawnToTheSameBaselineAndHeight() {
-        val theme = clockOf("ascii", showDate = false)
+        val theme = clockOf("segments", showDate = false)
         composeRule.setContent {
             ThemeSurface(theme) {
                 Column(modifier = Modifier.background(Color.Black)) {
@@ -155,7 +155,7 @@ class ThemeClockTest {
     /** The terminal clock at the size the theme draws it, for a person to look at. */
     @Test
     fun theTerminalClockAtItsRealSize() {
-        val theme = clockOf("ascii")
+        val theme = clockOf("segments")
         composeRule.setContent {
             ThemeSurface(theme) {
                 Box(

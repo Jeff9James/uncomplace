@@ -182,7 +182,7 @@ data class Themeset(
               },
 
               "clock": {
-                "style": "large | compact | mono | panel | bitmap | ascii | hairline (bitmap is block digits, ascii is drawn in characters, hairline is thin seven-segment strokes)",
+                "style": "large | compact | mono | panel | bitmap | segments | hairline (bitmap is block cells, segments is seven bars per digit, hairline is thin strokes with the unlit segments ghosted)",
                 "placement": "top | bottom | none",
                 "scale": "0.6-1.6, multiplies the clock's size",
                 "plate": "none | surface | ink: a filled box behind the header",
@@ -565,7 +565,14 @@ data class ClockStyle(
          * draws it as block digits, `ascii` draws it in characters, and `hairline` draws it as
          * thin seven-segment strokes: three different clocks, not one font swapped in.
          */
-        val STYLES = setOf("large", "compact", "mono", "panel", "bitmap", "ascii", "hairline")
+        /**
+         * `segments` is the terminal display: seven bars per digit, drawn, no font. `ascii` is the
+         * name it had while it was a character table; it is still read so a theme written against
+         * that build still applies, and it draws the same bars.
+         */
+        val STYLES = setOf(
+            "large", "compact", "mono", "panel", "bitmap", "segments", "ascii", "hairline",
+        )
         val ALIGNS = setOf("start", "center", "end")
         const val PLACEMENT_TOP = "top"
         const val PLACEMENT_BOTTOM = "bottom"

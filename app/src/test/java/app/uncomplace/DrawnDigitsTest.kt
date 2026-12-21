@@ -1,6 +1,5 @@
 package app.uncomplace
 
-import app.uncomplace.ui.components.AsciiDigits
 import app.uncomplace.ui.components.BlockDigits
 import app.uncomplace.ui.components.SegmentDigits
 import org.junit.Assert.assertEquals
@@ -45,48 +44,6 @@ class DrawnDigitsTest {
         assertEquals(BlockDigits.ROWS, rows.size)
         assertFalse(rows.any { it.contains('#') })
         assertFalse(BlockDigits.isLit('X', 0, 0))
-    }
-
-    @Test
-    fun everyCharacterDigitIsFiveLinesOfSevenCharacters() {
-        assertEquals(12, AsciiDigits.characters().size)
-        AsciiDigits.characters().forEach { char ->
-            val rows = AsciiDigits.glyph(char)
-            assertEquals("$char rows", AsciiDigits.ROWS, rows.size)
-            rows.forEach { row ->
-                assertEquals("$char row width", AsciiDigits.COLUMNS, row.length)
-            }
-        }
-    }
-
-    /**
-     * One baseline, one width: every digit puts ink on the top line and on the bottom line, so a
-     * time is a row of digits of the same height rather than a row of shapes that each sit at
-     * their own height. This is the fault the three-line table had.
-     */
-    @Test
-    fun everyDigitSharesOneBaselineAndOneWidth() {
-        ('0'..'9').forEach { digit ->
-            val rows = AsciiDigits.glyph(digit)
-            assertTrue("$digit has no ink on its top line", rows.first().any { it != ' ' })
-            assertTrue("$digit has no ink on its bottom line", rows.last().any { it != ' ' })
-        }
-    }
-
-    /** No two digits draw the same marks, or a time is ambiguous. */
-    @Test
-    fun noTwoCharacterDigitsAreTheSameShape() {
-        val shapes = ('0'..'9').map { AsciiDigits.glyph(it) }
-        assertEquals(10, shapes.toSet().size)
-    }
-
-    /** The block the terminal clock draws is five lines, and the colon is drawn in it. */
-    @Test
-    fun theCharacterClockIsFiveLinesOfTheWholeTime() {
-        val lines = AsciiDigits.lines("9:41")
-        assertEquals(AsciiDigits.ROWS, lines.size)
-        assertEquals(AsciiDigits.COLUMNS * 4, lines.first().length)
-        assertTrue("the colon is not drawn", AsciiDigits.lines(":").any { it.contains('_') })
     }
 
     @Test
