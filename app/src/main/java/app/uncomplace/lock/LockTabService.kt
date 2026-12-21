@@ -115,9 +115,7 @@ class LockTabService : AccessibilityService() {
                 TabEdge.LEFT -> Gravity.START or Gravity.CENTER_VERTICAL
                 TabEdge.BOTTOM -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                layoutName = "uncomplace lock tab"
-            }
+            setTitle("uncomplace lock tab")
         }
 
         val view = LockTabView(this).apply {
@@ -126,7 +124,7 @@ class LockTabService : AccessibilityService() {
             setOnClickListener { openPanel() }
         }
 
-        val added = runCatching { windowManager?.addView(view, layoutParams) }.isSuccess
+        val added = runCatching { windowManager().addView(view, layoutParams) }.isSuccess
         if (!added) return
         tab = view
         params = layoutParams
@@ -135,11 +133,14 @@ class LockTabService : AccessibilityService() {
 
     private fun removeTab() {
         val view = tab ?: return
-        runCatching { windowManager?.removeView(view) }
+        runCatching { windowManager().removeView(view) }
         tab = null
         params = null
         showing = false
     }
+
+    private fun windowManager(): WindowManager =
+        getSystemService(WindowManager::class.java)
 
     private fun accentOf(settings: LockSettingsStore): Int =
         if (settings.accentArgb == 0) DEFAULT_ACCENT else settings.accentArgb

@@ -147,7 +147,7 @@ fun LockPanel(
 
 @Composable
 private fun LockHeader(onClose: () -> Unit, onUnlock: () -> Unit, accent: Color) {
-    val now by produceState(initialValue = LocalDateTime.now()) {
+    val now by produceState<LocalDateTime>(initialValue = LocalDateTime.now()) {
         while (true) {
             value = LocalDateTime.now()
             delay(1_000L)
@@ -546,25 +546,25 @@ private fun formatTime(timestamp: Long): String =
 private fun ControlsPage(accent: Color) {
     val context = LocalContext.current
     val controls = remember(context) { LockControls(context) }
-    val brightness = produceState(initialValue = controls.brightness()) {
+    val brightness = produceState<Float>(initialValue = controls.brightness()) {
         while (true) {
             value = controls.brightness()
             delay(2_000L)
         }
     }
-    val torch = produceState(initialValue = controls.isTorchOn()) {
+    val torch = produceState<Boolean>(initialValue = controls.isTorchOn()) {
         while (true) {
             value = controls.isTorchOn()
             delay(2_000L)
         }
     }
-    val volume = produceState(initialValue = controls.volumeFraction()) {
+    val volume = produceState<Float>(initialValue = controls.volumeFraction()) {
         while (true) {
             value = controls.volumeFraction()
             delay(2_000L)
         }
     }
-    val dnd = produceState(initialValue = controls.isDoNotDisturb()) {
+    val dnd = produceState<Boolean>(initialValue = controls.isDoNotDisturb()) {
         while (true) {
             value = controls.isDoNotDisturb()
             delay(2_000L)
@@ -672,7 +672,7 @@ private fun ControlRow(
 private fun MusicRow(accent: Color) {
     val context = LocalContext.current
     val music = remember(context) { LockMusic(context) }
-    val nowPlaying by produceState(initialValue = music.nowPlaying()) {
+    val nowPlaying by produceState<Pair<Boolean, String>?>(initialValue = music.nowPlaying()) {
         while (true) {
             value = music.nowPlaying()
             delay(2_000L)
@@ -705,7 +705,7 @@ private fun MusicRow(accent: Color) {
 @Composable
 private fun ShortcutRow(accent: Color) {
     val context = LocalContext.current
-    val shortcuts by produceState(initialValue = emptyList<Pair<String, Intent>>()) {
+    val shortcuts by produceState<List<Pair<String, Intent>>>(initialValue = emptyList()) {
         value = runCatching { LockShortcuts(context).shortcuts(limit = 4) }.getOrDefault(emptyList())
     }
     if (shortcuts.isEmpty()) return
@@ -895,7 +895,7 @@ private fun CalendarPage(calendar: LocalCalendarStore, accent: Color) {
 private fun StatusPage(accent: Color) {
     val context = LocalContext.current
     val readings = remember(context) { LockStatus(context) }
-    val snapshot by produceState(initialValue = readings.read()) {
+    val snapshot by produceState<List<Pair<String, String>>>(initialValue = readings.read()) {
         while (true) {
             value = readings.read()
             delay(5_000L)

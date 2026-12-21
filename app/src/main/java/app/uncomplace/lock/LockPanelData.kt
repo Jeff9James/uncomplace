@@ -197,9 +197,9 @@ class LockNotificationListener : NotificationListenerService() {
         val settings = LockSettingsStore(this)
         LockNotifications.attach(this, settings.retentionDays)
         LockNotifications.replaceAll(
-            runCatching { activeNotifications?.map { it.toLockNotification(this) } }
-                .getOrDefault(emptyList())
-                .filterNotNull(),
+            runCatching { activeNotifications?.mapNotNull { it.toLockNotification(this) } }
+                .getOrNull()
+                .orEmpty(),
         )
     }
 

@@ -190,18 +190,19 @@ class LockShortcuts(private val context: Context) {
     fun shortcuts(limit: Int): List<Pair<String, Intent>> {
         val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
             ?: return emptyList()
-        val activities = runCatching {
-            launcherApps.getActivityList(null, android.os.Process.myUserHandle())
-        }.getOrDefault(emptyList())
-        return activities
-            .sortedBy { it.label.lowercase(Locale.getDefault()) }
-            .take(limit)
-            .map { activity ->
-                activity.label.toString() to Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_LAUNCHER)
-                    component = activity.componentName
-                }
-            }
+        val activities: List<android.content.pm.LauncherActivityInfo> =
+            runCatching { launcherApps.getActivityList(null, android.os.Process.myUserHandle()) }
+                .getOrNull()
+                .orEmpty()
+        val shortcuts = ArrayList<Pair<String, Intent>>(activities.size)
+        for (activity in activities) {
+            val intent = Intent(Intent.ACTION_MAIN)
+            intent.addCategory(Intent.CATEGORY_LAUNCHER)
+            intent.component = activity.componentName
+            shortcuts.add(activity.label.toString() to intent)
+        }
+        shortcuts.sortBy { entry -> entry.first.lowercase(Locale.getDefault()) }
+        return shortcuts.take(limit)
     }
 }
 

@@ -1,0 +1,139 @@
+# The lock screen
+
+Two things are true at once about an Android lock screen: it is the most useful place to put a
+widget, and there is no API for putting one there. This document says what the app does instead,
+what each route costs, and what has and has not been seen working on a phone.
+
+## What is built
+
+- A widget belongs to a **surface**. `WidgetStore` keeps `HOME` and `LOCK` slots side by side;
+  a slot remembers its surface across a restart, and a slot written by an older build reads back
+  as a home slot. Moving one is an action on the slot, not a copy.
+- A **tab** sits at the edge of the lock screen. Tap it and the panel opens over the keyguard,
+  still locked.
+- The **panel** has pages: Widgets, Notifications, Controls, Notes, Calendar, Status. Which pages
+  are on, and in what order, is the user's choice.
+- The **Widgets page hosts any installed app's widget**, at the widget's own size, through the
+  same `AppWidgetHost` mechanism the home screen uses. A widget placed there is bound by the
+  system, so the id is the system's and the widget's app does not know or care that it is on a
+  lock screen.
+
+## The two routes over the keyguard
+
+### 1. An accessibility overlay (`LockTabService`)
+
+An `AccessibilityService` may add a window of type `TYPE_ACCESSIBILITY_OVERLAY`, and that window
+is drawn above the keyguard. This is the only non-root way to put something of your own on top of
+a locked screen that works on Android 10 and later.
+
+What it needs:
+
+- The user enables the service in Settings → Accessibility. There is no runtime permission for
+  this and no way to ask for it programmatically; the app can only open the settings screen.
+- The service declares `android:canRetrieveWindowContent="false"`. It is not allowed to read the
+  screen, and it does not try: the only event it subscribes to is "a window came to the front",
+  which it uses as a clock to re-check whether the phone is locked.
+- Play policy: an accessibility service must have a single, stated purpose and must not be used
+  to read other apps. Drawing a lock-screen surface is such a purpose, and this is the route
+  Sillby itself is published on. The declaration is in `res/xml/lock_tab_service.xml`.
+
+What it costs:
+
+- An overlay window is not an activity. It cannot raise the keyboard reliably, it cannot host
+  some widgets' interactive content, and a few device makers drop accessibility overlays on the
+  keyguard (they are allowed to; the API is "best effort" there).
+- The service can be killed by the system, and the tab goes with it. `LockTabService.running`
+  reports the truth, and the settings page shows it rather than assuming.
+
+### 2. A full-screen activity over the keyguard (`LockPanelActivity`)
+
+An activity with `setShowWhenLocked(true)` and `setTurnScreenOn(true)` draws above the keyguard,
+holds the input focus, can host an `AppWidgetHost` and can show the keyboard. It is a normal
+window with normal Compose, which is why the panel itself is an activity and not an overlay.
+
+What it needs:
+
+- Nothing extra to *be* shown over the keyguard. What it cannot do is **start itself** there:
+  Android 10 blocks background activity starts, and a service, a receiver or a scheduled job
+  cannot raise an activity over the keyguard on its own.
+- So something must start it. Two things do:
+  - **The tab** (`LockTabService`), which is allowed to start an activity because the user just
+    tapped the service's own visible window, and because an accessibility service is one of the
+    components Android lets start activities anyway.
+  - **A full-screen intent**, for anyone who wants the panel without the accessibility service.
+    A notification with `setFullScreenIntent` is the one documented way a background app may
+    raise an activity over the keyguard. On Android 14 and later `USE_FULL_SCREEN_INTENT` is a
+    user-granted permission, and using it once per screen-on is hostile, so this app does not
+    post one by itself; the manifest allows the activity to be started that way by whoever wants
+    to wire it up.
+
+What it costs:
+
+- It covers the whole screen while it is up, including the system's own clock and notification
+  shade. That is the point of a panel, but it is also why the panel has a visible Close, and why
+  it finishes itself when `ACTION_USER_PRESENT` says the phone was unlocked underneath it.
+- Unlocking from the panel is `KeyguardManager.requestDismissKeyguard`, which asks the system;
+  the app never sees and cannot bypass the user's credential or biometrics.
+
+## Permissions, and what each one buys
+
+| Thing | Permission | Asked how | Without it |
+| --- | --- | --- | --- |
+| Tab over the lock screen | Accessibility service (`BIND_ACCESSIBILITY_SERVICE`) | Settings → Accessibility | No tab, and no panel on a locked phone |
+| Notifications page | Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Settings → Notification access | Page shows "Nothing to show"; dismissing and opening do nothing |
+| Media controls | the same notification access | — | The music row says "Nothing playing" |
+| Brightness control | `WRITE_SETTINGS` | Settings → Special access → Modify system settings | The slider is replaced by the button that opens that screen |
+| Do not disturb | notification policy access | Settings → Do not disturb access | The row offers to open that screen instead of toggling |
+| Flashlight | none | — | Row is disabled when no rear camera reports a flash |
+| Camera | none (an intent to the camera app) | — | Nothing to open |
+| Everything else | none | — | — |
+
+No internet permission is requested. That is deliberate: it is the one claim about this app that
+the phone itself can check, and it is what makes "the history stays here" true rather than a
+promise.
+
+## What was verified, and what was not
+
+Verified in this environment:
+
+- The widget store round-trips a lock slot through a restart, and a store written before the lock
+  screen existed reads back as home slots. Covered by `WidgetStoreTest`.
+- Whether the app builds: see the build status at the end of this file, which says what was run.
+
+Not verified, because no phone was available:
+
+- That the tab draws over the keyguard on a real device, and on which makers it does not.
+- That a hosted widget draws and receives touches on the panel.
+- That the panel activity opens from the tab on a locked phone without the system refusing the
+  start.
+- That notification access, brightness and do-not-disturb grants behave as described on each
+  Android version from 8 to 16.
+
+None of the above is claimed to work on the phone. The code paths are written and they are the
+documented routes; whether a given phone allows them is a question only that phone can answer.
+
+## Known gaps
+
+- **Replying from the panel** is not implemented. It needs the keyboard over the keyguard, which
+  an overlay cannot do, and a `RemoteInput` reply from an activity over the keyguard is not
+  something this app can verify without a device. The card offers open and dismiss.
+- **Grouping by person** is stored and shown as a setting but the panel still groups by app: the
+  sender is read from a notification's messaging style, which not every app sets, so grouping by
+  person would silently fall back to app for most of them. Doing it honestly needs the sender
+  read from the notification's own person extras, which is the next step.
+- **Picture and avatar previews** are counted, not drawn: `hasPicture` says a notification
+  carries a picture, and the media hide rule acts on that. Drawing it means holding bitmaps from
+  another app's notification in this process, which needs its own pass.
+- **The full-screen-intent route** is allowed by the manifest and not wired to a notification.
+
+## Build status
+
+Run and recorded by the agent that wrote this, so the next person knows what was actually
+checked rather than what was intended:
+
+- `:app:compileDebugKotlin` was attempted in this environment against the repository's own
+  Gradle 9.9.4 / AGP 9.5.3 / compileSdk 37.1, with JDK 17 and the Android SDK installed by hand.
+  The sandbox kills any process group when a shell call ends, so every Gradle run had to fit in
+  about 105 seconds, and Gradle's configuration alone took longer than that on one CPU.
+- **This branch has not been through a successful compile here.** It is unverified Kotlin. Treat
+  the first CI run on this branch as the real compile, and fix from its errors.
