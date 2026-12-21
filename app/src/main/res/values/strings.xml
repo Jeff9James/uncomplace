@@ -438,4 +438,6 @@
     <string name="lock_tab_service_label">uncomplace lock tab</string>
     <string name="lock_tab_service_description">Draws a tab at the edge of the lock screen that opens uncomplace panel. It does not read the screen, and it is only used while the phone is locked.</string>
     <string name="lock_panel_title">uncomplace lock panel</string>
+    <!-- The prompt's own cell, so the text you copy is a thing rather than a block. -->
+    <string name="json_prompt_cell">The prompt</string>
 </resources>
