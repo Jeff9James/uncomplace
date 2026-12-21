@@ -128,7 +128,11 @@ fun AppTile(
             else -> baseLabel
         }
         treated.copy(
-            shadow = if (labelSpec.shadow) {
+            // A name over a wallpaper needs the platform's treatment whether or not the theme
+            // asked for one: white text on a light photograph is unreadable, and his own screen
+            // has "Documents" and "Gallery" sitting on pale branches. A plate is the stronger
+            // treatment; when the theme has none, the shadow is the one that always applies.
+            shadow = if (labelSpec.shadow || labelSpec.plate == LabelStyle.PLATE_NONE || labelSpec.plate.isEmpty()) {
                 Shadow(
                     color = Color.Black.copy(alpha = 0.45f),
                     offset = Offset(0f, 1f),
@@ -193,70 +197,31 @@ fun AppTile(
             // clipped by its own cell stops being the mask's shape (a 58dp icon in a 53dp cell
             // draws as an oval), so the cell's width is the ceiling.
             val iconSide = minOf(iconSizeDp.dp, maxWidth)
-            // Every icon goes through the same mask, so the grid has one outline whatever the
-            // apps ship. Artwork that reaches its own edges is scaled to cover the mask, so its
-            // own corners are cut away by our shape instead of sitting inside it as a second
-            // square. Only a glyph floating in padding keeps an inset, over a neutral fill.
-            val fillsMask = app.artworkCoverage >= IconArtwork.FILLS_EDGES_THRESHOLD
-            val iconShape = LocalIconShape.current
+            // Every icon is composited and masked in one place, IconComposition, with one radius
+            // and one zoom. The tile draws that bitmap and adds nothing: no second shape, no
+            // plate ring, no outline.
             val iconStyle = themeset.icon
             val plate = plateColorFor(iconStyle, palette)
-            // The icon pack redraws the artwork once per icon and keeps it; a theme that draws
-            // the artwork as it is skips that entirely. A tint is a redraw too, in the accent.
             val iconSidePx = with(LocalDensity.current) { iconSide.roundToPx() }
-            val artwork = remember(app.icon, iconStyle, palette, plate, iconSidePx, app.glyph) {
-                if (IconStyle.redrawsArtwork(iconStyle)) {
-                    IconRender.render(
-                        source = app.icon,
-                        componentKey = app.componentName.flattenToString(),
-                        icon = iconStyle,
-                        palette = palette,
-                        plateColor = plate ?: palette.background,
-                        sizePx = iconSidePx.coerceAtLeast(1),
-                        glyph = app.glyph,
-                    )
-                } else {
-                    app.icon
-                }
+            val composed = remember(app.icon, app.glyph, iconStyle, palette, plate, iconSidePx) {
+                IconComposition.render(
+                    source = app.icon,
+                    glyph = app.glyph,
+                    componentKey = app.componentName.flattenToString(),
+                    icon = iconStyle,
+                    palette = palette,
+                    plateColor = plate,
+                    sizePx = iconSidePx.coerceAtLeast(1),
+                )
             }
-            val plateShape = if (iconStyle.plateCornerRadiusDp > 0f) {
-                RoundedCornerShape(iconStyle.plateCornerRadiusDp.dp)
-            } else {
-                iconShape
-            }
-            Box(
+            Image(
+                bitmap = composed,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
                 modifier = Modifier
                     .size(iconSide)
-                    .then(
-                        if (iconStyle.shadow) {
-                            Modifier.shadow(elevation = 6.dp, shape = iconShape, clip = false)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .clip(iconShape)
-                    .background(plate ?: Color.Transparent),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(if (fillsMask) 0.dp else iconStyle.insetDp.dp)
-                        .clip(plateShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        bitmap = artwork,
-                        contentDescription = null,
-                        contentScale = if (fillsMask || artwork !== app.icon) {
-                            ContentScale.Crop
-                        } else {
-                            ContentScale.Fit
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
+                    .clip(IconGeometry.shape(iconSide.value)),
+            )
             if (selected) {
                 Icon(
                     painter = painterResource(R.drawable.ic_check),

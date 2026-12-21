@@ -14,8 +14,8 @@ android {
         applicationId = "app.uncomplace"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "0.9.4"
+        versionCode = 35
+        versionName = "0.9.5"
     }
 
     signingConfigs {

@@ -95,6 +95,9 @@ object IconRender {
         return rendered
     }
 
+    /** The one transparent pixel a tile draws when its artwork cannot be drawn at all. */
+    fun placeholder(): ImageBitmap = TRANSPARENT
+
     /** True when a bitmap can still be drawn: it exists, it was not recycled, and it has a size. */
     private fun isDrawable(bitmap: ImageBitmap): Boolean = runCatching {
         val android = bitmap.asAndroidBitmap()

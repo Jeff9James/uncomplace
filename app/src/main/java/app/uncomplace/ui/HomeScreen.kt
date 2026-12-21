@@ -891,8 +891,11 @@ private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 12.dp),
         shape = MaterialTheme.shapes.extraLarge,
+        // Opaque, not nearly opaque. At 94% the wallpaper came through this card's own text
+        // block and the clock read straight over the top of it, which is what his screen showed.
+        // A card that holds text has to be a surface, not a tint.
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
