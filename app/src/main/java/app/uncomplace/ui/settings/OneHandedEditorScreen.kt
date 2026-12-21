@@ -877,7 +877,7 @@ private fun SliceEditor(
  * belongs above every group, which the hold picker uses for "Nothing".
  */
 @Composable
-private fun GroupedPickerDialog(
+internal fun GroupedPickerDialog(
     title: String,
     sections: List<Pair<String, List<Pair<String, String>>>>,
     onDismiss: () -> Unit,
@@ -889,43 +889,68 @@ private fun GroupedPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                leading?.let { (id, label) ->
-                    ListItem(
-                        modifier = Modifier.clickable { onPick(id) },
-                    ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
-                }
-                sections.forEach { (heading, options) ->
-                    Text(
-                        text = heading.uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-                    )
-                    options.forEach { (id, label) ->
-                        val note = notes[id]
-                        ListItem(
-                            modifier = Modifier.clickable { onPick(id) },
-                        ) {
-                            Column {
-                                Text(label, style = MaterialTheme.typography.bodyMedium)
-                                if (note != null) {
-                                    Text(
-                                        text = note,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            OneHandedActionRows(
+                sections = sections,
+                notes = notes,
+                leading = leading,
+                onPick = onPick,
+                modifier = Modifier
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+            )
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
         },
     )
+}
+
+/**
+ * The rows of the action picker, apart from the dialog that holds them.
+ *
+ * Split out so the rows can be rendered on their own: a dialog lives in its own window, and a
+ * picture of the list is worth having without one.
+ */
+@Composable
+internal fun OneHandedActionRows(
+    sections: List<Pair<String, List<Pair<String, String>>>>,
+    onPick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    notes: Map<String, String> = emptyMap(),
+    leading: Pair<String, String>? = null,
+) {
+    Column(modifier = modifier) {
+        leading?.let { (id, label) ->
+            ListItem(
+                modifier = Modifier.clickable { onPick(id) },
+            ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
+        }
+        sections.forEach { (heading, options) ->
+            Text(
+                text = heading.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            )
+            options.forEach { (id, label) ->
+                val note = notes[id]
+                ListItem(
+                    modifier = Modifier.clickable { onPick(id) },
+                ) {
+                    Column {
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                        if (note != null) {
+                            Text(
+                                text = note,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -1078,15 +1078,17 @@ private fun DrawScope.drawOneHandedGlyph(
             OneHandedGroup.Media -> drawPath(mediaTriangle(w, h, 0.3f, false), color = color)
 
             OneHandedGroup.Toggles -> {
-                // A switch, thrown to the right.
+                // A switch thrown to the right: a pill, and the knob at the end it sits on. The
+                // outline is thinner than the glyph's stroke so the knob does not merge into it
+                // at the size the ring draws.
                 drawRoundRect(
                     color = color,
-                    topLeft = Offset(w * 0.1f, h * 0.32f),
-                    size = Size(w * 0.8f, h * 0.36f),
-                    cornerRadius = CornerRadius(h * 0.18f),
-                    style = Stroke(width = stroke),
+                    topLeft = Offset(w * 0.08f, h * 0.3f),
+                    size = Size(w * 0.84f, h * 0.4f),
+                    cornerRadius = CornerRadius(h * 0.2f),
+                    style = Stroke(width = (stroke * 0.85f).coerceAtLeast(1f)),
                 )
-                drawCircle(color = color, radius = h * 0.11f, center = Offset(w * 0.72f, h * 0.5f))
+                drawCircle(color = color, radius = h * 0.12f, center = Offset(w * 0.7f, h * 0.5f))
             }
 
             OneHandedGroup.Apps -> {
@@ -1103,25 +1105,36 @@ private fun DrawScope.drawOneHandedGlyph(
             }
 
             OneHandedGroup.SettingsPages -> {
+                // A cog with six teeth and a hollow middle. Eight or ten teeth turn into a blur
+                // at the size the ring draws a slice; six still read as a cog.
+                val cx = w / 2f
+                val cy = h / 2f
+                val rim = w * 0.26f
+                val line = (stroke * 0.9f).coerceAtLeast(1f)
                 drawCircle(
                     color = color,
-                    radius = w * 0.3f,
-                    center = Offset(w / 2f, h / 2f),
-                    style = Stroke(width = stroke),
+                    radius = rim,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = line),
                 )
-                drawCircle(color = color, radius = w * 0.09f, center = Offset(w / 2f, h / 2f))
-                listOf(0f, 90f, 180f, 270f).forEach { angle ->
-                    val radians = Math.toRadians(angle.toDouble())
+                repeat(6) { tooth ->
+                    val radians = Math.toRadians(tooth * 60.0)
                     val cos = cos(radians).toFloat()
                     val sin = sin(radians).toFloat()
                     drawLine(
                         color = color,
-                        start = Offset(w / 2f + cos * w * 0.3f, h / 2f + sin * h * 0.3f),
-                        end = Offset(w / 2f + cos * w * 0.44f, h / 2f + sin * h * 0.44f),
-                        strokeWidth = stroke,
+                        start = Offset(cx + cos * rim * 0.95f, cy + sin * rim * 0.95f),
+                        end = Offset(cx + cos * w * 0.42f, cy + sin * h * 0.42f),
+                        strokeWidth = line,
                         cap = StrokeCap.Round,
                     )
                 }
+                drawCircle(
+                    color = color,
+                    radius = w * 0.09f,
+                    center = Offset(cx, cy),
+                    style = Stroke(width = (stroke * 0.8f).coerceAtLeast(1f)),
+                )
             }
         }
     }

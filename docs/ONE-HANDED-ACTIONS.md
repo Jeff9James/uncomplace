@@ -9,6 +9,13 @@ enum) and the order the picker offers it in lives in `onehanded/OneHandedActions
 (`OneHandedCatalog.groups`). A test, `OneHandedActionCatalogTest`, holds the two to the same set,
 so an action added to one and forgotten in the other fails the build.
 
+There are pictures too, because a list is not a ring: `OneHandedActionShotsTest` renders
+`docs/screenshots/onehanded-picker.png` (the picker, with a group heading and the grant a row
+needs), `onehanded-picker-rows.png` (the same rows without the dialog window) and
+`onehanded-ring-actions.png` (a ring carrying eight slices, one mark from every group). Glyphs
+are drawn at about 39 px in the ring, which is small enough that the shape has to carry the
+meaning: that is why the cog has six teeth and the switch has a thinner outline than the rest.
+
 Nothing here changes a stored key, a resource id, a test tag or a rule id. `pie.hintShown`,
 `pieSetup`, `pieRecent`, the rule id `pie`, the `pie_action_*` resource ids and the `pie`,
 `pie_handle` and `pie_ring` test tags are all deliberately unchanged, so a saved setup survives
