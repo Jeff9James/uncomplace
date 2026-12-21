@@ -5,7 +5,6 @@ import app.uncomplace.capsule.eq.EqualizerRuntime
 import app.uncomplace.capsule.eq.EqualizerDisplay
 import app.uncomplace.capsule.cards.CardStrip
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,39 +126,22 @@ fun CapsuleCard(
                     )
                 },
         ) {
-            AnimatedContent(
-                targetState = key,
-                transitionSpec = {
-                    if (!look.animationsOn) {
-                        androidx.compose.animation.EnterTransition.None togetherWith
-                            androidx.compose.animation.ExitTransition.None
-                    } else {
-                        // clip = false: AnimatedContent's default size transform clips the content
-                        // to a box that is still growing, so the card's first row was cut along a
-                        // line below its own top edge. The card is sized once and the transition
-                        // moves it; nothing needs to be clipped to an animating box.
-                        (look.event.enter(look.motionStyle, reduced) togetherWith
-                            look.event.exit(look.motionStyle, reduced)) using
-                            androidx.compose.animation.SizeTransform(clip = false)
-                    }
-                },
-                label = "capsule-card",
-                modifier = Modifier.onGloballyPositioned { box ->
-                    android.util.Log.i("CapsuleCard", "animated=${box.boundsInRoot()}")
-                },
-            ) { target ->
-                if (target == "mirror") {
-                    MirrorBody(mirror, look, onCloseMirror)
-                } else {
-                    ActivityBody(
-                        activity = activity,
-                        now = now,
-                        wide = landscape,
-                        onAction = onAction,
-                        onReply = onReply,
-                        onReplyFocus = onReplyFocus,
-                    )
-                }
+            // The card's body, once. It used to be wrapped in an AnimatedContent, which measured
+            // itself to the first line of its content (69 x 36 px on the emulator) and clipped the
+            // rest: that is the cut first row he photographed, and it was not an animation that
+            // had not finished, it was a box that never had the right size. The card's own entry
+            // animation is what reveals it; two nested animations over one reveal was one too many.
+            if (key == "mirror") {
+                MirrorBody(mirror, look, onCloseMirror)
+            } else {
+                ActivityBody(
+                    activity = activity,
+                    now = now,
+                    wide = landscape,
+                    onAction = onAction,
+                    onReply = onReply,
+                    onReplyFocus = onReplyFocus,
+                )
             }
             miniEvents()
             // The controls ride in the card too: seek, brightness, volume, the torch and the
