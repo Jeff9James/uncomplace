@@ -16,6 +16,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +48,15 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             viewModel.refreshDefaultLauncher()
         }
+
+    /**
+     * The torch needs the camera permission, and nothing in this app ever asked for it, so the
+     * flashlight gesture shipped and did nothing. It is asked for once, from here, and only when
+     * a feature that uses it is on; a refused grant leaves the control saying so rather than
+     * silently doing nothing.
+     */
+    private val requestCamera =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTiming.markProcessStart()
@@ -82,6 +93,18 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                     return@UncomplaceTheme
+                }
+                // The torch is the one feature that needs the camera, and it is asked for the
+                // first time the capsule is on rather than at launch, so a person who never
+                // turns the capsule on is never asked for their camera.
+                val capsuleOn = viewModel.pie?.setup?.enabled == true
+                LaunchedEffect(capsuleOn) {
+                    if (!capsuleOn) return@LaunchedEffect
+                    val granted = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        android.Manifest.permission.CAMERA,
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    if (!granted) requestCamera.launch(android.Manifest.permission.CAMERA)
                 }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 HomeScreen(

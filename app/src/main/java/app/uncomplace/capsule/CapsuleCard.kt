@@ -128,6 +128,9 @@ fun CapsuleCard(
                 }
             }
             miniEvents()
+            // The controls ride in the card too: seek, brightness, volume, the torch and the
+            // network speed are the things a person reaches for while something is playing.
+            CapsuleControlsCard(modifier = Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(if (landscape) 8.dp else 12.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
