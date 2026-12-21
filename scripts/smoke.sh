@@ -106,11 +106,10 @@ MIDDLE=$(( (Y1 + Y2) / 2 ))
 INWARD=$(( EDGE - 160 * DENSITY / 160 ))
 echo "handle bounds [$X1,$Y1][$X2,$Y2] on ${WIDTH}x${HEIGHT}, density ${DENSITY}"
 
-# Does the ring show up? Its tiles carry the action names, and none of them is in the tree until
-# the ring is up, so this is the assertion. A screenshot alone does not say it. The label is looked
-# for anywhere in the dump, not as a content description: an action tile draws a Text, and only an
-# app tile sets a content description, so asking for the wrong attribute reports a closed ring for
-# an open one.
+# Does the ring show up? An open ring draws its own name, "Your ring", in the middle of it, and
+# that name is in the tree only while the ring is up. It is looked for anywhere in the dump: the
+# action tiles do not carry the label as a content description, which is why asking for
+# content-desc="Flashlight" reported a closed ring for an open one, twice.
 
 # A tap first, because that is what he says he does: "clicking the handle does nothing at all".
 # A tap and a drag travel different paths on the phone, so which one fails is the answer.
@@ -123,7 +122,7 @@ attempt=0
 while [ "$attempt" -lt 3 ]; do
   adb shell uiautomator dump --compressed /sdcard/after.xml > /dev/null 2>&1 || true
   adb pull /sdcard/after.xml shots/after.xml > /dev/null 2>&1 || true
-  if grep -q 'Flashlight' shots/after.xml 2>/dev/null; then TAP_OPENED=1; break; fi
+  if grep -q 'Your ring' shots/after.xml 2>/dev/null; then TAP_OPENED=1; break; fi
   attempt=$((attempt + 1))
   sleep 2
 done
@@ -135,6 +134,13 @@ if [ "$TAP_OPENED" = "1" ]; then
 else
   echo "the ring did not open on a tap"
 fi
+
+# The ring is open after the tap if the tap worked, so the swipe is measured on a fresh start.
+# A ring that is already up would take the swipe itself and the answer would be about the ring.
+adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+sleep 2
+adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 6
 
 echo "swiping from $EDGE to $INWARD at y=$MIDDLE"
 # Slow enough for the drag threshold to be crossed rather than read as a fling.
@@ -148,7 +154,7 @@ attempt=0
 while [ "$attempt" -lt 3 ]; do
   adb shell uiautomator dump --compressed /sdcard/after.xml > /dev/null 2>&1 || true
   adb pull /sdcard/after.xml shots/after.xml > /dev/null 2>&1 || true
-  if grep -q 'Flashlight' shots/after.xml 2>/dev/null; then SWIPE_OPENED=1; break; fi
+  if grep -q 'Your ring' shots/after.xml 2>/dev/null; then SWIPE_OPENED=1; break; fi
   attempt=$((attempt + 1))
   sleep 2
 done
