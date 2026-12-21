@@ -458,4 +458,13 @@
     <string name="page_performance_desc">Frame timings, insets and this build</string>
     <string name="page_about_desc">Version, repo and licence</string>
     <string name="about_licence">Apache 2.0 licence</string>
+    <string name="lock_pages_note">Which pages the panel can show.</string>
+    <string name="lock_tab_edge_note">Which side of the screen the tab sits on.</string>
+    <string name="lock_tab_thickness_note">How wide the tab is.</string>
+    <string name="lock_tab_length_note">How tall the tab is.</string>
+    <string name="lock_accent_note">The colour the panel uses for its controls.</string>
+    <string name="lock_retention_note">How long a notification stays in the panel.</string>
+    <string name="lock_privacy_note">What each app may show before the phone is unlocked.</string>
+    <string name="lock_accessibility_row_note">What the panel needs to draw over the lock screen.</string>
+    <string name="lock_notifications_row_note">What the panel needs to read notifications.</string>
 </resources>

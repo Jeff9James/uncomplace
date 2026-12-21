@@ -91,44 +91,6 @@ internal fun FilterPermissionsSection(state: PermissionState) {
     }
 }
 
-@Composable
-private fun PermissionRow(
-    title: String,
-    note: String,
-    granted: Boolean,
-    onGrant: () -> Unit,
-) {
-    // The whole row is the target, with a ripple and a real touch height. Before this, only the
-    // trailing button could be tapped, so a row that looked like a row did nothing.
-    ListItem(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(onClick = onGrant),
-        headlineContent = { Text(title) },
-        supportingContent = {
-            Text(text = note, style = MaterialTheme.typography.bodySmall)
-        },
-        trailingContent = {
-            // Every row states its state, in the same place. An empty space is not a state: the
-            // list has to be readable at a glance.
-            Text(
-                text = if (granted) {
-                    stringResource(R.string.filter_granted)
-                } else {
-                    stringResource(R.string.filter_not_granted)
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = if (granted) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-        },
-    )
-}
-
 /** The veil: the black screen, the clock on it, the way past it and the button that summons it. */
 @Composable
 internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) {

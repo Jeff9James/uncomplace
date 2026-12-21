@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,8 +58,10 @@ import app.uncomplace.lock.hasNotificationAccess
 fun LockScreenSettings() {
     val context = LocalContext.current
     val settings = remember { LockSettingsStore(context) }
-    var accessibilityOn by remember { mutableStateOf(LockTab.isEnabled(context)) }
-    var notificationsOn by remember { mutableStateOf(hasNotificationAccess(context)) }
+    // Re-queried on every resume and on focus gain, so a grant made in the system settings app
+    // shows here the moment the user comes back.
+    val accessibilityOn = rememberAccessGranted(Access.ACCESSIBILITY)
+    val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         PermissionBanner(access = Access.NOTIFICATIONS, feature = "The lock panel's notifications")
@@ -83,73 +86,29 @@ fun LockScreenSettings() {
             )
         }
 
-        ListItem(
-            supportingContent = {
-                Text(
-                    text = if (accessibilityOn) {
-                        stringResource(R.string.lock_accessibility_on)
-                    } else {
-                        stringResource(R.string.lock_accessibility_off)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            },
-            trailingContent = {
-                TextButton(onClick = {
-                    runCatching {
-                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                    }
-                }) {
-                    Text(
-                        if (accessibilityOn) {
-                            stringResource(R.string.lock_open_settings)
-                        } else {
-                            stringResource(R.string.lock_enable)
-                        },
-                    )
+        PermissionRow(
+            title = stringResource(R.string.lock_accessibility),
+            note = stringResource(R.string.lock_accessibility_row_note),
+            granted = accessibilityOn,
+            onGrant = {
+                runCatching {
+                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }
             },
-        ) {
-            Text(
-                text = stringResource(R.string.lock_accessibility),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+        )
 
-        ListItem(
-            supportingContent = {
-                Text(
-                    text = if (notificationsOn) {
-                        stringResource(R.string.lock_notifications_on)
-                    } else {
-                        stringResource(R.string.lock_notifications_off)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            },
-            trailingContent = {
-                TextButton(onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"),
-                        )
-                    }
-                }) {
-                    Text(
-                        if (notificationsOn) {
-                            stringResource(R.string.lock_open_settings)
-                        } else {
-                            stringResource(R.string.lock_enable)
-                        },
+        PermissionRow(
+            title = stringResource(R.string.lock_notifications),
+            note = stringResource(R.string.lock_notifications_row_note),
+            granted = notificationsOn,
+            onGrant = {
+                runCatching {
+                    context.startActivity(
+                        Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"),
                     )
                 }
             },
-        ) {
-            Text(
-                text = stringResource(R.string.lock_notifications),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
+        )
 
         TextButton(
             onClick = {
@@ -160,7 +119,7 @@ fun LockScreenSettings() {
             Text(stringResource(R.string.lock_preview))
         }
 
-        Label(stringResource(R.string.lock_pages))
+        Label(stringResource(R.string.lock_pages), stringResource(R.string.lock_pages_note))
         ChipRow(
             options = LockPage.entries.map { page -> page.name to pageName(page) },
             selected = "",
@@ -171,7 +130,7 @@ fun LockScreenSettings() {
             },
         )
 
-        Label(stringResource(R.string.lock_tab_edge))
+        Label(stringResource(R.string.lock_tab_edge), stringResource(R.string.lock_tab_edge_note))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -189,6 +148,7 @@ fun LockScreenSettings() {
 
         SliderRow(
             label = stringResource(R.string.lock_tab_thickness),
+            note = stringResource(R.string.lock_tab_thickness_note),
             value = settings.tabThicknessDp,
             range = LockSettingsStore.MIN_TAB_THICKNESS..LockSettingsStore.MAX_TAB_THICKNESS,
             valueText = "${settings.tabThicknessDp} dp",
@@ -196,13 +156,14 @@ fun LockScreenSettings() {
         )
         SliderRow(
             label = stringResource(R.string.lock_tab_length),
+            note = stringResource(R.string.lock_tab_length_note),
             value = settings.tabLengthDp,
             range = LockSettingsStore.MIN_TAB_LENGTH..LockSettingsStore.MAX_TAB_LENGTH,
             valueText = "${settings.tabLengthDp} dp",
             onChange = settings::updateTabLengthDp,
         )
 
-        Label(stringResource(R.string.lock_accent))
+        Label(stringResource(R.string.lock_accent), stringResource(R.string.lock_accent_note))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -247,6 +208,7 @@ fun LockScreenSettings() {
 
         SliderRow(
             label = stringResource(R.string.lock_retention),
+            note = stringResource(R.string.lock_retention_note),
             value = settings.retentionDays,
             range = LockSettingsStore.MIN_RETENTION..LockSettingsStore.MAX_RETENTION,
             valueText = "${settings.retentionDays} days",
@@ -261,7 +223,7 @@ fun LockScreenSettings() {
                 .sortedBy { it.second.lowercase() }
         }
         if (packages.isNotEmpty()) {
-            Label(stringResource(R.string.lock_privacy))
+            Label(stringResource(R.string.lock_privacy), stringResource(R.string.lock_privacy_note))
             packages.forEach { (packageName, label) ->
                 PrivacyRow(
                     packageName = packageName,
@@ -323,18 +285,28 @@ private fun PrivacyRow(
     }
 }
 
+/**
+ * A control's name with the one line that says what it changes. Every label on this page carries
+ * one, so a control is never a bare word the user has to guess at.
+ */
 @Composable
-private fun Label(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
+private fun Label(text: String, note: String) {
+    Column(
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
-    )
+    ) {
+        Text(text = text, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
 private fun SliderRow(
     label: String,
+    note: String,
     value: Int,
     range: IntRange,
     valueText: String,
@@ -349,6 +321,11 @@ private fun SliderRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Text(
+            text = note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Slider(
             value = value.toFloat(),
             onValueChange = { onChange(it.toInt()) },
@@ -365,22 +342,38 @@ private fun Swatch(
     onClick: () -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // The selection is a ring around the swatch itself, so the answer to "which accent" is
+        // on the colour rather than on a dot underneath it.
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .background(
-                    color = if (color == Color.Unspecified) {
-                        MaterialTheme.colorScheme.primary
+                .size(44.dp)
+                .then(
+                    if (selected) {
+                        Modifier.border(
+                            width = 2.dp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            shape = CircleShape,
+                        )
                     } else {
-                        color
+                        Modifier
                     },
-                    shape = CircleShape,
                 )
+                .padding(6.dp)
                 .clickable(onClick = onClick),
-        )
-        if (selected) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Text("•", style = MaterialTheme.typography.labelSmall)
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(
+                        color = if (color == Color.Unspecified) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            color
+                        },
+                        shape = CircleShape,
+                    ),
+            )
         }
         if (label != null) {
             Text(label, style = MaterialTheme.typography.labelSmall)
