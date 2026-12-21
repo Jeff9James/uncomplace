@@ -69,8 +69,15 @@ about it, and what is still unknown:
 
 ## What has not been checked
 
-Nothing in this feature has run on a phone. It has not compiled in the agent that wrote it, and
-that is the first thing to fix. The order to check it in, once it builds:
+Nothing in this feature has run on a phone, and it has not been compiled. The agent that wrote it
+could not build it: its sandbox has one CPU, and the Gradle configuration phase alone (AGP 9.5.3,
+Kotlin 2.5, Compose) did not finish inside the 108-second ceiling it is allowed per command, so no
+compile task ever started. The toolchain itself is fine - JDK 17, Android SDK platform 37.1,
+build-tools 36.0.0 and the dependency graph (181 MB) all resolved - the sandbox is simply too slow
+for a first build. The project's own CI compiles every branch, so a push is the cheapest way to
+find out whether this compiles.
+
+The order to check it in, once it builds:
 
 1. Toggle the capsule on, grant draw-over and notification access, confirm the pill appears under
    the camera and that the camera is not covered.
