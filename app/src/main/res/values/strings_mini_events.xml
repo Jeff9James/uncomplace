@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mini events: short-lived status that appears in the capsule and goes away by itself.
+  Kept in their own file so eight builders are not editing one strings.xml.
+-->
+<resources>
+    <string name="mini_volume_silent">Silent</string>
+    <string name="mini_volume_silent_detail">Ringer off</string>
+    <string name="mini_volume_vibrate">Vibrate</string>
+    <string name="mini_volume_vibrate_detail">Ringer on vibrate</string>
+    <string name="mini_volume_sound">Sound</string>
+    <string name="mini_volume_sound_detail">Ringer on</string>
+    <string name="mini_volume_media">Media volume</string>
+    <string name="mini_percent">%1$d%%</string>
+
+    <string name="mini_charging_complete">Charging complete</string>
+    <string name="mini_battery_full">Battery at %1$d%%</string>
+
+    <string name="mini_battery_warm">Battery warm</string>
+    <string name="mini_battery_cooled">Battery cooled</string>
+    <string name="mini_celsius">%1$s °C</string>
+
+    <string name="mini_usb_connected">USB connected</string>
+    <string name="mini_usb_disconnected">USB disconnected</string>
+    <string name="mini_usb_device">A USB device</string>
+
+    <string name="mini_bluetooth_connected">Bluetooth connected</string>
+    <string name="mini_bluetooth_disconnected">Bluetooth disconnected</string>
+    <string name="mini_bluetooth_device">A Bluetooth device</string>
+
+    <string name="mini_wifi_connected">Wi-Fi connected</string>
+    <string name="mini_wifi_disconnected">Wi-Fi disconnected</string>
+</resources>
