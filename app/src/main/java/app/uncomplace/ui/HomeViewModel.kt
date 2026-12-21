@@ -13,6 +13,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.UserHandle
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.uncomplace.data.LauncherRepository
@@ -81,9 +82,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         launcherApps?.registerCallback(packageCallback)
-        getApplication<Application>().registerReceiver(
+        // Target 36 on an Android 14 phone: a receiver of the app's own has to say whether it is
+        // exported, or registering it throws and the launcher never draws. Nothing outside this
+        // app sends the wallpaper broadcast; the system does.
+        ContextCompat.registerReceiver(
+            getApplication(),
             wallpaperCallback,
             IntentFilter(Intent.ACTION_WALLPAPER_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         reload()
         refreshDefaultLauncher()

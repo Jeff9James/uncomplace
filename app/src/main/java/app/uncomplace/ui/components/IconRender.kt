@@ -80,14 +80,26 @@ object IconRender {
         sizePx: Int,
         glyph: ImageBitmap? = null,
     ): ImageBitmap {
-        val key = key(source, componentKey, icon, palette, plateColor, sizePx, glyph != null)
+        // A tile can be handed artwork that cannot be drawn: a bitmap the icon cache still holds
+        // after something recycled it, or one the package manager returned with no size at all.
+        // Drawing that throws inside the frame, and on a phone the whole launcher closes. Nothing
+        // drawn is a fault to see and fix; a closed launcher is not.
+        if (!isDrawable(source) || sizePx <= 0) return TRANSPARENT
+        val safeGlyph = glyph?.takeIf { isDrawable(it) }
+        val key = key(source, componentKey, icon, palette, plateColor, sizePx, safeGlyph != null)
         cache.get(key)?.let { return it }
         val rendered = runCatching {
-            draw(source, glyph, icon, palette, plateColor, sizePx)
-        }.getOrDefault(source)
+            draw(source, safeGlyph, icon, palette, plateColor, sizePx)
+        }.getOrElse { if (isDrawable(source)) source else TRANSPARENT }
         cache.put(key, rendered)
         return rendered
     }
+
+    /** True when a bitmap can still be drawn: it exists, it was not recycled, and it has a size. */
+    private fun isDrawable(bitmap: ImageBitmap): Boolean = runCatching {
+        val android = bitmap.asAndroidBitmap()
+        !android.isRecycled && android.width > 0 && android.height > 0
+    }.getOrDefault(false)
 
     /** Drops every redraw, for a package update or a change of palette. */
     fun clear() = cache.evictAll()
@@ -379,4 +391,14 @@ object IconRender {
     private const val OUTLINE_THICKNESS = 0.035f
 
     private const val ICON_CACHE_ENTRIES = 256
+
+    /**
+     * What a tile draws when its artwork cannot be drawn at all.
+     *
+     * One transparent pixel: it scales to the tile and paints nothing, so the tile keeps its
+     * shape and the row keeps its spacing, and the app whose icon is missing is still tappable.
+     */
+    private val TRANSPARENT: ImageBitmap by lazy {
+        Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).asImageBitmap()
+    }
 }

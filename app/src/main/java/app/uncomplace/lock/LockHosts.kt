@@ -12,6 +12,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,8 +77,15 @@ class LockPanelActivity : ComponentActivity() {
             if (result.resultCode == Activity.RESULT_OK) {
                 val id = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
                     ?: pendingWidgetId
-                val provider = result.data
-                    ?.getParcelableExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, ComponentName::class.java)
+                // The (name, Class) overload of getParcelableExtra is API 33, and this launcher
+                // runs on Android 8 and up. IntentCompat picks the right one for the phone.
+                val provider = result.data?.let { data ->
+                    IntentCompat.getParcelableExtra(
+                        data,
+                        AppWidgetManager.EXTRA_APPWIDGET_PROVIDER,
+                        ComponentName::class.java,
+                    )
+                }
                 if (id >= 0 && provider != null) {
                     widgets.add(
                         app.uncomplace.data.PlacedWidget(id, provider, labelOf(provider)),
@@ -101,7 +110,15 @@ class LockPanelActivity : ComponentActivity() {
         enableEdgeToEdge()
         host = AppWidgetHost(this, LOCK_WIDGET_HOST_ID)
         LockNotifications.attach(this, settings.retentionDays)
-        registerReceiver(unlockedReceiver, IntentFilter(Intent.ACTION_USER_PRESENT))
+        // An activity has to say whether a receiver of its own is exported, and nothing outside
+        // this app has any business sending it anything. Only the system's own unlock broadcast
+        // arrives here.
+        ContextCompat.registerReceiver(
+            this,
+            unlockedReceiver,
+            IntentFilter(Intent.ACTION_USER_PRESENT),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
 
         setContent {
             UncomplaceTheme {
