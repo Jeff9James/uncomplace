@@ -134,29 +134,112 @@ object BlockDigits {
  */
 object AsciiDigits {
 
-    const val ROWS = 3
-    const val COLUMNS = 3
+    /** A character-clock digit is seven characters across and five lines tall. */
+    const val ROWS = 5
+    const val COLUMNS = 7
 
+    /**
+     * The glyphs, as a terminal banner draws them: every digit is the same seven characters wide
+     * and the same five lines tall, so the time has one baseline and one rhythm.
+     *
+     * The three-line tables that terminals used to print are the reason this clock was unreadable:
+     * an underscore sits at the bottom of its line box, so a three-line digit's top bar lands a
+     * third of the way down and its bottom bar lands on the baseline, and the digits read as
+     * different heights of the same shape. Five lines leave room for a top bar, a middle bar and a
+     * bottom bar that are actually at the top, the middle and the bottom.
+     */
     private val GLYPHS: Map<Char, List<String>> = mapOf(
-        '0' to listOf(" _ ", "| |", "|_|"),
-        '1' to listOf("   ", "  |", "  |"),
-        '2' to listOf(" _ ", " _|", "|_ "),
-        '3' to listOf(" _ ", " _|", " _|"),
-        '4' to listOf("   ", "|_|", "  |"),
-        '5' to listOf(" _ ", "|_ ", " _|"),
-        '6' to listOf(" _ ", "|_ ", "|_|"),
-        '7' to listOf(" _ ", "  |", "  |"),
-        '8' to listOf(" _ ", "|_|", "|_|"),
-        '9' to listOf(" _ ", "|_|", " _|"),
-        ':' to listOf("   ", " . ", "   "),
-        ' ' to listOf("   ", "   ", "   "),
+        '0' to listOf(
+            "  ___  ",
+            " / _ \\ ",
+            "| | | |",
+            "| |_| |",
+            " \\___/ ",
+        ),
+        '1' to listOf(
+            "  _    ",
+            " / |   ",
+            " | |   ",
+            " | |   ",
+            " |_|   ",
+        ),
+        '2' to listOf(
+            "  ___  ",
+            " |__ \\ ",
+            "   / / ",
+            "  / /_ ",
+            " |____|",
+        ),
+        '3' to listOf(
+            "  ___  ",
+            " |__ \\ ",
+            "   _) |",
+            "  __/ /",
+            " |___/ ",
+        ),
+        '4' to listOf(
+            "  _  _ ",
+            " | || |",
+            " | || |",
+            " |__  |",
+            "    |_|",
+        ),
+        '5' to listOf(
+            "  ___  ",
+            " | __| ",
+            " | _|  ",
+            " | |___",
+            " |____|",
+        ),
+        '6' to listOf(
+            "   __  ",
+            "  / /  ",
+            " | |   ",
+            " | |__ ",
+            "  \\___|",
+        ),
+        '7' to listOf(
+            " _____ ",
+            "|___  |",
+            "   / / ",
+            "  / /  ",
+            " /_/   ",
+        ),
+        '8' to listOf(
+            "  ___  ",
+            " ( _ ) ",
+            " / _ \\ ",
+            "| (_) |",
+            " \\___/ ",
+        ),
+        '9' to listOf(
+            "  ___  ",
+            " / _ \\ ",
+            "| (_) |",
+            " \\__, |",
+            "   /_/ ",
+        ),
+        ':' to listOf(
+            "       ",
+            "   _   ",
+            "  (_)  ",
+            "   _   ",
+            "  (_)  ",
+        ),
+        ' ' to listOf(
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+        ),
     )
 
     fun glyph(char: Char): List<String> = GLYPHS[char] ?: List(ROWS) { " ".repeat(COLUMNS) }
 
     fun characters(): Set<Char> = GLYPHS.keys
 
-    /** The whole time as three lines of text, ready for a monospaced face. */
+    /** The whole time as five lines of text, ready for a monospaced face. */
     fun lines(text: String): List<String> = (0 until ROWS).map { row ->
         text.map { glyph(it)[row] }.joinToString("")
     }

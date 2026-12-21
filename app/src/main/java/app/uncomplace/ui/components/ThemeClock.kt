@@ -34,6 +34,16 @@ import app.uncomplace.data.ClockStyle
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.panel.PanelHeader
 import app.uncomplace.ui.theme.LocalResolvedPalette
+import androidx.compose.ui.platform.testTag
+
+/**
+ * The clearance between a drawn clock and the date under it, in dp.
+ *
+ * Stated as a number and held: the terminal clock's date used to sit inside the digits' last row,
+ * and a date inside a clock is two things occupying the same pixels. A test measures this gap on a
+ * rendered clock rather than trusting it.
+ */
+internal const val CLOCK_DATE_GAP_DP = 10
 
 /**
  * The theme's clock, whichever of the seven things the theme says it is.
@@ -87,9 +97,9 @@ fun ThemeClock(
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = horizontal) {
         Column(modifier = Modifier.fillMaxWidth().then(plate), horizontalAlignment = horizontal) {
             when (clock.style) {
-                "bitmap" -> BlockClock(timeText, scale, ink, horizontal)
-                "ascii" -> AsciiClock(timeText, scale, ink, horizontal)
-                "hairline" -> HairlineClock(timeText, scale, ink, horizontal)
+                "bitmap" -> BlockClock(timeText, scale, ink, horizontal, Modifier.testTag("clock-face"))
+                "ascii" -> AsciiClock(timeText, scale, ink, horizontal, Modifier.testTag("clock-face"))
+                "hairline" -> HairlineClock(timeText, scale, ink, horizontal, Modifier.testTag("clock-face"))
                 "panel" -> PanelClock(
                     timeText = timeText,
                     dateText = shortDateText.uppercase(),
@@ -137,12 +147,13 @@ fun ThemeClock(
             if (clock.style != "panel" && clock.style != "compact" && clock.showDate &&
                 (clock.style == "bitmap" || clock.style == "ascii" || clock.style == "hairline")
             ) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(CLOCK_DATE_GAP_DP.dp))
                 Text(
                     text = dateText.uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.em),
                     color = ink,
                     maxLines = 1,
+                    modifier = Modifier.testTag("clock-date"),
                 )
             }
         }
@@ -200,9 +211,10 @@ private fun BlockClock(
     scale: Float,
     ink: Color,
     align: Alignment.Horizontal,
+    modifier: Modifier = Modifier,
 ) {
     val cell = 5.dp * scale
-    Canvas(modifier = Modifier.fillMaxWidth().height(cell * BlockDigits.ROWS)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(cell * BlockDigits.ROWS)) {
         val c = cell.toPx()
         val advance = c * (BlockDigits.COLUMNS + 1)
         val colonWidth = c * 2f
@@ -248,13 +260,17 @@ private fun AsciiClock(
     scale: Float,
     ink: Color,
     align: Alignment.Horizontal,
+    modifier: Modifier = Modifier,
 ) {
-    val size = 22f * scale
+    // A terminal banner is five lines of characters, so the line box is the character cell and
+    // nothing else: 1.0em leading is what makes the underscores of one line meet the pipes of the
+    // next. Tighter leading overlapped them and the digits read as one smear.
+    val size = 13f * scale
     val style = TextStyle(
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
         fontSize = size.sp,
-        lineHeight = (size * 0.85f).sp,
+        lineHeight = size.sp,
         letterSpacing = 0.sp,
     )
     Text(
@@ -269,7 +285,7 @@ private fun AsciiClock(
             Alignment.End -> TextAlign.End
             else -> TextAlign.Start
         },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 
@@ -285,11 +301,12 @@ private fun HairlineClock(
     scale: Float,
     ink: Color,
     align: Alignment.Horizontal,
+    modifier: Modifier = Modifier,
 ) {
     val digitWidth = 22.dp * scale
     val digitHeight = 38.dp * scale
     val stroke = (1.5f * scale).dp
-    Canvas(modifier = Modifier.fillMaxWidth().height(digitHeight)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(digitHeight)) {
         val w = digitWidth.toPx()
         val h = digitHeight.toPx()
         val inset = w * 0.14f

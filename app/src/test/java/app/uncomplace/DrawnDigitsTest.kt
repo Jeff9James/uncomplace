@@ -48,7 +48,7 @@ class DrawnDigitsTest {
     }
 
     @Test
-    fun everyAsciiDigitIsThreeLinesOfThreeCharacters() {
+    fun everyCharacterDigitIsFiveLinesOfSevenCharacters() {
         assertEquals(12, AsciiDigits.characters().size)
         AsciiDigits.characters().forEach { char ->
             val rows = AsciiDigits.glyph(char)
@@ -59,13 +59,34 @@ class DrawnDigitsTest {
         }
     }
 
-    /** The block the terminal clock draws is three lines, and the colon is one of them. */
+    /**
+     * One baseline, one width: every digit puts ink on the top line and on the bottom line, so a
+     * time is a row of digits of the same height rather than a row of shapes that each sit at
+     * their own height. This is the fault the three-line table had.
+     */
     @Test
-    fun theAsciiClockIsThreeLinesOfTheWholeTime() {
+    fun everyDigitSharesOneBaselineAndOneWidth() {
+        ('0'..'9').forEach { digit ->
+            val rows = AsciiDigits.glyph(digit)
+            assertTrue("$digit has no ink on its top line", rows.first().any { it != ' ' })
+            assertTrue("$digit has no ink on its bottom line", rows.last().any { it != ' ' })
+        }
+    }
+
+    /** No two digits draw the same marks, or a time is ambiguous. */
+    @Test
+    fun noTwoCharacterDigitsAreTheSameShape() {
+        val shapes = ('0'..'9').map { AsciiDigits.glyph(it) }
+        assertEquals(10, shapes.toSet().size)
+    }
+
+    /** The block the terminal clock draws is five lines, and the colon is drawn in it. */
+    @Test
+    fun theCharacterClockIsFiveLinesOfTheWholeTime() {
         val lines = AsciiDigits.lines("9:41")
-        assertEquals(3, lines.size)
+        assertEquals(AsciiDigits.ROWS, lines.size)
         assertEquals(AsciiDigits.COLUMNS * 4, lines.first().length)
-        assertTrue("the colon is not drawn", lines[1].contains('.'))
+        assertTrue("the colon is not drawn", AsciiDigits.lines(":").any { it.contains('_') })
     }
 
     @Test
