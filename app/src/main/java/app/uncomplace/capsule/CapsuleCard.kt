@@ -530,7 +530,6 @@ private fun cardGround(look: CapsuleLookSettings): Color {
         CapsuleGround.Outline -> chosen ?: MaterialTheme.colorScheme.surfaceContainerHigh
     }
 }
-}
 
 /**
  * What reads on that fill. A chosen fill is a colour the theme knows nothing about, so the label
