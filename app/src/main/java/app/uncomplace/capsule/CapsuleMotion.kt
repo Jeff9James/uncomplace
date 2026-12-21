@@ -176,9 +176,17 @@ data class CapsuleAnimation(
         }
         when (expand) {
             CapsuleAxis.Vertical -> transition = transition +
-                shrinkVertically(spec<IntSize>(style), shrinkTowards = expandFrom, clip = clip)
+                shrinkVertically(
+                    spec<IntSize>(style),
+                    shrinkTowards = expandFrom as? Alignment.Vertical ?: Alignment.CenterVertically,
+                    clip = clip,
+                )
             CapsuleAxis.Horizontal -> transition = transition +
-                shrinkHorizontally(spec<IntSize>(style), shrinkTowards = expandFrom, clip = clip)
+                shrinkHorizontally(
+                    spec<IntSize>(style),
+                    shrinkTowards = expandFrom as? Alignment.Horizontal ?: Alignment.CenterHorizontally,
+                    clip = clip,
+                )
             null -> Unit
         }
         if (fade) transition = transition + fadeOut()
