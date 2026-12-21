@@ -2,19 +2,88 @@
   "schemaVersion": 3,
   "id": "liquidGlass",
   "name": "Liquid glass",
-  "icon": { "shape": "squircle", "roundness": 2.1, "insetDp": 5, "style": "glass", "tint": false, "plate": "none", "plateCornerRadiusDp": 0, "shadow": false },
-  "palette": { "mode": "static", "background": "#0B0F16", "surface": "#151B25", "onSurface": "#FFFFFF", "primary": "#8FD3FF", "onPrimary": "#05121C", "secondary": "#C9B8FF", "tertiary": "#9BF0DC" },
-  "type": { "family": "allo", "roundness": 95, "labelStyle": "normal", "weightShift": 20, "trackingEm": 0.004, "scale": 1 },
-  "grid": { "flow": "grid", "columns": 4, "iconSizeDp": 58, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 10, "rowSpacingDp": 18, "edgePaddingDp": 18, "labelGapDp": 6 },
-  "clock": { "style": "large", "placement": "top", "scale": 0.55, "plate": "none", "showDate": true, "align": "start", "rule": false },
-  "label": { "show": true, "shadow": false, "plate": "tint", "align": "center" },
-  "footer": { "style": "none" },
-  "texture": { "style": "none", "alpha": 0, "scaleDp": 8 },
-  "surfaces": { "cornerRadiusDp": 30, "scrimColor": "#0A0C12" },
-  "widgets": { "cornerRadiusDp": 30, "showStackDots": true },
-  "wallpaper": { "blur": false, "solid": false, "scrim": 0.25 },
-  "motion": { "profile": "soft", "pressScale": 0.93 },
-  "home": { "layout": "grid" },
+  "icon": {
+    "shape": "squircle",
+    "roundness": 2.1,
+    "insetDp": 5,
+    "style": "glass",
+    "tint": false,
+    "plate": "none",
+    "plateCornerRadiusDp": 0,
+    "shadow": false
+  },
+  "palette": {
+    "mode": "static",
+    "background": "#0B0F16",
+    "surface": "#151B25",
+    "onSurface": "#FFFFFF",
+    "primary": "#8FD3FF",
+    "onPrimary": "#05121C",
+    "secondary": "#C9B8FF",
+    "tertiary": "#9BF0DC"
+  },
+  "type": {
+    "family": "allo",
+    "roundness": 95,
+    "labelStyle": "normal",
+    "weightShift": 20,
+    "trackingEm": 0.004,
+    "scale": 1
+  },
+  "grid": {
+    "flow": "grid",
+    "columns": 4,
+    "iconSizeDp": 58,
+    "labelLines": 2,
+    "tileCornerRadiusDp": 0,
+    "columnSpacingDp": 10,
+    "rowSpacingDp": 12,
+    "edgePaddingDp": 18,
+    "labelGapDp": 6
+  },
+  "clock": {
+    "style": "large",
+    "placement": "top",
+    "scale": 0.55,
+    "plate": "none",
+    "showDate": true,
+    "align": "start",
+    "rule": false
+  },
+  "label": {
+    "show": true,
+    "shadow": false,
+    "plate": "tint",
+    "align": "center"
+  },
+  "footer": {
+    "style": "none"
+  },
+  "texture": {
+    "style": "none",
+    "alpha": 0,
+    "scaleDp": 8
+  },
+  "surfaces": {
+    "cornerRadiusDp": 30,
+    "scrimColor": "#0A0C12"
+  },
+  "widgets": {
+    "cornerRadiusDp": 30,
+    "showStackDots": true
+  },
+  "wallpaper": {
+    "blur": false,
+    "solid": false,
+    "scrim": 0.25
+  },
+  "motion": {
+    "profile": "soft",
+    "pressScale": 0.93
+  },
+  "home": {
+    "layout": "grid"
+  },
   "glass": {
     "enabled": true,
     "cornerRadiusDp": 16,

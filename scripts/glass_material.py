@@ -104,22 +104,33 @@ def label_plate(region, saturation, target_luminance=0.09):
     return np.clip(tint * scale, 0.0, 1.0)
 
 
-def draw_label_plate(img, backdrop, x_dp, y_dp, w_dp, h_dp, region_rect, mat, radius_dp=6.0):
-    """A plate under one name, in the glass material's tint for the tile it belongs to."""
+def draw_label_plate(img, backdrop, x_dp, y_dp, w_dp, h_dp, region_rect, mat,
+                     radius_dp=10.0, pad_dp=6.0, soft_dp=4.0, alpha=0.92):
+    """A ground under one name: the glass material's tint for the tile it belongs to.
+
+    A ground, not a chip. The fill is the same strength where the letters are, and its edge is
+    blurred out over [soft_dp], so it sits under the name instead of framing it. The blur costs no
+    contrast: the rect is grown by [pad_dp] first, so the soft edge is spent on that padding and
+    every glyph still sits on fill at full strength.
+    """
     x, y = int(round(x_dp * S)), int(round(y_dp * S))
     w, h = int(round(w_dp * S)), int(round(h_dp * S))
     rx, ry, rw, rh = region_rect
     region = backdrop[int(ry):int(ry + rh), int(rx):int(rx + rw)]
     colour = label_plate(region, mat['tintSaturation'])
-    layer = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    pad = int(round(pad_dp * S))
+    layer = Image.new('RGBA', (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     d.rounded_rectangle(
-        [0, 0, w - 1, h - 1],
+        [pad, pad, pad + w - 1, pad + h - 1],
         radius=radius_dp * S,
-        fill=(int(colour[0] * 255), int(colour[1] * 255), int(colour[2] * 255), int(255 * 0.92)),
+        fill=(int(colour[0] * 255), int(colour[1] * 255), int(colour[2] * 255), int(255 * alpha)),
     )
-    img.alpha_composite(layer, (x, y))
-    PLATES.append({'x': x, 'y': y, 'w': w, 'h': h, 'colour': colour})
+    layer = layer.filter(ImageFilter.GaussianBlur(soft_dp * S))
+    img.alpha_composite(layer, (x - pad, y - pad))
+    PLATES.append({
+        'x': x, 'y': y, 'w': w, 'h': h, 'colour': colour, 'pad': pad, 'alpha': alpha,
+    })
     return colour
 
 

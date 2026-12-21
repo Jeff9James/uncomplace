@@ -16,7 +16,9 @@ NOTES = [
     'Liquid glass: one material. Every icon is a piece of glass sitting on the wallpaper and '
     'refracting what is behind it, with the light caught along its top-left rim and the far rim '
     'shaded; the dock is a single sheet of the same glass; the wallpaper is sharp, because a blur '
-    'is the one thing with no edges for the rim to bend.',
+    'is the one thing with no edges for the rim to bend. Names are one size, wrapped at a space '
+    'and never cut, each on a ground of its tile\'s own tint darkened until white on it clears '
+    '4.5:1 against the brightest part of the wallpaper behind it.',
 ]
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 FONT_BOLD = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
@@ -76,33 +78,24 @@ def sheet(colour):
     return out
 
 
-def tile_crop(box_dp, zoom=3, out_size=(900, 900)):
-    """One whole tile at 3x: the glass, its rim, the artwork inside it and the name under it.
-
-    The crop is taken from the 2x render, so 3x of the drawn size is a 6x enlargement of the file.
-    """
+def crop_of(box_dp, zoom, title, note):
+    """A crop of the 2x render at [zoom] times the drawn size, with a title and a note."""
     src = Image.open('/tmp/render-liquid-glass.png').convert('RGB')
-    left, top, right, bottom = (int(v * 2) for v in box_dp)
+    left, top, right, bottom = (int(round(v * 2)) for v in box_dp)
     crop = src.crop((left, top, right, bottom))
-    big = crop.resize((crop.width * (zoom * 2), crop.height * (zoom * 2)), Image.NEAREST)
-    if big.width > out_size[0]:
-        big = big.crop((0, 0, out_size[0], out_size[1]))
+    factor = zoom / 2.0  # the render is at 2x, so 3x of the drawn size is 1.5x of the file
+    big = crop.resize((int(crop.width * factor), int(crop.height * factor)), Image.LANCZOS)
     pad, line_h = 14, 18
     f_label = ImageFont.truetype(FONT_BOLD, 15)
     f_note = ImageFont.truetype(FONT, 12)
-    lines = wrap(
-        ImageDraw.Draw(Image.new('RGB', (10, 10))),
-        'One whole glass tile at 3x. The artwork fills the tile and the bezel is the material: the '
-        'backdrop bends and compresses into the rim, the rim carries the light on the top-left and '
-        'is shaded on the far side, the edge is split about a pixel per channel, the tile casts a '
-        'contact shadow on the wallpaper, and the name sits on a plate of the tile\'s own tint.',
-        f_note,
-        big.width,
+    lines = wrap(ImageDraw.Draw(Image.new('RGB', (10, 10))), note, f_note, big.width)
+    out = Image.new(
+        'RGB',
+        (big.width + 2 * pad, pad + 24 + big.height + pad + len(lines) * line_h + pad),
+        (22, 22, 24),
     )
-    out = Image.new('RGB', (big.width + 2 * pad, pad + 24 + big.height + pad + len(lines) * line_h + pad),
-                    (22, 22, 24))
     d = ImageDraw.Draw(out)
-    d.text((pad, pad), 'Liquid glass: one whole tile at 3x', font=f_label, fill=(240, 240, 240))
+    d.text((pad, pad), title, font=f_label, fill=(240, 240, 240))
     out.paste(big, (pad, pad + 24))
     y = pad + 24 + big.height + pad
     for line in lines:
@@ -114,5 +107,20 @@ def tile_crop(box_dp, zoom=3, out_size=(900, 900)):
 if __name__ == '__main__':
     sheet(True).save('/workspace/themesets-colour.png')
     sheet(False).save('/workspace/themesets-greyscale.png')
-    tile_crop((101, 111, 175, 196)).save('/workspace/liquid-glass-tile-3x.png')
-    print('wrote themesets-colour.png, themesets-greyscale.png, liquid-glass-tile-3x.png')
+    crop_of(
+        (101, 111, 175, 196), 6,
+        'Liquid glass: one whole tile at 6x',
+        'The artwork fills the tile and the bezel is the material: the backdrop bends and '
+        'compresses into the rim, the rim carries the light on the top-left and is shaded on the '
+        'far side, the edge is split about a pixel per channel, the tile casts a contact shadow, '
+        'and the name sits on a ground of the tile\'s own tint.',
+    ).save('/workspace/liquid-glass-tile-6x.png')
+    crop_of(
+        (14, 108, 348, 222), 3,
+        'Liquid glass: the top row at 3x, the longest names',
+        'One label size, wrapped at a space and never cut: Adobe Lightroom, Digital Wellbeing and '
+        'Google Play Store are whole names on two lines, Amazon is one line, and each name sits on '
+        'a ground sized to its own text, so a two-line name gets a taller ground rather than a '
+        'wider one.',
+    ).save('/workspace/liquid-glass-row-3x.png')
+    print('wrote the sheets and the two crops')

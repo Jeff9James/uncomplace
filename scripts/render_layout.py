@@ -285,39 +285,28 @@ def draw_tile(img, x_dp, y_dp, cell_w_dp, app, theme, row=False, index=-1):
     size = GRID_LABEL_DP * theme.type.get('scale', 1)
     f = allo(size, weight, rond, tracking)
     d = ImageDraw.Draw(img)
+    max_w = cell_w_dp - 6
     if lines == 1:
-        # One size for every app, cut with an ellipsis when it does not fit the cell.
-        text = ellipsize(name, f, cell_w_dp - 6)
-        centre = x_dp + cell_w_dp / 2
-        if label.get('plate') == 'tint' and theme.backdrop is not None:
-            # The name's own ground: the glass material's tint for this tile, darkened until white
-            # on it clears a contrast floor. A shadow is not enough over the bright part of a
-            # photograph, and a plate the colour of the photograph is not a plate.
-            plate_w = f.getlength(text) / S + 10
-            draw_label_plate(
-                img, theme.backdrop, centre - plate_w / 2, y - 2.0, plate_w, size * 1.5,
-                (icon_x * S, (y_dp + 10) * S, icon_dp * S, icon_dp * S), glass_of(theme),
-            )
-            d = ImageDraw.Draw(img)
-        text_with_shadow(d, (centre * S, y * S), text, f, ink, theme, anchor='ma')
-        y += size * 1.5
+        first, second = ellipsize(name, f, max_w), ''
     else:
-        size, f, spacing = fit_label(name, 13 * theme.type.get('scale', 1), weight, rond,
-                                     tracking, cell_w_dp - 4, lines)
-        words = name.split(' ')
-        line1, line2 = '', ''
-        for w in words:
-            candidate = (line1 + ' ' + w).strip()
-            if f.getlength(candidate) <= (cell_w_dp - 4) * S or not line1:
-                line1 = candidate
-            else:
-                line2 = (line2 + ' ' + w).strip()
-        text_with_shadow(d, ((x_dp + cell_w_dp / 2) * S, y * S), line1, f, ink, theme,
-                         anchor='ma')
-        if line2:
-            text_with_shadow(d, ((x_dp + cell_w_dp / 2) * S, (y + size * 1.4) * S), line2, f,
-                             ink, theme, anchor='ma')
-        y += size * 1.4 * 2
+        first, second = wrap_two(name, f, max_w)
+    line_h = size * 1.35
+    used = 2 if second else 1
+    centre = x_dp + cell_w_dp / 2
+    if label.get('plate') == 'tint' and theme.backdrop is not None:
+        # The name's own ground: the tile's tint, faded out at the ends, sized to the text. A
+        # two-line name gets a taller ground, not a wider one.
+        text_w = max(f.getlength(first), f.getlength(second)) / S
+        plate_w = min(cell_w_dp, text_w + 16)
+        draw_label_plate(
+            img, theme.backdrop, centre - plate_w / 2, y - 3.0, plate_w, used * line_h + 6,
+            (icon_x * S, (y_dp + 10) * S, icon_dp * S, icon_dp * S), glass_of(theme),
+        )
+        d = ImageDraw.Draw(img)
+    text_with_shadow(d, (centre * S, y * S), first, f, ink, theme, anchor='ma')
+    if second:
+        text_with_shadow(d, (centre * S, (y + line_h) * S), second, f, ink, theme, anchor='ma')
+    y += used * line_h
     return (y - y_dp) + 10
 
 
@@ -340,6 +329,28 @@ CLOCK_DATE_GAP = 10  # the stated clearance under a drawn clock, as ThemeClock.C
 # cut with an ellipsis at that size; it is never shrunk to fit, because a grid of names at
 # different sizes reads as a mistake.
 GRID_LABEL_DP = 12.0
+
+
+def wrap_two(text, font, max_width_dp):
+    """The name at one size on two lines, breaking only at a space.
+
+    A grid you cannot identify an app from has failed at the one thing a grid does, so a name is
+    wrapped before it is ever cut. Only a name that still does not fit two lines is ellipsized.
+    """
+    words = text.split()
+    first = ''
+    rest = []
+    for index, word in enumerate(words):
+        candidate = (first + ' ' + word).strip()
+        if font.getlength(candidate) <= max_width_dp * S or not first:
+            first = candidate
+        else:
+            rest = words[index:]
+            break
+    second = ' '.join(rest)
+    if second and font.getlength(second) > max_width_dp * S:
+        second = ellipsize(second, font, max_width_dp)
+    return first, second
 
 
 def ellipsize(text, font, max_width_dp):
@@ -705,9 +716,18 @@ def render(theme_path, time_text="9:41", date_text="MONDAY 21 DECEMBER",
     if glass['enabled'] and glass['dock']:
         dock_h = 76 + 22
     limit = height_dp - footer_h - dock_h - 4
+    # A row is as tall as the tallest tile in it, and the tallest tile a theme can draw is a
+    # two-line name. The grid stops a whole row short of the limit rather than starting a row that
+    # would run under the dock, which is what a row-height change without a row-height bound does.
+    label_band = 0.0
+    if theme.label.get('show', True):
+        label_band = (theme.g('labelGapDp', 7) +
+                      theme.g('labelLines', 2) * GRID_LABEL_DP *
+                      theme.type.get('scale', 1) * 1.35 + 10)
+    row_est = 10 + theme.g('iconSizeDp', 52) + label_band
 
     index = 0
-    while y < limit and index < len(APPS) * 3:
+    while y + row_est <= limit and index < len(APPS) * 3:
         app = APPS[index % len(APPS)]
         if flow == 'list':
             h = draw_tile(img, x, y, content_w, app, theme, row=True,

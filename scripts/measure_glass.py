@@ -140,12 +140,16 @@ def main():
         if worst is None or ratio < worst:
             worst = ratio
             worst_at = (x // R.S, y // R.S)
-        # And what the rendered plate actually is, read off the top two rows, where no glyph sits.
-        top = shot[y:y + 2, x + 4:x + w - 4] / 255.0
-        measured = G.contrast_ratio(white, top.reshape(-1, 3).mean(axis=0))
+        # And what the rendered ground actually is: the median of its fill pixels, which is every
+        # pixel in the plate that is not a white glyph and not the soft edge.
+        rect = shot[y:y + h, x:x + w].reshape(-1, 3) / 255.0
+        fill = rect[luminance(rect) < 0.4]
+        if fill.size:
+            measured = G.contrast_ratio(white, np.median(fill, axis=0))
+            rendered = measured if rendered is None else min(rendered, measured)
         rendered = measured if rendered is None else min(rendered, measured)
     print(f'\nlabel plates: {len(plates)} drawn, one label size for every app '
-          f'({R.GRID_LABEL_DP:g}dp, one line, ellipsis when it does not fit)')
+          f'({R.GRID_LABEL_DP:g}dp, wrapped at a space, cut only if a name needs a third line)')
     print(f'worst contrast of white on a plate, over the brightest wallpaper under any of them: '
           f'{worst:.1f}:1 at ({worst_at[0]},{worst_at[1]})dp  [WCAG AA body text is 4.5:1]')
     print(f'contrast of white on the plates as rendered, worst of them: {rendered:.1f}:1')

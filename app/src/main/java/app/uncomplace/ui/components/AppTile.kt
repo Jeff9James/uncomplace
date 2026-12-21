@@ -38,8 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -330,9 +333,32 @@ fun AppTile(
                     .then(
                         if (labelPlateColor != null) {
                             Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(labelPlateColor.copy(alpha = 0.92f))
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                                // A ground, not a chip: the same fill, with its edge blurred out,
+                                // so it sits under the name instead of framing it. The blur is
+                                // spent on the padding, so every glyph stays on fill at full
+                                // strength and the contrast the plate was chosen for is unchanged.
+                                .drawBehind {
+                                    val blur = PLATE_BLUR_DP.dp.toPx()
+                                    val paint = android.graphics.Paint(
+                                        android.graphics.Paint.ANTI_ALIAS_FLAG,
+                                    ).apply {
+                                        color = labelPlateColor.copy(alpha = PLATE_ALPHA).toArgb()
+                                        maskFilter = android.graphics.BlurMaskFilter(
+                                            blur,
+                                            android.graphics.BlurMaskFilter.Blur.NORMAL,
+                                        )
+                                    }
+                                    drawContext.canvas.nativeCanvas.drawRoundRect(
+                                        0f,
+                                        0f,
+                                        size.width,
+                                        size.height,
+                                        PLATE_RADIUS_DP.dp.toPx(),
+                                        PLATE_RADIUS_DP.dp.toPx(),
+                                        paint,
+                                    )
+                                }
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         } else {
                             Modifier
                         },
@@ -477,6 +503,11 @@ private fun plateColorFor(icon: IconStyle, palette: Palette): Color? = when (ico
 }
 
 private const val PRESSED_SCALE = 0.94f
+
+/** The label ground: the alpha it is drawn at, its corner radius, and how far its edge is blurred. */
+private const val PLATE_ALPHA = 0.92f
+private const val PLATE_RADIUS_DP = 10f
+private const val PLATE_BLUR_DP = 4f
 
 /** The size every app's name is set at on the grid. One size, whatever the name is. */
 private const val GRID_LABEL_SP = 12f

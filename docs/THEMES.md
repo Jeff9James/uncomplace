@@ -93,10 +93,11 @@ It is drawn by a `RuntimeShader` that samples the wallpaper (API 33 and up). Bel
 shader will not compile, it degrades to blur plus tint **plus the rim**, so it never draws as a
 plain rectangle; `LiquidGlassTest` asserts that fallback rather than trusting it.
 
-Its names are set at one size for every app, cut with an ellipsis when a name does not fit rather
-than shrunk to fit, and each sits on a plate of the tile's own tint darkened until white on it
-clears 4.5:1 against the brightest part of the wallpaper behind it. A name on a photograph is
-illegible over its brightest patch, and a per-name size makes a grid look like a mistake.
+Its names are set at one size for every app, wrapped onto a second line at a space rather than
+shrunk or cut, and each sits on a ground of the tile's own tint darkened until white on it clears
+4.5:1 against the brightest part of the wallpaper behind it. A name on a photograph is illegible
+over its brightest patch; a per-name size makes a grid look like a mistake; and a name cut to its
+first four letters makes the grid useless, which is why the second line comes before the ellipsis.
 
 The theme was called `glassmorphism` while it was a blur with a tint on top. That id still parses:
 it becomes `liquidGlass`, its icons become glass and its wallpaper is drawn sharp, because that is
