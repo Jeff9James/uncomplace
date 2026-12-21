@@ -112,7 +112,7 @@ data class CapsuleAnimation(
     val slideY: Float = 0f,
     /** Set when the animation grows from an edge instead of travelling. */
     val expand: CapsuleAxis? = null,
-    val expandFrom: Alignment = Alignment.Top,
+    val expandFrom: Any = Alignment.CenterVertically,
     /** True when the wipe clips its content instead of letting it overflow. */
     val clip: Boolean = true,
     val spring: Boolean = false,
@@ -146,9 +146,17 @@ data class CapsuleAnimation(
         }
         when (expand) {
             CapsuleAxis.Vertical -> transition = transition +
-                expandVertically(spec<IntSize>(style), expandFrom = expandFrom, clip = clip)
+                expandVertically(
+                    spec<IntSize>(style),
+                    expandFrom = expandFrom as? Alignment.Vertical ?: Alignment.CenterVertically,
+                    clip = clip,
+                )
             CapsuleAxis.Horizontal -> transition = transition +
-                expandHorizontally(spec<IntSize>(style), expandFrom = expandFrom, clip = clip)
+                expandHorizontally(
+                    spec<IntSize>(style),
+                    expandFrom = expandFrom as? Alignment.Horizontal ?: Alignment.CenterHorizontally,
+                    clip = clip,
+                )
             null -> Unit
         }
         if (fade) transition = transition + fadeIn()
@@ -227,7 +235,7 @@ object CapsuleAnimations {
         slideX: Float = 0f,
         slideY: Float = 0f,
         expand: CapsuleAxis? = null,
-        expandFrom: Alignment = Alignment.Top,
+        expandFrom: Any = Alignment.CenterVertically,
         clip: Boolean = true,
         spring: Boolean = false,
         speedScale: Float = 1f,
