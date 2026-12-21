@@ -349,6 +349,8 @@
     <string name="pie_shape_chevron">Chevron</string>
     <string name="pie_shape_wedge">Wedge</string>
     <string name="pie_shape_pill">Pill</string>
+    <string name="one_handed_ring_theme">Ring theme</string>
+    <string name="one_handed_theme_own_colours">This theme brings its own colours: the colour rows above apply to Expressive.</string>
     <string name="pie_theme_tonal">Tonal</string>
     <string name="pie_theme_amoled">AMOLED black</string>
     <string name="pie_theme_custom">One colour</string>

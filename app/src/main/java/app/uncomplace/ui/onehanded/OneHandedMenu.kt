@@ -73,7 +73,14 @@ import app.uncomplace.data.OneHandedShape
 import app.uncomplace.data.OneHandedSide
 import app.uncomplace.data.OneHandedSlider
 import app.uncomplace.data.OneHandedSliceKind
+import app.uncomplace.data.OneHandedCap
+import app.uncomplace.data.OneHandedEdge
+import app.uncomplace.data.OneHandedForms
+import app.uncomplace.data.OneHandedHole
+import app.uncomplace.data.OneHandedOutline
+import app.uncomplace.data.OneHandedRingForm
 import app.uncomplace.data.OneHandedTheme
+import app.uncomplace.data.OneHandedTile
 import app.uncomplace.onehanded.OneHandedCatalog
 import app.uncomplace.onehanded.OneHandedGeometry
 import app.uncomplace.onehanded.OneHandedGroup
@@ -307,7 +314,8 @@ fun OneHandedLayer(
             }
         }
 
-        val colors = pieColors(setup)
+        val colors = oneHandedRingColors(setup)
+        val form = OneHandedForms.of(setup.ringTheme)
 
         if (open) {
             OneHandedRing(
@@ -320,6 +328,7 @@ fun OneHandedLayer(
                 progress = progress.value,
                 colors = colors,
                 ringName = ringName(context, ring),
+                form = form,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag(ONE_HANDED_RING_TAG)
@@ -733,16 +742,26 @@ internal fun OneHandedRing(
     progress: Float,
     colors: OneHandedColors,
     ringName: String,
+    form: OneHandedRingForm = OneHandedForms.expressive,
     modifier: Modifier = Modifier,
 ) {
     val radius = radiusPx * progress
+    // The theme's form, resolved once per composition: how much of the setup's gap survives, how
+    // thick the band is, and how its ends are cut. Nothing here is per-frame work.
+    val gap = (gapDeg * form.gapScale).coerceIn(0f, 24f)
+    // The outer edge is the ring's own size, so a thicker band comes from a smaller middle. The
+    // middle never shrinks below a quarter of the setup's hole, or a label would have nowhere.
+    val middle = (holePx * form.holeScale).coerceIn(holePx * 0.25f, radius * 0.9f)
+    val band = (radius - middle).coerceAtLeast(1f)
+    val pathRadius = middle + band / 2f
+    val cap = if (form.cap == OneHandedCap.ROUND) StrokeCap.Round else StrokeCap.Butt
+    val outlinePx = with(LocalDensity.current) { form.outlineWidthDp.dp.toPx() }
+
     Box(modifier = modifier) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             if (radius <= holePx || items.isEmpty()) return@Canvas
-            val pathRadius = (radius + holePx) / 2f
-            val band = radius - holePx
             items.indices.forEach { index ->
-                val (start, end) = OneHandedGeometry.sliceBoundsDeg(index, items.size, gapDeg)
+                val (start, end) = OneHandedGeometry.sliceBoundsDeg(index, items.size, gap)
                 drawArc(
                     color = if (index == selected) colors.selected else colors.slice,
                     startAngle = start - 90f,
@@ -750,70 +769,129 @@ internal fun OneHandedRing(
                     useCenter = false,
                     topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
                     size = Size(pathRadius * 2f, pathRadius * 2f),
-                    style = Stroke(width = band, cap = StrokeCap.Butt),
+                    style = Stroke(width = band, cap = cap),
                 )
+                // Printed line art: the wedge is laid down in ink first, then filled in paper
+                // inset by the outline's width, so the ink shows as a rim along both curved edges
+                // and the gap between wedges is the printed rule between them. Drawing the rim as
+                // two thin arcs instead left the fill covering it.
+                if (form.outline == OneHandedOutline.INK && band > outlinePx * 3f) {
+                    drawArc(
+                        color = colors.ink,
+                        startAngle = start - 90f,
+                        sweepAngle = end - start,
+                        useCenter = false,
+                        topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
+                        size = Size(pathRadius * 2f, pathRadius * 2f),
+                        style = Stroke(width = band, cap = cap),
+                    )
+                    drawArc(
+                        color = if (index == selected) colors.selected else colors.slice,
+                        startAngle = start - 90f,
+                        sweepAngle = end - start,
+                        useCenter = false,
+                        topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
+                        size = Size(pathRadius * 2f, pathRadius * 2f),
+                        style = Stroke(width = band - outlinePx * 2f, cap = cap),
+                    )
+                }
+            }
+            // A hairline along both rims, so a slab that reaches the edge still reads as a shape
+            // rather than as a piece of the wallpaper.
+            if (form.edge == OneHandedEdge.HAIRLINE) {
+                val rim = colors.ink.copy(alpha = 0.22f)
+                drawCircle(rim, radius = radius, center = center, style = Stroke(width = 2f))
+                drawCircle(rim, radius = middle, center = center, style = Stroke(width = 2f))
             }
         }
 
         if (progress > 0.2f) {
-            val band = radius - holePx
-            val tilePx = band * 0.62f
-            val midRadius = (radius + holePx) / 2f
+            val tilePx = band * form.tileScale
+            // A glyph with no tile behind it sits in the band, so it is a third of the band rather
+            // than half: half of a thick band is a mark the size of the ring's whole thickness.
+            val glyphPx = band * 0.34f
             items.forEachIndexed { index, item ->
                 val radians = Math.toRadians(OneHandedGeometry.sliceCenterDeg(index, items.size).toDouble())
-                val x = center.x + (sin(radians) * midRadius).toFloat()
-                val y = center.y - (cos(radians) * midRadius).toFloat()
+                val x = center.x + (sin(radians) * pathRadius).toFloat()
+                val y = center.y - (cos(radians) * pathRadius).toFloat()
                 val on = index == selected
-                Box(
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                (x - tilePx / 2f).roundToInt(),
-                                (y - tilePx / 2f).roundToInt(),
-                            )
-                        }
-                        .size(with(LocalDensity.current) { tilePx.toDp() })
-                        .clip(CircleShape)
-                        .background(if (on) colors.selectedTile else colors.tile),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    OneHandedSliceGlyph(
-                        item = item,
-                        color = if (on) colors.selectedInk else colors.ink,
-                        modifier = Modifier.fillMaxSize(0.6f),
-                    )
+                if (form.tile == OneHandedTile.CIRCLE) {
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    (x - tilePx / 2f).roundToInt(),
+                                    (y - tilePx / 2f).roundToInt(),
+                                )
+                            }
+                            .size(with(LocalDensity.current) { tilePx.toDp() })
+                            .clip(CircleShape)
+                            .background(if (on) colors.selectedTile else colors.tile),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        OneHandedSliceGlyph(
+                            item = item,
+                            color = if (on) colors.selectedInk else colors.ink,
+                            modifier = Modifier.fillMaxSize(0.6f),
+                        )
+                    }
+                } else {
+                    // No tile: the glyph is carved into the band itself, which is what makes a
+                    // theme read as one mass instead of a row of buttons on a curve.
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    (x - glyphPx / 2f).roundToInt(),
+                                    (y - glyphPx / 2f).roundToInt(),
+                                )
+                            }
+                            .size(with(LocalDensity.current) { glyphPx.toDp() }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        OneHandedSliceGlyph(
+                            item = item,
+                            color = if (on) colors.selectedInk else colors.ink,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
 
         if (progress > 0.6f) {
-            val context = LocalContext.current
+            val filled = form.hole == OneHandedHole.FILLED
             Box(
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            (center.x - holePx / 2f).roundToInt(),
-                            (center.y - holePx / 2f).roundToInt(),
+                            (center.x - middle / 2f).roundToInt(),
+                            (center.y - middle / 2f).roundToInt(),
                         )
                     }
-                    .size(with(LocalDensity.current) { holePx.toDp() })
-                    .clip(CircleShape)
-                    .background(colors.hole),
+                    .size(with(LocalDensity.current) { middle.toDp() })
+                    .then(
+                        if (filled) {
+                            Modifier.clip(CircleShape).background(colors.hole)
+                        } else {
+                            Modifier
+                        },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = items.getOrNull(selected)?.label ?: ringName,
+                    text = form.label(items.getOrNull(selected)?.label ?: ringName),
                     color = colors.ink,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = form.labelSizeSp.sp,
+                    lineHeight = (form.labelSizeSp + 2f).sp,
+                    fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
+                    letterSpacing = form.labelTrackingSp.sp,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxSize(0.82f),
                 )
             }
-            if (context.packageName.isEmpty()) Unit
         }
     }
 }
