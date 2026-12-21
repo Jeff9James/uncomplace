@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -121,12 +122,23 @@ fun shapesFor(cornerRadiusDp: Float): Shapes {
     )
 }
 
+/**
+ * The theme's own surface, stepped.
+ *
+ * Every container role used to be the surface colour itself, so anything drawn with one of them
+ * was invisible on it: the pie's wedges measured 1.3:1 against the ground, and a panel built from
+ * surfaceContainerHigh had no edge at all. Each role now mixes a little of the theme's ink into
+ * the surface, in the order Material asks for, so a container is a step above the ground rather
+ * than the same colour with a different name.
+ */
 fun schemeFrom(palette: Palette) = UncomplaceDarkColors.copy(
     background = palette.background,
     surface = palette.surface,
-    surfaceContainer = palette.surface,
-    surfaceContainerHigh = palette.surface,
-    surfaceContainerHighest = palette.surface,
+    surfaceContainerLowest = lerp(palette.surface, palette.onSurface, 0.04f),
+    surfaceContainerLow = lerp(palette.surface, palette.onSurface, 0.07f),
+    surfaceContainer = lerp(palette.surface, palette.onSurface, 0.10f),
+    surfaceContainerHigh = lerp(palette.surface, palette.onSurface, 0.16f),
+    surfaceContainerHighest = lerp(palette.surface, palette.onSurface, 0.22f),
     onBackground = palette.onSurface,
     onSurface = palette.onSurface,
     onSurfaceVariant = palette.onSurface.copy(alpha = 0.72f),
