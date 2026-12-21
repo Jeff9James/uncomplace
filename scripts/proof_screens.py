@@ -184,6 +184,34 @@ def screen_lock(theme, kind):
     return img
 
 
+def screen_sheet(theme, kind):
+    """The page, and the theme's own sheet over it: the same scrim a dialog gets."""
+    img = ground(theme, kind)
+    theme.backdrop = np.asarray(img.convert('RGB'), dtype=np.float64)
+    p = Painter(theme, img)
+    settings_page(p, compact=True)
+    p.scrim()
+    p = Painter(theme, img)
+    rule = p.rule('sheet')
+    top = 300 * S
+    # a sheet is flush with the bottom edge: the rule's radius is for its top corners, so the
+    # shape is drawn past the bottom of the screen rather than floating above it
+    p.surface([0, top, W * S, H * S + rule.get('radiusDp', 30) * S], rule)
+    inset = rule.get('insetDp', 20) * S
+    # a grip, then the sheet's own title, then rows in the sheet's language
+    grip_w = 40 * S
+    p.d.rounded_rectangle([W * S / 2 - grip_w / 2, top + 10 * S, W * S / 2 + grip_w / 2,
+                           top + 14 * S], radius=2 * S, fill=p.ink[:3] + (110,))
+    p.text((inset, top + 34 * S), 'App actions', rule.get('type', 'title'))
+    y = top + 34 * S + p.size(rule.get('type', 'title')) * S * 1.9
+    for title, note in (('App info', 'Version, storage and permissions'),
+                        ('Widgets', 'Put one on the home screen'),
+                        ('Uninstall', 'Removes the app and its data')):
+        hh = p.rule('settingsRow')['heightDp'] * S
+        y = p.row([inset, y, W * S - inset, y + hh], title, description=note) + 8 * S
+    return img
+
+
 def strip(theme_id, path, name, note, kind):
     data = json.load(open(path))
     theme = R.Theme(data)
@@ -195,6 +223,7 @@ def strip(theme_id, path, name, note, kind):
         ))),
         ('Banner', screen_settings(theme, kind, banner=True)),
         ('Lock panel', screen_lock(theme, kind)),
+        ('Sheet', screen_sheet(theme, kind)),
     ]
     pad, label_h, note_h = 16, 26, 17
     width = pad + len(screens) * (W + pad)
