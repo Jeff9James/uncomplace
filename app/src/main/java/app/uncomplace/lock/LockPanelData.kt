@@ -1,0 +1,418 @@
+package app.uncomplace.lock
+
+import android.app.Notification
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import android.os.Build
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+
+/**
+ * One notification, as the lock panel needs it.
+ *
+ * Only what a card draws is kept: the app, who wrote, what it says, when it arrived and whether
+ * the app attached a picture. Nothing is inferred. A field the notification did not carry is
+ * null here, and the card leaves it out rather than filling it with a guess.
+ */
+data class LockNotification(
+    val key: String,
+    val packageName: String,
+    val appLabel: String,
+    val title: String?,
+    val text: String?,
+    val person: String?,
+    val postedAt: Long,
+    val hasPicture: Boolean,
+    val canDismiss: Boolean,
+    val canOpen: Boolean,
+)
+
+/**
+ * The notifications the panel can show, and the history behind them.
+ *
+ * The list is the live one the system hands the listener. The history is a file in the app's own
+ * storage, trimmed to the retention window on every write, and it is never shown on the lock
+ * screen: the panel shows what is live, and the app shows the history once the phone is unlocked.
+ */
+object LockNotifications {
+
+    /** The live notifications, newest first. */
+    var live by mutableStateOf<List<LockNotification>>(emptyList())
+        private set
+
+    /** The history, newest first. */
+    var history by mutableStateOf<List<LockNotification>>(emptyList())
+        private set
+
+    private var historyFile: File? = null
+    private var retentionDays = LockSettingsStore.DEFAULT_RETENTION
+
+    fun attach(context: Context, retention: Int) {
+        val app = context.applicationContext
+        historyFile = File(app.filesDir, "lock-history.json")
+        retentionDays = retention
+        if (history.isEmpty()) history = read()
+    }
+
+    /** Called by the listener for every notification the system posts. */
+    fun record(context: Context, notification: LockNotification) {
+        live = (listOf(notification) + live.filterNot { it.key == notification.key })
+            .sortedByDescending { it.postedAt }
+        val withoutOld = history.filterNot { it.key == notification.key }
+        history = (listOf(notification) + withoutOld).sortedByDescending { it.postedAt }
+        trim()
+        write()
+    }
+
+    fun remove(key: String) {
+        live = live.filterNot { it.key == key }
+    }
+
+    fun replaceAll(notifications: List<LockNotification>) {
+        live = notifications.sortedByDescending { it.postedAt }
+    }
+
+    fun forget() {
+        history = emptyList()
+        write()
+    }
+
+    /** Keep one notification's place at the top, or give it back. */
+    fun ordered(pinned: Set<String>): List<LockNotification> {
+        if (pinned.isEmpty()) return live
+        val (top, rest) = live.partition { it.key in pinned }
+        return top.sortedByDescending { it.postedAt } + rest
+    }
+
+    /** Search the history by app, sender, text or the day it arrived. */
+    fun search(query: String): List<LockNotification> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return history
+        return history.filter { entry ->
+            entry.appLabel.lowercase().contains(needle) ||
+                entry.title.orEmpty().lowercase().contains(needle) ||
+                entry.text.orEmpty().lowercase().contains(needle) ||
+                entry.person.orEmpty().lowercase().contains(needle) ||
+                dayLabel(entry.postedAt).contains(needle)
+        }
+    }
+
+    /** The history as plain text, for the export the app offers once unlocked. */
+    fun exportText(): String = history.joinToString("\n") { entry ->
+        buildString {
+            append(dayLabel(entry.postedAt))
+            append("  ")
+            append(entry.appLabel)
+            if (entry.person != null) {
+                append(" · ")
+                append(entry.person)
+            }
+            append("\n")
+            entry.title?.let { append(it).append("\n") }
+            entry.text?.let { append(it).append("\n") }
+        }
+    }
+
+    private fun dayLabel(timestamp: Long): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+            .format(java.util.Date(timestamp))
+
+    private fun trim() {
+        val cutoff = System.currentTimeMillis() - retentionDays * 24L * 60L * 60L * 1000L
+        history = history.filter { it.postedAt >= cutoff }
+    }
+
+    private fun read(): List<LockNotification> {
+        val file = historyFile ?: return emptyList()
+        if (!file.exists()) return emptyList()
+        return runCatching {
+            val array = JSONArray(file.readText())
+            (0 until array.length()).mapNotNull { index ->
+                val entry = array.optJSONObject(index) ?: return@mapNotNull null
+                LockNotification(
+                    key = entry.optString("key"),
+                    packageName = entry.optString("package"),
+                    appLabel = entry.optString("app"),
+                    title = entry.optString("title").takeIf { it.isNotEmpty() },
+                    text = entry.optString("text").takeIf { it.isNotEmpty() },
+                    person = entry.optString("person").takeIf { it.isNotEmpty() },
+                    postedAt = entry.optLong("postedAt"),
+                    hasPicture = entry.optBoolean("picture"),
+                    canDismiss = false,
+                    canOpen = false,
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun write() {
+        val file = historyFile ?: return
+        runCatching {
+            val array = JSONArray()
+            history.forEach { entry ->
+                array.put(
+                    JSONObject()
+                        .put("key", entry.key)
+                        .put("package", entry.packageName)
+                        .put("app", entry.appLabel)
+                        .put("title", entry.title.orEmpty())
+                        .put("text", entry.text.orEmpty())
+                        .put("person", entry.person.orEmpty())
+                        .put("postedAt", entry.postedAt)
+                        .put("picture", entry.hasPicture),
+                )
+            }
+            file.writeText(array.toString())
+        }
+    }
+}
+
+/**
+ * What the panel can do to a notification.
+ *
+ * Both answers are the system's: a notification is cancelled through the listener that owns it,
+ * and opened through the content intent its own app supplied. When there is no listener bound,
+ * nothing happens and the card still shows what arrived.
+ */
+object LockNotificationActions {
+
+    fun cancel(key: String): Boolean {
+        val listener = app.uncomplace.notify.RuleService.instance ?: return false
+        return runCatching {
+            listener.cancelNotification(key)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun open(key: String): Boolean {
+        val listener = app.uncomplace.notify.RuleService.instance ?: return false
+        val active = runCatching {
+            listener.activeNotifications?.firstOrNull { it.key == key }
+        }.getOrNull() ?: return false
+        val intent = active.notification.contentIntent ?: return false
+        return runCatching {
+            intent.send()
+            true
+        }.getOrDefault(false)
+    }
+}
+
+/**
+ * One system notification as the panel's own shape.
+ *
+ * A notification that is a group summary is not a card of its own: it repeats what its children
+ * already say. A notification with no text and no title is not a card either.
+ */
+internal fun StatusBarNotification.toLockNotification(context: Context): LockNotification? {
+    val notification = notification ?: return null
+    val extras = notification.extras ?: return null
+    if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return null
+    if (isOngoing && notification.actions.isEmpty()) {
+        // A running foreground service is not something to read; it is a state, and the panel is
+        // a reading surface.
+        return null
+    }
+
+    val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+    val text = (
+        extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+        )?.toString()?.trim()
+    if (title.isNullOrEmpty() && text.isNullOrEmpty()) return null
+
+    val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+    val lastSender = messages
+        ?.filterIsInstance<android.os.Bundle>()
+        ?.lastOrNull()
+        ?.getString("sender")
+        ?.toString()
+        ?.takeIf { it.isNotBlank() }
+
+    val hasPicture = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        extras.getParcelable(Notification.EXTRA_PICTURE, android.graphics.Bitmap::class.java) != null
+
+    return LockNotification(
+        key = key,
+        packageName = packageName,
+        appLabel = appLabelOf(context, packageName),
+        title = title?.takeIf { it.isNotEmpty() },
+        text = text?.takeIf { it.isNotEmpty() },
+        person = lastSender,
+        postedAt = postTime,
+        hasPicture = hasPicture,
+        canDismiss = isClearable,
+        canOpen = notification.contentIntent != null,
+    )
+}
+
+/** The app's own name, from the launcher's own view of the apps first. */
+private fun appLabelOf(context: Context, packageName: String): String {
+    val launcherApps = context.getSystemService(LauncherApps::class.java)
+    if (launcherApps != null) {
+        runCatching {
+            val info = launcherApps.getApplicationInfo(packageName, 0, android.os.Process.myUserHandle())
+            if (info != null) {
+                return context.packageManager.getApplicationLabel(info).toString()
+            }
+        }
+    }
+    return runCatching {
+        val info = context.packageManager.getApplicationInfo(packageName, 0)
+        context.packageManager.getApplicationLabel(info).toString()
+    }.getOrDefault(packageName)
+}
+
+/** The listener's own component name, which media controls need in order to read the sessions. */
+fun notificationListenerComponent(context: Context): ComponentName =
+    ComponentName(context, app.uncomplace.notify.RuleService::class.java)
+
+/** True when the user has granted this app notification access. */
+fun hasNotificationAccess(context: Context): Boolean {
+    val flat = android.provider.Settings.Secure.getString(
+        context.contentResolver,
+        "enabled_notification_listeners",
+    ) ?: return false
+    val expected = ComponentName(context, app.uncomplace.notify.RuleService::class.java)
+    return flat.split(':').any { entry ->
+        val parsed = ComponentName.unflattenFromString(entry)
+        parsed == expected
+    }
+}
+
+/**
+ * The notes page: a checklist the user keeps on the lock screen.
+ *
+ * It is the app's own list, stored in its own storage. It is not a window onto another app's
+ * notes, and nothing here is synced anywhere.
+ */
+class NotesStore(context: Context) {
+
+    private val prefs = context.applicationContext
+        .getSharedPreferences("uncomplace.lock", Context.MODE_PRIVATE)
+
+    data class Note(val id: String, val text: String, val done: Boolean)
+
+    var notes by mutableStateOf(read())
+        private set
+
+    fun add(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        notes = notes + Note(UUID.randomUUID().toString().take(8), trimmed, false)
+        write()
+    }
+
+    fun toggle(id: String) {
+        notes = notes.map { if (it.id == id) it.copy(done = !it.done) else it }
+        write()
+    }
+
+    fun remove(id: String) {
+        notes = notes.filterNot { it.id == id }
+        write()
+    }
+
+    private fun read(): List<Note> {
+        val raw = prefs.getString(KEY_NOTES, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val entry = array.optJSONObject(index) ?: return@mapNotNull null
+                Note(
+                    id = entry.optString("id"),
+                    text = entry.optString("text"),
+                    done = entry.optBoolean("done"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun write() {
+        val array = JSONArray()
+        notes.forEach { note ->
+            array.put(JSONObject().put("id", note.id).put("text", note.text).put("done", note.done))
+        }
+        prefs.edit().putString(KEY_NOTES, array.toString()).apply()
+    }
+
+    private companion object {
+        const val KEY_NOTES = "notes"
+    }
+}
+
+/**
+ * The calendar page: the app's own dates, one line a day.
+ *
+ * It does not read the device calendar. That is deliberate: the calendar permission is a broad
+ * one, and a lock screen that reads every appointment on the phone is a different promise from a
+ * page of dates the user typed here.
+ */
+class LocalCalendarStore(context: Context) {
+
+    private val prefs = context.applicationContext
+        .getSharedPreferences("uncomplace.lock", Context.MODE_PRIVATE)
+
+    data class Entry(val id: String, val epochDay: Long, val text: String)
+
+    var entries by mutableStateOf(read())
+        private set
+
+    fun add(epochDay: Long, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        entries = entries + Entry(UUID.randomUUID().toString().take(8), epochDay, trimmed)
+        write()
+    }
+
+    fun remove(id: String) {
+        entries = entries.filterNot { it.id == id }
+        write()
+    }
+
+    fun on(epochDay: Long): List<Entry> = entries.filter { it.epochDay == epochDay }
+
+    private fun read(): List<Entry> {
+        val raw = prefs.getString(KEY_ENTRIES, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val entry = array.optJSONObject(index) ?: return@mapNotNull null
+                Entry(
+                    id = entry.optString("id"),
+                    epochDay = entry.optLong("day"),
+                    text = entry.optString("text"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun write() {
+        val array = JSONArray()
+        entries.forEach { entry ->
+            array.put(
+                JSONObject()
+                    .put("id", entry.id)
+                    .put("day", entry.epochDay)
+                    .put("text", entry.text),
+            )
+        }
+        prefs.edit().putString(KEY_ENTRIES, array.toString()).apply()
+    }
+
+    private companion object {
+        const val KEY_ENTRIES = "calendarEntries"
+    }
+}
+
+/** True when this package's notifications are visible on the lock screen. */
+fun LockSettingsStore.isVisible(entry: LockNotification): Boolean =
+    entry.packageName !in excludedApps

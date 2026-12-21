@@ -22,6 +22,10 @@ import android.view.accessibility.AccessibilityEvent
 class FlowAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
+    // The lock screen tab. It is drawn by this service because an accessibility overlay is the
+    // only window type that can sit over the keyguard, and one service holds that capability for
+    // the whole app: a second one would be a second permission grant on the phone.
+    private val lockTab by lazy { app.uncomplace.lock.LockTab(this) }
     private var clipboardPoll: Runnable? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -37,6 +41,7 @@ class FlowAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         FlowRuntime.attach(this)
+        lockTab.attach()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -55,6 +60,9 @@ class FlowAccessibilityService : AccessibilityService() {
                     FlowRuntime.setForeground(packageName)
                     report(FlowEvent(FlowEvent.APP, packageName = packageName))
                 }
+                // A window change is the moment the keyguard's state may have changed, so the
+                // lock tab re-checks it then rather than polling.
+                lockTab.refresh()
             }
             AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
                 // A selection changing is the moment before a copy. Waiting a beat and reading the
@@ -80,6 +88,7 @@ class FlowAccessibilityService : AccessibilityService() {
     }
 
     private fun cleanup() {
+        lockTab.detach()
         clipboardPoll?.let { handler.removeCallbacks(it) }
         clipboardPoll = null
         runCatching { unregisterReceiver(screenReceiver) }
