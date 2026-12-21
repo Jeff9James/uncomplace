@@ -71,6 +71,8 @@ import app.uncomplace.capsule.eq.EqualizerStyle
 import app.uncomplace.capsule.eq.VisualizerFeed
 import app.uncomplace.capsule.CapsuleRules
 import app.uncomplace.capsule.CapsuleShape
+import app.uncomplace.capsule.CapsuleSystem
+import app.uncomplace.capsule.CapsuleTargets
 import app.uncomplace.capsule.CapsuleSize
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
@@ -92,6 +94,8 @@ fun CapsuleScreen(
     var tick by remember { mutableIntStateOf(0) }
     var editingGesture by remember { mutableStateOf<CapsuleGesture?>(null) }
     var editingApp by remember { mutableStateOf<String?>(null) }
+    var editingTarget by remember { mutableStateOf<CapsuleAction?>(null) }
+    val targets = remember { CapsuleTargets(context) }
     val menu = remember { CapsuleMenuStore.of(context) }
     var installed by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     var pickingApps by remember { mutableStateOf(false) }
@@ -208,6 +212,14 @@ fun CapsuleScreen(
                 },
             )
 
+            PermissionRow(
+                label = "Accessibility service",
+                note = "Back, recent apps and locking the screen go through it. Home works without it.",
+                granted = CapsuleSystem.hasService(),
+                action = "Grant",
+                onAction = { CapsuleSystem.openAccessibilitySettings(context) },
+            )
+
             Header("Shape")
             Chips(
                 options = CapsuleShape.entries.map { it.id to it.label },
@@ -253,6 +265,9 @@ fun CapsuleScreen(
             ToggleRow("Downloads", settings.showDownloads, settings::updateShowDownloads)
             ToggleRow("Messages", settings.showMessages, settings::updateShowMessages)
             ToggleRow("Charging", settings.showCharging, settings::updateShowCharging)
+
+            Header("What the actions point at")
+            CapsuleTargetSection(targets) { editingTarget = it }
 
             Header("Gestures")
             CapsuleGesture.entries.forEach { gesture ->
@@ -504,6 +519,7 @@ fun CapsuleScreen(
                                     }
                                     editingGesture = null
                                     editingApp = null
+                                    if (action.takesTarget()) editingTarget = action
                                 },
                             ) {
                                 Text(action.label)
@@ -515,6 +531,14 @@ fun CapsuleScreen(
             confirmButton = {
                 TextButton(onClick = { editingGesture = null }) { Text("Done") }
             },
+        )
+    }
+
+    editingTarget?.let { action ->
+        CapsuleTargetEditor(
+            action = action,
+            targets = targets,
+            onDismiss = { editingTarget = null },
         )
     }
 
