@@ -1,42 +1,17 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "tui-retro",
   "name": "TUI retro",
-  "icon": {
-    "shape": "square",
-    "legacyInsetDp": 6,
-    "tint": true
-  },
-  "palette": {
-    "mode": "static",
-    "background": "#050A06",
-    "surface": "#0A1410",
-    "onSurface": "#8CF7A6",
-    "primary": "#2BE36B",
-    "onPrimary": "#04170A"
-  },
-  "type": {
-    "roundness": 10,
-    "labelStyle": "mono"
-  },
-  "grid": {
-    "columns": 0,
-    "iconSizeDp": 44,
-    "labelLines": 1,
-    "tileCornerRadiusDp": 0,
-    "spacingDp": 4,
-    "rowSpacingDp": 0
-  },
-  "clock": {
-    "style": "mono",
-    "showDate": true
-  },
-  "widgets": {
-    "cornerRadiusDp": 0,
-    "showStackDots": true
-  },
-  "wallpaper": {
-    "blur": true,
-    "scrim": 0.7
-  }
+  "icon": { "shape": "square", "insetDp": 6, "style": "outline", "tint": false, "plate": "none", "shadow": false },
+  "palette": { "mode": "static", "background": "#050A06", "surface": "#0A1410", "onSurface": "#8CF7A6", "primary": "#2BE36B", "onPrimary": "#04170A", "secondary": "#2BE36B", "tertiary": "#7FD4FF" },
+  "type": { "family": "allo", "roundness": 10, "labelStyle": "mono", "weightShift": -50, "trackingEm": 0.03, "scale": 0.95 },
+  "grid": { "columns": 4, "iconSizeDp": 44, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 2, "rowSpacingDp": 0, "edgePaddingDp": 8, "labelGapDp": 4 },
+  "clock": { "style": "mono", "showDate": true, "align": "start", "rule": true },
+  "label": { "shadow": false, "plate": "none", "align": "start" },
+  "footer": { "style": "status" },
+  "texture": { "style": "grid", "alpha": 0.06, "scaleDp": 16 },
+  "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#050A06" },
+  "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
+  "wallpaper": { "blur": true, "solid": false, "scrim": 0.7 },
+  "motion": { "profile": "crisp", "pressScale": 0.96 }
 }

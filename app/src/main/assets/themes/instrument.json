@@ -1,53 +1,18 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "instrument",
   "name": "Instrument",
-  "icon": {
-    "shape": "square",
-    "legacyInsetDp": 0,
-    "tint": false
-  },
-  "palette": {
-    "mode": "static",
-    "background": "#080808",
-    "surface": "#111110",
-    "onSurface": "#E8E3D3",
-    "primary": "#E2523B",
-    "onPrimary": "#080808",
-    "light": {
-      "mode": "static",
-      "background": "#DCD5C1",
-      "surface": "#D3CCB6",
-      "onSurface": "#141410",
-      "primary": "#B03A22",
-      "onPrimary": "#DCD5C1"
-    }
-  },
-  "type": {
-    "roundness": 0,
-    "labelStyle": "upper",
-    "family": "pixel"
-  },
-  "grid": {
-    "columns": 4,
-    "iconSizeDp": 52,
-    "labelLines": 1,
-    "tileCornerRadiusDp": 0,
-    "spacingDp": 8,
-    "rowSpacingDp": 16,
-    "dots": true
-  },
-  "clock": {
-    "style": "panel",
-    "showDate": true
-  },
-  "widgets": {
-    "cornerRadiusDp": 0,
-    "showStackDots": false
-  },
-  "wallpaper": {
-    "blur": false,
-    "solid": true,
-    "scrim": 0
-  }
+  "icon": { "shape": "square", "insetDp": 0, "style": "plain", "tint": false, "plate": "none", "shadow": false },
+  "palette": { "mode": "static", "background": "#080808", "surface": "#111110", "onSurface": "#E8E3D3", "primary": "#E2523B", "onPrimary": "#080808", "secondary": "#E2523B", "tertiary": "#8FA88B",
+    "light": { "mode": "static", "background": "#DCD5C1", "surface": "#D3CCB6", "onSurface": "#141410", "primary": "#B03A22", "onPrimary": "#DCD5C1", "secondary": "#B03A22", "tertiary": "#4A5F45" } },
+  "type": { "family": "pixel", "roundness": 0, "labelStyle": "upper", "weightShift": 0, "trackingEm": 0, "scale": 1 },
+  "grid": { "columns": 4, "iconSizeDp": 52, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 8, "rowSpacingDp": 16, "edgePaddingDp": 14, "labelGapDp": 8 },
+  "clock": { "style": "panel", "showDate": true, "align": "start", "rule": true },
+  "label": { "shadow": false, "plate": "none", "align": "center" },
+  "footer": { "style": "rule" },
+  "texture": { "style": "dots", "alpha": 0.09, "scaleDp": 8 },
+  "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#080808" },
+  "widgets": { "cornerRadiusDp": 0, "showStackDots": false },
+  "wallpaper": { "blur": false, "solid": true, "scrim": 0 },
+  "motion": { "profile": "still", "pressScale": 1 }
 }

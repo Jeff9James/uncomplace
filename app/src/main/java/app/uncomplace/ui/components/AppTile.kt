@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -60,11 +61,14 @@ import androidx.compose.ui.unit.sp
 import app.uncomplace.R
 import app.uncomplace.data.IconArtwork
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.data.IconStyle
+import app.uncomplace.data.LabelStyle
+import app.uncomplace.data.Palette
 import app.uncomplace.ui.theme.LocalIconShape
+import app.uncomplace.ui.theme.LocalMotionTokens
+import app.uncomplace.ui.theme.LocalResolvedPalette
 import app.uncomplace.ui.theme.LocalThemeDefinition
 import app.uncomplace.ui.theme.LocalThemeset
-import app.uncomplace.ui.theme.Motion
 
 /**
  * One app on the home screen: its real icon, its label, and the two things a finger can do
@@ -84,41 +88,60 @@ fun AppTile(
 ) {
     val haptics = LocalHapticFeedback.current
     val themeDefinition = LocalThemeDefinition.current
+    val themeset = LocalThemeset.current
+    val palette = LocalResolvedPalette.current
+    val tokens = LocalMotionTokens.current
     // The theme's label treatment: one of the few things a theme can change that is visible in
     // the grid itself rather than in a menu.
-    val labelTreatment = LocalThemeset.current.type.labelStyle
+    val labelTreatment = themeset.type.labelStyle
     val labelText = if (labelTreatment == "upper") app.label.uppercase() else app.label
     val measurer = rememberTextMeasurer()
     val tileShape = RoundedCornerShape(themeDefinition.tileCornerRadiusDp.dp)
-    val reducedMotion = LocalReducedMotion.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale = remember { Animatable(1f) }
     var bounds by remember { mutableStateOf(AndroidRect()) }
 
-    LaunchedEffect(pressed, reducedMotion) {
+    LaunchedEffect(pressed, tokens) {
         when {
-            reducedMotion -> scale.snapTo(1f)
-            pressed -> scale.animateTo(PRESSED_SCALE, Motion.pressSpec())
-            else -> scale.animateTo(1f, Motion.releaseSpec())
+            tokens.still -> scale.snapTo(1f)
+            pressed -> scale.animateTo(tokens.pressScale, tokens.pressSpec())
+            else -> scale.animateTo(1f, tokens.releaseSpec())
         }
     }
 
     // Allocated once per typography, not on every recomposition of every tile.
     val baseLabel = MaterialTheme.typography.labelLarge
-    val labelStyle = remember(baseLabel, labelTreatment) {
+    val labelSpec = themeset.label
+    val labelStyle = remember(baseLabel, labelTreatment, labelSpec) {
         val treated = when (labelTreatment) {
             "mono" -> baseLabel.copy(fontFamily = FontFamily.Monospace)
             "wide" -> baseLabel.copy(letterSpacing = 0.12.em)
             else -> baseLabel
         }
         treated.copy(
-            shadow = Shadow(
-                color = Color.Black.copy(alpha = 0.45f),
-                offset = Offset(0f, 1f),
-                blurRadius = 6f,
-            ),
+            shadow = if (labelSpec.shadow) {
+                Shadow(
+                    color = Color.Black.copy(alpha = 0.45f),
+                    offset = Offset(0f, 1f),
+                    blurRadius = 6f,
+                )
+            } else {
+                null
+            },
         )
+    }
+    // A plate behind the name is what makes a label readable on a bright wallpaper without
+    // darkening the whole screen. The text flips to the ground when the plate is the ink.
+    val labelPlateColor = when (labelSpec.plate) {
+        LabelStyle.PLATE_INK -> palette.onSurface
+        LabelStyle.PLATE_SURFACE -> palette.surface
+        else -> null
+    }
+    val labelColor = if (labelPlateColor != null && labelPlateColor == palette.onSurface) {
+        palette.background
+    } else {
+        MaterialTheme.colorScheme.onSurface
     }
 
     Column(
@@ -171,31 +194,62 @@ fun AppTile(
             // square. Only a glyph floating in padding keeps an inset, over a neutral fill.
             val fillsMask = app.artworkCoverage >= IconArtwork.FILLS_EDGES_THRESHOLD
             val iconShape = LocalIconShape.current
-            val themeset = LocalThemeset.current
+            val iconStyle = themeset.icon
+            val plate = plateColorFor(iconStyle, palette)
+            // The icon pack redraws the artwork (monochrome, duotone, outline, pixel, tint) once
+            // per icon and keeps it; a theme that draws the artwork as it is skips that entirely.
+            val iconSidePx = with(LocalDensity.current) { iconSide.roundToPx() }
+            val artwork = remember(app.icon, iconStyle, palette, plate, iconSidePx) {
+                if (IconStyle.redrawsArtwork(iconStyle)) {
+                    IconRender.render(
+                        source = app.icon,
+                        componentKey = app.componentName.flattenToString(),
+                        icon = iconStyle,
+                        palette = palette,
+                        plateColor = plate ?: palette.background,
+                        sizePx = iconSidePx.coerceAtLeast(1),
+                    )
+                } else {
+                    app.icon
+                }
+            }
+            val plateShape = if (iconStyle.plateCornerRadiusDp > 0f) {
+                RoundedCornerShape(iconStyle.plateCornerRadiusDp.dp)
+            } else {
+                iconShape
+            }
             Box(
                 modifier = Modifier
                     .size(iconSide)
+                    .then(
+                        if (iconStyle.shadow) {
+                            Modifier.shadow(elevation = 6.dp, shape = iconShape, clip = false)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clip(iconShape)
-                    .background(
-                        if (fillsMask) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    ),
+                    .background(plate ?: Color.Transparent),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    bitmap = app.icon,
-                    contentDescription = null,
-                    contentScale = if (fillsMask) ContentScale.Crop else ContentScale.Fit,
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(
-                            if (fillsMask) 0.dp else themeset.icon.legacyInsetDp.dp,
-                        ),
-                    colorFilter = if (themeset.icon.tint) {
-                        ColorFilter.tint(MaterialTheme.colorScheme.primary)
-                    } else {
-                        null
-                    },
-                )
+                        .padding(if (fillsMask) 0.dp else iconStyle.insetDp.dp)
+                        .clip(plateShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        bitmap = artwork,
+                        contentDescription = null,
+                        contentScale = if (fillsMask || artwork !== app.icon) {
+                            ContentScale.Crop
+                        } else {
+                            ContentScale.Fit
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
             if (selected) {
                 Icon(
@@ -210,7 +264,7 @@ fun AppTile(
                 )
             }
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(themeset.grid.labelGapDp.dp))
         // A name is never broken mid-word. A theme that reserves one line gets exactly one line:
         // the label shrinks until the name fits the cell, and only if it is still too wide at the
         // floor does it cut with an ellipsis. A two-line theme shrinks the same way and may wrap
@@ -228,7 +282,7 @@ fun AppTile(
             Text(
                 text = labelText,
                 style = fittedStyle,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = labelColor,
                 // The row height is reserved by the container, not by minLines: minLines with an
                 // ellipsis truncates the second line to a few characters.
                 maxLines = lines,
@@ -236,9 +290,19 @@ fun AppTile(
                 // "Instagra" and "m" on the Windows XP grid.
                 softWrap = lines > 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+                textAlign = if (labelSpec.align == "start") TextAlign.Start else TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (labelPlateColor != null) {
+                            Modifier
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(labelPlateColor.copy(alpha = 0.92f))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .heightIn(
                         min = with(LocalDensity.current) {
                             (fittedStyle.lineHeight * labelLines.coerceAtLeast(1)).toDp()
@@ -247,6 +311,17 @@ fun AppTile(
             )
         }
     }
+}
+
+/**
+ * What a theme paints behind its icons: its surface, its ink, or its accent. Nothing is painted
+ * for `none`, and the artwork sits straight on the ground.
+ */
+private fun plateColorFor(icon: IconStyle, palette: Palette): Color? = when (icon.plate) {
+    IconStyle.PLATE_SURFACE -> palette.surface
+    IconStyle.PLATE_INK -> palette.onSurface
+    IconStyle.PLATE_ACCENT -> palette.primary
+    else -> null
 }
 
 private const val PRESSED_SCALE = 0.94f

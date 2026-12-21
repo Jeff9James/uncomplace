@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.sp
 import app.uncomplace.R
+import app.uncomplace.data.TypeStyle
 import kotlin.math.min
 
 /**
@@ -77,7 +78,9 @@ object AlloType {
      * The role scale, mapped onto Material's slots so every component that asks the theme for a
      * text style gets Allo at the right weight, size, optical size and roundness.
      */
-    fun typography(theme: ThemeDefinition): Typography {
+    fun typography(theme: ThemeDefinition, type: TypeStyle = TypeStyle()): Typography {
+        // The dot-matrix face is a whole different scale, not Allo at another size.
+        if (type.family == TypeStyle.FAMILY_PIXEL) return PixelType.typography(type)
         val rond = theme.roundness
         val base = Typography()
         return base.copy(
@@ -110,20 +113,55 @@ object AlloType {
                 features = FEATURES_HEADER,
             ),
             labelSmall = role(600, 11f, rond, trackingEm = 0.04f),
-        )
+        ).adjusted(type, rond)
     }
 
     /**
-     * The whole scale in the family the theme asks for. Allo is the launcher's own face; the
-     * dot-matrix family is for a theme that is an instrument panel rather than a home screen,
-     * and it is a different face, not Allo at another size.
+     * The whole scale in the face, weight, tracking and size the theme asks for. Allo is the
+     * launcher's own face; the dot-matrix family is for a theme that is an instrument panel
+     * rather than a home screen, and it is a different face, not Allo at another size.
      */
-    fun typography(theme: ThemeDefinition, family: String): Typography =
-        if (family == app.uncomplace.data.TypeStyle.FAMILY_PIXEL) {
-            PixelType.typography()
-        } else {
-            typography(theme)
-        }
+
+    /**
+     * The theme's type adjustments, applied to the finished scale rather than threaded through
+     * every role: the weight is rebuilt into the font's own variation settings, because setting
+     * `fontWeight` on a variable font without the axis is a lie the renderer does not honour.
+     */
+    private fun Typography.adjusted(type: TypeStyle, rond: Int): Typography {
+        if (type.weightShift == 0 && type.trackingEm == 0f && type.scale == 1f) return this
+        return copy(
+            displayLarge = displayLarge.adjusted(type, rond),
+            displayMedium = displayMedium.adjusted(type, rond),
+            displaySmall = displaySmall.adjusted(type, rond),
+            headlineLarge = headlineLarge.adjusted(type, rond),
+            headlineMedium = headlineMedium.adjusted(type, rond),
+            headlineSmall = headlineSmall.adjusted(type, rond),
+            titleLarge = titleLarge.adjusted(type, rond),
+            titleMedium = titleMedium.adjusted(type, rond),
+            titleSmall = titleSmall.adjusted(type, rond),
+            bodyLarge = bodyLarge.adjusted(type, rond),
+            bodyMedium = bodyMedium.adjusted(type, rond),
+            bodySmall = bodySmall.adjusted(type, rond),
+            labelLarge = labelLarge.adjusted(type, rond),
+            labelMedium = labelMedium.adjusted(type, rond),
+            labelSmall = labelSmall.adjusted(type, rond),
+        )
+    }
+
+    /** One role, resized, re-weighted and re-tracked. */
+    private fun TextStyle.adjusted(type: TypeStyle, rond: Int): TextStyle {
+        val size = fontSize.value * type.scale
+        val weight = ((fontWeight?.weight ?: 400) + type.weightShift).coerceIn(100, 900)
+        val tracking = (if (fontSize.value > 0f) letterSpacing.value / fontSize.value else 0f) +
+            type.trackingEm
+        return copy(
+            fontFamily = family(weight, size, rond),
+            fontWeight = FontWeight(weight),
+            fontSize = size.sp,
+            lineHeight = (lineHeight.value * type.scale).sp,
+            letterSpacing = (size * tracking).sp,
+        )
+    }
 
     /** Exposed for the record in docs/TYPE-SCALE.md and for a font-scale check. */
     const val OPTICAL_SIZE_MAX = OPSZ_MAX
@@ -159,7 +197,7 @@ object PixelType {
         ),
     )
 
-    fun typography(): Typography = Typography().copy(
+    fun typography(type: TypeStyle = TypeStyle()): Typography = Typography().copy(
         displayLarge = role(34f, 0.02f),
         displayMedium = role(40f, 0.02f),
         displaySmall = role(26f, 0.03f),
@@ -176,5 +214,37 @@ object PixelType {
         labelLarge = role(11f, 0.16f, lineHeightRatio = 1.5f),
         labelMedium = role(10f, 0.18f),
         labelSmall = role(9f, 0.14f),
+    ).pixelAdjusted(type)
+}
+
+/**
+ * The theme's size and tracking on the dot-matrix face. Its weight is not shifted: Silkscreen has
+ * one weight and a synthesised bold smears the pixel grid, so a theme on this face gets its
+ * weight from the size and the tracking instead.
+ */
+private fun Typography.pixelAdjusted(type: TypeStyle): Typography {
+    if (type.trackingEm == 0f && type.scale == 1f) return this
+    fun TextStyle.px(): TextStyle = copy(
+        fontSize = (fontSize.value * type.scale).sp,
+        lineHeight = (lineHeight.value * type.scale).sp,
+        letterSpacing = (fontSize.value * type.scale *
+            (letterSpacing.value / fontSize.value + type.trackingEm)).sp,
+    )
+    return copy(
+        displayLarge = displayLarge.px(),
+        displayMedium = displayMedium.px(),
+        displaySmall = displaySmall.px(),
+        headlineLarge = headlineLarge.px(),
+        headlineMedium = headlineMedium.px(),
+        headlineSmall = headlineSmall.px(),
+        titleLarge = titleLarge.px(),
+        titleMedium = titleMedium.px(),
+        titleSmall = titleSmall.px(),
+        bodyLarge = bodyLarge.px(),
+        bodyMedium = bodyMedium.px(),
+        bodySmall = bodySmall.px(),
+        labelLarge = labelLarge.px(),
+        labelMedium = labelMedium.px(),
+        labelSmall = labelSmall.px(),
     )
 }

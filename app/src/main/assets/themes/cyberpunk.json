@@ -1,43 +1,17 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "cyberpunk",
   "name": "Cyberpunk",
-  "icon": {
-    "shape": "rounded",
-    "cornerRadiusDp": 12,
-    "legacyInsetDp": 2,
-    "tint": false
-  },
-  "palette": {
-    "mode": "static",
-    "background": "#0A0410",
-    "surface": "#170B24",
-    "onSurface": "#F3E7FF",
-    "primary": "#FF2E88",
-    "onPrimary": "#20000C"
-  },
-  "type": {
-    "roundness": 70,
-    "labelStyle": "wide"
-  },
-  "grid": {
-    "columns": 0,
-    "iconSizeDp": 52,
-    "labelLines": 2,
-    "tileCornerRadiusDp": 14,
-    "spacingDp": 2,
-    "rowSpacingDp": 6
-  },
-  "clock": {
-    "style": "compact",
-    "showDate": true
-  },
-  "widgets": {
-    "cornerRadiusDp": 14,
-    "showStackDots": true
-  },
-  "wallpaper": {
-    "blur": true,
-    "scrim": 0.55
-  }
+  "icon": { "shape": "rounded", "cornerRadiusDp": 12, "insetDp": 2, "style": "duotone", "tint": false, "plate": "none", "shadow": true },
+  "palette": { "mode": "static", "background": "#0A0410", "surface": "#170B24", "onSurface": "#F3E7FF", "primary": "#FF2E88", "onPrimary": "#20000C", "secondary": "#00E5FF", "tertiary": "#FFE14D" },
+  "type": { "family": "allo", "roundness": 70, "labelStyle": "wide", "weightShift": 100, "trackingEm": 0.02, "scale": 0.98 },
+  "grid": { "columns": 0, "iconSizeDp": 52, "labelLines": 2, "tileCornerRadiusDp": 14, "columnSpacingDp": 4, "rowSpacingDp": 6, "edgePaddingDp": 10, "labelGapDp": 6 },
+  "clock": { "style": "compact", "showDate": true, "align": "start", "rule": true },
+  "label": { "shadow": true, "plate": "none", "align": "center" },
+  "footer": { "style": "rule" },
+  "texture": { "style": "scanlines", "alpha": 0.05, "scaleDp": 5 },
+  "surfaces": { "cornerRadiusDp": 6, "scrimColor": "#12001F" },
+  "widgets": { "cornerRadiusDp": 14, "showStackDots": true },
+  "wallpaper": { "blur": true, "solid": false, "scrim": 0.55 },
+  "motion": { "profile": "springy", "pressScale": 0.9 }
 }

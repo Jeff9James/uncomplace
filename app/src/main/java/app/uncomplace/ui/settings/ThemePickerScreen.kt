@@ -265,26 +265,33 @@ private fun signatureOf(theme: Themeset): String {
         "square" -> "square icons"
         "circle" -> "circle icons"
         "rounded" -> "rounded icons"
+        "arch" -> "arch icons"
+        "cut" -> "cut-corner icons"
         else -> "squircle icons"
     }
-    val grid = if (theme.grid.columns == 0) {
-        "auto grid"
-    } else {
-        "${theme.grid.columns} columns"
+    val pack = when (theme.icon.style) {
+        "monochrome" -> ", monochrome"
+        "duotone" -> ", duotone"
+        "outline" -> ", outline"
+        "pixel" -> ", pixel"
+        else -> if (theme.icon.tint) ", tinted" else ""
     }
+    val grid = if (theme.grid.columns == 0) "auto grid" else "${theme.grid.columns} columns"
     val clock = when (theme.clock.style) {
         "compact" -> "compact clock"
         "mono" -> "mono clock"
         "panel" -> "panel header"
         else -> "large clock"
     }
-    val face = if (theme.type.family == "pixel") " · dot-matrix type" else ""
-    val builtIn = if (theme.id in BUILT_IN_IDS) {
-        "Built in"
-    } else {
-        "Pasted"
+    val face = when {
+        theme.type.family == "pixel" -> " \u00b7 dot-matrix type"
+        theme.type.labelStyle != "normal" -> " \u00b7 ${theme.type.labelStyle} names"
+        else -> ""
     }
-    return "$builtIn · $shape · $grid · ${theme.grid.iconSizeDp}dp · $clock$face"
+    val texture = if (theme.texture.style == "none") "" else " \u00b7 ${theme.texture.style}"
+    val motion = if (theme.motion.profile == "crisp") "" else " \u00b7 ${theme.motion.profile} motion"
+    val builtIn = if (theme.id in BUILT_IN_IDS) "Built in" else "Pasted"
+    return "$builtIn \u00b7 $shape$pack \u00b7 $grid \u00b7 ${theme.grid.iconSizeDp}dp \u00b7 $clock$face$texture$motion"
 }
 
 private val BUILT_IN_IDS = setOf(

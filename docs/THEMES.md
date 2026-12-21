@@ -1,58 +1,88 @@
 # Themes
 
-A theme is the whole look of the home screen, as raw JSON. Eight ship with the app; any other can
-be pasted into the theme screen and applies immediately. Every field has a default, so a theme
-that says only `{"id":"mine"}` still works, and the schema is in the app and in `Themeset.kt`.
+A theme is the whole look of the launcher, as raw JSON. Nine ship with the app; any other can be
+pasted into the theme screen and applies immediately. Every field has a default, so a theme that
+says only `{"id":"mine"}` still works, and the schema is in the app (`Themeset.SCHEMA_DOC`) and in
+`Themeset.kt`.
 
 The picker shows each theme as its own home screen beside its name, drawn by the same code that
 draws the real one, so a theme is judged by looking rather than by applying it and living with it
-for a minute.
+for a minute. The preview shows the real time and the real app count: nothing on screen is a
+made-up number.
 
-## What each one is
+## What a theme owns
 
-| Theme | Icon mask | Grid | Clock | Scrim |
-| --- | --- | --- | --- | --- |
-| Default | squircle, ROND 4 | automatic (4 on a phone), 52dp | large, date under it | 0.35 |
-| Material You | squircle, ROND 4 | automatic, 52dp | large | 0.35 |
-| Cyberpunk | rounded, 12dp | automatic, 52dp, wide-tracked labels | compact | 0.55 |
-| Pixelated | **square** | automatic, 56dp, one-line uppercase labels, mono type | mono | 0.45 |
-| Hacker terminal | **square**, tinted to the accent | automatic, 40dp, one-line mono labels | mono | 0.85 |
-| TUI retro | **square**, tinted, 6dp inset | automatic, 44dp, one-line mono labels | mono | 0.70 |
-| Windows XP | rounded, 6dp | **five columns**, 40dp, no horizontal spacing, one-line labels | compact, on one line with a short date | 0.22 |
-| Glassmorphism | squircle at **ROND 2.1**, the roundest the mask allows | four columns, 58dp, 14dp between rows, wide-tracked labels | large | **0.08** |
-| Instrument | **square**, no inset | four columns, 52dp, one-line letterspaced caps in the dot-matrix face | **panel**: time, an accent bar, the date, over a hairline rule | none: the theme paints its own ground |
+A palette is the smallest part of a theme. The schema (version 2) covers eight systems, and every
+field in it is read by the code that draws it:
 
-## The two that are looks rather than palettes
+| System | Fields | What it changes |
+| --- | --- | --- |
+| `icon` | `shape`, `roundness`, `cornerRadiusDp`, `insetDp`, `style`, `pixelCells`, `tint`, `plate`, `plateCornerRadiusDp`, `shadow` | The mask (squircle, rounded, circle, square, arch, cut corner), what the artwork is made of (plain, monochrome, duotone, outline, pixel), and the plate and shadow behind it |
+| `palette` | `mode`, five colours, `secondary`, `tertiary`, optional `light` | Ground, ink, accents; `light` makes one theme two looks, chosen by the phone's own setting |
+| `type` | `family`, `roundness`, `labelStyle`, `weightShift`, `trackingEm`, `scale` | The face (Allo or the dot-matrix Silkscreen), the ROND axis, how names are set, and the weight, tracking and size of every role |
+| `grid` | `columns`, `iconSizeDp`, `labelLines`, `tileCornerRadiusDp`, `columnSpacingDp`, `rowSpacingDp`, `edgePaddingDp`, `labelGapDp` | Density, rhythm and margins: how many apps fit and how they sit |
+| `clock` | `style`, `showDate`, `align`, `rule` | The header: large, compact, mono or panel, where it sits, and whether it is ruled off |
+| `label` | `shadow`, `plate`, `align` | How a name is set: shadow, a plate behind it, centred or ranged left |
+| `footer` | `style` | Nothing, a hairline, or a status line with the real app count and the theme's name |
+| `texture` | `style`, `alpha`, `scaleDp` | The ground's surface: dots, grid, scanlines, checker, at the theme's cell size |
+| `surfaces` | `cornerRadiusDp`, `scrimColor` | Every sheet, card and dialog radius from one number, and the colour the wallpaper is darkened with |
+| `motion` | `profile`, `pressScale` | Crisp, soft, springy or still: press feedback, the first-paint fade and the release spring |
 
-- **Windows XP** is a dense grid under a small clock: five columns of 40dp icons with no
-  horizontal spacing, one-line names set at ROND 12 so the type is nearly sharp, and a compact
-  clock with the date beside it on the same line. It is the only theme that puts more apps on the
-  screen than the default and the only one whose clock does not take a band of its own.
-- **Glassmorphism** is the softest thing in the app: icons at ROND 2.1, which is as close to a
-  circle as the squircle goes without becoming one, four roomy columns, labels tracked wide at
-  ROND 95, and a scrim of 0.08 so the wallpaper stays almost untouched behind the names.
+`grid.dots` from schema 1 still reads: it is `texture.style: "dots"`. `icon.legacyInsetDp` still
+reads as `insetDp`, and `grid.spacingDp` as `columnSpacingDp`.
+
+## The icon pack
+
+The mask alone does not make an icon pack: nine themes through one mask are one launcher in nine
+colours. `icon.style` decides what the artwork inside the mask is made of, and each style is a
+real redraw of the app's own icon, done once per icon and cached:
+
+- **plain** is the app's own artwork, masked.
+- **monochrome** is the artwork's silhouette in the theme's ink: the glyph pack a desktop has.
+- **duotone** maps luminance onto two colours, the ink for the dark end and the accent for the
+  light end, with a colour matrix.
+- **outline** keeps the edge of the silhouette and punches the theme's ground back through the
+  middle.
+- **pixel** samples the artwork down to a grid of cells and draws it back as flat squares with no
+  smoothing, so it is a pixel icon and not a small photograph.
+
+## The nine that ship
+
+| Theme | Icons | Type | Grid | Header | Footer | Texture | Motion |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Default | squircle 4, plain | Allo, ROND 50 | auto, 52dp, 2 lines | large, left | none | none | crisp |
+| Material You | squircle 4, plain, dynamic palette | Allo, ROND 60 | auto, 52dp, 2 lines | large, left | none | none | springy |
+| Cyberpunk | rounded 12, **duotone**, shadow | Allo ROND 70, wide, +100 weight | auto, 52dp, 2 lines | compact, rule | rule | scanlines | springy |
+| Pixelated | square, **pixel 10 cells** | Allo ROND 0, upper, +100 weight | auto, 56dp, 1 line | mono, rule | rule | checker | crisp |
+| Hacker terminal | square, **monochrome** | Allo ROND 0, mono, -50 weight | auto, 40dp, 1 line | mono, rule | status | scanlines | still |
+| TUI retro | square, **outline** | Allo ROND 10, mono | 4 columns, 44dp, 1 line, no row gap | mono, rule | status | grid | crisp |
+| Windows XP | rounded 6, plain, shadow | Allo ROND 12, -0.01 tracking | **5 columns**, 40dp, no column gap | compact | none | none | soft |
+| Glassmorphism | squircle **2.1**, plain, pill plate | Allo ROND 95, wide, -100 weight | 4 columns, 58dp, 14dp rows | large, **centred** | none | none | soft |
+| Instrument | square, no inset | **Silkscreen**, caps, 11sp | 4 columns, 52dp, 1 line | **panel**, rule | rule | dots | still |
 
 ## Instrument, the one with two grounds
 
-Instrument is a dot-matrix instrument panel rather than a photograph with icons on it, and it is
-the first theme that is two looks in one file:
+Instrument is a dot-matrix instrument panel rather than a photograph with icons on it:
 
 - **Its ground is its own.** `wallpaper.solid` paints the theme's background instead of letting the
   system wallpaper through, so the panel is black or paper and nothing else.
 - **Two palettes, one theme.** `palette.light` is the cream ground with black ink; the dark palette
-  is black with cream ink. The phone's own light or dark setting picks between them, so the same
-  theme is the reference's two screens depending on the hour, and no other theme is affected.
+  is black with cream ink. The phone's own light or dark setting picks between them, and no other
+  theme is affected.
 - **The dot-matrix face.** `type.family: "pixel"` swaps the whole scale to Silkscreen (SIL Open
   Font License, shipped in `res/font/pixel.ttf` with its licence in `res/raw`), set as
-  letterspaced caps at a smaller scale than Allo's: 11sp labels with 0.16em tracking.
-- **The lattice.** `grid.dots` draws the ruled dot grid the panel is printed on, in the ink colour
-  at 9%.
+  letterspaced caps at a smaller scale than Allo's.
+- **The lattice.** `texture.style: "dots"` draws the ruled dot grid the panel is printed on, in the
+  ink colour at 9%.
 - **The panel clock.** `clock.style: "panel"` is a header strip, not an app bar: the time, the
   theme's one accent as a bar, the date, and a hairline rule the width of the screen.
 
-Every other surface follows from the same themeset path: the app drawer, search, the widget
-picker, the theme screen and settings all take their colours from the palette in force and their
-type from the family, so they are black on cream or cream on black with the same face.
+## Motion
+
+Four profiles, each a complete set rather than one dial. `crisp` is fast and firm. `soft` is
+slower with a gentler press and a damped release. `springy` overshoots on release. `still` removes
+movement altogether and keeps only the fades that explain a screen change, which is what a printed
+panel should do. The system's reduced-motion setting overrides all four.
 
 ## Names are never broken
 

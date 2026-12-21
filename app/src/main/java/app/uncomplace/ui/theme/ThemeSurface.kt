@@ -1,44 +1,44 @@
 package app.uncomplace.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import app.uncomplace.data.IconStyle
 import app.uncomplace.data.Palette
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.components.SquircleShape
+import app.uncomplace.ui.components.iconMaskShape
 
 /**
  * The palette actually in force, after the phone's own light or dark setting has picked between a
  * theme's two grounds. Anything drawing the theme's background by hand reads this rather than
  * `themeset.palette`, which is only the dark ground of a two-ground theme.
  */
-val LocalResolvedPalette = androidx.compose.runtime.staticCompositionLocalOf { Palette() }
+val LocalResolvedPalette = staticCompositionLocalOf { Palette() }
 
 /** The mask every app icon is drawn through, as the themeset asks for it. */
-val LocalIconShape = androidx.compose.runtime.staticCompositionLocalOf<Shape> { SquircleShape() }
+val LocalIconShape = staticCompositionLocalOf<Shape> { SquircleShape() }
 
 /**
  * A themeset applied to whatever is inside it.
  *
- * This is the one place a themeset becomes pixels: the colour scheme, the Allo type scale, the
- * icon mask, the tile geometry and the theme itself are all provided here, and nothing else in
- * the app builds them. The app's own theme ([UncomplaceTheme]) goes through this, and so does
- * every preview, which is what makes a preview a preview: a theme that is not applied is drawn
- * by exactly the code that would draw it if it were.
+ * This is the one place a themeset becomes pixels: the colour scheme, the type scale, the icon
+ * mask, the surface radii, the motion and the theme itself are all provided here, and nothing
+ * else in the app builds them. The app's own theme ([UncomplaceTheme]) goes through this, and so
+ * does every preview, which is what makes a preview a preview: a theme that is not applied is
+ * drawn by exactly the code that would draw it if it were.
  *
  * [fontScale] pins the type scale. A preview inside the launcher passes 1f so a phone set to a
  * large font does not turn the preview into a different design; the launcher itself passes
@@ -76,37 +76,49 @@ fun ThemeSurface(
         )
     }
 
+    val tokens = remember(themeset.motion, reducedMotion) {
+        motionTokens(themeset.motion, reducedMotion)
+    }
+
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
+        LocalMotionTokens provides tokens,
         LocalThemeDefinition provides definition,
         LocalThemeset provides themeset,
-        LocalIconShape provides iconShapeFor(themeset.icon),
+        LocalIconShape provides iconMaskShape(themeset.icon),
         LocalResolvedPalette provides palette,
         LocalDensity provides cappedDensity,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),
-            typography = AlloType.typography(definition, themeset.type.family),
+            motionScheme = if (reducedMotion || tokens.still) {
+                MotionScheme.standard()
+            } else {
+                MotionScheme.expressive()
+            },
+            shapes = shapesFor(themeset.surfaces.cornerRadiusDp),
+            typography = AlloType.typography(definition, themeset.type),
             content = content,
         )
     }
 }
 
 /**
- * The mask every app icon is drawn through, as the themeset asks for it.
+ * Every surface radius in the app, from the theme's one number.
  *
- * `shape` picks the family and the other two fields only matter inside their own family:
- * `roundness` is the squircle's superellipse power, `cornerRadiusDp` the rounded rectangle's
- * radius. A theme that names `square` gets a rectangle, and there is no path where the mask
- * silently falls back to the squircle for a shape it does not recognise: an unknown value is
- * refused when the JSON is read, not here.
+ * A theme whose surfaces are square is a different launcher from one whose sheets are pillows,
+ * and it is the same fact at every size: the small radius is a fraction of the large one, so the
+ * whole set moves together instead of five numbers being kept in step by hand.
  */
-fun iconShapeFor(icon: IconStyle): Shape = when (icon.shape) {
-    "circle" -> CircleShape
-    "square" -> RectangleShape
-    "rounded" -> RoundedCornerShape(icon.cornerRadiusDp.dp)
-    else -> SquircleShape(icon.roundness)
+fun shapesFor(cornerRadiusDp: Float): Shapes {
+    val r = cornerRadiusDp.coerceIn(0f, 32f)
+    return Shapes(
+        extraSmall = RoundedCornerShape((r * 0.4f).dp),
+        small = RoundedCornerShape((r * 0.7f).dp),
+        medium = RoundedCornerShape(r.dp),
+        large = RoundedCornerShape((r * 1.3f).dp),
+        extraLarge = RoundedCornerShape((r * 1.6f).dp),
+    )
 }
 
 fun schemeFrom(palette: Palette) = UncomplaceDarkColors.copy(
@@ -120,4 +132,10 @@ fun schemeFrom(palette: Palette) = UncomplaceDarkColors.copy(
     onSurfaceVariant = palette.onSurface.copy(alpha = 0.72f),
     primary = palette.primary,
     onPrimary = palette.onPrimary,
+    secondary = palette.secondary,
+    onSecondary = palette.onPrimary,
+    secondaryContainer = palette.secondary,
+    onSecondaryContainer = palette.onPrimary,
+    tertiary = palette.tertiary,
+    onTertiary = palette.onPrimary,
 )

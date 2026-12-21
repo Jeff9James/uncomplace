@@ -1,7 +1,6 @@
 package app.uncomplace.ui.components
 
-import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -10,9 +9,11 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.uncomplace.data.IconStyle
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sin
@@ -58,7 +59,76 @@ class SquircleShape(private val superellipsePower: Float = DEFAULT_POWER) : Shap
     }
 }
 
-/** The launcher's icon mask, and the inset a legacy icon's artwork gets inside it. */
+/**
+ * An arch: square at the foot, fully round at the head. It is the shape a tile has when it stands
+ * on a shelf rather than floating, and no rounded rectangle can be one.
+ */
+private class ArchShape : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val radius = min(size.width, size.height) / 2f
+        val path = Path().apply {
+            moveTo(0f, size.height)
+            lineTo(0f, radius)
+            // A half circle across the top, drawn as two quadratics through the apex.
+            quadraticTo(0f, 0f, radius, 0f)
+            lineTo(size.width - radius, 0f)
+            quadraticTo(size.width, 0f, size.width, radius)
+            lineTo(size.width, size.height)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+/**
+ * A cut corner: a rectangle with its four corners taken off at 45 degrees, by the theme's radius.
+ * It is the bevel on a piece of hardware, and it reads as a different launcher from a squircle at
+ * a glance.
+ */
+private class CutCornerShape(private val cutDp: Float) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val cut = with(density) { cutDp.dp.toPx() }.coerceAtMost(min(size.width, size.height) / 2f)
+        val path = Path().apply {
+            moveTo(cut, 0f)
+            lineTo(size.width - cut, 0f)
+            lineTo(size.width, cut)
+            lineTo(size.width, size.height - cut)
+            lineTo(size.width - cut, size.height)
+            lineTo(cut, size.height)
+            lineTo(0f, size.height - cut)
+            lineTo(0f, cut)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
+
+/**
+ * The mask a themeset asks for.
+ *
+ * `shape` picks the family and the other fields only matter inside their own family: `roundness`
+ * is the squircle's superellipse power, `cornerRadiusDp` the rounded rectangle's radius and the
+ * bevel's depth. There is no path where the mask silently falls back to the squircle for a shape
+ * it does not recognise: an unknown value is refused when the JSON is read, not here.
+ */
+fun iconMaskShape(icon: IconStyle): Shape = when (icon.shape) {
+    "circle" -> RoundedCornerShape(percent = 50)
+    "square" -> RoundedCornerShape(0.dp)
+    "rounded" -> RoundedCornerShape(icon.cornerRadiusDp.dp)
+    "arch" -> ArchShape()
+    "cut" -> CutCornerShape(icon.cornerRadiusDp)
+    else -> SquircleShape(icon.roundness)
+}
+
+/** The launcher's default icon mask, and the inset a legacy icon's artwork gets inside it. */
 val IconMask: Shape = SquircleShape()
 
 /** How much of a legacy icon is left as margin, the platform's own legacy safe zone. */

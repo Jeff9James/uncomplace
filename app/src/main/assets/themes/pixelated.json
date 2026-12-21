@@ -1,42 +1,17 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "pixelated",
   "name": "Pixelated",
-  "icon": {
-    "shape": "square",
-    "legacyInsetDp": 0,
-    "tint": false
-  },
-  "palette": {
-    "mode": "static",
-    "background": "#12100E",
-    "surface": "#1E1A16",
-    "onSurface": "#F2E9DC",
-    "primary": "#E8B04B",
-    "onPrimary": "#2A1E08"
-  },
-  "type": {
-    "roundness": 0,
-    "labelStyle": "upper"
-  },
-  "grid": {
-    "columns": 0,
-    "iconSizeDp": 56,
-    "labelLines": 1,
-    "tileCornerRadiusDp": 0,
-    "spacingDp": 6,
-    "rowSpacingDp": 10
-  },
-  "clock": {
-    "style": "mono",
-    "showDate": true
-  },
-  "widgets": {
-    "cornerRadiusDp": 0,
-    "showStackDots": true
-  },
-  "wallpaper": {
-    "blur": false,
-    "scrim": 0.45
-  }
+  "icon": { "shape": "square", "insetDp": 0, "style": "pixel", "pixelCells": 10, "tint": false, "plate": "surface", "plateCornerRadiusDp": 0, "shadow": false },
+  "palette": { "mode": "static", "background": "#12100E", "surface": "#1E1A16", "onSurface": "#F2E9DC", "primary": "#E8B04B", "onPrimary": "#2A1E08", "secondary": "#E8B04B", "tertiary": "#B45A3C" },
+  "type": { "family": "allo", "roundness": 0, "labelStyle": "upper", "weightShift": 100, "trackingEm": 0.02, "scale": 1 },
+  "grid": { "columns": 0, "iconSizeDp": 56, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 6, "rowSpacingDp": 10, "edgePaddingDp": 10, "labelGapDp": 6 },
+  "clock": { "style": "mono", "showDate": true, "align": "start", "rule": true },
+  "label": { "shadow": false, "plate": "none", "align": "center" },
+  "footer": { "style": "rule" },
+  "texture": { "style": "checker", "alpha": 0.05, "scaleDp": 6 },
+  "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#12100E" },
+  "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
+  "wallpaper": { "blur": false, "solid": false, "scrim": 0.45 },
+  "motion": { "profile": "crisp", "pressScale": 0.92 }
 }
