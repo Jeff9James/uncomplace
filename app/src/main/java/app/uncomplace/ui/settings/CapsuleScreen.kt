@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -48,6 +49,7 @@ import app.uncomplace.capsule.CapsuleGesture
 import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.capsule.CapsuleService
 import app.uncomplace.capsule.CapsuleSettings
+import app.uncomplace.capsule.CapsuleRules
 import app.uncomplace.capsule.CapsuleShape
 import app.uncomplace.capsule.CapsuleSize
 import kotlinx.coroutines.delay
@@ -65,6 +67,7 @@ fun CapsuleScreen(
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     var editingGesture by remember { mutableStateOf<CapsuleGesture?>(null) }
+    var editingApp by remember { mutableStateOf<String?>(null) }
 
     // The grants are made in Settings, outside this app, so the page reads them again while it is
     // open rather than pretending the answer it had on the way in is still true.
@@ -245,12 +248,35 @@ fun CapsuleScreen(
             )
             if (CapsuleForeground.canRead(context)) {
                 val rules = remember { CapsuleAppRules(context) }
-                launchableApps(context).forEach { app ->
-                    ToggleRow(
-                        app.second,
-                        rules.ruleFor(app.first)?.hidden == true,
-                        { hidden -> rules.setHidden(app.first, hidden) },
-                    )
+                launchableApps(context).forEach { (label, packageName) ->
+                    val rule = rules.ruleFor(packageName)
+                    ListItem(
+                        supportingContent = {
+                            Text(
+                                text = if (rule?.gestures.isNullOrEmpty()) {
+                                    "Its gestures are the same as everywhere else"
+                                } else {
+                                    "${rule.gestures.size} of its own gestures"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { editingApp = packageName }) {
+                                    Text("Gestures")
+                                }
+                                Switch(
+                                    checked = rule?.hidden == true,
+                                    onCheckedChange = { hidden ->
+                                        rules.setHidden(packageName, hidden)
+                                    },
+                                )
+                            }
+                        },
+                    ) {
+                        Text(label, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
 
@@ -265,6 +291,43 @@ fun CapsuleScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }
+    }
+
+    if (editingApp != null && editingGesture == null) {
+        val app = editingApp
+        val label = launchableApps(context).firstOrNull { it.second == app }?.first ?: app.orEmpty()
+        AlertDialog(
+            onDismissRequest = { editingApp = null },
+            title = { Text("Gestures in $label") },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    CapsuleGesture.entries.forEach { gesture ->
+                        val rule = CapsuleRuntime.appRules?.ruleFor(app)
+                        val action = CapsuleRules.actionFor(gesture, rule, settings.actionFor(gesture))
+                        ListItem(
+                            supportingContent = {
+                                Text(
+                                    text = if (rule?.gestures?.containsKey(gesture) == true) {
+                                        action.label
+                                    } else {
+                                        action.label + " · everywhere else"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            },
+                            trailingContent = {
+                                TextButton(onClick = { editingGesture = gesture }) { Text("Change") }
+                            },
+                        ) {
+                            Text(gesture.label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { editingApp = null }) { Text("Done") }
+            },
+        )
     }
 
     editingGesture?.let { gesture ->
@@ -289,8 +352,14 @@ fun CapsuleScreen(
                         ) {
                             TextButton(
                                 onClick = {
-                                    settings.updateAction(gesture, action)
+                                    val app = editingApp
+                                    if (app == null) {
+                                        settings.updateAction(gesture, action)
+                                    } else {
+                                        CapsuleRuntime.appRules?.setAction(app, gesture, action)
+                                    }
                                     editingGesture = null
+                                    editingApp = null
                                 },
                             ) {
                                 Text(action.label)
