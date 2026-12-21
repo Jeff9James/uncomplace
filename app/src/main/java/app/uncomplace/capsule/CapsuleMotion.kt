@@ -117,7 +117,7 @@ data class CapsuleAnimation(
      * `Alignment`, so a preset names its anchor in the same words whichever axis it uses, and
      * [verticalAnchor] / [horizontalAnchor] narrow it at the two call sites that need one type.
      */
-    val expandFrom: Alignment = Alignment.CenterVertically,
+    val expandFrom: Any = Alignment.CenterVertically,
     /** True when the wipe clips its content instead of letting it overflow. */
     val clip: Boolean = true,
     val spring: Boolean = false,
@@ -262,7 +262,7 @@ object CapsuleAnimations {
         slideX: Float = 0f,
         slideY: Float = 0f,
         expand: CapsuleAxis? = null,
-        expandFrom: Alignment = Alignment.CenterVertically,
+        expandFrom: Any = Alignment.CenterVertically,
         clip: Boolean = true,
         spring: Boolean = false,
         speedScale: Float = 1f,
