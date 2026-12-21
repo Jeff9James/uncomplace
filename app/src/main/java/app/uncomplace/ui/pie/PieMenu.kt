@@ -1027,7 +1027,7 @@ private val HANDLE_HIT_DP = 28
 private const val HINT_MS = 6000L
 
 /** The quietest the handle is allowed to get: below this it stops being findable on a photo. */
-private const val HANDLE_MIN_OPACITY = 0.9f
+internal const val HANDLE_MIN_OPACITY = 0.9f
 
 /** The tile a slice's icon sits in, at the largest ring. */
 private const val TILE_DP = 44
