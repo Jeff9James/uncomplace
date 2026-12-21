@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import android.view.accessibility.AccessibilityEvent
 
 /**
@@ -47,7 +48,9 @@ class FlowAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        registerReceiver(screenReceiver, filter)
+        // Target 36 on an Android 14 phone: a receiver of the service's own has to say whether
+        // it is exported. Nothing outside this app sends these; the system does.
+        ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

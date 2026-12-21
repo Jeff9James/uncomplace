@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -169,6 +170,53 @@ class IconDegenerateTest {
     }
 
     /**
+     * The fallback beside the normal case, drawn by the real tile.
+     *
+     * A legacy app has no adaptive foreground layer at all, so the launcher reads no glyph from
+     * it and has to draw the artwork as it stands rather than paint the plate. Both tiles are in
+     * one image on purpose: the fallback only means something next to the icon that has a mark.
+     */
+    @Test
+    fun aTileWithNoForegroundDrawsBesideANormalOne() {
+        val normal = IconFixtures.adaptiveIconBitmap(iconPixels).asImageBitmap()
+        val legacy = IconFixtures.legacyGlyphBitmap(iconPixels).asImageBitmap()
+        val normalApp = InstalledApp(
+            componentName = ComponentName("app.uncomplace.fixture", "Normal"),
+            label = "Adaptive",
+            icon = normal,
+            isSystemApp = false,
+            artworkCoverage = IconArtwork.coverage(normal),
+            glyph = IconArtwork.foreground(IconFixtures.adaptiveIcon(), iconPixels),
+        )
+        val legacyApp = InstalledApp(
+            componentName = ComponentName("app.uncomplace.fixture", "Legacy"),
+            label = "No foreground",
+            icon = legacy,
+            isSystemApp = false,
+            artworkCoverage = IconArtwork.coverage(legacy),
+            glyph = null,
+        )
+        composeRule.setContent {
+            Row(
+                modifier = Modifier.background(Color(0xFF05070A)).padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ThemeSurface(themeset = theme()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        AppTile(app = normalApp, onClick = {}, onLongClick = {}, modifier = Modifier.width(120.dp), iconSizeDp = 96, labelLines = 1)
+                        AppTile(app = legacyApp, onClick = {}, onLongClick = {}, modifier = Modifier.width(120.dp), iconSizeDp = 96, labelLines = 1)
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Adaptive").assertExists()
+        composeRule.onNodeWithText("No foreground").assertExists()
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/icon-no-foreground.png")
+    }
+
+    /**
      * The tile itself, with an icon that cannot be drawn.
      *
      * This is the one that would have closed the launcher: the tile is what draws, and until now
@@ -195,6 +243,7 @@ class IconDegenerateTest {
                 }
             }
         }
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Broken").assertExists()
         composeRule.onRoot().captureRoboImage("../docs/screenshots/icon-undrawable.png")
     }
