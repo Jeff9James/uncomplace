@@ -29,8 +29,9 @@ Tier column says which tier of the other app the feature sits behind, not what w
 - `blocked` — the platform does not give a third-party app this, and the row says what it would
   take. These are the rows where parity is not achievable by work alone.
 
-Counts: 88 rows. 42 built, 2 partial, 37 not built, 6 blocked,
-and one row that is part built and part blocked (D13: home is buildable, back and recents are not).
+Counts: 88 rows. 45 built, 2 partial, 33 not built, 6 blocked,
+one row that is part built and part blocked (D13: home is buildable, back and recents are not),
+and one row that is not verified (I2: One UI on his phone).
 
 ## A. The capsule itself
 
@@ -85,7 +86,7 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 | C9 | Flashlight intensity slider | listing, press | free | not built |
 | C10 | Interactive widgets in the capsule | listing | free | not built |
 | C11 | Ready-made card templates | notes | pro | built: six templates, dropped by `CardTemplates.available()` when their kind is not registered |
-| C12 | Equalizer display | notes | pro | not built |
+| C12 | Equalizer display | notes | pro | built: bars, wave and blocks in the music card, reading the phone's output mix; it needs RECORD_AUDIO and says so when that is missing |
 
 ## D. Gestures and actions
 

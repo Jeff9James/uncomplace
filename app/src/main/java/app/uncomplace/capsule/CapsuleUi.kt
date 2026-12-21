@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.isSystemInDarkTheme
 import app.uncomplace.capsule.cards.CardStrip
+import app.uncomplace.capsule.eq.EqualizerDisplay
+import app.uncomplace.capsule.eq.EqualizerRuntime
 import kotlinx.coroutines.delay
 
 /**
@@ -320,6 +322,13 @@ private fun MusicCard(activity: CapsuleActivity.Music, onAction: (CapsuleAction)
             Text(if (activity.playing) "Pause" else "Play")
         }
         FilledTonalButton(onClick = { onAction(CapsuleAction.Next) }) { Text("Next") }
+    }
+    // The equalizer draws the output mix that is actually playing. It says which grant is missing
+    // instead of drawing motion that is not the music.
+    val equalizer = EqualizerRuntime.settings(LocalContext.current)
+    if (equalizer.show) {
+        Spacer(Modifier.height(10.dp))
+        EqualizerDisplay(style = equalizer.style, playing = activity.playing)
     }
 }
 

@@ -62,6 +62,14 @@
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <!-- The capsule's torch action turns the camera LED on and off. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!--
+      The equalizer in the music card. RECORD_AUDIO is what a visualizer needs to read the phone's
+      output mix; MODIFY_AUDIO_SETTINGS (a normal permission, granted at install) is what lets it
+      attach to that mix at all. The permission is asked for on the capsule's settings page, never
+      at install, and without it the music card draws flat bars and says which grant is missing.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Only for a rule that switches Do Not Disturb. Without it the rule still sets the ringer. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
