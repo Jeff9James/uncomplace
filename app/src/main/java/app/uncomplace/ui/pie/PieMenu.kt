@@ -48,6 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -274,6 +277,7 @@ fun PieLayer(
                 ringName = ringName(context, ring),
                 modifier = Modifier
                     .fillMaxSize()
+                    .testTag(PIE_RING_TAG)
                     .pointerInput(ringId, items.size) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -535,10 +539,15 @@ private fun PieHandle(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
+    val handleDescription = stringResource(R.string.pie_handle)
     Box(
         modifier = modifier
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-            .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() }),
+            .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
+            // A name in the tree, so the handle can be found and touched by something other than
+            // a hand-derived coordinate, and so TalkBack says what the edge control is.
+            .testTag(PIE_HANDLE_TAG)
+            .semantics { contentDescription = handleDescription },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             // A translucent white capsule on a photograph is invisible, which is the whole reason
@@ -546,8 +555,8 @@ private fun PieHandle(
             // theme's ink, so it reads on a light wallpaper and on a dark one, and the opacity
             // setting can only make it quieter down to a floor that still reads.
             val alpha = setup.handleOpacity.coerceAtLeast(HANDLE_MIN_OPACITY)
-            drawHandle(setup.shape, colors.handle.copy(alpha = alpha * 0.45f), thicknessDp = 10f, outerRight = setup.side == PieSide.RIGHT)
-            drawHandle(setup.shape, colors.accent.copy(alpha = alpha), thicknessDp = 6f, outerRight = setup.side == PieSide.RIGHT)
+            drawHandle(setup.shape, colors.handle.copy(alpha = alpha * 0.45f), thicknessDp = HANDLE_RIM_DP, outerRight = setup.side == PieSide.RIGHT)
+            drawHandle(setup.shape, colors.accent.copy(alpha = alpha), thicknessDp = HANDLE_MARK_DP, outerRight = setup.side == PieSide.RIGHT)
         }
     }
 }
@@ -1022,6 +1031,22 @@ private fun DrawScope.drawRingGlyph(color: Color) {
 
 /** The touch strip is wider than the mark it draws: the mark is the hint, the strip is the target. */
 private val HANDLE_HIT_DP = 28
+
+/**
+ * How wide the drawn mark is, in dp. A 6 dp mark is decoration: too thin to aim at, and "I cannot
+ * hit it" and "it does nothing" look the same from the other side of the phone. The mark is drawn
+ * at the outer edge of the [HANDLE_HIT_DP] box, which is still the thing that takes the touch.
+ */
+private val HANDLE_MARK_DP = 14f
+
+/** The mark plus 3 dp of ink on each side, so it reads on a light or a dark wallpaper. */
+private val HANDLE_RIM_DP = HANDLE_MARK_DP + 6f
+
+/** The handle's name in the semantics tree, so a test can click the real one. */
+internal const val PIE_HANDLE_TAG = "pie_handle"
+
+/** The open ring's name in the semantics tree, so a test can see whether the handle opened it. */
+internal const val PIE_RING_TAG = "pie_ring"
 
 /** How long the first-look hint stays up. */
 private const val HINT_MS = 6000L

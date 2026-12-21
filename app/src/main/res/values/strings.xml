@@ -323,6 +323,7 @@
     <string name="json_section_note">Widgets, features, themes, modifications and apps, as documents a model writes.</string>
     <string name="json_row">JSON</string>
     <string name="pie_title">One Handed Mode</string>
+    <string name="pie_handle">Handle</string>
     <string name="pie_row">One Handed Mode</string>
     <string name="pie_row_note">Apps and actions in a ring, opened from a handle on the edge.</string>
     <string name="pie_action_flashlight">Flashlight</string>
