@@ -2,6 +2,8 @@ package app.uncomplace
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -62,6 +64,14 @@ class HandleEdgeTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(RING_TAG).assertExists()
+
+        // The evidence, from inside the same test that made the assertion: a screenshot taken by
+        // adb can differ for reasons that have nothing to do with the ring, and it did.
+        val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val dir = composeRule.activity.getExternalFilesDir(null) ?: error("no external files dir")
+        java.io.File(dir, "pie-open.png").outputStream().use {
+            image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
         assertTrue(root.width > 0f)
     }
 }

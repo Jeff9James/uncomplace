@@ -62,11 +62,11 @@ echo "smoke script finished"
 # first: a run that says "the screenshots are identical" and nothing else has not told us whether
 # the handle is even where it is drawn.
 FAILED=""
-if cmp -s shots/home.png shots/pie-open.png; then
-    echo "FAILED: the ring did not open. home.png and pie-open.png are identical."
-    FAILED="the ring did not open"
-fi
-echo "the screenshot comparison is done"
+# The screenshots are evidence, not a gate. Comparing them proved nothing twice: two identical
+# images passed for three runs while the ring was shut, and then two different images passed
+# while the swipe had opened the widget page instead of the ring. The gate is the instrumented
+# test below, which asserts the ring exists; it also writes the picture.
+echo "screenshots captured"
 
 # The instrumented tests run on this same emulator: they can assert where the handle is and
 # whether a real gesture opened the ring, which no screenshot can.
@@ -74,6 +74,10 @@ if ! sh scripts/instrumented.sh; then
     echo "FAILED: the instrumented tests did not pass."
     FAILED="$FAILED instrumented-tests"
 fi
+
+# The picture the instrumented test took, pulled out of the app's own files.
+adb pull /sdcard/Android/data/app.uncomplace/files/pie-open.png shots/pie-open-instrumented.png \
+    || echo "no instrumented screenshot"
 
 if [ -n "$FAILED" ]; then
     echo "FAILED:$FAILED"
