@@ -86,8 +86,11 @@ class PieHandleTapTest {
         // The drag the gesture actually documents: inward past OPEN_DISTANCE_DP, then up.
         composeRule.onNodeWithTag(PIE_HANDLE_TAG).performTouchInput {
             down(center)
+            advanceEventTime(50)
             moveBy(Offset(-200f, 0f))
+            advanceEventTime(50)
             moveBy(Offset(-40f, 0f))
+            advanceEventTime(50)
             up()
         }
         composeRule.waitForIdle()

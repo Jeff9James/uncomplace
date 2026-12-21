@@ -350,7 +350,10 @@ fun PieLayer(
             x = handleX,
             y = handleTop,
             colors = colors,
-            modifier = Modifier.pointerInput(setup.side, radiusPx, holePx) {
+            // Applied inside the handle, after the offset and the size, so the gesture's area is
+            // the box that is drawn. Outside them it is a pointer node on a box that has not been
+            // sized yet, and the touch is not routed to the mark at all.
+            gesture = Modifier.pointerInput(setup.side, radiusPx, holePx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val origin = Offset(handleX, handleTop)
@@ -537,6 +540,7 @@ private fun PieHandle(
     y: Float,
     colors: PieColors,
     modifier: Modifier = Modifier,
+    gesture: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val handleDescription = stringResource(R.string.pie_handle)
@@ -544,6 +548,8 @@ private fun PieHandle(
         modifier = modifier
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
             .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
+            // After the size, so the touch area is the box that is drawn and not the parent's.
+            .then(gesture)
             // A name in the tree, so the handle can be found and touched by something other than
             // a hand-derived coordinate, and so TalkBack says what the edge control is.
             .testTag(PIE_HANDLE_TAG)
