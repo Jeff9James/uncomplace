@@ -152,9 +152,9 @@
       "tint": "ink",
       "shape": "square",
       "radiusDp": 0,
-      "heightDp": 64,
+      "heightDp": 68,
       "insetDp": 10,
-      "type": "body"
+      "type": "label"
     },
     "toggle": {
       "surface": "block",

@@ -84,8 +84,7 @@ def settings_page(p, y0=0, banner=False, compact=False):
     y = section(p, y, 'APPEARANCE')
     for title in ('Wallpaper', 'Theme'):
         hh = p.rule('settingsHubRow')['heightDp'] * S
-        p.row([M, y, x1, y + hh], title, trailing='chevron')
-        y += hh + 10 * S
+        y = p.row([M, y, x1, y + hh], title, trailing='chevron') + 10 * S
 
     y = section(p, y + 8 * S, 'BEHAVIOUR')
     hh = p.rule('settingsRow')['heightDp'] * S
@@ -98,10 +97,10 @@ def settings_page(p, y0=0, banner=False, compact=False):
     if compact:
         rows = rows[:1]
     for title, description, on in rows:
-        p.row([M, y, x1, y + hh], title, description=description)
-        p.toggle([x1 - M - tw, y + (hh - toggle_h) / 2, x1 - M, y + (hh - toggle_h) / 2 + toggle_h],
-                 on)
-        y += hh + 10 * S
+        bottom = p.row([M, y, x1, y + hh], title, description=description, reserve=tw + 14 * S)
+        mid = (y + bottom) / 2
+        p.toggle([x1 - M - tw, mid - toggle_h / 2, x1 - M, mid + toggle_h / 2], on)
+        y = bottom + 10 * S
 
     y = section(p, y + 8 * S, 'INTENSITY')
     p.text((M, y), 'Warmth', 'body')
@@ -221,7 +220,18 @@ def strip(theme_id, path, name, note, kind):
 
 if __name__ == '__main__':
     kinds = {'liquidGlass': 'glass', 'hacker-terminal': 'terminal', 'pixelated': 'block'}
+    bad = 0
     for theme_id, path, name, note in THEMES:
+        Painter.overflow.clear()
+        Painter.grown.clear()
         out = strip(theme_id, path, name, note, kinds[theme_id])
         out.save(f'/workspace/controls-{theme_id}.png')
         print('wrote', f'/workspace/controls-{theme_id}.png')
+        for item in Painter.grown:
+            print(f'  GREW {theme_id}: "{item[0]}" row {item[1]}dp -> {item[2]}dp')
+        for item in Painter.overflow:
+            bad += 1
+            print(f'  FIT FAIL {theme_id}: "{item[0]}" at {item[1]} is {item[2]}px wide in '
+                  f'{item[3]}px of room, {item[4]} lines')
+        print(f'  {theme_id}: {len(Painter.overflow)} labels outside their control')
+    print('fit failures:', bad)

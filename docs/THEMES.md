@@ -96,6 +96,13 @@ It also fails when a rule names a surface, edge, light, shadow, tint, shape or t
 cannot draw, when two built-in themes describe every control the same way, and when the rules do
 not survive a round trip through `toJson`.
 
+A control's label wraps inside its own inset and never runs under the control beside it, and a
+control never changes its label's size to fit: two rows in one list at two sizes is the same fault
+as two names at two sizes in one grid. The theme's `heightDp` for a control is the height its
+content needs, measured, not a ceiling the text is squeezed into. `scripts/proof_screens.py`
+draws the proof sheets from these same rules and fails loudly, with the numbers, when a label does
+not fit its control or a row needs more height than its theme states.
+
 `ControlSurface` in `ui/components` is where a control asks its theme what it is made of, and
 `controlTextStyle` is where it asks for a type role instead of a size. The theme's `type.ramp`
 declares the sizes, so a terminal sets its rows at 14 in a monospaced face and a poster sets them

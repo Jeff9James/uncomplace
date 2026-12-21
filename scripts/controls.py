@@ -32,6 +32,12 @@ def mono(size_dp, bold=False):
 class Painter:
     """One theme's control language, applied to a canvas."""
 
+    # Labels that could not be set inside their control, across every painter. Empty is the only
+    # acceptable value in a proof sheet; proof_screens prints it so a fit failure is measured.
+    overflow = []
+    # Rows that needed more room than the theme's heightDp gave them, and by how much.
+    grown = []
+
     def __init__(self, theme, img):
         self.theme = theme
         self.img = img
@@ -48,6 +54,7 @@ class Painter:
         self.ground = theme.colour('background', '#000000')
         self.accent = theme.colour('primary', '#FF9E64')
         self.on_accent = theme.colour('onPrimary', '#000000')
+        self.overflow = []
 
     # ---- the rule and the type ----
 
@@ -74,6 +81,51 @@ class Painter:
 
     def width(self, string, role, bold=False):
         return self.font(role, bold).getlength(string)
+
+    # The order a label may step down through when it does not fit. A row never grows a second
+    # size on the same screen without saying so: it wraps first, and only steps down when wrapping
+    # would need more lines than the control has room for.
+    LADDER = ('row', 'body', 'label', 'caption')
+
+    def wrap(self, string, role, maxw):
+        """Greedy word wrap, measured with the theme's own face at [role]."""
+        words = string.split(' ')
+        lines, line = [], ''
+        for word in words:
+            trial = word if not line else f'{line} {word}'
+            if self.width(trial, role) <= maxw or not line:
+                line = trial
+            else:
+                lines.append(line)
+                line = word
+        if line:
+            lines.append(line)
+        return lines
+
+    def fit(self, string, role, maxw, wrap_ok=True, max_lines=2):
+        """The largest role in the ladder at which [string] fits [maxw], and its lines.
+
+        Wrapping keeps the size and is preferred, because a name cut short reads as a different
+        name; stepping down is the fallback when the control has no room for a second line.
+        """
+        start = self.LADDER.index(role) if role in self.LADDER else 0
+        ladder = self.LADDER[start:]
+        for r in ladder:
+            if self.width(string, r) <= maxw:
+                return r, [string]
+            if wrap_ok:
+                lines = self.wrap(string, r, maxw)
+                if len(lines) <= max_lines and max(self.width(l, r) for l in lines) <= maxw:
+                    return r, lines
+        r = ladder[-1]
+        lines = self.wrap(string, r, maxw)
+        self.note_fit(string, r, maxw, lines)
+        return r, lines
+
+    def note_fit(self, string, role, maxw, lines):
+        """Records a label that needed more lines than a control has room for."""
+        widest = max(self.width(l, role) for l in lines)
+        Painter.overflow.append((string, role, round(widest, 1), round(maxw, 1), len(lines)))
 
     # ---- surfaces ----
 
@@ -256,37 +308,50 @@ class Painter:
         else:
             self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, 'label', anchor='mm')
 
-    def row(self, rect, title, description=None, trailing=None):
+    def row(self, rect, title, description=None, trailing=None, reserve=0):
+        """A settings row. [reserve] is the width the trailing control needs, in pixels.
+
+        A title never changes size to fit and never runs under the trailing control: it wraps, and
+        the row is as tall as its content needs. Two rows in one list at two sizes is the same
+        fault as two names at two sizes in one grid.
+        """
         rule = self.rule('settingsRow' if description else 'settingsHubRow')
         kind = rule.get('surface', 'none')
-        x0, y0, x1, y1 = rect
+        x0, y0, x1, given = rect
+        inset = rule.get('insetDp', 12) * S
+        avail = (x1 - inset - reserve) - (x0 + inset)
+        # The theme says which type role a row's title is set in; the renderer does not decide.
+        # A terminal row is a command line: a prompt, then the label in caps.
+        label = f'> {title.upper()}' if kind == 'terminal' else title
+        role, lines = self.fit(label, rule.get('type', 'row'), avail, wrap_ok=True)
+        drole, dlines = (self.fit(description, 'caption', avail, wrap_ok=True)
+                         if description else (None, []))
+        lh = self.size(role) * S * 1.2
+        dlh = self.size(drole) * S * 1.2 if drole else 0
+        need = 2 * inset + lh * len(lines) + (4 * S + dlh * len(dlines) if dlines else 0)
+        height = max(given - y0, need)
+        y1 = y0 + height
+        if height > given - y0 + 0.5:
+            self.grown.append((title, round((given - y0) / S, 1), round(height / S, 1)))
         if kind == 'terminal':
-            self.text((x0, (y0 + y1) / 2), f'> {title.upper()}', 'row', anchor='lm')
+            self.text((x0, y0 + inset + lh / 2), lines[0], role, anchor='lm')
             if description:
-                self.text((x0, y1 - 10 * S), description, 'caption', anchor='lm',
+                self.text((x0, y1 - inset), description, 'caption', anchor='lm',
                           colour=self.ink[:3] + (150,))
             self.d.line([x0, y1, x1, y1], fill=self.ink[:3] + (70,), width=1)
-            if trailing == 'chevron':
-                self.text((x1, (y0 + y1) / 2), '>', 'row', anchor='rm')
-            return
-        self.surface(rect, rule)
-        inset = rule.get('insetDp', 12) * S
-        if kind == 'block':
-            self.text((x0 + inset, (y0 + y1) / 2), title, 'row', anchor='lm')
-            if description:
-                self.text((x0 + inset, y1 - inset - 4 * S), description, 'caption', anchor='lm')
-            if trailing == 'chevron':
-                self.text((x1 - inset, (y0 + y1) / 2), '>', 'row', anchor='rm')
-            return
-        # glass
-        if description:
-            self.text((x0 + inset, y0 + (y1 - y0) * 0.38), title, 'row', anchor='lm')
-            self.text((x0 + inset, y0 + (y1 - y0) * 0.72), description, 'caption', anchor='lm',
-                      colour=self.ink[:3] + (185,))
         else:
-            self.text((x0 + inset, (y0 + y1) / 2), title, 'title', anchor='lm')
+            self.surface([x0, y0, x1, y1], rule)
+            top = y0 + (height - (need - 2 * inset)) / 2 + inset
+            for i, line in enumerate(lines):
+                self.text((x0 + inset, top + lh * i + lh / 2), line, role, anchor='lm')
+            if dlines:
+                for i, line in enumerate(dlines):
+                    self.text((x0 + inset, top + lh * len(lines) + 4 * S + dlh * i + dlh / 2),
+                              line, drole, anchor='lm', colour=self.ink[:3] + (185,))
         if trailing == 'chevron':
-            self.text((x1 - inset, (y0 + y1) / 2), '\u203a', 'title', anchor='rm')
+            self.text((x1 - inset, (y0 + y1) / 2), '\u203a' if kind != 'terminal' else '>',
+                      'title' if kind != 'terminal' else 'row', anchor='rm')
+        return y1
 
     def top_bar(self, rect, title, back=True):
         rule = self.rule('topBar')
