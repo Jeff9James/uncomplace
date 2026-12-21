@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.annotation.StringRes
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -76,13 +78,12 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    val jsonStore = json ?: remember(context) { JsonStore(context) }
     var showThemes by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
-    var showJson by remember { mutableStateOf(false) }
     var showPie by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf<SettingsPage?>(null) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
@@ -100,17 +101,6 @@ fun SettingsScreen(
 
     if (showRules) {
         RulesScreen(onBack = { showRules = false })
-        return
-    }
-
-    if (showJson) {
-        JsonScreen(
-            store = jsonStore,
-            settings = settings,
-            themes = themesetStore,
-            appsCount = appsCount,
-            onBack = { showJson = false },
-        )
         return
     }
 
@@ -134,12 +124,16 @@ fun SettingsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = {
+                    Text(
+                        stringResource(page?.labelRes ?: R.string.settings_title),
+                    )
+                },
                 windowInsets = bars.only(
                     WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
                 ),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { if (page != null) page = null else onBack() }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.back),
@@ -155,6 +149,10 @@ fun SettingsScreen(
                 .padding(padding),
             contentPadding = PaddingValues(bottom = navBarBottom + 24.dp),
         ) {
+            if (page == null) {
+                settingsHub { page = it }
+            } else {
+            if (page == SettingsPage.APPEARANCE) {
             item { SectionHeader(stringResource(R.string.section_appearance)) }
             item {
                 val themesetStore = LocalThemesetStore.current
@@ -225,7 +223,25 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showFilter = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.filter_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
 
+            if (page == SettingsPage.WIDGETS) {
             item { SectionHeader(stringResource(R.string.section_widgets)) }
             item {
                 ListItem(
@@ -248,22 +264,8 @@ fun SettingsScreen(
                     )
                 }
             }
-            item {
-                ListItem(
-                    modifier = Modifier.clickable { showFilter = true },
-                    supportingContent = {
-                        Text(
-                            text = stringResource(R.string.filter_row_note),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.filter_row),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
             }
+            if (page == SettingsPage.ONE_HAND) {
             item { SectionHeader(stringResource(R.string.pie_title)) }
             item {
                 ListItem(
@@ -292,9 +294,13 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
+            if (page == SettingsPage.LOCK_SCREEN) {
             item { SectionHeader(stringResource(R.string.section_lock_screen)) }
             item { LockScreenSettings() }
+            }
 
+            if (page == SettingsPage.APPEARANCE) {
             item { SectionHeader(stringResource(R.string.section_layout)) }
             item {
                 ChoiceRow(
@@ -320,7 +326,9 @@ fun SettingsScreen(
                     onSelect = settings::updateLabelLines,
                 )
             }
+            }
 
+            if (page == SettingsPage.ACTION_CENTER) {
             item { SectionHeader(stringResource(R.string.section_flow)) }
             item {
                 ListItem(
@@ -349,7 +357,9 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
 
+            if (page == SettingsPage.NOTIFICATIONS) {
             item { SectionHeader(stringResource(R.string.rules_title)) }
             item {
                 ListItem(
@@ -367,32 +377,9 @@ fun SettingsScreen(
                     )
                 }
             }
-
-            item { SectionHeader(stringResource(R.string.json_title)) }
-            item {
-                ListItem(
-                    modifier = Modifier.clickable { showJson = true },
-                    supportingContent = {
-                        Text(
-                            text = stringResource(R.string.json_section_note),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    trailingContent = {
-                        Text(
-                            text = jsonStore.items.size.toString(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.json_row),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
             }
 
+            if (page == SettingsPage.APPS) {
             item { SectionHeader(stringResource(R.string.section_behaviour)) }
             item {
                 ListItem(
@@ -415,10 +402,13 @@ fun SettingsScreen(
 
             // The version rides on the section header, so a screenshot of this page answers
             // "which build is this" without scrolling to About.
-            item {
-                SectionHeader(
-                    stringResource(R.string.section_performance) + " · " + BuildInfo.VERSION_LABEL,
-                )
+            if (page == SettingsPage.PERFORMANCE) {
+                item {
+                    SectionHeader(
+                        stringResource(R.string.section_performance) + " · " +
+                            BuildInfo.VERSION_LABEL,
+                    )
+                }
             }
             item { ValueRow(stringResource(R.string.perf_cold_start), coldStartText()) }
             item { ValueRow(stringResource(R.string.perf_average), msText(frameStats.averageFrameMs)) }
@@ -451,7 +441,9 @@ fun SettingsScreen(
                     "${barsPadding.calculateBottomPadding().value.toInt()} dp",
                 )
             }
+            }
 
+            if (page == SettingsPage.ABOUT) {
             item { SectionHeader(stringResource(R.string.section_about)) }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -471,8 +463,86 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
+            }
             item { HorizontalDivider() }
             item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+}
+
+/** One row on the settings hub. The order here is the order the hub shows. */
+enum class SettingsPage(
+    @StringRes val labelRes: Int,
+    @StringRes val descRes: Int,
+) {
+    APPEARANCE(R.string.section_appearance, R.string.page_appearance_desc),
+    WIDGETS(R.string.section_widgets, R.string.page_widgets_desc),
+    ONE_HAND(R.string.pie_title, R.string.page_one_hand_desc),
+    LOCK_SCREEN(R.string.section_lock_screen, R.string.page_lock_desc),
+    ACTION_CENTER(R.string.section_flow, R.string.page_action_center_desc),
+    NOTIFICATIONS(R.string.page_notifications, R.string.page_notifications_desc),
+    APPS(R.string.page_apps, R.string.page_apps_desc),
+    PERFORMANCE(R.string.section_performance, R.string.page_performance_desc),
+    ABOUT(R.string.section_about, R.string.page_about_desc),
+}
+
+/**
+ * The hub: every subsection is one row with its name, a one-line description and a chevron.
+ * About sits below a divider at the bottom, away from the settings rows.
+ */
+private fun LazyListScope.settingsHub(onOpen: (SettingsPage) -> Unit) {
+    SettingsPage.values().filter { it != SettingsPage.ABOUT }.forEach { page ->
+        item(key = page.name) {
+            ListItem(
+                modifier = Modifier
+                    .clickable { onOpen(page) }
+                    .testTag("settings_row_${page.name}"),
+                supportingContent = {
+                    Text(
+                        text = stringResource(page.descRes),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                },
+                trailingContent = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chevron_right),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            ) {
+                Text(
+                    text = stringResource(page.labelRes),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
+    item { HorizontalDivider() }
+    item(key = "ABOUT") {
+        ListItem(
+            modifier = Modifier
+                .clickable { onOpen(SettingsPage.ABOUT) }
+                .testTag("settings_row_ABOUT"),
+            supportingContent = {
+                Text(
+                    text = stringResource(R.string.page_about_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            },
+            trailingContent = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+        ) {
+            Text(
+                text = stringResource(SettingsPage.ABOUT.labelRes),
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
     }
 }

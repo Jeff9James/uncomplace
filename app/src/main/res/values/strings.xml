@@ -188,10 +188,10 @@
     <string name="filter_running_no">The filter service is not running</string>
     <string name="filter_foreground">App in front</string>
     <string name="filter_sun_times">Sun times</string>
-    <string name="section_flow">Flow</string>
+    <string name="section_flow">Action Center</string>
     <string name="flow_row">Flow</string>
     <string name="flow_row_note">An edge handle, gestures, and rules that run actions. JSON in and out.</string>
-    <string name="flow_title">Flow</string>
+    <string name="flow_title">Action Center</string>
     <string name="flow_on">On</string>
     <string name="flow_off">Off</string>
     <string name="flow_master">Flow</string>
@@ -318,7 +318,7 @@
     <string name="json_action_close">closes</string>
     <string name="json_section_note">Widgets, features, themes, modifications and apps, as documents a model writes.</string>
     <string name="json_row">JSON</string>
-    <string name="pie_title">Pie</string>
+    <string name="pie_title">One Handed Mode</string>
     <string name="pie_row">The pie</string>
     <string name="pie_row_note">A ring of apps and actions, opened from a handle on the edge.</string>
     <string name="pie_action_flashlight">Flashlight</string>
@@ -446,4 +446,15 @@
     <string name="permission_notifications_title">Notification access is off</string>
     <string name="permission_accessibility_title">The accessibility service is off</string>
     <string name="pie_hint">Drag this handle in for the pie</string>
+    <string name="page_notifications">Notifications</string>
+    <string name="page_apps">Apps</string>
+    <string name="page_appearance_desc">Themes, wallpaper, screen filter and the home grid</string>
+    <string name="page_widgets_desc">What sits on the home screen</string>
+    <string name="page_one_hand_desc">The drag handle, the ring and its shape</string>
+    <string name="page_lock_desc">The lock panel, its tab, accent and history</string>
+    <string name="page_action_center_desc">Swipe-down actions and their settings</string>
+    <string name="page_notifications_desc">Which apps may post, and the rules</string>
+    <string name="page_apps_desc">Search from the home screen</string>
+    <string name="page_performance_desc">Frame timings, insets and this build</string>
+    <string name="page_about_desc">Version, repo and licence</string>
 </resources>
