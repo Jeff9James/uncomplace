@@ -48,6 +48,7 @@ import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.flow.FlowStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.flow.FlowScreen
+import app.uncomplace.ui.rules.RulesScreen
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
@@ -72,6 +73,7 @@ fun SettingsScreen(
     var showThemes by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
@@ -84,6 +86,11 @@ fun SettingsScreen(
 
     if (showFlow) {
         FlowScreen(onBack = { showFlow = false })
+        return
+    }
+
+    if (showRules) {
+        RulesScreen(onBack = { showRules = false })
         return
     }
 
@@ -282,6 +289,24 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.flow_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.rules_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showRules = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.rules_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.rules_row),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

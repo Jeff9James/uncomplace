@@ -1,0 +1,227 @@
+package app.uncomplace.notify
+
+import android.app.Notification
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import app.uncomplace.rules.Clock
+import app.uncomplace.rules.DeviceState
+import app.uncomplace.rules.Engine
+import app.uncomplace.rules.NotificationEvent
+import app.uncomplace.rules.Orientation
+import app.uncomplace.rules.RingerMode
+import app.uncomplace.rules.RuleStore
+import app.uncomplace.rules.RuntimeState
+import java.util.Calendar
+
+/**
+ * The notification listener the rules run on.
+ *
+ * It is the only door Android gives an app to other apps' notifications, and it is off until the
+ * user turns it on in system settings: this service is declared in the manifest, and the rules
+ * screen shows the switch and opens that page. Nothing here reads anything it is not handed, and
+ * nothing leaves the phone.
+ */
+class RuleService : NotificationListenerService() {
+
+    private lateinit var store: RuleStore
+    private lateinit var executor: RuleExecutor
+    private var runtime = RuntimeState()
+    private val seen = HashSet<String>()
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** Whether the user has turned notification access on for this app. */
+    companion object {
+        @Volatile
+        var connected: Boolean = false
+            private set
+
+        fun isEnabled(context: Context): Boolean {
+            val flat = android.provider.Settings.Secure.getString(
+                context.contentResolver,
+                "enabled_notification_listeners",
+            ) ?: return false
+            return flat.contains(context.packageName)
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        store = RuleStore(this)
+        executor = RuleExecutor(this, store)
+        runtime = store.loadRuntime()
+        Channels.ensure(this)
+        handler.post(tick)
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        connected = true
+        runtime = store.loadRuntime()
+    }
+
+    override fun onListenerDisconnected() {
+        connected = false
+        super.onListenerDisconnected()
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (sbn.packageName == packageName) return
+        if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val event = toEvent(sbn)
+        val clock = now()
+        val evaluation = Engine.evaluate(event, store.rules, clock, deviceState(), runtime)
+        runtime = evaluation.state
+        evaluation.decisions.forEach { decision -> executor.apply(decision, sbn, event) }
+        // Rules that were looked at and did not fire, so the activity view can say why. "off" is
+        // left out: a rule that is switched off is not news about this notification.
+        val skips = evaluation.skipped.filterNot { it.why == "off" }
+        if (skips.isNotEmpty()) {
+            store.recordSkipped(skips.map { app.uncomplace.rules.SkipEntry(clock.now, it.ruleName, it.why) })
+        }
+        store.saveRuntime(runtime)
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        executor.onRemoved(sbn)
+        seen.remove(keyOf(sbn))
+    }
+
+    /** Releases batch holds whose window has ended, once a minute. */
+    private val tick = object : Runnable {
+        override fun run() {
+            val clock = now()
+            val (due, remaining) = Engine.due(clock, runtime)
+            if (due.isNotEmpty()) {
+                executor.release(due)
+                runtime = remaining
+                store.saveRuntime(runtime)
+            }
+            handler.postDelayed(this, 60_000L)
+        }
+    }
+
+    private fun keyOf(sbn: StatusBarNotification): String =
+        if (sbn.tag.isNullOrEmpty()) "${sbn.packageName}|${sbn.id}" else "${sbn.packageName}|${sbn.id}|${sbn.tag}"
+
+    private fun toEvent(sbn: StatusBarNotification): NotificationEvent {
+        val notification = sbn.notification
+        val extras = notification.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = (
+            extras.getCharSequence(Notification.EXTRA_TEXT)
+                ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+            )?.toString().orEmpty()
+        val subtext = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
+
+        val people = ArrayList<String>()
+        // The sender of a messaging notification, as the app hands it over: a list of Person
+        // objects on newer Android, plain strings on older. This is what a per-contact rule
+        // matches on, together with the title.
+        runCatching {
+            extras.getParcelableArrayList<android.app.Person>(Notification.EXTRA_PEOPLE_LIST)
+                ?.forEach { person -> person.name?.toString()?.let { people += it } }
+        }
+        extras.getCharSequenceArray(Notification.EXTRA_PEOPLE)?.forEach { person ->
+            if (!person.isNullOrBlank()) people += person.toString()
+        }
+
+        val key = keyOf(sbn)
+        val isUpdate = !seen.add(key)
+        val appLabel = runCatching {
+            val info = packageManager.getApplicationInfo(sbn.packageName, 0)
+            packageManager.getApplicationLabel(info).toString()
+        }.getOrDefault(sbn.packageName)
+
+        val actions = notification.actions.orEmpty()
+        return NotificationEvent(
+            packageName = sbn.packageName,
+            appLabel = appLabel,
+            id = sbn.id,
+            tag = sbn.tag,
+            title = title,
+            text = text,
+            subtext = subtext,
+            people = people.distinct(),
+            category = notification.category,
+            ongoing = sbn.isOngoing,
+            clearable = sbn.isClearable,
+            groupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+            hasReply = actions.any { it.remoteInputs?.isNotEmpty() == true },
+            actionCount = actions.size,
+            postedAt = sbn.postTime,
+            isUpdate = isUpdate,
+            groupKey = sbn.groupKey ?: "",
+        )
+    }
+
+    private fun now(): Clock {
+        val calendar = Calendar.getInstance()
+        val minute = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+        // Calendar's Sunday is 1; ISO's is 7.
+        val isoDay = when (calendar.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.MONDAY -> 1
+            Calendar.TUESDAY -> 2
+            Calendar.WEDNESDAY -> 3
+            Calendar.THURSDAY -> 4
+            Calendar.FRIDAY -> 5
+            Calendar.SATURDAY -> 6
+            else -> 7
+        }
+        return Clock(now = System.currentTimeMillis(), minuteOfDay = minute, dayOfWeek = isoDay)
+    }
+
+    private fun deviceState(): DeviceState {
+        val power = getSystemService(PowerManager::class.java)
+        val audio = getSystemService(AudioManager::class.java)
+        val notifications = getSystemService(android.app.NotificationManager::class.java)
+
+        val battery = runCatching {
+            val intent = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL
+            (level * 100 / scale) to charging
+        }.getOrDefault(100 to false)
+
+        val ringer = when (audio?.ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> RingerMode.Silent
+            AudioManager.RINGER_MODE_VIBRATE -> RingerMode.Vibrate
+            else -> RingerMode.Sound
+        }
+        val dnd = notifications?.currentInterruptionFilter?.let {
+            it != android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        } ?: false
+        val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+        return DeviceState(
+            screenOn = power?.isInteractive ?: true,
+            dnd = dnd,
+            ringer = ringer,
+            charging = battery.second,
+            battery = battery.first,
+            headphones = audio?.isWiredHeadsetOn == true,
+            mediaPlaying = audio?.isMusicActive == true,
+            orientation = if (landscape) Orientation.Landscape else Orientation.Portrait,
+        )
+    }
+}
+
+/** Puts back the notifications a rule kept across a restart. */
+class BootReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        runCatching { RuleExecutor(context, RuleStore(context)).restoreAfterReboot() }
+    }
+}
