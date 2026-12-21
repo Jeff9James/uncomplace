@@ -53,6 +53,11 @@ data class Themeset(
      * untouched by this field.
      */
     val glass: GlassStyle = GlassStyle(),
+    /**
+     * The theme's control language: one rule for every control in the app. This is the difference
+     * between a theme and a paint job, and `ControlContractTest` fails when a theme leaves one out.
+     */
+    val controls: Controls = Controls.EMPTY,
     /** Fields present in the JSON that this build does not know about. Reported, never fatal. */
     val ignoredFields: List<String> = emptyList(),
 ) {
@@ -131,6 +136,7 @@ data class Themeset(
             .put("profile", motion.profile)
             .put("pressScale", motion.pressScale.toDouble()))
         .put("home", JSONObject().put("layout", home.layout))
+        .put("controls", controls.toJson())
         .put("glass", JSONObject()
             .put("enabled", glass.enabled)
             .put("cornerRadiusDp", glass.cornerRadiusDp.toDouble())
@@ -192,7 +198,8 @@ data class Themeset(
                 "labelStyle": "normal | mono | upper | wide",
                 "weightShift": "-200 to 200, added to every role's weight",
                 "trackingEm": "-0.02 to 0.12, added to every role's letter spacing",
-                "scale": "0.85-1.15, multiplies every role's size"
+                "scale": "0.85-1.15, multiplies every role's size",
+                "ramp": "optional, a size in sp per role: display, title, sheetTitle, search, row, body, label, caption, section"
               },
 
               "grid": {
@@ -255,6 +262,22 @@ data class Themeset(
 
               "home": { "layout": "grid | panel" },
 
+              "controls": {
+                "default": "a rule every control falls back to; a built-in theme states every control itself",
+                "topBar | searchField | settingsHubRow | settingsRow | toggle | sliderRail | sliderKnob | segmentedChips | primaryButton | secondaryButton | banner | dialog | sheet | dock | appTile | appLabel | clock | drawerRow | toast": {
+                  "surface": "glass | panel | terminal | block | none",
+                  "edge": "rim | rule | bracket | border | none",
+                  "light": "directional | flat | none",
+                  "shadow": "contact | hard | none",
+                  "tint": "adaptive | surface | accent | ink | none",
+                  "shape": "capsule | rounded | square | cut",
+                  "radiusDp": "0-48",
+                  "heightDp": "0-400, zero is as tall as its content",
+                  "insetDp": "0-48, the padding inside the control",
+                  "type": "a ramp role: display | title | sheetTitle | search | row | body | label | caption | section"
+                }
+              },
+
               "glass": {
                 "enabled": "true makes the theme a glass material; every other field is then drawn",
                 "cornerRadiusDp": "0-48, the outer radius of a glass shape",
@@ -291,7 +314,7 @@ data class Themeset(
             val known = setOf(
                 "schemaVersion", "id", "name", "icon", "palette", "type", "grid", "clock",
                 "label", "footer", "texture", "surfaces", "widgets", "wallpaper", "motion", "home",
-                "glass",
+                "glass", "controls",
             )
             json.keys().forEach { key -> if (key !in known) ignored += key }
 
@@ -309,6 +332,7 @@ data class Themeset(
             val motion = json.optJSONObject("motion")
             val home = json.optJSONObject("home")
             val glass = json.optJSONObject("glass")
+            val controls = Controls.fromJson(json.optJSONObject("controls"), fallback.controls)
 
             // v1 wrote a lattice of dots as grid.dots; it is the same thing as texture "dots".
             val legacyDots = grid?.optBoolean("dots") == true
@@ -373,6 +397,7 @@ data class Themeset(
                     trackingEm = type.floatOr("trackingEm", fallback.type.trackingEm)
                         .coerceIn(-0.02f, 0.12f),
                     scale = type.floatOr("scale", fallback.type.scale).coerceIn(0.85f, 1.15f),
+                    ramp = rampOf(type?.optJSONObject("ramp"), fallback.type.ramp),
                 ),
                 grid = GridStyle(
                     flow = grid.enumOr("flow", GridStyle.FLOWS, fallback.grid.flow),
@@ -459,6 +484,7 @@ data class Themeset(
                 home = HomeStyle(
                     layout = home.enumOr("layout", HomeStyle.LAYOUTS, fallback.home.layout),
                 ),
+                controls = controls,
                 glass = if (aliased && glass == null) {
                     GlassStyle(enabled = true)
                 } else {
@@ -603,12 +629,29 @@ data class TypeStyle(
     val trackingEm: Float = 0f,
     /** Multiplies every role's size. */
     val scale: Float = 1f,
+    /**
+     * The ramp itself: a size in sp for each role the app sets text in.
+     *
+     * The components ask the theme for a role, never for a size. A theme that declares no ramp gets
+     * the launcher's own scale, so nothing that shipped before this field changed, and a theme that
+     * declares one sets its own type rather than inheriting another theme's proportions.
+     */
+    val ramp: Map<String, Float> = emptyMap(),
 ) {
+    /** The size for [role], or the launcher's own when the theme does not say. */
+    fun sizeOf(role: String, fallback: Float): Float = ramp[role] ?: fallback
+
     companion object {
         val LABEL_STYLES = setOf("normal", "mono", "upper", "wide")
         const val FAMILY_ALLO = "allo"
         const val FAMILY_PIXEL = "pixel"
-        val FAMILIES = setOf(FAMILY_ALLO, FAMILY_PIXEL)
+        /** One fixed-width face for the whole app, for a theme that is a terminal. */
+        const val FAMILY_MONO = "mono"
+        val FAMILIES = setOf(FAMILY_ALLO, FAMILY_PIXEL, FAMILY_MONO)
+        /** The roles a ramp can set. A role the app asks for and the theme omits uses the default. */
+        val RAMP_ROLES = setOf(
+            "display", "title", "sheetTitle", "search", "row", "body", "label", "caption", "section",
+        )
     }
 }
 
@@ -861,6 +904,18 @@ data class MotionStyle(val profile: String = PROFILE_CRISP, val pressScale: Floa
         const val PROFILE_STILL = "still"
         val PROFILES = setOf(PROFILE_CRISP, PROFILE_SOFT, PROFILE_SPRINGY, PROFILE_STILL)
     }
+}
+
+/** The type ramp out of JSON: a size in sp per role, clamped to what a phone can show. */
+private fun rampOf(json: JSONObject?, fallback: Map<String, Float>): Map<String, Float> {
+    if (json == null) return fallback
+    val out = LinkedHashMap<String, Float>(fallback)
+    json.keys().forEach { role ->
+        if (role !in TypeStyle.RAMP_ROLES) return@forEach
+        val value = json.optDouble(role)
+        if (!value.isNaN() && !value.isInfinite()) out[role] = value.toFloat().coerceIn(8f, 160f)
+    }
+    return out
 }
 
 /** An enum field, or the fallback when the key is missing or names something this build lacks. */

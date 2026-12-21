@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.Palette
 import app.uncomplace.data.Themeset
+import app.uncomplace.ui.components.LocalControls
 import app.uncomplace.ui.components.SquircleShape
 import app.uncomplace.ui.components.iconMaskShape
 
@@ -88,6 +89,7 @@ fun ThemeSurface(
         LocalThemeset provides themeset,
         LocalIconShape provides iconMaskShape(themeset.icon),
         LocalResolvedPalette provides palette,
+        LocalControls provides themeset.controls,
         LocalDensity provides cappedDensity,
     ) {
         MaterialExpressiveTheme(

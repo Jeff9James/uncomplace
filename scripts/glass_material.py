@@ -229,7 +229,8 @@ def draw_glass_shadow(img, x_dp, y_dp, w_dp, h_dp, radius_dp, mat):
     d.rounded_rectangle([pad, pad, pad + w, pad + h], radius=radius_dp * S,
                         fill=(0, 0, 0, int(255 * mat['shadow'])))
     layer = layer.filter(ImageFilter.GaussianBlur(5 * S))
-    img.alpha_composite(layer, (x - pad, y - pad + int(3 * S)))
+    img.alpha_composite(layer, (max(0, x - pad), max(0, y - pad + int(3 * S))),
+                        (max(0, pad - x), max(0, pad - y - int(3 * S))))
 
 
 def draw_glass(img, backdrop, x_dp, y_dp, w_dp, h_dp, radius_dp, mat):
@@ -242,9 +243,19 @@ def draw_glass(img, backdrop, x_dp, y_dp, w_dp, h_dp, radius_dp, mat):
         return None
     body = glass_body(backdrop, f, mat)
     base = np.asarray(img.convert('RGB'), dtype=np.float64)
-    under = base[f['y']:f['y'] + f['h'], f['x']:f['x'] + f['w']]
+    # A shape can hang over the edge of the canvas, and a control at the foot of a screen does.
+    # Only the part that lands on the image is composited.
+    y0 = max(0, f['y'])
+    x0 = max(0, f['x'])
+    y1 = min(img.size[1], f['y'] + f['h'])
+    x1 = min(img.size[0], f['x'] + f['w'])
+    if y1 <= y0 or x1 <= x0:
+        return f
+    body = body[y0 - f['y']:y1 - f['y'], x0 - f['x']:x1 - f['x']]
+    cov = cov[y0 - f['y']:y1 - f['y'], x0 - f['x']:x1 - f['x']]
+    under = base[y0:y1, x0:x1]
     out = under * (1.0 - cov[..., None]) + body * cov[..., None]
-    img.paste(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)), (f['x'], f['y']))
+    img.paste(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)), (x0, y0))
     return f
 
 

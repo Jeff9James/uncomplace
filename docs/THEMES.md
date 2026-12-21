@@ -77,6 +77,30 @@ a theme is, and the three themes rebuilt first are three different kinds:
   rim and the far rim shaded, and the dock is one sheet of the same glass. The wallpaper is drawn
   sharp, because a blur is the one thing with no edges for a rim to bend.
 
+### The control contract
+
+A theme is not a home screen with a palette. It is a material, a type and a control language for the
+whole app, and the launcher's components are the contract: every one of them has a rule in every
+theme, or it falls back to Material and looks like it wandered in from another app.
+
+`Control` lists them: top bar, search field, settings hub row, settings row with description,
+toggle, slider rail, slider knob, segmented chips, primary button, secondary button, banner, dialog,
+sheet, dock, app tile, app label, clock, drawer row, toast. Each rule says what the control is made
+of — `surface`, `edge`, `light`, `shadow`, `tint`, `shape`, `radiusDp`, `heightDp`, `insetDp` and
+the `type` role its label is set in — in words a test can check. `controls.default` is the rule
+every control a theme does not name falls back to, so a themeset written from a paragraph still
+applies; it is not a licence for a built-in theme to leave one out.
+
+`ControlContractTest` fails on a gap: add a control next month and every theme has to answer for it.
+It also fails when a rule names a surface, edge, light, shadow, tint, shape or type role this build
+cannot draw, when two built-in themes describe every control the same way, and when the rules do
+not survive a round trip through `toJson`.
+
+`ControlSurface` in `ui/components` is where a control asks its theme what it is made of, and
+`controlTextStyle` is where it asks for a type role instead of a size. The theme's `type.ramp`
+declares the sizes, so a terminal sets its rows at 14 in a monospaced face and a poster sets them
+at 16 in a pixel face, and neither component knows which.
+
 ### The glass material
 
 `glass` is a block of the schema, not a flag. `enabled` turns it on; `cornerRadiusDp` and

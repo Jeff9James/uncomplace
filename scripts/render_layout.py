@@ -52,6 +52,16 @@ def pixel_font(size_dp):
     return f
 
 
+def mono_font(size_dp):
+    px = max(1, int(round(size_dp * S)))
+    key = ('mono', px)
+    if key in _font_cache:
+        return _font_cache[key]
+    f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf', px)
+    _font_cache[key] = f
+    return f
+
+
 def hexcol(text, alpha=1.0):
     text = text.lstrip('#')
     if len(text) == 8:
@@ -127,6 +137,16 @@ APPS = [
     ("Notion", (0x1F, 0x1F, 0x1F), 'square'),
     ("Phone", (0x34, 0xA8, 0x53), 'square'),
 ]
+
+
+def theme_font(theme, size_dp, weight, rond, tracking=0.0):
+    """The face the theme sets its text in: its own, a fixed-width one, or the dot-matrix."""
+    family = theme.type.get('family', 'allo')
+    if family == 'pixel':
+        return pixel_font(size_dp)
+    if family == 'mono':
+        return mono_font(size_dp)
+    return allo(size_dp, weight, rond, tracking)
 
 
 def text_width(font, text):
@@ -265,8 +285,8 @@ def draw_tile(img, x_dp, y_dp, cell_w_dp, app, theme, row=False, index=-1):
         tx = ix + icon_dp + 14
         if label.get('show', True):
             max_w = x_dp + cell_w_dp - tx - 2
-            size, f, spacing = fit_label(name, 13 * theme.type.get('scale', 1), weight, rond,
-                                         tracking, max_w)
+            f = theme_font(theme, 13 * theme.type.get('scale', 1), weight, rond, tracking)
+            size = 13 * theme.type.get('scale', 1)
             text_with_shadow(d, (tx * S, (y + 9 + icon_dp / 2) * S), name, f, ink, theme,
                              anchor='lm')
         row_h = 9 + max(icon_dp, 13) + 9

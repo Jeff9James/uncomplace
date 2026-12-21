@@ -1,0 +1,423 @@
+"""The control languages, drawn from each theme's own control rules.
+
+A theme is a material, a type and a control language. This module draws the app's controls in each
+of the three languages the built-in themes speak: glass pods with a lit rim, terminal elements made
+of characters and rules, and chunky bordered blocks with a hard shadow. Every shape and every size
+comes from the theme's `controls` block and its type ramp, so what is on the screen is the JSON.
+"""
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+import render_layout as R
+from glass_material import draw_glass, glass_of
+
+W, H = R.W_DP, R.H_DP
+S = R.S
+
+MONO = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
+MONO_BOLD = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'
+
+_fonts = {}
+
+
+def mono(size_dp, bold=False):
+    px = max(1, int(round(size_dp * S)))
+    key = ('mono', px, bold)
+    if key not in _fonts:
+        _fonts[key] = ImageFont.truetype(MONO_BOLD if bold else MONO, px)
+    return _fonts[key]
+
+
+class Painter:
+    """One theme's control language, applied to a canvas."""
+
+    def __init__(self, theme, img):
+        self.theme = theme
+        self.img = img
+        self.d = ImageDraw.Draw(img)
+        self.rules = theme.d.get('controls', {}) or {}
+        self.default = dict(self.rules.get('default', {}))
+        self.ramp = dict(theme.type.get('ramp', {}) or {})
+        self.family = theme.type.get('family', 'allo')
+        self.rond = theme.type.get('roundness', 50)
+        self.weight = 550 + theme.type.get('weightShift', 0)
+        self.tracking = 0.01 + theme.type.get('trackingEm', 0.0)
+        self.ink = theme.colour('onSurface', '#FFFFFF')
+        self.fill = theme.colour('surface', '#222222')
+        self.ground = theme.colour('background', '#000000')
+        self.accent = theme.colour('primary', '#FF9E64')
+        self.on_accent = theme.colour('onPrimary', '#000000')
+
+    # ---- the rule and the type ----
+
+    def rule(self, control):
+        merged = dict(self.default)
+        merged.update(self.rules.get(control, {}) or {})
+        return merged
+
+    def size(self, role):
+        defaults = {'display': 96, 'title': 22, 'sheetTitle': 20, 'search': 16, 'row': 16,
+                    'body': 14, 'label': 12, 'caption': 11, 'section': 11}
+        return self.ramp.get(role, defaults.get(role, 14))
+
+    def font(self, role, bold=False):
+        size = self.size(role)
+        if self.family == 'pixel':
+            return R.pixel_font(size)
+        if self.family == 'mono':
+            return mono(size, bold)
+        return R.allo(size, self.weight + (150 if bold else 0), self.rond, self.tracking)
+
+    def text(self, xy, string, role, colour=None, anchor='la', bold=False):
+        self.d.text(xy, string, font=self.font(role, bold), fill=colour or self.ink, anchor=anchor)
+
+    def width(self, string, role, bold=False):
+        return self.font(role, bold).getlength(string)
+
+    # ---- surfaces ----
+
+    def shape_radius(self, rule, rect):
+        shape = rule.get('shape', 'rounded')
+        if shape == 'square':
+            return 0
+        if shape == 'capsule':
+            return rect[3] / 2.0 if False else (rect[2] - rect[0]) / 2.0
+        return float(rule.get('radiusDp', 16)) * S
+
+    def surface(self, rect, rule, fill_tint=None, alpha=1.0):
+        """One control's ground, in whatever the theme says a surface is."""
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'none':
+            return
+        if kind == 'glass':
+            radius_dp = rule.get('radiusDp', 16)
+            draw_glass(self.img, self.theme.backdrop, x0 / S, y0 / S, (x1 - x0) / S, (y1 - y0) / S,
+                       radius_dp, glass_of(self.theme))
+            self.d = ImageDraw.Draw(self.img)
+            return
+        radius = self.shape_radius(rule, rect)
+        if kind == 'terminal':
+            self.d.rectangle([x0, y0, x1, y1], fill=self.ground[:3] + (255,))
+            self._terminal_edge(rect, rule)
+            return
+        if kind == 'block':
+            # A hard shadow first, offset, then the fill and the border: a printed block.
+            if rule.get('shadow') == 'hard':
+                self.d.rectangle([x0 + 4 * S, y0 + 4 * S, x1 + 4 * S, y1 + 4 * S],
+                                 fill=self.ink[:3] + (255,))
+            self.d.rectangle([x0, y0, x1, y1], fill=self.fill[:3] + (255,))
+            if rule.get('edge') == 'border':
+                self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (255,), width=3 * S)
+            return
+        # panel: a flat fill with an optional hairline
+        self.d.rounded_rectangle([x0, y0, x1, y1], radius=radius,
+                                 fill=self.fill[:3] + (255,))
+        if rule.get('edge') == 'rule':
+            self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (90,), width=1)
+
+    def _terminal_edge(self, rect, rule):
+        x0, y0, x1, y1 = rect
+        edge = rule.get('edge', 'none')
+        ink = self.ink[:3] + (255,)
+        if edge == 'rule':
+            self.d.line([x0, y1, x1, y1], fill=ink, width=1)
+        elif edge == 'bracket':
+            self.d.rectangle([x0, y0, x1, y1], outline=ink, width=1)
+            for cx, cy in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                self.d.rectangle([cx - 1, cy - 1, cx + 1, cy + 1], fill=ink)
+
+    # ---- controls ----
+
+    def toggle(self, rect, on):
+        rule = self.rule('toggle')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'terminal':
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), '[ X ]' if on else '[   ]', 'label',
+                      anchor='mm')
+            return
+        if kind == 'block':
+            self.surface(rect, rule)
+            pad = 3 * S
+            if on:
+                self.d.rectangle([x1 - (y1 - y0) + pad, y0 + pad, x1 - pad, y1 - pad],
+                                 fill=self.ink[:3] + (255,))
+            else:
+                self.d.rectangle([x0 + pad, y0 + pad, x0 + (y1 - y0) - pad, y1 - pad],
+                                 outline=self.ink[:3] + (255,), width=2 * S)
+            return
+        # glass: a track, and a knob that carries its own rim
+        self.surface(rect, rule)
+        knob_rule = self.rule('sliderKnob')
+        knob_d = (y1 - y0) - 6 * S
+        cx = (x1 - 6 * S - knob_d) if on else (x0 + 6 * S)
+        self.surface([cx, y0 + 3 * S, cx + knob_d, y0 + 3 * S + knob_d], knob_rule)
+        if on:
+            self.d.ellipse([cx + knob_d * 0.3, y0 + 3 * S + knob_d * 0.3,
+                            cx + knob_d * 0.7, y0 + 3 * S + knob_d * 0.7],
+                           fill=self.accent[:3] + (255,))
+
+    def slider(self, rect, fraction):
+        rail = self.rule('sliderRail')
+        kind = rail.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        mid = (y0 + y1) / 2
+        if kind == 'terminal':
+            cells = 22
+            filled = int(round(cells * fraction))
+            bar = '[' + '#' * filled + '-' * (cells - filled) + ']'
+            self.text((x0, mid), bar, 'label', anchor='lm')
+            return
+        if kind == 'block':
+            self.surface([x0, mid - (y1 - y0) / 2, x1, mid + (y1 - y0) / 2], rail)
+            cells = 16
+            filled = int(round(cells * fraction))
+            step = (x1 - x0) / cells
+            for i in range(filled):
+                self.d.rectangle([x0 + i * step + 2, y0 + 2, x0 + (i + 1) * step - 2, y1 - 2],
+                                 fill=self.ink[:3] + (255,))
+            knob_rule = self.rule('sliderKnob')
+            kw = 12 * S
+            kx = x0 + (x1 - x0) * fraction - kw / 2
+            self.surface([kx, y0 - 6 * S, kx + kw, y1 + 6 * S], knob_rule)
+            return
+        # glass: a rail, a filled portion, and a knob with its own rim
+        self.surface([x0, mid - 4 * S, x1, mid + 4 * S], rail)
+        self.d.rounded_rectangle([x0, mid - 4 * S, x0 + (x1 - x0) * fraction, mid + 4 * S],
+                                 radius=4 * S, fill=self.accent[:3] + (230,))
+        knob_rule = self.rule('sliderKnob')
+        kd = 24 * S
+        kx = x0 + (x1 - x0) * fraction - kd / 2
+        self.surface([kx, mid - kd / 2, kx + kd, mid + kd / 2], knob_rule)
+
+    def chips(self, rect, labels, selected):
+        rule = self.rule('segmentedChips')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        gap = 6 * S
+        each = (x1 - x0 - gap * (len(labels) - 1)) / len(labels)
+        for index, label in enumerate(labels):
+            cx0 = x0 + index * (each + gap)
+            cell = [cx0, y0, cx0 + each, y1]
+            on = index == selected
+            if kind == 'terminal':
+                self.text(((cell[0] + cell[2]) / 2, (y0 + y1) / 2),
+                          f'[{label}]' if on else f' {label} ', 'label', anchor='mm',
+                          colour=self.ink if on else self.ink[:3] + (140,))
+                continue
+            if kind == 'block':
+                self.surface(cell, rule)
+                if on:
+                    self.d.rectangle([cell[0] + 3 * S, cell[1] + 3 * S, cell[2] - 3 * S,
+                                      cell[3] - 3 * S], fill=self.ink[:3] + (255,))
+                self.text(((cell[0] + cell[2]) / 2, (cell[1] + cell[3]) / 2), label, 'label',
+                          anchor='mm', colour=self.fill if on else self.ink)
+                continue
+            self.surface(cell, rule, alpha=1.0 if on else 0.6)
+            if on:
+                self.d.rounded_rectangle(
+                    [cell[0] + 4 * S, cell[1] + 4 * S, cell[2] - 4 * S, cell[3] - 4 * S],
+                    radius=rule.get('radiusDp', 17) * S,
+                    fill=self.accent[:3] + (90,))
+            self.text(((cell[0] + cell[2]) / 2, (cell[1] + cell[3]) / 2), label, 'label',
+                      anchor='mm')
+
+    def button(self, rect, label, primary):
+        rule = self.rule('primaryButton' if primary else 'secondaryButton')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'terminal':
+            text = f'[ {label} ]' if primary else f'  {label}  '
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), text, 'label', anchor='mm',
+                      colour=self.ink if primary else self.ink[:3] + (170,))
+            return
+        if kind == 'block':
+            if primary:
+                # A printed block has no tint to lean on, so the primary button is inverted: the
+                # ink is the fill and the ground is the type.
+                self.d.rectangle([x0 + 4 * S, y0 + 4 * S, x1 + 4 * S, y1 + 4 * S],
+                                 fill=self.ink[:3] + (255,))
+                self.d.rectangle([x0, y0, x1, y1], fill=self.ink[:3] + (255,))
+                self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, 'label', anchor='mm',
+                          colour=self.fill)
+            else:
+                self.surface(rect, rule)
+                self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, 'label', anchor='mm')
+            return
+        self.surface(rect, rule)
+        if primary:
+            self.d.rounded_rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2],
+                                     radius=rule.get('radiusDp', 24) * S,
+                                     fill=self.accent[:3] + (150,))
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, 'label', anchor='mm',
+                      colour=self.on_accent)
+        else:
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, 'label', anchor='mm')
+
+    def row(self, rect, title, description=None, trailing=None):
+        rule = self.rule('settingsRow' if description else 'settingsHubRow')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'terminal':
+            self.text((x0, (y0 + y1) / 2), f'> {title.upper()}', 'row', anchor='lm')
+            if description:
+                self.text((x0, y1 - 10 * S), description, 'caption', anchor='lm',
+                          colour=self.ink[:3] + (150,))
+            self.d.line([x0, y1, x1, y1], fill=self.ink[:3] + (70,), width=1)
+            if trailing == 'chevron':
+                self.text((x1, (y0 + y1) / 2), '>', 'row', anchor='rm')
+            return
+        self.surface(rect, rule)
+        inset = rule.get('insetDp', 12) * S
+        if kind == 'block':
+            self.text((x0 + inset, (y0 + y1) / 2), title, 'row', anchor='lm')
+            if description:
+                self.text((x0 + inset, y1 - inset - 4 * S), description, 'caption', anchor='lm')
+            if trailing == 'chevron':
+                self.text((x1 - inset, (y0 + y1) / 2), '>', 'row', anchor='rm')
+            return
+        # glass
+        if description:
+            self.text((x0 + inset, y0 + (y1 - y0) * 0.38), title, 'row', anchor='lm')
+            self.text((x0 + inset, y0 + (y1 - y0) * 0.72), description, 'caption', anchor='lm',
+                      colour=self.ink[:3] + (185,))
+        else:
+            self.text((x0 + inset, (y0 + y1) / 2), title, 'title', anchor='lm')
+        if trailing == 'chevron':
+            self.text((x1 - inset, (y0 + y1) / 2), '\u203a', 'title', anchor='rm')
+
+    def top_bar(self, rect, title, back=True):
+        rule = self.rule('topBar')
+        x0, y0, x1, y1 = rect
+        self.surface(rect, rule)
+        kind = rule.get('surface', 'none')
+        inset = rule.get('insetDp', 16) * S
+        if kind == 'terminal':
+            line = '\u2500' * 34
+            self.text((x0 + inset, (y0 + y1) / 2), title.upper(), 'title', anchor='lm')
+            self.d.line([x0, y1, x1, y1], fill=self.ink[:3] + (200,), width=1)
+            return
+        if back:
+            self.text((x0 + inset, (y0 + y1) / 2), '<', 'title', anchor='lm')
+        self.text(((x0 + x1) / 2, (y0 + y1) / 2), title, 'title', anchor='mm', bold=True)
+
+    def search(self, rect, placeholder):
+        rule = self.rule('searchField')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'terminal':
+            self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (200,), width=1)
+            self.text((x0 + 8 * S, (y0 + y1) / 2), f'/ {placeholder}', 'search', anchor='lm')
+            return
+        self.surface(rect, rule)
+        inset = rule.get('insetDp', 16) * S
+        # The magnifier is drawn: a font that lacks the character draws a box instead.
+        cy = (y0 + y1) / 2
+        r = 5 * S
+        self.d.ellipse([x0 + inset, cy - r, x0 + inset + 2 * r, cy + r],
+                       outline=self.ink[:3] + (200,), width=max(1, int(1.5 * S)))
+        self.d.line([x0 + inset + 2 * r * 0.75, cy + r * 0.75, x0 + inset + 2 * r * 1.3,
+                     cy + r * 1.3], fill=self.ink[:3] + (200,), width=max(1, int(1.5 * S)))
+        self.text((x0 + inset + 20 * S, cy), placeholder, 'search', anchor='lm',
+                  colour=self.ink[:3] + (170,))
+
+    def banner(self, rect, title, body, action):
+        rule = self.rule('banner')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'terminal':
+            self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (200,), width=1)
+            self.text((x0 + 10 * S, y0 + 12 * S), f'! {title}', 'body', anchor='la')
+            self.text((x0 + 10 * S, y0 + 30 * S), body, 'caption', anchor='la',
+                      colour=self.ink[:3] + (170,))
+            self.text((x1 - 10 * S, (y0 + y1) / 2), f'[ {action} ]', 'label', anchor='rm')
+            return
+        self.surface(rect, rule)
+        inset = rule.get('insetDp', 16) * S
+        self.text((x0 + inset, y0 + 16 * S), title, 'body', anchor='la', bold=True)
+        self.text((x0 + inset, y0 + 16 * S + self.size('body') * S * 1.5), body, 'caption',
+                  anchor='la', colour=self.ink[:3] + (185,))
+        self.text((x1 - inset, (y0 + y1) / 2), action, 'label', anchor='rm')
+
+    def dialog(self, rect, title, body, confirm, cancel):
+        rule = self.rule('dialog')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'terminal':
+            self.d.rectangle([x0, y0, x1, y1], fill=self.ground[:3] + (255,))
+            self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (255,), width=1)
+            head = f'+- {title.upper()} '
+            room = int(((x1 - x0) - 24 * S - self.width(head, 'title')) / self.width('-', 'title'))
+            self.text((x0 + 12 * S, y0 + 14 * S), head + '-' * max(0, room), 'title', anchor='la')
+            for index, line in enumerate(body):
+                self.text((x0 + 12 * S, y0 + 44 * S + index * 18 * S), f'| {line}', 'body',
+                          anchor='la')
+            self.text((x1 - 12 * S, y1 - 18 * S), f'[ {cancel} ]  [ {confirm} ]', 'label',
+                      anchor='rm')
+            return
+        self.surface(rect, rule)
+        inset = rule.get('insetDp', 24) * S
+        self.text((x0 + inset, y0 + inset), title, 'sheetTitle', anchor='la', bold=True)
+        wrapped = []
+        for line in body:
+            words, current = line.split(), ''
+            for word in words:
+                candidate = (current + ' ' + word).strip()
+                if self.width(candidate, 'body') <= (x1 - x0) - 2 * inset or not current:
+                    current = candidate
+                else:
+                    wrapped.append(current)
+                    current = word
+            wrapped.append(current)
+        for index, line in enumerate(wrapped):
+            self.text((x0 + inset, y0 + inset + 34 * S + index * 20 * S), line, 'body',
+                      anchor='la', colour=self.ink[:3] + (215,))
+        bw = 96 * S
+        bh = 40 * S
+        self.button([x1 - inset - bw * 2 - 10 * S, y1 - inset - bh, x1 - inset - bw,
+                     y1 - inset], cancel, primary=False)
+        self.button([x1 - inset - bw, y1 - inset - bh, x1 - inset, y1 - inset], confirm,
+                    primary=True)
+
+    def toast(self, rect, message):
+        rule = self.rule('toast')
+        x0, y0, x1, y1 = rect
+        if rule.get('surface') == 'terminal':
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), f'[ {message} ]', 'label', anchor='mm')
+            return
+        self.surface(rect, rule)
+        self.text(((x0 + x1) / 2, (y0 + y1) / 2), message, 'label', anchor='mm')
+
+    def circular_button(self, centre, diameter, glyph):
+        """A round control, the way a lock screen's flashlight and camera are.
+
+        The glyph is drawn rather than typed: a font that lacks the character draws a box, and a
+        box in the middle of a button is worse than no button at all.
+        """
+        rule = self.rule('secondaryButton')
+        kind = rule.get('surface', 'none')
+        cx, cy = centre
+        r = diameter / 2
+        box = [cx - r, cy - r, cx + r, cy + r]
+        ink = self.ink[:3] + (255,)
+        if kind == 'terminal':
+            self.text((cx, cy), '[ F ]' if glyph == 'flash' else '[ C ]', 'label', anchor='mm')
+            return
+        if kind == 'block':
+            self.d.rectangle(box, fill=self.fill[:3] + (255,))
+            self.d.rectangle(box, outline=ink, width=3 * S)
+        else:
+            self.surface(box, rule)
+        g = r * 0.42
+        if glyph == 'flash':
+            self.d.polygon([(cx - g * 0.35, cy - g), (cx + g * 0.55, cy - g),
+                            (cx + g * 0.05, cy - g * 0.1), (cx + g * 0.45, cy - g * 0.1),
+                            (cx - g * 0.55, cy + g), (cx - g * 0.05, cy + g * 0.05),
+                            (cx - g * 0.45, cy + g * 0.05)], fill=ink)
+        else:
+            self.d.rounded_rectangle([cx - g, cy - g * 0.7, cx + g, cy + g * 0.7],
+                                     radius=g * 0.3, outline=ink, width=max(1, int(1.5 * S)))
+            self.d.ellipse([cx - g * 0.45, cy - g * 0.45, cx + g * 0.45, cy + g * 0.45],
+                           fill=ink)
