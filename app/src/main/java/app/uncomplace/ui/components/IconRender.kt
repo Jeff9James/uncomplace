@@ -107,15 +107,17 @@ object IconRender {
         val ink = palette.onSurface
 
         when (icon.style) {
-            // A tint is the same idea as monochrome, in the theme's accent.
-            IconStyle.STYLE_MONOCHROME -> canvas.drawBitmap(
-                src,
-                null,
-                dst,
-                Paint(Paint.FILTER_BITMAP_FLAG).apply {
-                    colorFilter = ColorMatrixColorFilter(luminanceInto(ink))
-                },
-            )
+            // A tint and a monochrome pack are the same idea: the app's mark, in one colour.
+            IconStyle.STYLE_MONOCHROME -> {
+                val mask = markMask(glyph, src)
+                if (mask != null) {
+                    canvas.drawBitmap(mask, null, dst, silhouette(ink))
+                } else {
+                    // No mark could be found in this artwork. Painting the plate instead is the
+                    // blank-square bug, so the app's own icon is left exactly as it is.
+                    canvas.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+                }
+            }
 
             IconStyle.STYLE_DUOTONE -> canvas.drawBitmap(
                 src,
@@ -129,13 +131,16 @@ object IconRender {
             )
 
             IconStyle.STYLE_OUTLINE -> {
-                // The mark's edge, and only its edge: every opaque pixel that has a transparent
-                // neighbour inside the ring's thickness is kept. Working from the mask's own
-                // pixels rather than from a scaled copy means the outline is the mark's outline,
-                // wherever the mark sits inside the icon.
-                val mask = glyph?.asAndroidBitmap() ?: brightMask(src)
-                val ring = edgeOf(mask, (sizePx * OUTLINE_THICKNESS).toInt().coerceAtLeast(1))
-                canvas.drawBitmap(ring, null, dst, silhouette(ink))
+                // The edge of the mark, in the ink, with the middle left hollow: the plate shows
+                // through it. The edge is taken from the mark itself, so it lands on the app's own
+                // outline wherever that sits inside the icon.
+                val mask = markMask(glyph, src)
+                if (mask != null) {
+                    val ring = edgeOf(mask, (sizePx * OUTLINE_THICKNESS).toInt().coerceAtLeast(1))
+                    canvas.drawBitmap(ring, null, dst, silhouette(ink))
+                } else {
+                    canvas.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+                }
             }
 
             IconStyle.STYLE_PIXEL -> {
@@ -165,14 +170,12 @@ object IconRender {
             }
 
             else -> if (icon.tint) {
-                canvas.drawBitmap(
-                    src,
-                    null,
-                    dst,
-                    Paint(Paint.FILTER_BITMAP_FLAG).apply {
-                        colorFilter = ColorMatrixColorFilter(luminanceInto(palette.primary))
-                    },
-                )
+                val mask = markMask(glyph, src)
+                if (mask != null) {
+                    canvas.drawBitmap(mask, null, dst, silhouette(palette.primary))
+                } else {
+                    canvas.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+                }
             } else {
                 canvas.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
             }
@@ -245,6 +248,28 @@ object IconRender {
             if (luma < GLYPH_LUMA) pixels[index] = pixel and 0x00FFFFFF
         }
         return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /**
+     * The app's mark on its own: the adaptive icon's foreground layer when the launcher could read
+     * one, and otherwise the bright pixels of the flattened artwork. Null when neither gives a
+     * mark, which is the signal to leave the artwork alone rather than paint its plate.
+     */
+    private fun markMask(glyph: ImageBitmap?, source: Bitmap): Bitmap? {
+        val fromLayer = glyph?.asAndroidBitmap()
+        if (fromLayer != null && hasInk(fromLayer)) return fromLayer
+        val fromBrightness = brightMask(source)
+        return if (hasInk(fromBrightness)) fromBrightness else null
+    }
+
+    /** True when a mask actually holds something: a mask of nothing is not a mark. */
+    private fun hasInk(mask: Bitmap): Boolean {
+        val width = mask.width
+        val height = mask.height
+        val pixels = IntArray(width * height)
+        mask.getPixels(pixels, 0, width, 0, 0, width, height)
+        for (pixel in pixels) if ((pixel ushr 24) >= 0x20) return true
+        return false
     }
 
     /**

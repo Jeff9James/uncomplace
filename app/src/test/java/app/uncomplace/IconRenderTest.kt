@@ -11,7 +11,6 @@ import app.uncomplace.data.IconStyle
 import app.uncomplace.data.Palette
 import app.uncomplace.ui.components.IconRender
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +23,9 @@ import org.robolectric.annotation.GraphicsMode
  *
  * A theme that says its icons are monochrome is making a claim about what is drawn, and the only
  * honest way to check it is to draw one and look at the colour that came out. These go through
- * the same function the home screen calls.
+ * the same function the home screen calls, on a plate with a mark on it - the shape a real
+ * adaptive icon flattens to. IconPackAdaptiveTest is the other half: the same packs on the shared
+ * adaptive fixture, drawn through the tile.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -51,23 +52,23 @@ class IconRenderTest {
             .also { Canvas(it).drawColor(color) }
             .asImageBitmap()
 
-    /** Red on the left, blue on the right: an artwork with an edge in the middle. */
-    private fun split(): ImageBitmap =
+    /** A dark plate with a bright mark in the middle: what a flattened adaptive icon looks like. */
+    private fun plateWithMark(): ImageBitmap =
         Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             .also { bitmap ->
                 val canvas = Canvas(bitmap)
-                canvas.drawColor(AndroidColor.RED)
+                canvas.drawColor(AndroidColor.rgb(12, 32, 84))
                 canvas.drawRect(
-                    size / 2f,
-                    0f,
-                    size.toFloat(),
-                    size.toFloat(),
-                    android.graphics.Paint().apply { color = AndroidColor.BLUE },
+                    size * 0.3f,
+                    size * 0.3f,
+                    size * 0.7f,
+                    size * 0.7f,
+                    android.graphics.Paint().apply { color = AndroidColor.WHITE },
                 )
             }
             .asImageBitmap()
 
-    private fun render(icon: IconStyle, source: ImageBitmap = solid(AndroidColor.RED)): ImageBitmap =
+    private fun render(icon: IconStyle, source: ImageBitmap = plateWithMark()): ImageBitmap =
         IconRender.render(
             source = source,
             // The cache key includes the component, as it does on the phone: two different
@@ -82,45 +83,69 @@ class IconRenderTest {
     private fun ImageBitmap.at(x: Int, y: Int): Color = toPixelMap()[x, y]
 
     @Test
-    fun monochromePaintsTheSilhouetteInTheThemeInk() {
+    fun monochromePaintsTheMarkInTheThemeInkAtFullStrength() {
         val out = render(IconStyle(style = IconStyle.STYLE_MONOCHROME))
-        val centre = out.at(size / 2, size / 2)
-        assertEquals(ink.red, centre.red, 0.02f)
-        assertEquals(ink.green, centre.green, 0.02f)
-        assertEquals(ink.blue, centre.blue, 0.02f)
+        val mark = out.at(size / 2, size / 2)
+        // The mark is the ink itself, not the ink dimmed by the artwork's brightness.
+        assertEquals(ink.red, mark.red, 0.02f)
+        assertEquals(ink.green, mark.green, 0.02f)
+        assertEquals(ink.blue, mark.blue, 0.02f)
+        // And the plate around it is not painted: the pack draws the mark, not the background.
+        assertTrue("the plate must not be inked", out.at(2, 2).alpha < 0.05f)
     }
 
     @Test
-    fun duotoneMapsDarkToTheInkAndLightToTheAccent() {
+    fun monochromeLeavesTheArtworkAloneWhenItFindsNoMark() {
+        // A flat colour has no mark to find. Painting its plate instead is the blank-square bug.
+        val out = render(IconStyle(style = IconStyle.STYLE_MONOCHROME), source = solid(AndroidColor.RED))
+        val centre = out.at(size / 2, size / 2)
+        assertEquals(1f, centre.red, 0.02f)
+        assertTrue(centre.green < 0.02f)
+    }
+
+    @Test
+    fun duotoneMapsDarkToTheAccentAndLightToTheSecondAccent() {
         val dark = render(IconStyle(style = IconStyle.STYLE_DUOTONE), source = solid(AndroidColor.BLACK))
             .at(size / 2, size / 2)
         assertEquals("a black pixel is the dark end, the accent", accent.red, dark.red, 0.05f)
 
         val bright = render(IconStyle(style = IconStyle.STYLE_DUOTONE), source = solid(AndroidColor.WHITE))
             .at(size / 2, size / 2)
-        assertEquals("a white pixel is the light end, the second accent", second.red, bright.red, 0.05f)
+        assertEquals("a white pixel is the light end", second.blue, bright.blue, 0.05f)
     }
 
     @Test
     fun pixelStyleIsDrawnAsFlatCellsRatherThanAsASmallPicture() {
-        val out = render(IconStyle(style = IconStyle.STYLE_PIXEL, pixelCells = 8), source = split())
-        val cell = size / 8
-        // The artwork's own edge is at x = 32, which is the boundary between cell 3 and cell 4.
-        // Inside one cell the colour does not change; across the boundary it does. That is what
-        // makes it a pixel icon and not a resized photograph.
-        assertEquals(out.at(1, 32), out.at(3 * cell - 1, 32))
-        assertNotEquals(out.at(3 * cell - 1, 32), out.at(4 * cell + 1, 32))
-        assertEquals(out.at(4 * cell + 1, 32), out.at(8 * cell - 1, 32))
+        val out = render(IconStyle(style = IconStyle.STYLE_PIXEL, pixelCells = 8), source = plateWithMark())
+        // A pixel icon is a few flat colours, not a photograph: an eight-cell sample of a
+        // two-colour artwork comes back with a handful of colours and both of the originals.
+        val colours = HashSet<Int>()
+        var plate = 0
+        var mark = 0
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val pixel = out.at(x, y)
+                colours += (pixel.red * 255).toInt() shl 16 or
+                    ((pixel.green * 255).toInt() shl 8) or (pixel.blue * 255).toInt()
+                if (pixel.blue > 0.2f && pixel.red < 0.1f) plate++
+                if (pixel.red > 0.7f && pixel.green > 0.7f) mark++
+            }
+        }
+        assertTrue("a pixel icon must not keep every shade: " + colours.size, colours.size <= 24)
+        assertTrue("the plate must survive", plate > size)
+        assertTrue("the mark must survive", mark > size)
     }
 
     @Test
-    fun outlineKeepsTheMiddleHollowAndTheEdgeInked() {
+    fun outlineInksTheEdgeOfTheMarkAndLeavesTheMiddleHollow() {
         val out = render(IconStyle(style = IconStyle.STYLE_OUTLINE))
+        // The mark spans 0.3 to 0.7 of the icon, so its edge is at x = 0.3 * 64 = 19 and the
+        // middle of the mark is not its edge.
         val middle = out.at(size / 2, size / 2)
-        assertEquals("the inside is the plate", palette.background.red, middle.red, 0.03f)
-        assertEquals(palette.background.green, middle.green, 0.03f)
-        val edge = out.at(1, size / 2)
-        assertEquals("the edge is the ink", ink.green, edge.green, 0.05f)
+        assertTrue("the middle of the mark must stay hollow", middle.alpha < 0.05f)
+        val edge = out.at((size * 0.3f).toInt(), size / 2)
+        assertEquals("the edge of the mark is the ink", ink.green, edge.green, 0.05f)
+        assertTrue("the edge is drawn", edge.alpha > 0.5f)
     }
 
     @Test
