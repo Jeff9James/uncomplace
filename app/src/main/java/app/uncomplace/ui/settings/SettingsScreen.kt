@@ -200,6 +200,9 @@ fun SettingsScreen(
                     )
                 }
             }
+            item { SectionHeader(stringResource(R.string.section_lock_screen)) }
+            item { LockScreenSettings() }
+
             item { SectionHeader(stringResource(R.string.section_layout)) }
             item {
                 ChoiceRow(

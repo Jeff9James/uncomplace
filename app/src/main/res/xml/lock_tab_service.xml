@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The accessibility service exists for one reason: drawing the tab over the lock screen.
+  canRetrieveWindowContent is false, so the service is not allowed to read what is on screen,
+  and the only event it asks for is a window coming to the front, which it uses as a clock to
+  re-check whether the phone is locked.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/lock_tab_service_description"
+    android:notificationTimeout="200" />

@@ -12,6 +12,14 @@
         </intent>
     </queries>
 
+    <!--
+      Changing the screen brightness from the panel is a system setting, so it needs the
+      user's own grant through Settings. Nothing else here is a runtime permission: the panel
+      asks for notification access and the accessibility service through the phone's own
+      screens, and this app deliberately has no internet permission.
+    -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -34,6 +42,49 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          The lock panel's two entry points. The service draws the tab over the keyguard; the
+          activity is the panel itself, and the reason the service exists is that an activity
+          cannot raise itself over the keyguard on Android 10 and later.
+        -->
+        <service
+            android:name=".lock.LockTabService"
+            android:exported="true"
+            android:label="@string/lock_tab_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/lock_tab_service" />
+        </service>
+
+        <service
+            android:name=".lock.LockNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".lock.LockPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Uncomplace"
+            android:turnScreenOn="true" />
+
+        <activity
+            android:name=".lock.LockHistoryActivity"
+            android:exported="false"
+            android:label="@string/lock_panel_title"
+            android:theme="@style/Theme.Uncomplace" />
     </application>
 
 </manifest>
