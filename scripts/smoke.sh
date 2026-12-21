@@ -21,6 +21,23 @@ for P in android.permission.CAMERA android.permission.READ_CONTACTS android.perm
   adb shell pm grant app.uncomplace "$P" > /dev/null 2>&1 || true
 done
 
+# The handle is a home-screen control, so the launcher has to be the default home app. Without
+# this the emulator's screen carries the "Make uncomplace your home screen" card, whose right edge
+# overlaps the handle's own box, and everything below is then a measurement of a screen that is not
+# his. Set it, then assert it rather than assuming the command worked.
+adb shell cmd package set-home-activity app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+HOME_ACTIVITY="$(adb shell cmd package resolve-activity --brief -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | tail -n 1 || true)"
+echo "default home activity: $HOME_ACTIVITY"
+case "$HOME_ACTIVITY" in
+  app.uncomplace/*) echo "uncomplace is the default home app" ;;
+  *)
+    echo "the default home app is not uncomplace, so this is not his home screen: $HOME_ACTIVITY"
+    echo "not-default-launcher" > not-default-launcher.txt
+    adb logcat -d > logcat.txt
+    exit 1
+    ;;
+esac
+
 adb shell am force-stop app.uncomplace
 adb logcat -c
 adb shell am start -W -n app.uncomplace/.MainActivity
