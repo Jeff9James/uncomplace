@@ -1,17 +1,17 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "pixelated",
   "name": "Pixelated",
-  "icon": { "shape": "square", "insetDp": 0, "style": "pixel", "pixelCells": 10, "tint": false, "plate": "surface", "plateCornerRadiusDp": 0, "shadow": false },
-  "palette": { "mode": "static", "background": "#12100E", "surface": "#1E1A16", "onSurface": "#F2E9DC", "primary": "#E8B04B", "onPrimary": "#2A1E08", "secondary": "#E8B04B", "tertiary": "#B45A3C" },
-  "type": { "family": "allo", "roundness": 0, "labelStyle": "upper", "weightShift": 100, "trackingEm": 0.02, "scale": 1 },
-  "grid": { "columns": 0, "iconSizeDp": 56, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 6, "rowSpacingDp": 10, "edgePaddingDp": 10, "labelGapDp": 6 },
-  "clock": { "style": "mono", "showDate": true, "align": "start", "rule": true },
-  "label": { "shadow": false, "plate": "none", "align": "center" },
+  "icon": { "shape": "square", "insetDp": 0, "style": "pixel", "pixelCells": 7, "tint": false, "plate": "none", "plateCornerRadiusDp": 0, "shadow": false },
+  "palette": { "mode": "static", "background": "#EFE6D2", "surface": "#E4D9C2", "onSurface": "#16130F", "primary": "#C8552B", "onPrimary": "#F6EFE2", "secondary": "#C8552B", "tertiary": "#3E6B57" },
+  "type": { "family": "allo", "roundness": 0, "labelStyle": "upper", "weightShift": 100, "trackingEm": 0.04, "scale": 1 },
+  "grid": { "flow": "grid", "columns": 3, "iconSizeDp": 64, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 16, "rowSpacingDp": 20, "edgePaddingDp": 12, "edgeStartDp": 6, "edgeEndDp": 26, "labelGapDp": 0, "listIndex": false },
+  "clock": { "style": "bitmap", "placement": "top", "scale": 1.6, "plate": "none", "showDate": true, "align": "start", "rule": false },
+  "label": { "show": false, "shadow": false, "plate": "none", "align": "start" },
   "footer": { "style": "rule" },
-  "texture": { "style": "checker", "alpha": 0.05, "scaleDp": 6 },
-  "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#12100E" },
+  "texture": { "style": "dots", "alpha": 0.1, "scaleDp": 12 },
+  "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#EFE6D2" },
   "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
-  "wallpaper": { "blur": false, "solid": false, "scrim": 0.45 },
-  "motion": { "profile": "crisp", "pressScale": 0.92 }
+  "wallpaper": { "blur": false, "solid": true, "scrim": 0 },
+  "motion": { "profile": "crisp", "pressScale": 0.9 }
 }

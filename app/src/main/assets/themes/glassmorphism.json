@@ -1,17 +1,17 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "id": "glassmorphism",
   "name": "Glassmorphism",
-  "icon": { "shape": "squircle", "roundness": 2.1, "insetDp": 2, "style": "plain", "tint": false, "plate": "surface", "plateCornerRadiusDp": 18, "shadow": false },
-  "palette": { "mode": "static", "background": "#0B1020", "surface": "#1A2340", "onSurface": "#F2F6FF", "primary": "#9FD8FF", "onPrimary": "#06263A", "secondary": "#C7B9FF", "tertiary": "#9FFFE0" },
-  "type": { "family": "allo", "roundness": 95, "labelStyle": "wide", "weightShift": -100, "trackingEm": 0.03, "scale": 1 },
-  "grid": { "columns": 4, "iconSizeDp": 58, "labelLines": 2, "tileCornerRadiusDp": 32, "columnSpacingDp": 6, "rowSpacingDp": 14, "edgePaddingDp": 12, "labelGapDp": 8 },
-  "clock": { "style": "large", "showDate": true, "align": "center", "rule": false },
-  "label": { "shadow": true, "plate": "none", "align": "center" },
+  "icon": { "shape": "squircle", "roundness": 2.1, "insetDp": 4, "style": "plain", "tint": false, "plate": "surface", "plateCornerRadiusDp": 28, "shadow": true },
+  "palette": { "mode": "static", "background": "#0B1220", "surface": "#16202F", "onSurface": "#EAF1FA", "primary": "#7FB6FF", "onPrimary": "#08111C", "secondary": "#B9A7FF", "tertiary": "#9BE8D8" },
+  "type": { "family": "allo", "roundness": 95, "labelStyle": "normal", "weightShift": -100, "trackingEm": 0.01, "scale": 1 },
+  "grid": { "flow": "grid", "columns": 4, "iconSizeDp": 56, "labelLines": 2, "tileCornerRadiusDp": 28, "columnSpacingDp": 8, "rowSpacingDp": 14, "edgePaddingDp": 16, "labelGapDp": 8 },
+  "clock": { "style": "compact", "placement": "top", "scale": 1.2, "plate": "surface", "showDate": true, "align": "center", "rule": false },
+  "label": { "show": true, "shadow": true, "plate": "none", "align": "center" },
   "footer": { "style": "none" },
   "texture": { "style": "none", "alpha": 0, "scaleDp": 8 },
-  "surfaces": { "cornerRadiusDp": 28, "scrimColor": "#0B1020" },
-  "widgets": { "cornerRadiusDp": 32, "showStackDots": true },
-  "wallpaper": { "blur": true, "solid": false, "scrim": 0.08 },
-  "motion": { "profile": "soft", "pressScale": 0.96 }
+  "surfaces": { "cornerRadiusDp": 26, "scrimColor": "#0B1220" },
+  "widgets": { "cornerRadiusDp": 24, "showStackDots": true },
+  "wallpaper": { "blur": true, "solid": false, "scrim": 0.55 },
+  "motion": { "profile": "soft", "pressScale": 0.94 }
 }

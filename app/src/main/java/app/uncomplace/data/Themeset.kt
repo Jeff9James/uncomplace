@@ -77,6 +77,7 @@ data class Themeset(
             .put("trackingEm", type.trackingEm.toDouble())
             .put("scale", type.scale.toDouble()))
         .put("grid", JSONObject()
+            .put("flow", grid.flow)
             .put("columns", grid.columns)
             .put("iconSizeDp", grid.iconSizeDp)
             .put("labelLines", grid.labelLines)
@@ -84,13 +85,24 @@ data class Themeset(
             .put("columnSpacingDp", grid.columnSpacingDp.toDouble())
             .put("rowSpacingDp", grid.rowSpacingDp.toDouble())
             .put("edgePaddingDp", grid.edgePaddingDp.toDouble())
-            .put("labelGapDp", grid.labelGapDp.toDouble()))
+            .put("labelGapDp", grid.labelGapDp.toDouble())
+            .put("listIndex", grid.listIndex)
+            .also { json ->
+                // Only written when a theme actually breaks its own symmetry, so a theme that
+                // has one margin exports one margin and nothing else.
+                grid.edgeStartDp?.let { json.put("edgeStartDp", it.toDouble()) }
+                grid.edgeEndDp?.let { json.put("edgeEndDp", it.toDouble()) }
+            })
         .put("clock", JSONObject()
             .put("style", clock.style)
+            .put("placement", clock.placement)
+            .put("scale", clock.scale.toDouble())
+            .put("plate", clock.plate)
             .put("showDate", clock.showDate)
             .put("align", clock.align)
             .put("rule", clock.rule))
         .put("label", JSONObject()
+            .put("show", label.show)
             .put("shadow", label.shadow)
             .put("plate", label.plate)
             .put("align", label.align))
@@ -115,12 +127,12 @@ data class Themeset(
         .put("home", JSONObject().put("layout", home.layout))
 
     companion object {
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
 
         /** The schema itself, in words a model can be handed. Shipped in the app and the repo. */
         val SCHEMA_DOC = """
             {
-              "schemaVersion": 2,
+              "schemaVersion": 3,
               "id": "string, required, unique",
               "name": "string, shown in the picker",
 
@@ -155,24 +167,32 @@ data class Themeset(
               },
 
               "grid": {
-                "columns": "0 = automatic, else 3-6",
+                "flow": "grid | list (list is one app per row: icon, index, name beside it)",
+                "columns": "0 = automatic, else 3-6; a list flow ignores it",
                 "iconSizeDp": "40-72",
                 "labelLines": "1-2",
                 "tileCornerRadiusDp": "0-48",
                 "columnSpacingDp": "0-24",
                 "rowSpacingDp": "0-28",
                 "edgePaddingDp": "0-28, the margin at the left and right of the screen",
-                "labelGapDp": "0-20, the space between an icon and its name"
+                "edgeStartDp": "optional, 0-28: the left margin when a theme is not symmetric",
+                "edgeEndDp": "optional, 0-28: the right margin when a theme is not symmetric",
+                "labelGapDp": "0-20, the space between an icon and its name",
+                "listIndex": "true numbers every row of a list flow"
               },
 
               "clock": {
-                "style": "large | compact | mono | panel",
+                "style": "large | compact | mono | panel | bitmap | ascii | hairline (bitmap is block digits, ascii is drawn in characters, hairline is thin seven-segment strokes)",
+                "placement": "top | bottom | none",
+                "scale": "0.6-1.6, multiplies the clock's size",
+                "plate": "none | surface | ink: a filled box behind the header",
                 "showDate": true,
                 "align": "start | center | end",
                 "rule": "true draws a hairline under the header"
               },
 
               "label": {
+                "show": "false draws the icons with no names at all",
                 "shadow": "true gives every name a shadow so it reads on a photo",
                 "plate": "none | ink | surface: a plate behind each name",
                 "align": "center | start"
@@ -287,6 +307,7 @@ data class Themeset(
                     scale = type.floatOr("scale", fallback.type.scale).coerceIn(0.85f, 1.15f),
                 ),
                 grid = GridStyle(
+                    flow = grid.enumOr("flow", GridStyle.FLOWS, fallback.grid.flow),
                     columns = (grid?.optInt("columns") ?: fallback.grid.columns)
                         .let { if (it == 0) 0 else it.coerceIn(3, 6) },
                     iconSizeDp = grid.intOr("iconSizeDp", fallback.grid.iconSizeDp)
@@ -304,16 +325,29 @@ data class Themeset(
                         .coerceIn(0f, 28f),
                     edgePaddingDp = grid.floatOr("edgePaddingDp", fallback.grid.edgePaddingDp)
                         .coerceIn(0f, 28f),
+                    edgeStartDp = (grid.floatOrNull("edgeStartDp") ?: fallback.grid.edgeStartDp)
+                        ?.coerceIn(0f, 28f),
+                    edgeEndDp = (grid.floatOrNull("edgeEndDp") ?: fallback.grid.edgeEndDp)
+                        ?.coerceIn(0f, 28f),
                     labelGapDp = grid.floatOr("labelGapDp", fallback.grid.labelGapDp)
                         .coerceIn(0f, 20f),
+                    listIndex = grid?.optBoolean("listIndex") ?: fallback.grid.listIndex,
                 ),
                 clock = ClockStyle(
                     style = clock.enumOr("style", ClockStyle.STYLES, fallback.clock.style),
+                    placement = clock.enumOr(
+                        "placement",
+                        ClockStyle.PLACEMENTS,
+                        fallback.clock.placement,
+                    ),
+                    scale = clock.floatOr("scale", fallback.clock.scale).coerceIn(0.6f, 1.6f),
+                    plate = clock.enumOr("plate", ClockStyle.PLATES, fallback.clock.plate),
                     showDate = clock?.optBoolean("showDate") ?: fallback.clock.showDate,
                     align = clock.enumOr("align", ClockStyle.ALIGNS, fallback.clock.align),
                     rule = clock?.optBoolean("rule") ?: fallback.clock.rule,
                 ),
                 label = LabelStyle(
+                    show = label?.optBoolean("show") ?: fallback.label.show,
                     shadow = label?.optBoolean("shadow") ?: fallback.label.shadow,
                     plate = label.enumOr("plate", LabelStyle.PLATES, fallback.label.plate),
                     align = label.enumOr("align", LabelStyle.ALIGNS, fallback.label.align),
@@ -468,6 +502,8 @@ data class TypeStyle(
 }
 
 data class GridStyle(
+    /** `grid` is the tiled home screen; `list` is one app per row, which is a different screen. */
+    val flow: String = FLOW_GRID,
     val columns: Int = 0,
     val iconSizeDp: Int = 52,
     val labelLines: Int = 2,
@@ -478,12 +514,43 @@ data class GridStyle(
     val rowSpacingDp: Float = 2f,
     /** The margin at the left and right of the screen. */
     val edgePaddingDp: Float = 12f,
+    /**
+     * The margin at the start of the screen, when a theme does not use the same one at both ends.
+     *
+     * A screen with equal margins on both sides is the default and is what every theme shipped
+     * with. A theme whose whole idea is a printed sheet with a wide margin on one side and a
+     * narrow one on the other says so here; a theme that says nothing gets [edgePaddingDp] at
+     * both ends, so nothing that shipped before this field changed.
+     */
+    val edgeStartDp: Float? = null,
+    /** The margin at the end of the screen, when it differs from the start. */
+    val edgeEndDp: Float? = null,
     /** The space between an icon and its name. */
     val labelGapDp: Float = 7f,
-)
+    /** Number every row of a list flow, the way a printed index is numbered. */
+    val listIndex: Boolean = false,
+) {
+    /** The left margin actually drawn: the theme's own, or its one padding. */
+    fun startInsetDp(): Float = edgeStartDp ?: edgePaddingDp
+
+    /** The right margin actually drawn. */
+    fun endInsetDp(): Float = edgeEndDp ?: edgePaddingDp
+
+    companion object {
+        const val FLOW_GRID = "grid"
+        const val FLOW_LIST = "list"
+        val FLOWS = setOf(FLOW_GRID, FLOW_LIST)
+    }
+}
 
 data class ClockStyle(
     val style: String = "large",
+    /** Where the header sits: above the apps, below them, or nowhere at all. */
+    val placement: String = PLACEMENT_TOP,
+    /** Multiplies the size the style is drawn at, so one style can be a poster and a footnote. */
+    val scale: Float = 1f,
+    /** A filled box behind the header, for a theme whose header is a surface and not a line. */
+    val plate: String = PLATE_NONE,
     val showDate: Boolean = true,
     /** Where the header sits. */
     val align: String = "start",
@@ -491,14 +558,30 @@ data class ClockStyle(
     val rule: Boolean = false,
 ) {
     companion object {
-        /** `panel` is the instrument header: time and date on one line over a hairline rule. */
-        val STYLES = setOf("large", "compact", "mono", "panel")
+        /**
+         * The header, as one of seven drawn things rather than one typeface at seven sizes.
+         *
+         * `large`, `compact`, `mono` and `panel` set the time in the theme's own face. `bitmap`
+         * draws it as block digits, `ascii` draws it in characters, and `hairline` draws it as
+         * thin seven-segment strokes: three different clocks, not one font swapped in.
+         */
+        val STYLES = setOf("large", "compact", "mono", "panel", "bitmap", "ascii", "hairline")
         val ALIGNS = setOf("start", "center", "end")
+        const val PLACEMENT_TOP = "top"
+        const val PLACEMENT_BOTTOM = "bottom"
+        const val PLACEMENT_NONE = "none"
+        val PLACEMENTS = setOf(PLACEMENT_TOP, PLACEMENT_BOTTOM, PLACEMENT_NONE)
+        const val PLATE_NONE = "none"
+        const val PLATE_SURFACE = "surface"
+        const val PLATE_INK = "ink"
+        val PLATES = setOf(PLATE_NONE, PLATE_SURFACE, PLATE_INK)
     }
 }
 
 /** How app names are set: the theme's shadow, plate and alignment for the label itself. */
 data class LabelStyle(
+    /** False draws the icons with no names at all, which is a different home screen. */
+    val show: Boolean = true,
     val shadow: Boolean = true,
     val plate: String = PLATE_NONE,
     val align: String = "center",
@@ -606,6 +689,13 @@ private fun JSONObject?.floatOr(key: String, fallback: Float): Float {
     if (this == null || !has(key)) return fallback
     val value = optDouble(key)
     return if (value.isNaN() || value.isInfinite()) fallback else value.toFloat()
+}
+
+/** A float that stays absent when the key is missing, for a field whose absence means something. */
+private fun JSONObject?.floatOrNull(key: String): Float? {
+    if (this == null || !has(key)) return null
+    val value = optDouble(key)
+    return if (value.isNaN() || value.isInfinite()) null else value.toFloat()
 }
 
 /** A colour that falls back to the one in force when the key is missing or unreadable. */

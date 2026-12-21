@@ -451,13 +451,28 @@ private fun signatureOf(theme: Themeset): String {
         "pixel" -> ", pixel"
         else -> if (theme.icon.tint) ", tinted" else ""
     }
-    val grid = if (theme.grid.columns == 0) "auto grid" else "${theme.grid.columns} columns"
+    val grid = when {
+        theme.grid.flow == "list" -> "list"
+        theme.grid.columns == 0 -> "auto grid"
+        else -> "${theme.grid.columns} columns"
+    }
     val clock = when (theme.clock.style) {
         "compact" -> "compact clock"
         "mono" -> "mono clock"
         "panel" -> "panel header"
+        "bitmap" -> "block clock"
+        "ascii" -> "character clock"
+        "hairline" -> "segment clock"
         else -> "large clock"
     }
+    // Where the header sits, and whether names exist at all: two things a theme can change that
+    // are visible from across a room, so the line that describes a theme says them.
+    val placement = when (theme.clock.placement) {
+        "bottom" -> " at the foot"
+        "none" -> ", no clock"
+        else -> ""
+    }
+    val names = if (theme.label.show) "" else " \u00b7 no names"
     val face = when {
         theme.type.family == "pixel" -> " \u00b7 dot-matrix type"
         theme.type.labelStyle != "normal" -> " \u00b7 ${theme.type.labelStyle} names"
@@ -466,7 +481,7 @@ private fun signatureOf(theme: Themeset): String {
     val texture = if (theme.texture.style == "none") "" else " \u00b7 ${theme.texture.style}"
     val motion = if (theme.motion.profile == "crisp") "" else " \u00b7 ${theme.motion.profile} motion"
     val builtIn = if (theme.id in BUILT_IN_IDS) "Built in" else "Pasted"
-    return "$builtIn \u00b7 $shape$pack \u00b7 $grid \u00b7 ${theme.grid.iconSizeDp}dp \u00b7 $clock$face$texture$motion"
+    return "$builtIn \u00b7 $shape$pack \u00b7 $grid \u00b7 ${theme.grid.iconSizeDp}dp \u00b7 $clock$placement$names$face$texture$motion"
 }
 
 private val BUILT_IN_IDS = setOf(

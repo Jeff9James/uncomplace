@@ -12,7 +12,7 @@ made-up number.
 
 ## What a theme owns
 
-A palette is the smallest part of a theme. The schema (version 2) covers eight systems, and every
+A palette is the smallest part of a theme. The schema (version 3) covers eight systems, and every
 field in it is read by the code that draws it:
 
 | System | Fields | What it changes |
@@ -20,9 +20,9 @@ field in it is read by the code that draws it:
 | `icon` | `shape`, `roundness`, `cornerRadiusDp`, `insetDp`, `style`, `pixelCells`, `tint`, `plate`, `plateCornerRadiusDp`, `shadow` | The mask (squircle, rounded, circle, square, arch, cut corner), what the artwork is made of (plain, monochrome, duotone, outline, pixel), and the plate and shadow behind it |
 | `palette` | `mode`, five colours, `secondary`, `tertiary`, optional `light` | Ground, ink, accents; `light` makes one theme two looks, chosen by the phone's own setting |
 | `type` | `family`, `roundness`, `labelStyle`, `weightShift`, `trackingEm`, `scale` | The face (Allo or the dot-matrix Silkscreen), the ROND axis, how names are set, and the weight, tracking and size of every role |
-| `grid` | `columns`, `iconSizeDp`, `labelLines`, `tileCornerRadiusDp`, `columnSpacingDp`, `rowSpacingDp`, `edgePaddingDp`, `labelGapDp` | Density, rhythm and margins: how many apps fit and how they sit |
-| `clock` | `style`, `showDate`, `align`, `rule` | The header: large, compact, mono or panel, where it sits, and whether it is ruled off |
-| `label` | `shadow`, `plate`, `align` | How a name is set: shadow, a plate behind it, centred or ranged left |
+| `grid` | `flow`, `columns`, `iconSizeDp`, `labelLines`, `tileCornerRadiusDp`, `columnSpacingDp`, `rowSpacingDp`, `edgePaddingDp`, `edgeStartDp`, `edgeEndDp`, `labelGapDp`, `listIndex` | Density, rhythm and margins, and the shape of the screen itself: `grid` is a tiled home screen, `list` is one app per row with its number and its name beside it. `edgeStartDp` and `edgeEndDp` let a theme be asymmetric |
+| `clock` | `style`, `placement`, `scale`, `plate`, `showDate`, `align`, `rule` | The header: where it sits (`top`, `bottom`, `none`), what draws it (`large`, `compact`, `mono`, `panel`, or the drawn `bitmap`, `ascii` and `hairline`), how big, whether it is a boxed plate, and whether it is ruled off |
+| `label` | `show`, `shadow`, `plate`, `align` | How a name is set, or that there is no name at all: shadow, a plate behind it, centred or ranged left |
 | `footer` | `style` | Nothing, a hairline, or a status line with the real app count and the theme's name |
 | `texture` | `style`, `alpha`, `scaleDp` | The ground's surface: dots, grid, scanlines, checker, at the theme's cell size |
 | `surfaces` | `cornerRadiusDp`, `scrimColor` | Every sheet, card and dialog radius from one number, and the colour the wallpaper is darkened with |
@@ -53,12 +53,49 @@ real redraw of the app's own icon, done once per icon and cached:
 | Default | squircle 4, plain | Allo, ROND 50 | auto, 52dp, 2 lines | large, left | none | none | crisp |
 | Material You | squircle 4, plain, dynamic palette | Allo, ROND 60 | auto, 52dp, 2 lines | large, left | none | none | springy |
 | Cyberpunk | rounded 12, **duotone**, shadow | Allo ROND 70, wide, +100 weight | auto, 52dp, 2 lines | compact, rule | rule | scanlines | springy |
-| Pixelated | square, **pixel 10 cells** | Allo ROND 0, upper, +100 weight | auto, 56dp, 1 line | mono, rule | rule | checker | crisp |
-| Hacker terminal | square, **monochrome** | Allo ROND 0, mono, -50 weight | auto, 40dp, 1 line | mono, rule | status | scanlines | still |
+| Pixelated | square, **pixel 7 cells**, no names | Allo ROND 0, upper, +100 weight | **3 columns, 64dp**, 16/20dp gaps, 6dp left and 26dp right | **block digits**, 1.6, left | rule | dots | crisp |
+| Hacker terminal | square, **monochrome**, 28dp | Allo ROND 0, mono, -50 weight | **list**, one app per row, numbered | **character clock**, 1.3, ruled | status | scanlines | still |
 | TUI retro | square, **outline** | Allo ROND 10, mono | 4 columns, 44dp, 1 line, no row gap | mono, rule | status | grid | crisp |
 | Windows XP | rounded 6, plain, shadow | Allo ROND 12, -0.01 tracking | **5 columns**, 40dp, no column gap | compact | none | none | soft |
-| Glassmorphism | squircle **2.1**, plain, pill plate | Allo ROND 95, wide, -100 weight | 4 columns, 58dp, 14dp rows | large, **centred** | none | none | soft |
+| Glassmorphism | squircle **2.1**, plain, pill plate | Allo ROND 95, normal, -100 weight | 4 columns, 56dp, 2 lines | compact, **centred glass plate**, 1.2 | none | none | soft |
 | Instrument | square, no inset | **Silkscreen**, caps, 11sp | 4 columns, 52dp, 1 line | **panel**, rule | rule | dots | still |
+
+## A theme is a screen, not a palette
+
+Nine themes used to be one screen in nine colours: the same clock in the same corner at the same
+size, the same grid, the same names under the same icons. The schema now says what kind of screen
+a theme is, and the three themes rebuilt first are three different kinds:
+
+- **Hacker terminal** is a session. `grid.flow: "list"` draws one app per row, numbered, its icon
+  small and monochrome and its name beside it; `clock.style: "ascii"` draws the time in characters
+  three rows tall; the ground is the theme's own black with scanlines over it.
+- **Pixelated** is a printed poster. `label.show: false` means there are no names at all, three
+  columns of 64dp pixel icons sit in a 6dp margin on the left and a 26dp one on the right, and
+  `clock.style: "bitmap"` draws the time as block cells at 1.6x.
+- **Glassmorphism** is a surface. The header is a `compact` clock on a `surface` plate, centred,
+  and the icons sit on pill plates over a blurred photograph.
+
+### The drawn clocks
+
+Three clock styles are drawn rather than typeset, and each is a table plus a drawing routine:
+
+- **`bitmap`** is a five by seven grid of cells per digit, drawn as flat squares. `BlockDigits`
+  holds the table.
+- **`ascii`** is three rows of characters per digit, in the platform's monospace face, because
+  ASCII art only lines up when every character is the same width. `AsciiDigits` holds the table.
+- **`hairline`** is seven thin strokes per digit with the unlit ones ghosted at 12%, so the figure
+  the digit is made of is visible and only the lit part is ink. `SegmentDigits` holds the masks.
+
+All three tables are asserted by unit tests, because a digit one row short is a failing test and
+not a smudge on somebody's phone.
+
+### The gate
+
+A theme has to be recognisable with the colour taken out. `ThemeGreyscaleTest` renders the three
+rebuilt themes side by side, takes each one's luminance down to an 18 by 40 grid, and fails when
+two of them are closer than 0.08 apart: at that distance they are the same screen in two palettes,
+and one of them is wasted. The same test writes `themes-three-colour.png` and
+`themes-three-greyscale.png`, which are the two sheets the verdict is made on.
 
 ## Instrument, the one with two grounds
 

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -33,6 +35,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import app.uncomplace.data.ClockStyle
+import app.uncomplace.data.GridStyle
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.Themeset
 import android.text.format.DateFormat
@@ -124,7 +128,17 @@ internal fun DotLattice(
 @Composable
 private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
     val columns = if (themeset.grid.columns == 0) AUTO_COLUMNS else themeset.grid.columns
+    val list = themeset.grid.flow == GridStyle.FLOW_LIST
     val palette = LocalResolvedPalette.current
+    // The preview shows the real clock: a made-up time is a number on screen that is not true.
+    val now by rememberNow()
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val time = remember(now, is24Hour) {
+        now.format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm"))
+    }
+    val date = remember(now) { now.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) }
+    val shortDate = remember(now) { now.format(DateTimeFormatter.ofPattern("EEE d MMM")) }
+    val clock = themeset.clock
     Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
         if (!themeset.wallpaper.solid) {
             // The stand-in wallpaper. It is the theme's own accent, so a theme with a soft
@@ -148,120 +162,77 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
                 spacing = LATTICE_SPACING,
             )
         }
-        Column(modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 10.dp)) {
+        // The theme's own margins, asymmetry included. The preview used to draw every theme with
+        // one fixed 14/10 margin, which is part of why nine themes read as one theme in nine
+        // colours: the density and the gutters are the theme's, not the preview's.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = themeset.grid.startInsetDp().dp,
+                    end = themeset.grid.endInsetDp().dp,
+                ),
+        ) {
             Spacer(Modifier.height(STATUS_BAND_DP.dp))
-            PreviewClock(themeset)
-            Spacer(Modifier.height(CLOCK_GAP_DP.dp))
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
-                verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
-                userScrollEnabled = false,
-            ) {
-                items(apps, key = { it.componentName.flattenToString() }) { app ->
-                    AppTile(
-                        app = app,
-                        onClick = {},
-                        onLongClick = {},
-                        iconSizeDp = themeset.grid.iconSizeDp,
-                        labelLines = themeset.grid.labelLines,
-                    )
+            if (clock.placement == ClockStyle.PLACEMENT_TOP) {
+                ThemeClock(
+                    themeset = themeset,
+                    timeText = time,
+                    dateText = date,
+                    shortDateText = shortDate,
+                )
+                Spacer(Modifier.height(CLOCK_GAP_DP.dp))
+            }
+            if (list) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
+                    userScrollEnabled = false,
+                ) {
+                    itemsIndexed(
+                        items = apps,
+                        key = { _, app -> app.componentName.flattenToString() },
+                    ) { index, app ->
+                        AppTile(
+                            app = app,
+                            onClick = {},
+                            onLongClick = {},
+                            iconSizeDp = themeset.grid.iconSizeDp,
+                            labelLines = themeset.grid.labelLines,
+                            row = true,
+                            index = if (themeset.grid.listIndex) index else -1,
+                        )
+                    }
                 }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
+                    verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
+                    userScrollEnabled = false,
+                ) {
+                    items(apps, key = { it.componentName.flattenToString() }) { app ->
+                        AppTile(
+                            app = app,
+                            onClick = {},
+                            onLongClick = {},
+                            iconSizeDp = themeset.grid.iconSizeDp,
+                            labelLines = themeset.grid.labelLines,
+                        )
+                    }
+                }
+            }
+            if (clock.placement == ClockStyle.PLACEMENT_BOTTOM) {
+                Spacer(Modifier.height(CLOCK_GAP_DP.dp))
+                ThemeClock(
+                    themeset = themeset,
+                    timeText = time,
+                    dateText = date,
+                    shortDateText = shortDate,
+                )
             }
             FooterBand(themeset = themeset, appCount = apps.size, bottomInset = 0.dp)
-        }
-    }
-}
-
-/** The clock, in the shape the theme asks for: large, compact or monospaced. */
-@Composable
-private fun PreviewClock(themeset: Themeset) {
-    // The preview shows the real clock: a made-up time is a number on screen that is not true.
-    val now by rememberNow()
-    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val time = remember(now, is24Hour) {
-        now.format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm"))
-    }
-    val date = remember(now) { now.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) }
-    val shortDate = remember(now) { now.format(DateTimeFormatter.ofPattern("EEE d MMM")) }
-    val align = when (themeset.clock.align) {
-        "center" -> TextAlign.Center
-        "end" -> TextAlign.End
-        else -> TextAlign.Start
-    }
-    val style = themeset.clock.style
-    if (style == "panel") {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = time,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
-                if (themeset.clock.showDate) {
-                    Text(
-                        text = "|",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = shortDate.uppercase(),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                }
-            }
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-            )
-        }
-        return
-    }
-    if (style == "compact") {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                text = time,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            if (themeset.clock.showDate) {
-                Text(
-                    text = shortDate.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
-                )
-            }
-        }
-        return
-    }
-    val timeStyle = MaterialTheme.typography.displayMedium
-    Column {
-        Text(
-            text = time,
-            style = timeStyle,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
-        if (themeset.clock.showDate) {
-            // Micro label, so the page reads giant / tiny with nothing in between.
-            Text(
-                text = date.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
         }
     }
 }

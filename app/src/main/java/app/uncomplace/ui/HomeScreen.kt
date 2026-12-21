@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -87,6 +87,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
+import app.uncomplace.data.ClockStyle
+import app.uncomplace.data.GridStyle
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
@@ -106,6 +108,7 @@ import app.uncomplace.json.rememberJsonFacts
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
+import app.uncomplace.ui.components.ThemeClock
 import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.LATTICE_ALPHA
 import app.uncomplace.ui.components.LATTICE_SPACING
@@ -238,8 +241,17 @@ fun HomeScreen(
     // the store is this app's own storage, and an empty one changes nothing.
     val jsonStore = json ?: remember(context) { JsonStore(context) }
     val overlay = remember(jsonStore.items) { ModOverlay.of(jsonStore.of(JsonKind.MOD)) }
-    val columns = overlay.gridColumns
-        ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
+    val listFlow = themeset.grid.flow == GridStyle.FLOW_LIST
+    val columns = if (listFlow) {
+        1
+    } else {
+        overlay.gridColumns
+            ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) {
+                autoColumns
+            } else {
+                settings.gridColumns
+            }
+    }
     // The switch writes SettingsStore.wallpaperBlur and nothing used to read it, so the toggle
     // flipped a preference no code consumed. The user's switch is the first word on this, then a
     // JSON mod's override, then the theme's own default.
@@ -304,122 +316,18 @@ fun HomeScreen(
         }
         TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
 
+        // The header is content, not a bar.
+        //
+        // It used to be a top app bar drawn over the grid, which is why a setup card that
+        // scrolled under it was drawn on top of the clock: two things in one place. As the first
+        // item of the same list the apps are in, a header and a card cannot occupy the same
+        // pixels in any theme, and a theme can put its clock at the foot of the screen instead.
         Scaffold(
-                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-                containerColor = Color.Transparent,
-                // Every inset is applied by hand below, so the bar and the body cannot
-                // disagree about who owns the status bar band.
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                topBar = {
-                    val timeStyle = when (themeset.clock.style) {
-                        // The theme's own face, at display size. A monospaced second family was
-                        // a silent extra typeface; the pixel theme already has its own.
-                        "mono" -> MaterialTheme.typography.displayMedium
-                        "compact" -> MaterialTheme.typography.titleLarge
-                        else -> MaterialTheme.typography.displayMedium
-                    }
-                    if (themeset.clock.style == "panel") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(
-                                    bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                                ),
-                        ) {
-                            PanelHeader(
-                                time = timeText,
-                                date = shortDateText.uppercase(),
-                                batteryPercent = readings.batteryPercent,
-                                charging = readings.charging,
-                                // The network reading is in the footer: the end of this band is
-                                // where the settings mark floats, and two things in one place is
-                                // a collision, not density.
-                                network = null,
-                            )
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            )
-                        }
-                    } else if (themeset.clock.style == "compact") {
-                        TopAppBar(
-                            title = {
-                                // The date is a micro label beside the time, not the same size
-                                // as it: two sizes on one line read as one flat block.
-                                Row(
-                                    verticalAlignment = Alignment.Bottom,
-                                    // Clear of the settings mark, which sits at the end of the
-                                    // band above this row.
-                                    modifier = Modifier.padding(end = 56.dp),
-                                ) {
-                                    Text(
-                                        text = timeText,
-                                        style = timeStyle,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (themeset.clock.showDate) {
-                                        Text(
-                                            text = shortDateText.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                letterSpacing = 0.08.em,
-                                                // Measured 4.12:1 over a bright wallpaper on his
-                                                // own screen, under the 4.5 floor for 11sp. Full
-                                                // ink and a shadow carry it over any photo.
-                                                shadow = Shadow(
-                                                    color = Color.Black.copy(alpha = 0.6f),
-                                                    offset = Offset(0f, 1f),
-                                                    blurRadius = 6f,
-                                                ),
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
-                                        )
-                                    }
-                                }
-                            },
-                            windowInsets = bars.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                            ),
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = Color.Transparent,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(
-                                    alpha = 0.88f,
-                                ),
-                            ),
-                            scrollBehavior = scrollBehavior,
-                        )
-                    } else {
-                        LargeFlexibleTopAppBar(
-                            title = { Text(timeText, style = timeStyle) },
-                            subtitle = {
-                                // The date is a micro label, not a middle-sized line: the page
-                                // reads 96 / 11 / 13 instead of 96 / 18 / 12 with nothing in
-                                // between.
-                                if (themeset.clock.showDate) {
-                                    Text(
-                                        text = dateText.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            letterSpacing = 0.08.em,
-                                        ),
-                                    )
-                                }
-                            },
-                            windowInsets = bars.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                            ),
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = Color.Transparent,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(
-                                    alpha = 0.88f,
-                                ),
-                            ),
-                            scrollBehavior = scrollBehavior,
-                        )
-                    }
-                },
-            ) { innerPadding ->
+            containerColor = Color.Transparent,
+            // Every inset is applied by hand below, so nothing has to guess who owns the band
+            // under the status bar.
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        ) { innerPadding ->
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
@@ -445,9 +353,10 @@ fun HomeScreen(
                             )
                         },
                     contentPadding = PaddingValues(
-                        start = themeset.grid.edgePaddingDp.dp,
-                        end = themeset.grid.edgePaddingDp.dp,
-                        top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
+                        start = themeset.grid.startInsetDp().dp,
+                        end = themeset.grid.endInsetDp().dp,
+                        top = innerPadding.calculateTopPadding() + topInset +
+                            if (panel) 6.dp else 4.dp,
                         bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
@@ -455,6 +364,22 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
                     verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
+                    if (themeset.clock.placement == ClockStyle.PLACEMENT_TOP) {
+                        item(key = "clock", span = { GridItemSpan(maxLineSpan) }) {
+                            ThemeClock(
+                                themeset = themeset,
+                                timeText = timeText,
+                                dateText = dateText,
+                                shortDateText = shortDateText,
+                                batteryPercent = readings.batteryPercent,
+                                charging = readings.charging,
+                                modifier = Modifier.padding(
+                                    end = if (themeset.clock.style == "panel") 0.dp else 56.dp,
+                                    bottom = 10.dp,
+                                ),
+                            )
+                        }
+                    }
                     if (!state.isDefaultLauncher) {
                         item(key = "home-role", span = { GridItemSpan(maxLineSpan) }) {
                             SetAsHomeCard(onSetAsDefault = onSetAsDefault)
@@ -536,7 +461,10 @@ fun HomeScreen(
                             EmptyRow()
                         }
                     }
-                    items(orderedApps, key = { it.componentName.flattenToString() }) { app ->
+                    itemsIndexed(
+                        items = orderedApps,
+                        key = { _, app -> app.componentName.flattenToString() },
+                    ) { index, app ->
                         AppTile(
                             app = app,
                             selected = app.componentName.packageName in selection,
@@ -551,7 +479,22 @@ fun HomeScreen(
                             iconSizeDp = iconSizeDp,
                             labelLines = labelLines,
                             modifier = Modifier.animateItem(),
+                            row = listFlow,
+                            index = if (themeset.grid.listIndex) index else -1,
                         )
+                    }
+                    if (themeset.clock.placement == ClockStyle.PLACEMENT_BOTTOM) {
+                        item(key = "clock-foot", span = { GridItemSpan(maxLineSpan) }) {
+                            ThemeClock(
+                                themeset = themeset,
+                                timeText = timeText,
+                                dateText = dateText,
+                                shortDateText = shortDateText,
+                                batteryPercent = readings.batteryPercent,
+                                charging = readings.charging,
+                                modifier = Modifier.padding(top = 14.dp, end = 56.dp),
+                            )
+                        }
                     }
                     if (panel) {
                         item(key = "panel-footer", span = { GridItemSpan(maxLineSpan) }) {
