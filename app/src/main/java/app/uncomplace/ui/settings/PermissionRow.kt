@@ -3,14 +3,20 @@ package app.uncomplace.ui.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import app.uncomplace.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import app.uncomplace.R
 
 /**
  * One permission, as a row the user can actually hit.
@@ -40,19 +46,28 @@ fun PermissionRow(
             Text(text = note, style = MaterialTheme.typography.bodySmall)
         },
         trailingContent = {
-            Text(
-                text = if (granted) {
-                    stringResource(R.string.filter_granted)
-                } else {
-                    stringResource(R.string.filter_not_granted)
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = if (granted) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
+            if (granted) {
+                // Granted is a state, not an action: the accent, and a check, and nothing to tap.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.filter_granted),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            } else {
+                // A row that can be tapped has to look like it can be tapped. The whole row stays
+                // the target; this button is the visible half of the same action.
+                TextButton(onClick = onGrant) {
+                    Text(stringResource(R.string.permission_banner_action))
+                }
+            }
         },
     )
 }

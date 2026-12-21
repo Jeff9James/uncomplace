@@ -64,8 +64,8 @@ fun LockScreenSettings() {
     val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        PermissionBanner(access = Access.NOTIFICATIONS, feature = "The lock panel's notifications")
-        PermissionBanner(access = Access.ACCESSIBILITY, feature = "The lock panel's screen reading")
+        PermissionBanner(access = Access.NOTIFICATIONS, feature = "Lock panel notifications")
+        PermissionBanner(access = Access.ACCESSIBILITY, feature = "Lock panel screen reading")
         ListItem(
             supportingContent = {
                 Text(

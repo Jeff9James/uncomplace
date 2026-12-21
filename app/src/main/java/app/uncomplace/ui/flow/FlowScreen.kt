@@ -109,7 +109,7 @@ fun FlowScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = barsPadding.calculateBottomPadding() + 24.dp),
         ) {
-            item { PermissionBanner(access = Access.OVERLAY, feature = "Flow actions that draw over other apps") }
+            item { PermissionBanner(access = Access.OVERLAY, feature = "Action Center drawing over apps") }
             item {
                 ListItem(
                     supportingContent = {

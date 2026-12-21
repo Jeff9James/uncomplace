@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +39,6 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w360dp-h1100dp-xhdpi")
 class LockSettingsScreenshotTest {
 
     @get:Rule
@@ -47,6 +47,7 @@ class LockSettingsScreenshotTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h1100dp-xhdpi")
     fun theLockPage() {
         LockSettingsStore(context).updateAccentArgb(0xFF9BD9A0.toInt())
         composeRule.mainClock.autoAdvance = false
@@ -55,7 +56,14 @@ class LockSettingsScreenshotTest {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
                     Frame {
                         Surface(modifier = Modifier.fillMaxSize()) {
-                            Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            // The page opens under the title bar, so the render starts with the
+                            // same top inset instead of putting the first banner on the edge.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = 24.dp)
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
                                 LockScreenSettings()
                             }
                         }
@@ -65,6 +73,34 @@ class LockSettingsScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/lock-settings.png")
+    }
+
+    /** The narrow phone: the banner copy has to fit in two lines here too. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w320dp-h1100dp-xhdpi")
+    fun theLockPageAt320() {
+        LockSettingsStore(context).updateAccentArgb(0xFF9BD9A0.toInt())
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    Frame {
+                        Surface(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = 24.dp)
+                                    .verticalScroll(rememberScrollState()),
+                            ) {
+                                LockScreenSettings()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/lock-settings-320.png")
     }
 }
 
