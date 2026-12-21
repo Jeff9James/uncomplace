@@ -52,6 +52,62 @@ class HandleEdgeTest {
         )
     }
 
+    /**
+     * The same gesture, injected through the real input pipeline instead of Compose's test
+     * harness.
+     *
+     * This is the question that decides whether the handle is usable on his phone: does a drag
+     * that starts inside the target reach the handle, or does the home pager take it? An adb
+     * swipe on the emulator paged the home screen, while a Compose-injected swipe on the mark
+     * opened the ring, and the two differ only in how the events arrive. This sends MotionEvents
+     * through UiAutomation, which is the same path adb uses, at the coordinates of the mark.
+     */
+    @Test
+    fun aDragInjectedThroughTheInputSystemReachesTheHandle() {
+        composeRule.waitForIdle()
+        val handle = composeRule.onNodeWithTag(HANDLE_TAG).fetchSemanticsNode().boundsInRoot
+        val start = Offset(handle.center.x, handle.center.y)
+        val end = start - Offset(160.dp.value * composeRule.activity.resources.displayMetrics.density, 0f)
+        swipeThroughInputSystem(start, end)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(RING_TAG).assertExists()
+    }
+
+    private fun swipeThroughInputSystem(start: Offset, end: Offset) {
+        val ui = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+        val downTime = android.os.SystemClock.uptimeMillis()
+        var time = downTime
+        ui.injectInputEvent(motion(downTime, time, android.view.MotionEvent.ACTION_DOWN, start), true)
+        val steps = 24
+        for (step in 1..steps) {
+            time = downTime + step * 16L
+            val fraction = step.toFloat() / steps
+            val point = Offset(
+                start.x + (end.x - start.x) * fraction,
+                start.y + (end.y - start.y) * fraction,
+            )
+            ui.injectInputEvent(motion(downTime, time, android.view.MotionEvent.ACTION_MOVE, point), true)
+        }
+        ui.injectInputEvent(
+            motion(downTime, time + 16L, android.view.MotionEvent.ACTION_UP, end),
+            true,
+        )
+    }
+
+    private fun motion(
+        downTime: Long,
+        eventTime: Long,
+        action: Int,
+        point: Offset,
+    ): android.view.MotionEvent = android.view.MotionEvent.obtain(
+        downTime,
+        eventTime,
+        action,
+        point.x,
+        point.y,
+        0,
+    )
+
     @Test
     fun aFingerThatLandsOnTheMarkOpensTheRing() {
         composeRule.waitForIdle()
