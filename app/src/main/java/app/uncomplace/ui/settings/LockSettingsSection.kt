@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.permissions.Access
 import android.content.Context
 import android.content.Intent
@@ -139,11 +140,11 @@ fun LockScreenSettings() {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TabEdge.entries.forEach { edge ->
-                FilterChip(
-                    selected = settings.tabEdge == edge,
-                    onClick = { settings.updateTabEdge(edge) },
-                    label = { Text(edge.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                )
+                ControlChip(
+                label = edge.name.lowercase().replaceFirstChar { it.uppercase() },
+                selected = settings.tabEdge == edge,
+                onClick = { settings.updateTabEdge(edge) },
+            )
             }
         }
 
@@ -269,16 +270,16 @@ private fun PrivacyRow(
                     .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(
-                    selected = settings.excludedApps.contains(packageName),
-                    onClick = { settings.toggleExcluded(packageName) },
-                    label = { Text(stringResource(R.string.lock_hide_app)) },
-                )
+                ControlChip(
+                label = stringResource(R.string.lock_hide_app),
+                selected = settings.excludedApps.contains(packageName),
+                onClick = { settings.toggleExcluded(packageName) },
+            )
                 HiddenPart.entries.forEach { part ->
-                    FilterChip(
+                    ControlChip(
+                        label = part.name.lowercase(),
                         selected = settings.isHidden(packageName, part),
                         onClick = { settings.toggleHiddenPart(packageName, part) },
-                        label = { Text(part.name.lowercase()) },
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package app.uncomplace.ui.rules
 
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
 import android.content.Intent
@@ -172,16 +173,16 @@ fun RulesScreen(onBack: () -> Unit) {
                     headlineContent = { Text(stringResource(R.string.rules_mute_mode)) },
                     supportingContent = {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = store.muteMode != RuleStore.MUTE_HIGH,
-                                onClick = { store.updateMuteMode(RuleStore.MUTE_DEFAULT) },
-                                label = { Text(stringResource(R.string.rules_mute_default)) },
-                            )
-                            FilterChip(
-                                selected = store.muteMode == RuleStore.MUTE_HIGH,
-                                onClick = { store.updateMuteMode(RuleStore.MUTE_HIGH) },
-                                label = { Text(stringResource(R.string.rules_mute_high)) },
-                            )
+                            ControlChip(
+                label = stringResource(R.string.rules_mute_default),
+                selected = store.muteMode != RuleStore.MUTE_HIGH,
+                onClick = { store.updateMuteMode(RuleStore.MUTE_DEFAULT) },
+            )
+                            ControlChip(
+                label = stringResource(R.string.rules_mute_high),
+                selected = store.muteMode == RuleStore.MUTE_HIGH,
+                onClick = { store.updateMuteMode(RuleStore.MUTE_HIGH) },
+            )
                         }
                     },
                 )
@@ -513,13 +514,13 @@ private fun RuleEditorDialog(
                     ActionType.entries.chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { type ->
-                                FilterChip(
-                                    selected = type in actions,
-                                    onClick = {
+                                ControlChip(
+                label = type.json,
+                selected = type in actions,
+                onClick = {
                                         actions = if (type in actions) actions - type else actions + type
                                     },
-                                    label = { Text(type.json, style = MaterialTheme.typography.labelSmall) },
-                                )
+            )
                             }
                         }
                     }

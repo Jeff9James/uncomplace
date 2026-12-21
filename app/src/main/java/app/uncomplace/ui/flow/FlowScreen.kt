@@ -1,5 +1,6 @@
 package app.uncomplace.ui.flow
 
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
 import app.uncomplace.ui.settings.rememberAccessGranted
@@ -190,16 +191,16 @@ fun FlowScreen(onBack: () -> Unit) {
                     Text(stringResource(R.string.flow_edge), style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = store.edge == "left",
-                            onClick = { store.updateEdge("left") },
-                            label = { Text(stringResource(R.string.flow_edge_left)) },
-                        )
-                        FilterChip(
-                            selected = store.edge == "right",
-                            onClick = { store.updateEdge("right") },
-                            label = { Text(stringResource(R.string.flow_edge_right)) },
-                        )
+                        ControlChip(
+                label = stringResource(R.string.flow_edge_left),
+                selected = store.edge == "left",
+                onClick = { store.updateEdge("left") },
+            )
+                        ControlChip(
+                label = stringResource(R.string.flow_edge_right),
+                selected = store.edge == "right",
+                onClick = { store.updateEdge("right") },
+            )
                     }
                 }
             }

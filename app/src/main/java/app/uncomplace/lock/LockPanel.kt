@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.FrameLayout
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.WidgetSlot
 import app.uncomplace.data.WidgetStore
@@ -195,10 +196,10 @@ private fun PageBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         pages.forEach { entry ->
-            FilterChip(
+            ControlChip(
+                label = pageLabel(entry),
                 selected = entry == current,
                 onClick = { onSelect(entry) },
-                label = { Text(pageLabel(entry)) },
             )
         }
     }

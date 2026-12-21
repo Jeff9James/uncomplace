@@ -44,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSwitch
@@ -542,11 +543,11 @@ private fun ChoiceRow(
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (value, text) ->
-                FilterChip(
-                    selected = selected == value,
-                    onClick = { onSelect(value) },
-                    label = { Text(text) },
-                )
+                ControlChip(
+                label = text,
+                selected = selected == value,
+                onClick = { onSelect(value) },
+            )
             }
         }
     }

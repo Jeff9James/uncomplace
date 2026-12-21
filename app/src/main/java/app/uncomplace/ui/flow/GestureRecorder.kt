@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
 import app.uncomplace.flow.FlowAction
@@ -133,16 +134,16 @@ fun GestureRecorderDialog(
                         .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(
-                        selected = chosenApp == null,
-                        onClick = { chosenApp = null; pickingApp = false },
-                        label = { Text("System") },
-                    )
-                    FilterChip(
-                        selected = chosenApp != null,
-                        onClick = { pickingApp = true },
-                        label = { Text(chosenApp?.label ?: "Open an app") },
-                    )
+                    ControlChip(
+                label = "System",
+                selected = chosenApp == null,
+                onClick = { chosenApp = null; pickingApp = false },
+            )
+                    ControlChip(
+                label = chosenApp?.label ?: "Open an app",
+                selected = chosenApp != null,
+                onClick = { pickingApp = true },
+            )
                 }
                 if (chosenApp == null) {
                     LazyColumn(modifier = Modifier.heightIn(max = 180.dp)) {
