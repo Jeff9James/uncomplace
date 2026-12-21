@@ -41,6 +41,7 @@ enum class CapsuleAction(
     OpenNotifications("shade", "Open the notification shade", CapsuleActionNeed.Accessibility),
     Screenshot("shot", "Take a screenshot", CapsuleActionNeed.Accessibility),
     LockScreen("lock", "Lock the screen", CapsuleActionNeed.DeviceAdmin),
+    Dialer("dial", "Dial a number", CapsuleActionNeed.Nothing),
     ;
 
     companion object {

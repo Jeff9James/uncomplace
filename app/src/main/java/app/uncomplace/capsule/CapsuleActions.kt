@@ -47,6 +47,7 @@ class CapsuleActions(private val context: Context) {
         CapsuleAction.OpenNotifications,
         CapsuleAction.Screenshot,
         CapsuleAction.LockScreen,
+        CapsuleAction.Dialer,
         -> false
     }
 

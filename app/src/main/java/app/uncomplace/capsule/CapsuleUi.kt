@@ -9,6 +9,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -85,6 +89,7 @@ fun CapsuleOverlay(
     onReplyFocus: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var dialing by remember { mutableStateOf(false) }
     val foreground = CapsuleRuntime.foreground
     val rule = remember(foreground) { CapsuleRuntime.appRules?.ruleFor(foreground) }
     val visible = if (CapsuleRules.visible(rule)) {
@@ -106,15 +111,36 @@ fun CapsuleOverlay(
     ) {
         val gestureModifier = Modifier.capsuleGestures { gesture ->
             val action = CapsuleRules.actionFor(gesture, rule, settings.actionFor(gesture))
-            if (action == CapsuleAction.Expand) {
-                expanded = !expanded
-            } else {
-                onAction(action)
+            when (action) {
+                CapsuleAction.Expand -> {
+                    dialing = false
+                    expanded = !expanded
+                }
+                // The dialer is a card of the capsule's own, not an action the service can run,
+                // and it needs the keyboard, so the window is told to take focus while it is open.
+                CapsuleAction.Dialer -> {
+                    dialing = !dialing
+                    expanded = false
+                    CapsuleRuntime.requestWindowFocus?.invoke(dialing)
+                }
+                else -> onAction(action)
             }
         }
         MiniCapsule(top, settings, now, gestureModifier)
         AnimatedVisibility(
-            visible = expanded,
+            visible = dialing,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            DialCard(
+                onClose = {
+                    dialing = false
+                    CapsuleRuntime.requestWindowFocus?.invoke(false)
+                },
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded && !dialing,
             enter = fadeIn() + expandVertically(
                 animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
             ),
@@ -128,6 +154,56 @@ fun CapsuleOverlay(
                 onReply = onReply,
                 onReplyFocus = onReplyFocus,
             )
+        }
+    }
+}
+
+/**
+ * A number pad that hands the call to the phone's own dialer. It does not place the call itself:
+ * ACTION_DIAL opens the dialer with the number in it, so the person presses the green button and
+ * nothing is placed without them.
+ */
+@Composable
+private fun DialCard(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var number by remember { mutableStateOf("") }
+    Surface(
+        shape = RoundedCornerShape(CapsuleGeometry.EXPANDED_CORNER_DP.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 10.dp,
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .width(CapsuleGeometry.EXPANDED_WIDTH_DP.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(text = "Dial a number", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = number,
+                onValueChange = { typed -> number = typed.filter { it.isDigit() || it in "+*#" } },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TextButton(onClick = onClose) { Text("Close") }
+                FilledTonalButton(
+                    enabled = number.isNotBlank(),
+                    onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_DIAL,
+                            Uri.parse("tel:" + Uri.encode(number)),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { context.startActivity(intent) }
+                        onClose()
+                    },
+                ) { Text("Dial") }
+            }
         }
     }
 }

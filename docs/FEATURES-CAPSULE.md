@@ -29,7 +29,7 @@ Tier column says which tier of the other app the feature sits behind, not what w
 - `blocked` — the platform does not give a third-party app this, and the row says what it would
   take. These are the rows where parity is not achievable by work alone.
 
-Counts: 88 rows. 41 built, 2 partial, 38 not built, 6 blocked,
+Counts: 88 rows. 42 built, 2 partial, 37 not built, 6 blocked,
 and one row that is part built and part blocked (D13: home is buildable, back and recents are not).
 
 ## A. The capsule itself
@@ -132,7 +132,7 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 | F3 | Timers in that overlay | listing | pro | built |
 | F4 | Quick settings in that overlay | listing, press | pro | not built |
 | F5 | Brightness and volume sliders | press | pro | not built |
-| F6 | Dialer search | press | pro | not built |
+| F6 | Dialer search | press | pro | built: a number pad in the capsule, handed to the phone's own dialer |
 | F7 | Network speed test | press | pro | not built |
 | F8 | Internal app shortcuts (beta, 4.3.0) | site, notes | pro | blocked: deep-linking into another app's internal screens needs that app to publish the shortcut; a launcher cannot enumerate them |
 
