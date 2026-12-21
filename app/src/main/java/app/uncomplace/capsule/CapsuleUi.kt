@@ -64,8 +64,6 @@ import app.uncomplace.mini.MiniEventHost
 import app.uncomplace.ui.theme.Motion
 import androidx.compose.foundation.isSystemInDarkTheme
 import app.uncomplace.capsule.cards.CardStrip
-import app.uncomplace.capsule.eq.EqualizerDisplay
-import app.uncomplace.capsule.eq.EqualizerRuntime
 import kotlinx.coroutines.delay
 
 /**

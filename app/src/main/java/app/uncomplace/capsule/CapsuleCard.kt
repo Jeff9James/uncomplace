@@ -1,5 +1,8 @@
 package app.uncomplace.capsule
 
+import androidx.compose.ui.platform.LocalContext
+import app.uncomplace.capsule.eq.EqualizerRuntime
+import app.uncomplace.capsule.eq.EqualizerDisplay
 import app.uncomplace.capsule.cards.CardStrip
 
 import androidx.compose.animation.AnimatedContent
@@ -175,6 +178,7 @@ private fun MusicBody(
     wide: Boolean,
     onAction: (CapsuleAction) -> Unit,
 ) {
+    val context = LocalContext.current
     val title: @Composable () -> Unit = {
         Column {
             Text(
@@ -218,6 +222,10 @@ private fun MusicBody(
         Spacer(Modifier.height(12.dp))
         transport()
     }
+    // The equalizer sits under the track, in the card, because that is where the music is. It
+    // draws flat bars and says which grant is missing until the audio permission is allowed.
+    Spacer(Modifier.height(12.dp))
+    EqualizerDisplay(style = EqualizerRuntime.settings(context).style, playing = activity.playing)
 }
 
 @Composable
