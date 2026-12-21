@@ -42,6 +42,11 @@ data class Themeset(
     val widgets: WidgetStyle,
     val wallpaper: WallpaperStyle,
     val motion: MotionStyle,
+    /**
+     * How the home screen itself is laid out: a grid of icons, or the instrument panel, where the
+     * readings are drawn blocks above the grid and the surface sits inside a frame.
+     */
+    val home: HomeStyle,
     /** Fields present in the JSON that this build does not know about. Reported, never fatal. */
     val ignoredFields: List<String> = emptyList(),
 ) {
@@ -107,6 +112,7 @@ data class Themeset(
         .put("motion", JSONObject()
             .put("profile", motion.profile)
             .put("pressScale", motion.pressScale.toDouble()))
+        .put("home", JSONObject().put("layout", home.layout))
 
     companion object {
         const val SCHEMA_VERSION = 2
@@ -196,7 +202,9 @@ data class Themeset(
               "motion": {
                 "profile": "crisp | soft | springy | still",
                 "pressScale": "0.88-1.0, how far an icon shrinks under a finger"
-              }
+              },
+
+              "home": { "layout": "grid | panel" }
             }
         """.trimIndent()
 
@@ -213,7 +221,7 @@ data class Themeset(
             val ignored = ArrayList<String>()
             val known = setOf(
                 "schemaVersion", "id", "name", "icon", "palette", "type", "grid", "clock",
-                "label", "footer", "texture", "surfaces", "widgets", "wallpaper", "motion",
+                "label", "footer", "texture", "surfaces", "widgets", "wallpaper", "motion", "home",
             )
             json.keys().forEach { key -> if (key !in known) ignored += key }
 
@@ -229,6 +237,7 @@ data class Themeset(
             val widgets = json.optJSONObject("widgets")
             val wallpaper = json.optJSONObject("wallpaper")
             val motion = json.optJSONObject("motion")
+            val home = json.optJSONObject("home")
 
             // v1 wrote a lattice of dots as grid.dots; it is the same thing as texture "dots".
             val legacyDots = grid?.optBoolean("dots") == true
@@ -339,6 +348,9 @@ data class Themeset(
                     scrim = wallpaper.floatOr("scrim", fallback.wallpaper.scrim)
                         .coerceIn(0f, 0.9f),
                 ),
+                home = HomeStyle(
+                    layout = home.enumOr("layout", HomeStyle.LAYOUTS, fallback.home.layout),
+                ),
                 motion = MotionStyle(
                     profile = motion.enumOr("profile", MotionStyle.PROFILES, fallback.motion.profile),
                     pressScale = motion.floatOr("pressScale", fallback.motion.pressScale)
@@ -363,6 +375,7 @@ data class Themeset(
             widgets = WidgetStyle(),
             wallpaper = WallpaperStyle(),
             motion = MotionStyle(),
+            home = HomeStyle(),
         )
     }
 }
@@ -496,6 +509,15 @@ data class LabelStyle(
         const val PLATE_SURFACE = "surface"
         val PLATES = setOf(PLATE_NONE, PLATE_INK, PLATE_SURFACE)
         val ALIGNS = setOf("center", "start")
+    }
+}
+
+/** The home screen's structure: a grid of icons, or the instrument panel. */
+data class HomeStyle(val layout: String = LAYOUT_GRID) {
+    companion object {
+        const val LAYOUT_GRID = "grid"
+        const val LAYOUT_PANEL = "panel"
+        val LAYOUTS = setOf(LAYOUT_GRID, LAYOUT_PANEL)
     }
 }
 

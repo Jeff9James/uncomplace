@@ -70,6 +70,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -80,19 +82,28 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.data.FooterStyle
 import app.uncomplace.data.SettingsStore
-import app.uncomplace.data.Themeset
 import app.uncomplace.data.WidgetSlot
 import app.uncomplace.data.WidgetStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.TextureLayer
+import app.uncomplace.ui.components.LATTICE_ALPHA
+import app.uncomplace.ui.components.LATTICE_SPACING
+import app.uncomplace.ui.panel.PanelFooter
+import app.uncomplace.ui.panel.PanelHeader
+import app.uncomplace.ui.panel.PanelLabel
+import app.uncomplace.ui.panel.PanelPlotBlock
+import app.uncomplace.ui.panel.PanelReadoutBlock
+import app.uncomplace.ui.panel.PanelStatusLine
+import app.uncomplace.ui.panel.PanelReadings
+import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
@@ -113,8 +124,10 @@ import app.uncomplace.ui.widgets.WidgetArea
 import app.uncomplace.ui.widgets.WidgetSlotSheet
 import app.uncomplace.ui.widgets.rememberWidgetHost
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import app.uncomplace.data.FooterStyle
+import app.uncomplace.data.Themeset
 import app.uncomplace.ui.theme.LocalMotionTokens
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.LocalResolvedPalette
@@ -143,8 +156,7 @@ fun HomeScreen(
     onBindWidget: (Int, AppWidgetProviderInfo) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
-    val tokens = LocalMotionTokens.current
-    val palette = LocalResolvedPalette.current
+    val reducedMotion = LocalReducedMotion.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
     var showSettings by remember { mutableStateOf(false) }
@@ -194,6 +206,14 @@ fun HomeScreen(
         else -> 3
     }
     val themeset = LocalThemeset.current
+    // The instrument layout: readings and a plot as drawn blocks above the grid, inside a frame.
+    val panel = themeset.home.layout == "panel"
+    // Only the panel layout polls the system, and only while it is the layout on screen.
+    val readings by if (panel) {
+        rememberPanelReadings(state.apps.size)
+    } else {
+        remember { mutableStateOf(PanelReadings()) }
+    }
     val columns = if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
     val iconSizeDp = themeset.grid.iconSizeDp
     val labelLines = themeset.grid.labelLines
@@ -217,8 +237,8 @@ fun HomeScreen(
     // One fade on first paint, not a stagger per tile: a hundred icons arriving one by one
     // reads as slow, not as considered.
     val contentAlpha = remember { Animatable(0f) }
-    LaunchedEffect(tokens) {
-        if (tokens.still) contentAlpha.snapTo(1f) else contentAlpha.animateTo(1f, tokens.enterSpec())
+    LaunchedEffect(Unit) {
+        if (reducedMotion) contentAlpha.snapTo(1f) else contentAlpha.animateTo(1f, Motion.enterSpec())
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -244,15 +264,10 @@ fun HomeScreen(
                 // disagree about who owns the status bar band.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
-                    val headerAlign = when (themeset.clock.align) {
-                        "center" -> TextAlign.Center
-                        "end" -> TextAlign.End
-                        else -> TextAlign.Start
-                    }
                     val timeStyle = when (themeset.clock.style) {
-                        "mono" -> MaterialTheme.typography.displayMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                        )
+                        // The theme's own face, at display size. A monospaced second family was
+                        // a silent extra typeface; the pixel theme already has its own.
+                        "mono" -> MaterialTheme.typography.displayMedium
                         "compact" -> MaterialTheme.typography.titleLarge
                         else -> MaterialTheme.typography.displayMedium
                     }
@@ -264,29 +279,58 @@ fun HomeScreen(
                                     bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                                 ),
                         ) {
-                            PanelClock(
+                            PanelHeader(
                                 time = timeText,
                                 date = shortDateText.uppercase(),
-                                showDate = themeset.clock.showDate,
+                                batteryPercent = readings.batteryPercent,
+                                charging = readings.charging,
+                                // The network reading is in the footer: the end of this band is
+                                // where the settings mark floats, and two things in one place is
+                                // a collision, not density.
+                                network = null,
+                            )
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
                             )
                         }
                     } else if (themeset.clock.style == "compact") {
                         TopAppBar(
                             title = {
-                                Text(
-                                    text = if (themeset.clock.showDate) {
-                                        "$timeText · $shortDateText"
-                                    } else {
-                                        timeText
-                                    },
-                                    style = timeStyle,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    textAlign = headerAlign,
+                                // The date is a micro label beside the time, not the same size
+                                // as it: two sizes on one line read as one flat block.
+                                Row(
+                                    verticalAlignment = Alignment.Bottom,
                                     // Clear of the settings mark, which sits at the end of the
                                     // band above this row.
-                                    modifier = Modifier.fillMaxWidth().padding(end = 56.dp),
-                                )
+                                    modifier = Modifier.padding(end = 56.dp),
+                                ) {
+                                    Text(
+                                        text = timeText,
+                                        style = timeStyle,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (themeset.clock.showDate) {
+                                        Text(
+                                            text = shortDateText.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                letterSpacing = 0.08.em,
+                                                // Measured 4.12:1 over a bright wallpaper on his
+                                                // own screen, under the 4.5 floor for 11sp. Full
+                                                // ink and a shadow carry it over any photo.
+                                                shadow = Shadow(
+                                                    color = Color.Black.copy(alpha = 0.6f),
+                                                    offset = Offset(0f, 1f),
+                                                    blurRadius = 6f,
+                                                ),
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
+                                        )
+                                    }
+                                }
                             },
                             windowInsets = bars.only(
                                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
@@ -301,20 +345,17 @@ fun HomeScreen(
                         )
                     } else {
                         LargeFlexibleTopAppBar(
-                            title = {
-                                Text(
-                                    text = timeText,
-                                    style = timeStyle,
-                                    textAlign = headerAlign,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            },
+                            title = { Text(timeText, style = timeStyle) },
                             subtitle = {
+                                // The date is a micro label, not a middle-sized line: the page
+                                // reads 96 / 11 / 13 instead of 96 / 18 / 12 with nothing in
+                                // between.
                                 if (themeset.clock.showDate) {
                                     Text(
-                                        text = dateText,
-                                        textAlign = headerAlign,
-                                        modifier = Modifier.fillMaxWidth(),
+                                        text = dateText.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            letterSpacing = 0.08.em,
+                                        ),
                                     )
                                 }
                             },
@@ -328,12 +369,6 @@ fun HomeScreen(
                                 ),
                             ),
                             scrollBehavior = scrollBehavior,
-                        )
-                    }
-                    if (themeset.clock.rule && themeset.clock.style != "panel") {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
                         )
                     }
                 },
@@ -365,13 +400,12 @@ fun HomeScreen(
                     contentPadding = PaddingValues(
                         start = themeset.grid.edgePaddingDp.dp,
                         end = themeset.grid.edgePaddingDp.dp,
-                        top = innerPadding.calculateTopPadding() + 4.dp,
-                        bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp +
-                            if (themeset.footer.style == FooterStyle.STYLE_NONE) 0.dp else 28.dp,
+                        top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
+                        bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        themeset.grid.columnSpacingDp.dp,
-                    ),
+                    // The theme's own spacing, which until now was parsed and then ignored: the
+                    // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
+                    horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
                     verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
                     if (!state.isDefaultLauncher) {
@@ -388,6 +422,30 @@ fun HomeScreen(
                                 onReorder = { from, to -> widgets.moveSlot(from, to) },
                                 onLongPress = { slot -> menuSlot = slot },
                             )
+                        }
+                    }
+                    if (panel) {
+                        item(key = "panel-status", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelStatusLine(readings)
+                        }
+                        // A block with nothing to show is not added at all: an empty item still
+                        // costs the grid its row spacing, which is what left a gap under the
+                        // status line when there were no readings yet.
+                        val hasReadings = readings.batteryPercent != null ||
+                            readings.memoryFraction != null ||
+                            readings.storageFraction != null
+                        if (hasReadings) {
+                            item(key = "panel-readouts", span = { GridItemSpan(maxLineSpan) }) {
+                                PanelReadoutBlock(readings, Modifier.padding(vertical = 4.dp))
+                            }
+                        }
+                        if (frameStats.recentFrameMs.isNotEmpty()) {
+                            item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
+                                PanelPlotBlock(frameStats, Modifier.padding(bottom = 8.dp))
+                            }
+                        }
+                        item(key = "panel-apps", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelLabel("APPS", Modifier.padding(start = 2.dp, bottom = 4.dp))
                         }
                     }
                     if (state.isLoading) {
@@ -415,6 +473,11 @@ fun HomeScreen(
                             labelLines = labelLines,
                             modifier = Modifier.animateItem(),
                         )
+                    }
+                    if (panel) {
+                        item(key = "panel-footer", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelFooter(readings, Modifier.padding(top = 12.dp))
+                        }
                     }
                 }
             }
@@ -707,52 +770,6 @@ internal fun FooterBand(
     }
 }
 
-/**
- * The instrument header: the time and the date on one line, in the monospaced face, over a
- * hairline rule that runs the width of the screen.
- *
- * It is a header strip rather than an app bar because that is what the look is: a panel's top
- * edge with its readouts on it, not a title bar with a title in it.
- */
-@Composable
-private fun PanelClock(time: String, date: String, showDate: Boolean) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = time,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-            if (showDate) {
-                Text(
-                    text = "|",
-                    style = MaterialTheme.typography.titleMedium,
-                    // The one accent on the panel: a single mark, not a wash of colour.
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    maxLines = 1,
-                )
-                Text(
-                    text = date,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
-            }
-        }
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-        )
-    }
-}
-
 @Composable
 private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
     Card(
@@ -765,9 +782,12 @@ private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
         ),
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            // 6.4:1 on this card measured fine, but it was set at 450 and read as dark next to
+            // a body line at 11:1. Weight carries a title better than a lighter colour does.
             Text(
                 text = stringResource(R.string.set_home_title),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600)),
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(

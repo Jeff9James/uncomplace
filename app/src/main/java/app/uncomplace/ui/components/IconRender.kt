@@ -21,13 +21,23 @@ import app.uncomplace.data.Palette
 /**
  * The icon pack: what a themeset turns an app's own artwork into before it is drawn.
  *
- * A mask only changes the outline of an icon, and nine themes that share one outline still look
- * like one launcher. This is the other half: the theme decides what the artwork inside the mask
- * is made of, and every style here is a real redraw rather than a tint.
+ * The hard case is a real adaptive icon, which is what almost every app on the phone ships: an
+ * opaque background layer edge to edge with the glyph drawn on top. A colour filter that replaces
+ * every opaque pixel turns that into a flat square of one colour - the bug he saw on his own
+ * screen. So every pack here keeps the artwork's own light and dark:
  *
- * The work is done once per icon per style and kept in a small cache, because a redraw per frame
- * for a hundred tiles is not affordable. The key includes the colours the style uses, so a theme
- * switch produces new keys and nothing stale is drawn.
+ * - `monochrome` maps each pixel's luminance into the theme's ink, so a dark background stays dark
+ *   and a bright glyph stays bright. One colour, and the app is still recognisable.
+ * - `duotone` maps the same luminance onto two colours, the accent at the dark end and the second
+ *   accent at the light end.
+ * - `outline` draws the glyph's edge and nothing else. It needs to know which pixels are the glyph,
+ *   so it uses the adaptive icon's foreground layer when the launcher could read one, and falls
+ *   back to a brightness threshold on the flattened icon when it could not.
+ * - `pixel` samples the artwork down to a grid of cells and draws them back as flat squares, which
+ *   keeps the glyph's colours and shape at a coarser resolution.
+ *
+ * The work is done once per icon per style and kept in a small cache. The key includes the colours
+ * the style uses, so a theme switch produces new keys and nothing stale is drawn.
  */
 object IconRender {
 
@@ -41,12 +51,14 @@ object IconRender {
         palette: Palette,
         plateColor: Color,
         sizePx: Int,
+        hasGlyph: Boolean,
     ): String = buildString {
         append(componentKey).append('@').append(sizePx).append('|')
         append(icon.style).append('|').append(icon.pixelCells).append('|')
-        append(icon.tint).append('|')
+        append(icon.tint).append('|').append(hasGlyph).append('|')
         append(palette.primary.toArgb()).append('|')
         append(palette.onSurface.toArgb()).append('|')
+        append(palette.secondary.toArgb()).append('|')
         append(plateColor.toArgb()).append('|')
         append(source.width).append('x').append(source.height)
     }
@@ -54,9 +66,10 @@ object IconRender {
     /**
      * The artwork as the theme draws it.
      *
-     * [plateColor] is what sits behind the icon: the plate when the theme asks for one, the
-     * theme's ground when it does not. `outline` punches it back through the silhouette, so an
-     * outline icon is an outline of the app's own shape and not a stroke around a box.
+     * [glyph] is the adaptive icon's foreground layer on its own, when the launcher could read it:
+     * the app's mark with nothing behind it. It is what makes an outline icon an outline of the
+     * app's own shape rather than a border around a square. [plateColor] is what sits behind the
+     * icon, which the outline style punches back through the middle.
      */
     fun render(
         source: ImageBitmap,
@@ -65,21 +78,23 @@ object IconRender {
         palette: Palette,
         plateColor: Color,
         sizePx: Int,
+        glyph: ImageBitmap? = null,
     ): ImageBitmap {
-        val key = key(source, componentKey, icon, palette, plateColor, sizePx)
+        val key = key(source, componentKey, icon, palette, plateColor, sizePx, glyph != null)
         cache.get(key)?.let { return it }
         val rendered = runCatching {
-            draw(source, icon, palette, plateColor, sizePx)
+            draw(source, glyph, icon, palette, plateColor, sizePx)
         }.getOrDefault(source)
         cache.put(key, rendered)
         return rendered
     }
 
-    /** Drops every redraw, for a package update or a wallpaper change of palette. */
+    /** Drops every redraw, for a package update or a change of palette. */
     fun clear() = cache.evictAll()
 
     private fun draw(
         source: ImageBitmap,
+        glyph: ImageBitmap?,
         icon: IconStyle,
         palette: Palette,
         plateColor: Color,
@@ -92,34 +107,35 @@ object IconRender {
         val ink = palette.onSurface
 
         when (icon.style) {
-            IconStyle.STYLE_MONOCHROME -> canvas.drawBitmap(src, null, dst, silhouette(ink))
+            // A tint is the same idea as monochrome, in the theme's accent.
+            IconStyle.STYLE_MONOCHROME -> canvas.drawBitmap(
+                src,
+                null,
+                dst,
+                Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                    colorFilter = ColorMatrixColorFilter(luminanceInto(ink))
+                },
+            )
 
             IconStyle.STYLE_DUOTONE -> canvas.drawBitmap(
                 src,
                 null,
                 dst,
                 Paint(Paint.FILTER_BITMAP_FLAG).apply {
-                    colorFilter = ColorMatrixColorFilter(duotone(palette.primary, palette.secondary))
+                    colorFilter = ColorMatrixColorFilter(
+                        duotone(palette.primary, palette.secondary),
+                    )
                 },
             )
 
             IconStyle.STYLE_OUTLINE -> {
-                canvas.drawBitmap(src, null, dst, silhouette(ink))
-                // The interior: the same silhouette, smaller, replacing what is under it. A ring
-                // of the artwork's own outline, not a border around a square.
-                val inset = sizePx * (1f - OUTLINE_INTERIOR) / 2f
-                val inner = Rect(
-                    inset.toInt(),
-                    inset.toInt(),
-                    (sizePx - inset).toInt(),
-                    (sizePx - inset).toInt(),
-                )
-                canvas.drawBitmap(
-                    src,
-                    null,
-                    inner,
-                    silhouette(plateColor).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) },
-                )
+                // The mark's edge, and only its edge: every opaque pixel that has a transparent
+                // neighbour inside the ring's thickness is kept. Working from the mask's own
+                // pixels rather than from a scaled copy means the outline is the mark's outline,
+                // wherever the mark sits inside the icon.
+                val mask = glyph?.asAndroidBitmap() ?: brightMask(src)
+                val ring = edgeOf(mask, (sizePx * OUTLINE_THICKNESS).toInt().coerceAtLeast(1))
+                canvas.drawBitmap(ring, null, dst, silhouette(ink))
             }
 
             IconStyle.STYLE_PIXEL -> {
@@ -140,14 +156,23 @@ object IconRender {
                     Paint().apply {
                         isFilterBitmap = false
                         isAntiAlias = false
-                        if (icon.tint) colorFilter = PorterDuffColorFilter(palette.primary.toArgb(), PorterDuff.Mode.SRC_IN)
+                        if (icon.tint) {
+                            colorFilter = ColorMatrixColorFilter(luminanceInto(palette.primary))
+                        }
                     },
                 )
                 small.recycle()
             }
 
             else -> if (icon.tint) {
-                canvas.drawBitmap(src, null, dst, silhouette(palette.primary))
+                canvas.drawBitmap(
+                    src,
+                    null,
+                    dst,
+                    Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                        colorFilter = ColorMatrixColorFilter(luminanceInto(palette.primary))
+                    },
+                )
             } else {
                 canvas.drawBitmap(src, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
             }
@@ -155,18 +180,34 @@ object IconRender {
         return out.asImageBitmap()
     }
 
-    /** The artwork's alpha, painted in one colour: a monochrome icon pack in one line. */
+    /** The artwork's alpha, painted in one colour: for a mask that is already just a shape. */
     private fun silhouette(color: Color): Paint = Paint(Paint.FILTER_BITMAP_FLAG).apply {
         isAntiAlias = true
         colorFilter = PorterDuffColorFilter(color.toArgb(), PorterDuff.Mode.SRC_IN)
     }
 
     /**
+     * One colour, keeping the artwork's own light and dark.
+     *
+     * A plain tint replaces every opaque pixel with one colour, and an adaptive icon's background
+     * layer is opaque edge to edge, so the icon became a blank square of the theme's colour on a
+     * real phone. This maps each pixel's luminance into the colour instead: a dark background
+     * stays dark, a bright glyph stays bright, and the theme still speaks in one colour.
+     */
+    fun luminanceInto(color: Color): ColorMatrix = ColorMatrix(
+        floatArrayOf(
+            LUMA_R * color.red, LUMA_G * color.red, LUMA_B * color.red, 0f, 0f,
+            LUMA_R * color.green, LUMA_G * color.green, LUMA_B * color.green, 0f, 0f,
+            LUMA_R * color.blue, LUMA_G * color.blue, LUMA_B * color.blue, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    )
+
+    /**
      * Light and dark mapped onto two colours.
      *
-     * The matrix takes each pixel's luminance (Rec. 709, the one Android's own greyscale uses)
-     * and writes the colour that far along the line from [shadow] to [highlight]. Alpha is left
-     * alone, so a transparent icon stays transparent.
+     * The matrix takes each pixel's luminance and writes the colour that far along the line from
+     * [shadow] to [highlight]. Alpha is left alone, so a transparent icon stays transparent.
      */
     private fun duotone(shadow: Color, highlight: Color): ColorMatrix {
         val dr = highlight.red - shadow.red
@@ -182,12 +223,80 @@ object IconRender {
         )
     }
 
+    /**
+     * The glyph, taken out of a flattened icon by brightness.
+     *
+     * When the launcher could not read the adaptive icon's foreground layer, the only thing left
+     * is the picture: usually a plate with a brighter mark on it. Pixels brighter than
+     * [GLYPH_LUMA] are kept and everything else is dropped. A mark darker than its plate loses
+     * this test, which is why the foreground layer is preferred whenever there is one.
+     */
+    private fun brightMask(source: Bitmap): Bitmap {
+        val width = source.width
+        val height = source.height
+        val pixels = IntArray(width * height)
+        source.getPixels(pixels, 0, width, 0, 0, width, height)
+        for (index in pixels.indices) {
+            val pixel = pixels[index]
+            val red = (pixel shr 16) and 0xFF
+            val green = (pixel shr 8) and 0xFF
+            val blue = pixel and 0xFF
+            val luma = (LUMA_R * red + LUMA_G * green + LUMA_B * blue) / 255f
+            if (luma < GLYPH_LUMA) pixels[index] = pixel and 0x00FFFFFF
+        }
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /**
+     * The edge of a mask: a pixel is kept when it is opaque and something within [thickness]
+     * pixels of it is not. That is an outline of whatever shape the mask holds, drawn rather than
+     * scaled, so it works for a glyph that sits off centre as well as one that does not.
+     */
+    private fun edgeOf(mask: Bitmap, thickness: Int): Bitmap {
+        val width = mask.width
+        val height = mask.height
+        val source = IntArray(width * height)
+        mask.getPixels(source, 0, width, 0, 0, width, height)
+        val result = IntArray(width * height)
+        val alphaThreshold = 0x20
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val index = y * width + x
+                val pixel = source[index]
+                if ((pixel ushr 24) < alphaThreshold) continue
+                var onEdge = false
+                var step = 1
+                while (step <= thickness && !onEdge) {
+                    for (dy in -step..step) {
+                        for (dx in -step..step) {
+                            if (kotlin.math.abs(dx) != step && kotlin.math.abs(dy) != step) continue
+                            val nx = x + dx
+                            val ny = y + dy
+                            val outside = nx < 0 || ny < 0 || nx >= width || ny >= height
+                            if (outside || (source[ny * width + nx] ushr 24) < alphaThreshold) {
+                                onEdge = true
+                                break
+                            }
+                        }
+                        if (onEdge) break
+                    }
+                    step++
+                }
+                if (onEdge) result[index] = pixel
+            }
+        }
+        return Bitmap.createBitmap(result, width, height, Bitmap.Config.ARGB_8888)
+    }
+
     private const val LUMA_R = 0.2126f
     private const val LUMA_G = 0.7152f
     private const val LUMA_B = 0.0722f
 
-    /** How much of the icon the outline style keeps inside its ring. */
-    private const val OUTLINE_INTERIOR = 0.84f
+    /** Brightness at which a flattened icon's pixel counts as the app's mark. */
+    private const val GLYPH_LUMA = 0.45f
+
+    /** How thick the outline style's ring is, as a fraction of the icon. */
+    private const val OUTLINE_THICKNESS = 0.035f
 
     private const val ICON_CACHE_ENTRIES = 256
 }

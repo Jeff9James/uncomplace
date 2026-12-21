@@ -76,4 +76,19 @@
     <string name="theme_copy_schema">Copy the schema</string>
     <string name="theme_paste_note">Paste a themeset as JSON. Missing fields take their defaults, unknown fields are ignored, and it applies straight away.</string>
     <string name="footer_app_count">%1$d apps</string>
+    <string name="theme_validate">Check the JSON</string>
+    <string name="theme_apply">Apply %1$s</string>
+    <string name="theme_apply_plain">Apply</string>
+    <string name="theme_undo">Undo</string>
+    <string name="theme_deleted">%1$s deleted.</string>
+    <string name="theme_copied_one">Copied %1$s as JSON.</string>
+    <string name="theme_copy_json">Copy %1$s as JSON</string>
+    <string name="theme_review_title">Read this themeset</string>
+    <string name="theme_review_refused">This cannot be applied</string>
+    <string name="theme_errors">Errors</string>
+    <string name="theme_notes">What the app did instead</string>
+    <string name="theme_review_clean">Nothing to flag: every field was used as written.</string>
+    <string name="theme_review_delete">Delete \"%1$s\" from the library.</string>
+    <string name="theme_edit">Edit the JSON</string>
+    <string name="theme_schema_copied">Copied. The schema is on your clipboard.</string>
 </resources>

@@ -14,5 +14,6 @@
   "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#080808" },
   "widgets": { "cornerRadiusDp": 0, "showStackDots": false },
   "wallpaper": { "blur": false, "solid": true, "scrim": 0 },
-  "motion": { "profile": "still", "pressScale": 1 }
+  "motion": { "profile": "still", "pressScale": 1 },
+  "home": { "layout": "panel" }
 }

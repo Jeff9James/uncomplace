@@ -19,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,23 +32,21 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.Themeset
-import app.uncomplace.ui.FooterBand
-import app.uncomplace.ui.WallpaperScrim
-import app.uncomplace.ui.theme.LocalResolvedPalette
-import app.uncomplace.ui.theme.ThemeSurface
 import android.text.format.DateFormat
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import app.uncomplace.ui.FooterBand
+import app.uncomplace.ui.WallpaperScrim
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import app.uncomplace.ui.theme.LocalResolvedPalette
+import app.uncomplace.ui.theme.ThemeSurface
 
 /**
  * A home screen under a themeset that may not be the one in force.
@@ -89,6 +88,12 @@ fun HomePreview(
         }
     }
 }
+
+/** Lattice ink: 0.09 measured 1.31 against the canon floor of 1.6, so the ground read as a flat fill. */
+internal const val LATTICE_ALPHA = 0.16f
+
+/** 6dp pitch: the printed-grid look at normal viewing distance without turning into moire. */
+internal val LATTICE_SPACING = 6.dp
 
 /**
  * The lattice of dots a panel is printed on: one dot every [spacing], in the ink colour at a
@@ -137,7 +142,13 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
             WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
         }
         TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = themeset.grid.edgePaddingDp.dp)) {
+        if (false) {
+            DotLattice(
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = LATTICE_ALPHA),
+                spacing = LATTICE_SPACING,
+            )
+        }
+        Column(modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 10.dp)) {
             Spacer(Modifier.height(STATUS_BAND_DP.dp))
             PreviewClock(themeset)
             Spacer(Modifier.height(CLOCK_GAP_DP.dp))
@@ -166,8 +177,7 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
 /** The clock, in the shape the theme asks for: large, compact or monospaced. */
 @Composable
 private fun PreviewClock(themeset: Themeset) {
-    // The preview shows the real clock. A theme is judged by looking at it, and a made-up time
-    // is a number on screen that is not true.
+    // The preview shows the real clock: a made-up time is a number on screen that is not true.
     val now by rememberNow()
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val time = remember(now, is24Hour) {
@@ -217,44 +227,42 @@ private fun PreviewClock(themeset: Themeset) {
         return
     }
     if (style == "compact") {
-        Text(
-            text = if (themeset.clock.showDate) "$time · $shortDate" else time,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = time,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            if (themeset.clock.showDate) {
+                Text(
+                    text = shortDate.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
+                )
+            }
+        }
         return
     }
-    val timeStyle = if (style == "mono") {
-        MaterialTheme.typography.displayMedium.copy(fontFamily = FontFamily.Monospace)
-    } else {
-        MaterialTheme.typography.displayMedium
-    }
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val timeStyle = MaterialTheme.typography.displayMedium
+    Column {
         Text(
             text = time,
             style = timeStyle,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            textAlign = align,
-            modifier = Modifier.fillMaxWidth(),
         )
         if (themeset.clock.showDate) {
+            // Micro label, so the page reads giant / tiny with nothing in between.
             Text(
-                text = date,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = date.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                textAlign = align,
-                modifier = Modifier.fillMaxWidth(),
             )
         }
-    }
-    if (themeset.clock.rule) {
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-        )
     }
 }
 

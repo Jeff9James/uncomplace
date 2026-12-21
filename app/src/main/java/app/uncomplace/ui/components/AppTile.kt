@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -64,11 +65,12 @@ import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.IconStyle
 import app.uncomplace.data.LabelStyle
 import app.uncomplace.data.Palette
-import app.uncomplace.ui.theme.LocalIconShape
 import app.uncomplace.ui.theme.LocalMotionTokens
 import app.uncomplace.ui.theme.LocalResolvedPalette
+import app.uncomplace.ui.theme.LocalIconShape
 import app.uncomplace.ui.theme.LocalThemeDefinition
 import app.uncomplace.ui.theme.LocalThemeset
+import app.uncomplace.ui.theme.Motion
 
 /**
  * One app on the home screen: its real icon, its label, and the two things a finger can do
@@ -88,11 +90,11 @@ fun AppTile(
 ) {
     val haptics = LocalHapticFeedback.current
     val themeDefinition = LocalThemeDefinition.current
+    // The theme's label treatment: one of the few things a theme can change that is visible in
+    // the grid itself rather than in a menu.
     val themeset = LocalThemeset.current
     val palette = LocalResolvedPalette.current
     val tokens = LocalMotionTokens.current
-    // The theme's label treatment: one of the few things a theme can change that is visible in
-    // the grid itself rather than in a menu.
     val labelTreatment = themeset.type.labelStyle
     val labelText = if (labelTreatment == "upper") app.label.uppercase() else app.label
     val measurer = rememberTextMeasurer()
@@ -111,12 +113,18 @@ fun AppTile(
     }
 
     // Allocated once per typography, not on every recomposition of every tile.
-    val baseLabel = MaterialTheme.typography.labelLarge
+    // Five and six column grids get 12sp: 13sp at six columns pushes names past the cell and
+    // the label truncates, which is the fault the audit measured.
+    val gridColumns = LocalThemeset.current.grid.columns
+    val labelSize = if (gridColumns >= 5) 12.sp else 13.sp
+    val baseLabel = MaterialTheme.typography.labelLarge.copy(fontSize = labelSize)
     val labelSpec = themeset.label
     val labelStyle = remember(baseLabel, labelTreatment, labelSpec) {
         val treated = when (labelTreatment) {
-            "mono" -> baseLabel.copy(fontFamily = FontFamily.Monospace)
-            "wide" -> baseLabel.copy(letterSpacing = 0.12.em)
+            // No second family: a theme that asks for mono gets the theme's own face, which for
+            // the pixel theme is already monospaced, with tabular figures and wider tracking.
+            "mono" -> baseLabel.copy(letterSpacing = 0.05.em)
+            "wide" -> baseLabel.copy(letterSpacing = 0.04.em)
             else -> baseLabel
         }
         treated.copy(
@@ -138,11 +146,8 @@ fun AppTile(
         LabelStyle.PLATE_SURFACE -> palette.surface
         else -> null
     }
-    val labelColor = if (labelPlateColor != null && labelPlateColor == palette.onSurface) {
-        palette.background
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val labelColor = if (labelPlateColor == palette.onSurface) palette.background
+    else MaterialTheme.colorScheme.onSurface
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,10 +201,10 @@ fun AppTile(
             val iconShape = LocalIconShape.current
             val iconStyle = themeset.icon
             val plate = plateColorFor(iconStyle, palette)
-            // The icon pack redraws the artwork (monochrome, duotone, outline, pixel, tint) once
-            // per icon and keeps it; a theme that draws the artwork as it is skips that entirely.
+            // The icon pack redraws the artwork once per icon and keeps it; a theme that draws
+            // the artwork as it is skips that entirely. A tint is a redraw too, in the accent.
             val iconSidePx = with(LocalDensity.current) { iconSide.roundToPx() }
-            val artwork = remember(app.icon, iconStyle, palette, plate, iconSidePx) {
+            val artwork = remember(app.icon, iconStyle, palette, plate, iconSidePx, app.glyph) {
                 if (IconStyle.redrawsArtwork(iconStyle)) {
                     IconRender.render(
                         source = app.icon,
@@ -208,6 +213,7 @@ fun AppTile(
                         palette = palette,
                         plateColor = plate ?: palette.background,
                         sizePx = iconSidePx.coerceAtLeast(1),
+                        glyph = app.glyph,
                     )
                 } else {
                     app.icon
@@ -381,4 +387,28 @@ private fun TextLayoutResult.breaksInsideAWord(text: String): Boolean {
         if (!text[end - 1].isWhitespace() && !text[end].isWhitespace()) return true
     }
     return false
+}
+
+/**
+ * A mono theme's one colour, applied so the artwork survives it.
+ *
+ * A plain tint filter replaces every opaque pixel with one colour, and an adaptive icon's
+ * background layer is opaque from edge to edge: the icon became a blank square of the theme's
+ * colour on a real phone. This matrix maps each pixel's luminance into the theme colour instead,
+ * so a dark background stays dark and a bright glyph stays bright. The theme still speaks in one
+ * colour; the icon still says which app it is.
+ */
+internal fun monoTint(color: Color): ColorMatrix {
+    // Rec. 709 luma weights: what the eye reads as brightness.
+    val lr = 0.2126f
+    val lg = 0.7152f
+    val lb = 0.0722f
+    return ColorMatrix(
+        floatArrayOf(
+            lr * color.red, lg * color.red, lb * color.red, 0f, 0f,
+            lr * color.green, lg * color.green, lb * color.green, 0f, 0f,
+            lr * color.blue, lg * color.blue, lb * color.blue, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    )
 }

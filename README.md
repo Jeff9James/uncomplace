@@ -28,6 +28,12 @@ ship with the app, one of them with a light and a dark ground that follow the ph
 theme's own home screen beside its name so a theme can be judged without applying it. See
 [`docs/THEMES.md`](docs/THEMES.md) for what each one is and what makes the square ones square.
 
+The JSON is the whole API: any model can write a theme, delete one with
+`{"action":"delete","id":"the-id"}`, or edit a copy of one that ships, with no MCP, no CLI and no
+key. A paste is read, validated with the exact reason for anything it could not use, previewed as a
+home screen, applied only when accepted, and undoable. See
+[`docs/JSON-THEMES.md`](docs/JSON-THEMES.md).
+
 ## Widgets
 
 A widget picker in a bottom sheet, grouped by widget name, with the provider's preview at the

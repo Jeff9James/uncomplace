@@ -27,6 +27,14 @@ class FrameStats {
     var refreshHz: Int = 60
         private set
 
+    /**
+     * The recent frame times in milliseconds, oldest first, for anything that draws them. The
+     * plot on the instrument panel is this: the launcher's own measured frames, not a decorative
+     * waveform.
+     */
+    var recentFrameMs: List<Double> by mutableStateOf(emptyList())
+        private set
+
     private val window = LongArray(WINDOW)
     private var windowCount = 0
     private var windowIndex = 0
@@ -83,6 +91,10 @@ class FrameStats {
         averageFrameMs = total.toDouble() / copy.size / 1_000_000.0
         p95FrameMs = copy[((copy.size - 1) * 0.95).toInt()] / 1_000_000.0
         jankPercent = if (frames == 0L) 0.0 else jankyFrames * 100.0 / frames
+        recentFrameMs = List(windowCount) { index ->
+            val slot = (windowIndex - windowCount + index + WINDOW) % WINDOW
+            window[slot] / 1_000_000.0
+        }
     }
 
     private companion object {
