@@ -133,6 +133,8 @@ if [ -n "$LINE" ]; then
     adb exec-out screencap -p > shots/card-settled2.png || true
     adb shell uiautomator dump --compressed /sdcard/card.xml > /dev/null 2>&1 || true
     adb pull /sdcard/card.xml shots/card-tree.xml > /dev/null 2>&1 || true
+    adb logcat -d -s CapsuleCard | tail -n 12 > shots/card-bounds.txt || true
+    cat shots/card-bounds.txt || true
     echo "captured the card mid-open, late, settled, and settled again with its tree"
     adb logcat -d -s CapsulePlacement | tail -n 2 >> shots/placement.txt || true
   fi

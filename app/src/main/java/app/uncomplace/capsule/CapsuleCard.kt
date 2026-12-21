@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -111,12 +112,19 @@ fun CapsuleCard(
     ) {
         // The top padding clears the half of the pill that now sits over the card.
         Column(
-            modifier = Modifier.padding(
-                start = padding,
-                end = padding,
-                bottom = padding,
-                top = padding + (overlapDp / 2f).dp,
-            ),
+            modifier = Modifier
+                .padding(
+                    start = padding,
+                    end = padding,
+                    bottom = padding,
+                    top = padding + (overlapDp / 2f).dp,
+                )
+                .onGloballyPositioned { box ->
+                    android.util.Log.i(
+                        "CapsuleCard",
+                        "content=${box.boundsInRoot()} overlap=$overlapDp pad=$padding",
+                    )
+                },
         ) {
             AnimatedContent(
                 targetState = key,
@@ -135,6 +143,9 @@ fun CapsuleCard(
                     }
                 },
                 label = "capsule-card",
+                modifier = Modifier.onGloballyPositioned { box ->
+                    android.util.Log.i("CapsuleCard", "animated=${box.boundsInRoot()}")
+                },
             ) { target ->
                 if (target == "mirror") {
                     MirrorBody(mirror, look, onCloseMirror)
@@ -440,7 +451,13 @@ private fun ChargingBody(activity: CapsuleActivity.Charging, wide: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = "${activity.percent}%", style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text = "${activity.percent}%",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.onGloballyPositioned { box ->
+                    android.util.Log.i("CapsuleCard", "percent=${box.boundsInRoot()}")
+                },
+            )
             Text(
                 text = "Charging",
                 style = MaterialTheme.typography.bodyMedium,
