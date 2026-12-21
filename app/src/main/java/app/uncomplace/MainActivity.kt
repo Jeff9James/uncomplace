@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
                     state = state,
                     settings = viewModel.settings,
                     widgets = viewModel.widgets,
+                    json = viewModel.json,
                     frameStats = frameStats,
                     onLaunch = ::launchApp,
                     onSetAsDefault = ::requestDefaultLauncher,

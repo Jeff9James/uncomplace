@@ -5,6 +5,18 @@
       A launcher has to see every launchable app. This is the narrow, Play-policy-safe form:
       it grants visibility of activities that answer MAIN/LAUNCHER and nothing else.
     -->
+    <!--
+      Read from the network: a JSON widget or app may show whether the phone is on Wi-Fi, mobile
+      data or nothing. This is a normal permission, granted at install, and it reads the state of
+      the connection, never its contents.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!--
+      A JSON app can post a notification only if the user grants it that capability, and only
+      after Android grants it to uncomplace: the OS grant is the launcher's, never the document's.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

@@ -1,0 +1,823 @@
+package app.uncomplace.json
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The five things a model can write for this launcher, and nothing else.
+ *
+ * One document is one thing: a widget, a feature, a themeset, a modification, or a whole app. The
+ * kind is a field in the JSON, not a screen the user has to pick first, so a paste never lands in
+ * the wrong slot.
+ */
+enum class JsonKind(val id: String, val title: String) {
+    WIDGET("widget", "Widget"),
+    FEATURE("feature", "Feature"),
+    THEME("theme", "Theme"),
+    MOD("mod", "Modification"),
+    APP("app", "App");
+
+    companion object {
+        fun of(value: String?): JsonKind? = entries.firstOrNull { it.id == value }
+    }
+}
+
+enum class Severity { ERROR, WARNING }
+
+/** One thing wrong (or worth saying) about a document, at the path it was found. */
+data class JsonIssue(
+    val path: String,
+    val message: String,
+    val severity: Severity = Severity.ERROR,
+) {
+    fun render(): String = if (path.isEmpty()) message else "$path: $message"
+}
+
+/**
+ * Every value a widget or app may put on screen.
+ *
+ * This list is closed on purpose. A binding that is not here is a validation error, not a
+ * placeholder: the rule is that every number on screen is real data read from this phone, so the
+ * only way to draw a number is to name where it comes from.
+ */
+object Bindings {
+    const val STATE_PREFIX = "state."
+
+    /** Bindings available everywhere. */
+    val ALL = listOf(
+        "clock.time",
+        "clock.date",
+        "clock.dateShort",
+        "clock.day",
+        "battery.level",
+        "battery.charging",
+        "storage.freeGb",
+        "storage.usedPercent",
+        "network.type",
+        "apps.count",
+        "device.model",
+        "device.android",
+    )
+
+    /** The bindings that read as a number, which is what a progress bar can take. */
+    val NUMERIC = setOf("battery.level", "storage.usedPercent", "storage.freeGb", "apps.count")
+
+    fun isKnown(path: String, allowState: Boolean): Boolean =
+        path in ALL || (allowState && path.startsWith(STATE_PREFIX) && path.length > STATE_PREFIX.length)
+}
+
+/**
+ * A snapshot of what this phone actually reports, taken when the screen is drawn.
+ *
+ * Everything a JSON document can show comes from here, which is what keeps a document from
+ * inventing a value: if it is not in this class, it cannot be drawn.
+ */
+data class Facts(
+    val time: String = "--:--",
+    val date: String = "",
+    val dateShort: String = "",
+    val day: String = "",
+    val batteryLevel: Int = 0,
+    val batteryCharging: Boolean = false,
+    val storageFreeGb: Double = 0.0,
+    val storageUsedPercent: Int = 0,
+    val networkType: String = "Offline",
+    val appsCount: Int = 0,
+    val deviceModel: String = "",
+    val androidApi: Int = 0,
+    val state: Map<String, String> = emptyMap(),
+) {
+    fun resolve(path: String): String? = when {
+        path == "clock.time" -> time
+        path == "clock.date" -> date
+        path == "clock.dateShort" -> dateShort
+        path == "clock.day" -> day
+        path == "battery.level" -> batteryLevel.toString()
+        path == "battery.charging" -> if (batteryCharging) "Charging" else "On battery"
+        path == "storage.freeGb" -> String.format(java.util.Locale.US, "%.1f", storageFreeGb)
+        path == "storage.usedPercent" -> storageUsedPercent.toString()
+        path == "network.type" -> networkType
+        path == "apps.count" -> appsCount.toString()
+        path == "device.model" -> deviceModel
+        path == "device.android" -> androidApi.toString()
+        path.startsWith(Bindings.STATE_PREFIX) -> state[path.removePrefix(Bindings.STATE_PREFIX)]
+        else -> null
+    }
+
+    fun number(path: String): Float? = when (path) {
+        "battery.level" -> batteryLevel.toFloat()
+        "storage.usedPercent" -> storageUsedPercent.toFloat()
+        "storage.freeGb" -> storageFreeGb.toFloat()
+        "apps.count" -> appsCount.toFloat()
+        else -> resolve(path)?.toFloatOrNull()
+    }
+
+    /** Fills `{binding}` tokens in a text node, leaving anything unknown visibly empty. */
+    fun fill(template: String): String =
+        TOKEN.replace(template) { match ->
+            resolve(match.groupValues[1]) ?: ""
+        }
+
+    private companion object {
+        val TOKEN = Regex("\\{([A-Za-z0-9_.]+)}")
+    }
+}
+
+/** The drawing vocabulary. A document composes these; it cannot draw anything else. */
+sealed interface UiNode {
+    data class Text(
+        val text: String,
+        val size: Int = 14,
+        val bold: Boolean = false,
+        val mono: Boolean = false,
+        val color: String = "onSurface",
+        val align: String = "start",
+        val maxLines: Int = 2,
+        val weight: Float = 0f,
+    ) : UiNode
+
+    data class Icon(
+        val app: String,
+        val size: Int = 28,
+        val weight: Float = 0f,
+    ) : UiNode
+
+    data class Progress(
+        val bind: String,
+        val max: Int = 100,
+        val height: Int = 6,
+        val color: String = "primary",
+        val weight: Float = 1f,
+    ) : UiNode
+
+    data class Divider(val color: String = "outline") : UiNode
+
+    data class Spacer(val size: Int = 8) : UiNode
+
+    data class Box(
+        val children: List<UiNode>,
+        val padding: Int = 0,
+        val background: String = "none",
+        val corner: Int = 0,
+        val tap: List<JsonAction> = emptyList(),
+        val weight: Float = 0f,
+    ) : UiNode
+
+    data class Row(
+        val children: List<UiNode>,
+        val gap: Int = 8,
+        val align: String = "center",
+        val tap: List<JsonAction> = emptyList(),
+        val weight: Float = 0f,
+    ) : UiNode
+
+    data class Column(
+        val children: List<UiNode>,
+        val gap: Int = 4,
+        val align: String = "start",
+        val tap: List<JsonAction> = emptyList(),
+        val weight: Float = 0f,
+    ) : UiNode
+
+    data class Grid(
+        val columns: Int = 2,
+        val children: List<UiNode>,
+        val gap: Int = 6,
+        val weight: Float = 0f,
+    ) : UiNode
+}
+
+/** The action vocabulary. Every action here is something the launcher can really do. */
+sealed interface JsonAction {
+    data class Launch(val packageName: String) : JsonAction
+    data class Open(val url: String) : JsonAction
+    data class OpenSettings(val screen: String) : JsonAction
+    data class ApplyTheme(val id: String) : JsonAction
+    data class SetSetting(val key: String, val value: String) : JsonAction
+    data class Toast(val text: String) : JsonAction
+    data class Notify(val title: String, val body: String) : JsonAction
+    data class SetState(val key: String, val value: String) : JsonAction
+    data class Navigate(val screen: String) : JsonAction
+    data object Close : JsonAction
+
+    /** What this action needs to be allowed to run, if anything. */
+    val capability: Capability?
+        get() = when (this) {
+            is Launch -> Capability.LAUNCH_APPS
+            is Open -> Capability.LINKS
+            is OpenSettings, is SetSetting -> Capability.LAUNCHER_SETTINGS
+            is ApplyTheme -> Capability.LAUNCHER_THEMES
+            is Notify -> Capability.NOTIFY
+            is SetState, is Navigate, Close -> Capability.APP_STATE
+            is Toast -> null
+        }
+}
+
+/**
+ * A capability a JSON app can ask for.
+ *
+ * Two gates, in this order. The user grants the capability to this one app, and uncomplace must
+ * itself hold it: for a plain capability that is simply true, and for one that needs an Android
+ * runtime permission, uncomplace is the app that asks Android and the app that holds the grant.
+ * A JSON app never holds an OS permission, because Android has no way to give one to JSON.
+ */
+enum class Capability(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val osPermission: String? = null,
+) {
+    LAUNCH_APPS("apps.launch", "Open apps", "Open any app on this phone by package name."),
+    LINKS("links.open", "Open links", "Send a link to the browser or the app that handles it."),
+    LAUNCHER_SETTINGS(
+        "launcher.settings",
+        "Change launcher settings",
+        "Change uncomplace's own settings, like the grid or the wallpaper blur.",
+    ),
+    LAUNCHER_THEMES("launcher.themes", "Change the theme", "Apply a themeset by id."),
+    APP_STATE("app.state", "Keep its own data", "Store its own key-value data on this phone."),
+    NOTIFY(
+        "notifications.post",
+        "Post notifications",
+        "Show a notification. uncomplace asks Android for this once; the app never holds it.",
+        osPermission = "android.permission.POST_NOTIFICATIONS",
+    );
+
+    companion object {
+        fun of(id: String?): Capability? = entries.firstOrNull { it.id == id }
+        val ALL_IDS: List<String> = entries.map { it.id }
+    }
+}
+
+/** One operation a modification performs on the installed copy. */
+sealed interface ModOp {
+    data class Hide(val packageName: String) : ModOp
+    data class Rename(val packageName: String, val label: String) : ModOp
+    data class Setting(val key: String, val value: String) : ModOp
+}
+
+data class AppScreen(val id: String, val title: String, val content: UiNode)
+
+/** A validated document, in the shape the rest of the app uses. */
+sealed interface JsonModel {
+    val kind: JsonKind
+    val id: String
+    val name: String
+
+    data class Widget(
+        override val id: String,
+        override val name: String,
+        val content: UiNode,
+    ) : JsonModel {
+        override val kind = JsonKind.WIDGET
+    }
+
+    data class Feature(
+        override val id: String,
+        override val name: String,
+        val label: String,
+        val icon: String,
+        val actions: List<JsonAction>,
+    ) : JsonModel {
+        override val kind = JsonKind.FEATURE
+    }
+
+    data class Theme(
+        override val id: String,
+        override val name: String,
+        val json: JSONObject,
+    ) : JsonModel {
+        override val kind = JsonKind.THEME
+    }
+
+    data class Mod(
+        override val id: String,
+        override val name: String,
+        val ops: List<ModOp>,
+    ) : JsonModel {
+        override val kind = JsonKind.MOD
+    }
+
+    data class App(
+        override val id: String,
+        override val name: String,
+        val iconApp: String?,
+        val capabilities: List<Capability>,
+        val screens: List<AppScreen>,
+        val start: String,
+        val state: Map<String, String>,
+    ) : JsonModel {
+        override val kind = JsonKind.APP
+    }
+}
+
+data class JsonResult(
+    val model: JsonModel?,
+    val errors: List<JsonIssue>,
+    val warnings: List<JsonIssue>,
+) {
+    val ok: Boolean get() = model != null && errors.isEmpty()
+    val summary: String
+        get() = when {
+            ok && warnings.isEmpty() -> "Valid."
+            ok -> "Valid, with ${warnings.size} note${if (warnings.size == 1) "" else "s"}."
+            else -> "${errors.size} problem${if (errors.size == 1) "" else "s"}."
+        }
+}
+
+/**
+ * Reads and checks a document. Every field has a default and every unknown key is reported rather
+ * than fatal, because the writer is a model that was handed a schema and prose, and a document
+ * that is merely incomplete is still a document that works.
+ */
+object JsonDocs {
+    const val SCHEMA_VERSION = 1
+    private const val MAX_NODES = 120
+    private const val MAX_DEPTH = 8
+    private const val MAX_CHILDREN = 40
+
+    val SETTINGS_SCREENS = listOf(
+        "wifi", "bluetooth", "display", "sound", "apps", "home",
+        "battery", "storage", "location", "nfc", "airplane", "developer",
+    )
+    val SETTING_KEYS = listOf("wallpaperBlur", "widgetsOnHome", "gridColumns", "iconSizeDp", "labelLines")
+    val TEXT_COLORS = listOf("onSurface", "muted", "primary", "onPrimary", "background")
+    val ALIGNS = listOf("start", "center", "end")
+    val BACKGROUNDS = listOf("none", "surface", "surfaceHigh", "primary", "outline")
+
+    fun validate(text: String): JsonResult {
+        val root = runCatching { JSONObject(text) }
+            .getOrElse { return fail("", "this is not a JSON object: ${it.message}") }
+        val kindName = root.optString("kind")
+        val kind = JsonKind.of(kindName)
+            ?: return fail("kind", "kind must be one of " + JsonKind.entries.joinToString(", ") { it.id })
+
+        val errors = ArrayList<JsonIssue>()
+        val warnings = ArrayList<JsonIssue>()
+        val version = root.optInt("schemaVersion", SCHEMA_VERSION)
+        if (version != SCHEMA_VERSION) {
+            warnings += JsonIssue(
+                "schemaVersion",
+                "this build reads schemaVersion $SCHEMA_VERSION; $version is read with defaults",
+                Severity.WARNING,
+            )
+        }
+        val id = root.optString("id").trim()
+        if (id.isBlank()) errors += JsonIssue("id", "an id is required")
+        else if (!ID.matches(id)) errors += JsonIssue("id", "use letters, digits, dot, dash or underscore")
+        val name = root.optString("name").trim().ifBlank { id }
+        if (root.optString("name").isBlank()) {
+            warnings += JsonIssue("name", "no name; the id is shown instead", Severity.WARNING)
+        }
+
+        val model = when (kind) {
+            JsonKind.WIDGET -> widget(root, id, name, errors, warnings)
+            JsonKind.FEATURE -> feature(root, id, name, errors, warnings)
+            JsonKind.THEME -> theme(root, id, name, errors, warnings)
+            JsonKind.MOD -> mod(root, id, name, errors, warnings)
+            JsonKind.APP -> app(root, id, name, errors, warnings)
+        }
+        return JsonResult(
+            model = if (errors.isEmpty()) model else null,
+            errors = errors,
+            warnings = warnings,
+        )
+    }
+
+    private fun widget(
+        root: JSONObject,
+        id: String,
+        name: String,
+        errors: MutableList<JsonIssue>,
+        warnings: MutableList<JsonIssue>,
+    ): JsonModel.Widget {
+        val content = root.optJSONObject("content")
+        if (content == null) {
+            errors += JsonIssue("content", "a widget needs a content node")
+            return JsonModel.Widget(id, name, UiNode.Spacer())
+        }
+        val counter = NodeCounter()
+        val node = parseNode(content, "content", 0, counter, allowState = false, errors, warnings)
+        if (counter.total > MAX_NODES) {
+            errors += JsonIssue("content", "a widget is limited to $MAX_NODES nodes; this one has ${counter.total}")
+        }
+        return JsonModel.Widget(id, name, node)
+    }
+
+    private fun feature(
+        root: JSONObject,
+        id: String,
+        name: String,
+        errors: MutableList<JsonIssue>,
+        warnings: MutableList<JsonIssue>,
+    ): JsonModel.Feature {
+        val actions = parseActions(root.optJSONArray("actions"), "actions", allowAppOnly = false, errors, warnings)
+        if (actions.isEmpty()) errors += JsonIssue("actions", "a feature needs at least one action")
+        val label = root.optString("label").trim().ifBlank { name }
+        val icon = root.optString("icon").trim()
+        if (icon.isBlank()) {
+            warnings += JsonIssue("icon", "no icon package; the launcher's own mark is used", Severity.WARNING)
+        }
+        return JsonModel.Feature(id, name, label, icon, actions)
+    }
+
+    private fun theme(
+        root: JSONObject,
+        id: String,
+        name: String,
+        errors: MutableList<JsonIssue>,
+        warnings: MutableList<JsonIssue>,
+    ): JsonModel.Theme {
+        // A themeset is validated by the code that already reads themesets, so there is one
+        // reader for themes and no second opinion about what a theme is.
+        val palette = root.optJSONObject("palette")
+        if (palette == null) {
+            errors += JsonIssue("palette", "a theme needs a palette")
+        } else {
+            listOf("background", "onSurface", "primary").forEach { key ->
+                val hex = palette.optString(key)
+                if (hex.isBlank()) {
+                    errors += JsonIssue("palette.$key", "a colour is required")
+                } else if (!HEX.matches(hex)) {
+                    errors += JsonIssue("palette.$key", "colours are #RRGGBB or #AARRGGBB")
+                }
+            }
+        }
+        if (root.optJSONObject("grid") == null) {
+            warnings += JsonIssue("grid", "no grid; the current grid is kept", Severity.WARNING)
+        }
+        return JsonModel.Theme(id, name, root)
+    }
+
+    private fun mod(
+        root: JSONObject,
+        id: String,
+        name: String,
+        errors: MutableList<JsonIssue>,
+        warnings: MutableList<JsonIssue>,
+    ): JsonModel.Mod {
+        val array = root.optJSONArray("ops")
+        if (array == null || array.length() == 0) {
+            errors += JsonIssue("ops", "a modification needs at least one operation")
+            return JsonModel.Mod(id, name, emptyList())
+        }
+        val ops = ArrayList<ModOp>()
+        for (index in 0 until array.length()) {
+            val path = "ops[$index]"
+            val entry = array.optJSONObject(index)
+            if (entry == null) {
+                errors += JsonIssue(path, "an operation must be an object")
+                continue
+            }
+            when (val op = entry.optString("op")) {
+                "hide" -> {
+                    val pkg = entry.optString("package").trim()
+                    if (pkg.isBlank()) errors += JsonIssue("$path.package", "a package is required")
+                    else ops += ModOp.Hide(pkg)
+                }
+                "rename" -> {
+                    val pkg = entry.optString("package").trim()
+                    val label = entry.optString("label").trim()
+                    if (pkg.isBlank()) errors += JsonIssue("$path.package", "a package is required")
+                    if (label.isBlank()) errors += JsonIssue("$path.label", "a label is required")
+                    if (pkg.isNotBlank() && label.isNotBlank()) ops += ModOp.Rename(pkg, label)
+                }
+                "setting" -> {
+                    val key = entry.optString("key").trim()
+                    if (key !in SETTING_KEYS) {
+                        errors += JsonIssue("$path.key", "key must be one of ${SETTING_KEYS.joinToString(", ")}")
+                    } else {
+                        ops += ModOp.Setting(key, entry.opt("value")?.toString().orEmpty())
+                    }
+                }
+                else -> errors += JsonIssue("$path.op", "op must be hide, rename or setting")
+            }
+        }
+        return JsonModel.Mod(id, name, ops)
+    }
+
+    private fun app(
+        root: JSONObject,
+        id: String,
+        name: String,
+        errors: MutableList<JsonIssue>,
+        warnings: MutableList<JsonIssue>,
+    ): JsonModel.App {
+        val capabilities = ArrayList<Capability>()
+        root.optJSONArray("capabilities")?.let { array ->
+            for (index in 0 until array.length()) {
+                val raw = array.optString(index)
+                val capability = Capability.of(raw)
+                if (capability == null) {
+                    errors += JsonIssue("capabilities[$index]", "unknown capability \"$raw\"")
+                } else if (capability !in capabilities) {
+                    capabilities += capability
+                }
+            }
+        }
+        val screensArray = root.optJSONArray("screens")
+        if (screensArray == null || screensArray.length() == 0) {
+            errors += JsonIssue("screens", "an app needs at least one screen")
+            return JsonModel.App(id, name, null, capabilities, emptyList(), "", emptyMap())
+        }
+        val screens = ArrayList<AppScreen>()
+        val counter = NodeCounter()
+        for (index in 0 until screensArray.length()) {
+            val path = "screens[$index]"
+            val entry = screensArray.optJSONObject(index)
+            if (entry == null) {
+                errors += JsonIssue(path, "a screen must be an object")
+                continue
+            }
+            val screenId = entry.optString("id").trim()
+            if (screenId.isBlank()) errors += JsonIssue("$path.id", "a screen needs an id")
+            if (screens.any { it.id == screenId }) errors += JsonIssue("$path.id", "\"$screenId\" is used twice")
+            val content = entry.optJSONObject("content")
+            if (content == null) {
+                errors += JsonIssue("$path.content", "a screen needs content")
+                continue
+            }
+            val node = parseNode(content, "$path.content", 0, counter, allowState = true, errors, warnings)
+            screens += AppScreen(screenId, entry.optString("title").ifBlank { name }, node)
+        }
+        if (counter.total > MAX_NODES) {
+            errors += JsonIssue("screens", "an app is limited to $MAX_NODES nodes in total; this one has ${counter.total}")
+        }
+        val start = root.optString("start").trim().ifBlank { screens.firstOrNull()?.id.orEmpty() }
+        if (screens.isNotEmpty() && screens.none { it.id == start }) {
+            errors += JsonIssue("start", "start must name a screen")
+        }
+        val state = LinkedHashMap<String, String>()
+        root.optJSONObject("state")?.let { json ->
+            json.keys().forEach { key -> state[key] = json.optString(key) }
+        }
+        val iconApp = root.optString("iconApp").trim().takeIf { it.isNotBlank() }
+        // Actions may only reach a screen that exists, and may only use what the app declared.
+        walk(screens) { node ->
+            node.tap.forEach { action ->
+                if (action is JsonAction.Navigate && screens.none { it.id == action.screen }) {
+                    errors += JsonIssue("screens", "a tap navigates to \"${action.screen}\", which is not a screen")
+                }
+                val needed = action.capability
+                if (needed != null && needed !in capabilities) {
+                    errors += JsonIssue(
+                        "capabilities",
+                        "an action needs \"${needed.id}\" and the app did not declare it",
+                    )
+                }
+            }
+        }
+        return JsonModel.App(id, name, iconApp, capabilities, screens, start, state)
+    }
+
+    private fun walk(screens: List<AppScreen>, visit: (UiNode) -> Unit) {
+        fun visitNode(node: UiNode) {
+            visit(node)
+            childrenOf(node).forEach(::visitNode)
+        }
+        screens.forEach { visitNode(it.content) }
+    }
+
+    fun childrenOf(node: UiNode): List<UiNode> = when (node) {
+        is UiNode.Box -> node.children
+        is UiNode.Row -> node.children
+        is UiNode.Column -> node.children
+        is UiNode.Grid -> node.children
+        else -> emptyList()
+    }
+
+    private class NodeCounter(var total: Int = 0)
+
+    private fun parseNode(
+        json: JSONObject,
+        path: String,
+        depth: Int,
+        counter: NodeCounter,
+        allowState: Boolean,
+        errors: MutableList<JsonIssue>,
+        warnings: MutableList<JsonIssue>,
+    ): UiNode {
+        counter.total += 1
+        if (depth > MAX_DEPTH) {
+            errors += JsonIssue(path, "nodes nest deeper than $MAX_DEPTH levels")
+            return UiNode.Spacer()
+        }
+        val weight = json.optDouble("weight", 0.0).toFloat().coerceIn(0f, 4f)
+        return when (val type = json.optString("type")) {
+            "text" -> {
+                val text = json.optString("text")
+                if (text.isBlank()) errors += JsonIssue("$path.text", "a text node needs text")
+                TOKEN.findAll(text).forEach { match ->
+                    val binding = match.groupValues[1]
+                    if (!Bindings.isKnown(binding, allowState)) {
+                        errors += JsonIssue("$path.text", "\"$binding\" is not a value this launcher can read")
+                    }
+                }
+                UiNode.Text(
+                    text = text,
+                    size = json.optInt("size", 14).coerceIn(8, 96),
+                    bold = json.optBoolean("bold", false),
+                    mono = json.optBoolean("mono", false),
+                    color = json.optString("color", "onSurface").takeIf { it in TEXT_COLORS } ?: "onSurface",
+                    align = json.optString("align", "start").takeIf { it in ALIGNS } ?: "start",
+                    maxLines = json.optInt("maxLines", 2).coerceIn(1, 4),
+                    weight = weight,
+                )
+            }
+            "icon" -> {
+                val app = json.optString("app").trim()
+                if (app.isBlank()) errors += JsonIssue("$path.app", "an icon needs the package it shows")
+                UiNode.Icon(app = app, size = json.optInt("size", 28).coerceIn(12, 96), weight = weight)
+            }
+            "progress" -> {
+                val bind = json.optString("bind").trim()
+                if (bind !in Bindings.NUMERIC) {
+                    errors += JsonIssue("$path.bind", "a progress bar needs one of ${Bindings.NUMERIC.joinToString(", ")}")
+                }
+                UiNode.Progress(
+                    bind = bind,
+                    max = json.optInt("max", 100).coerceIn(1, 1000),
+                    height = json.optInt("height", 6).coerceIn(2, 32),
+                    color = json.optString("color", "primary").takeIf { it in TEXT_COLORS } ?: "primary",
+                    weight = if (weight == 0f) 1f else weight,
+                )
+            }
+            "divider" -> UiNode.Divider(
+                json.optString("color", "outline").takeIf { it in TEXT_COLORS } ?: "outline",
+            )
+            "spacer" -> UiNode.Spacer(json.optInt("size", 8).coerceIn(0, 64))
+            "box", "row", "column", "grid" -> {
+                val childrenJson = json.optJSONArray("children")
+                if (childrenJson == null || childrenJson.length() == 0) {
+                    errors += JsonIssue("$path.children", "a $type needs children")
+                    return UiNode.Spacer()
+                }
+                if (childrenJson.length() > MAX_CHILDREN) {
+                    errors += JsonIssue("$path.children", "at most $MAX_CHILDREN children; this one has ${childrenJson.length()}")
+                }
+                val children = (0 until childrenJson.length()).mapNotNull { index ->
+                    childrenJson.optJSONObject(index)?.let { child ->
+                        parseNode(child, "$path.children[$index]", depth + 1, counter, allowState, errors, warnings)
+                    }
+                }
+                val tap = parseActions(json.optJSONArray("tap"), "$path.tap", allowState, errors, warnings)
+                when (type) {
+                    "box" -> UiNode.Box(
+                        children = children,
+                        padding = json.optInt("padding", 0).coerceIn(0, 32),
+                        background = json.optString("background", "none").takeIf { it in BACKGROUNDS } ?: "none",
+                        corner = json.optInt("corner", 0).coerceIn(0, 40),
+                        tap = tap,
+                        weight = weight,
+                    )
+                    "row" -> UiNode.Row(
+                        children = children,
+                        gap = json.optInt("gap", 8).coerceIn(0, 32),
+                        align = json.optString("align", "center").takeIf { it in ALIGNS } ?: "center",
+                        tap = tap,
+                        weight = weight,
+                    )
+                    "column" -> UiNode.Column(
+                        children = children,
+                        gap = json.optInt("gap", 4).coerceIn(0, 32),
+                        align = json.optString("align", "start").takeIf { it in ALIGNS } ?: "start",
+                        tap = tap,
+                        weight = weight,
+                    )
+                    else -> UiNode.Grid(
+                        columns = json.optInt("columns", 2).coerceIn(1, 6),
+                        children = children,
+                        gap = json.optInt("gap", 6).coerceIn(0, 24),
+                        weight = weight,
+                    )
+                }
+            }
+            else -> {
+                errors += JsonIssue(
+                    "$path.type",
+                    "type must be one of text, icon, progress, divider, spacer, box, row, column, grid",
+                )
+                UiNode.Spacer()
+            }
+        }
+    }
+
+    private fun parseActions(
+        array: JSONArray?,
+        path: String,
+        allowAppOnly: Boolean,
+        errors: MutableList<JsonIssue>,
+        warnings: MutableList<JsonIssue>,
+    ): List<JsonAction> {
+        if (array == null) return emptyList()
+        val actions = ArrayList<JsonAction>()
+        for (index in 0 until array.length()) {
+            val at = "$path[$index]"
+            val entry = array.optJSONObject(index)
+            if (entry == null) {
+                errors += JsonIssue(at, "an action must be an object")
+                continue
+            }
+            val action = parseAction(entry, at, allowAppOnly, errors)
+            if (action != null) actions += action
+        }
+        return actions
+    }
+
+    private fun parseAction(
+        entry: JSONObject,
+        path: String,
+        allowAppOnly: Boolean,
+        errors: MutableList<JsonIssue>,
+    ): JsonAction? = when (val type = entry.optString("type")) {
+        "launch" -> {
+            val pkg = entry.optString("package").trim()
+            if (pkg.isBlank()) errors += JsonIssue("$path.package", "a package is required")
+            pkg.takeIf { it.isNotBlank() }?.let { JsonAction.Launch(it) }
+        }
+        "open" -> {
+            val url = entry.optString("url").trim()
+            if (!URL.matches(url)) errors += JsonIssue("$path.url", "a url must start with a scheme, like https://")
+            url.takeIf { URL.matches(it) }?.let { JsonAction.Open(it) }
+        }
+        "settings" -> {
+            val screen = entry.optString("screen").trim()
+            if (screen !in SETTINGS_SCREENS) {
+                errors += JsonIssue("$path.screen", "screen must be one of ${SETTINGS_SCREENS.joinToString(", ")}")
+            }
+            screen.takeIf { it in SETTINGS_SCREENS }?.let { JsonAction.OpenSettings(it) }
+        }
+        "theme" -> {
+            val id = entry.optString("id").trim()
+            if (id.isBlank()) errors += JsonIssue("$path.id", "a themeset id is required")
+            id.takeIf { it.isNotBlank() }?.let { JsonAction.ApplyTheme(it) }
+        }
+        "setting" -> {
+            val key = entry.optString("key").trim()
+            if (key !in SETTING_KEYS) {
+                errors += JsonIssue("$path.key", "key must be one of ${SETTING_KEYS.joinToString(", ")}")
+            }
+            val value = entry.opt("value")?.toString().orEmpty()
+            key.takeIf { it in SETTING_KEYS }?.let { JsonAction.SetSetting(it, value) }
+        }
+        "toast" -> {
+            val text = entry.optString("text").trim()
+            if (text.isBlank()) errors += JsonIssue("$path.text", "a toast needs text")
+            text.takeIf { it.isNotBlank() }?.let { JsonAction.Toast(it) }
+        }
+        "notify" -> {
+            val title = entry.optString("title").trim()
+            if (title.isBlank()) errors += JsonIssue("$path.title", "a notification needs a title")
+            title.takeIf { it.isNotBlank() }?.let {
+                JsonAction.Notify(it, entry.optString("body"))
+            }
+        }
+        "state" -> {
+            if (!allowAppOnly) {
+                errors += JsonIssue(path, "state only exists inside an app")
+                null
+            } else {
+                val key = entry.optString("key").trim()
+                if (key.isBlank()) errors += JsonIssue("$path.key", "a state key is required")
+                key.takeIf { it.isNotBlank() }?.let {
+                    JsonAction.SetState(it, entry.opt("value")?.toString().orEmpty())
+                }
+            }
+        }
+        "nav" -> {
+            if (!allowAppOnly) {
+                errors += JsonIssue(path, "nav only exists inside an app")
+                null
+            } else {
+                val screen = entry.optString("screen").trim()
+                if (screen.isBlank()) errors += JsonIssue("$path.screen", "a screen id is required")
+                screen.takeIf { it.isNotBlank() }?.let { JsonAction.Navigate(it) }
+            }
+        }
+        "close" -> if (!allowAppOnly) {
+            errors += JsonIssue(path, "close only exists inside an app")
+            null
+        } else {
+            JsonAction.Close
+        }
+        else -> {
+            errors += JsonIssue(
+                "$path.type",
+                "type must be one of launch, open, settings, theme, setting, toast, notify" +
+                    if (allowAppOnly) ", state, nav, close" else "",
+            )
+            null
+        }
+    }
+
+    private fun fail(path: String, message: String) = JsonResult(
+        model = null,
+        errors = listOf(JsonIssue(path, message)),
+        warnings = emptyList(),
+    )
+
+    private val ID = Regex("[A-Za-z0-9._-]{1,64}")
+    private val HEX = Regex("#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
+    private val URL = Regex("[A-Za-z][A-Za-z0-9+.-]*://.*")
+    private val TOKEN = Regex("\\{([A-Za-z0-9_.]+)}")
+}

@@ -44,6 +44,7 @@ import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
+import app.uncomplace.json.JsonStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
@@ -61,15 +62,29 @@ import java.util.Locale
 fun SettingsScreen(
     settings: SettingsStore,
     frameStats: FrameStats,
+    json: JsonStore,
+    appsCount: Int,
     onBack: () -> Unit,
     previewApps: List<InstalledApp> = emptyList(),
 ) {
     val uriHandler = LocalUriHandler.current
     var showThemes by remember { mutableStateOf(false) }
+    var showJson by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
+
+    if (showJson) {
+        JsonScreen(
+            store = json,
+            settings = settings,
+            themes = themesetStore,
+            appsCount = appsCount,
+            onBack = { showJson = false },
+        )
+        return
+    }
 
     if (showThemes && themesetStore != null) {
         ThemePickerScreen(
@@ -224,6 +239,31 @@ fun SettingsScreen(
                     selected = settings.labelLines,
                     onSelect = settings::updateLabelLines,
                 )
+            }
+
+            item { SectionHeader("JSON") }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showJson = true },
+                    supportingContent = {
+                        Text(
+                            text = "Widgets, features, themes, modifications and apps, as documents a model writes.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = json.items.size.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = "JSON",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
 
             item { SectionHeader(stringResource(R.string.section_behaviour)) }
