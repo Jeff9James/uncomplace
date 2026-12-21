@@ -275,18 +275,20 @@ private fun signatureOf(theme: Themeset): String {
     val clock = when (theme.clock.style) {
         "compact" -> "compact clock"
         "mono" -> "mono clock"
+        "panel" -> "panel header"
         else -> "large clock"
     }
+    val face = if (theme.type.family == "pixel") " · dot-matrix type" else ""
     val builtIn = if (theme.id in BUILT_IN_IDS) {
         "Built in"
     } else {
         "Pasted"
     }
-    return "$builtIn · $shape · $grid · ${theme.grid.iconSizeDp}dp · $clock"
+    return "$builtIn · $shape · $grid · ${theme.grid.iconSizeDp}dp · $clock$face"
 }
 
 private val BUILT_IN_IDS = setOf(
-    "default", "cyberpunk", "glassmorphism", "hacker-terminal",
+    "default", "cyberpunk", "glassmorphism", "hacker-terminal", "instrument",
     "material-you", "pixelated", "tui-retro", "windows-xp",
 )
 
