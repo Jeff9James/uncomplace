@@ -31,7 +31,9 @@ BASE = {
             'drawerRow': dict(shape='capsule', radiusDp=18, heightDp=52, insetDp=14, type='row'),
             'iconButton': dict(shape='capsule', radiusDp=28, heightDp=56, insetDp=12,
                                type='label'),
-            'permissionRow': dict(radiusDp=20, heightDp=76, insetDp=16, type='body'),
+            'permissionRow': dict(radiusDp=20, heightDp=82, insetDp=16, type='body'),
+            'rowAction': dict(shape='capsule', radiusDp=16, heightDp=32, insetDp=14,
+                              tint='accent', type='label'),
             'toast': dict(shape='capsule', radiusDp=20, heightDp=44, insetDp=18, tint='ink',
                           type='label'),
         },
@@ -39,7 +41,7 @@ BASE = {
                       note='the page stays where it is and loses its light; the glass is the only '
                            'lit thing left, so the dialog wins by being the light source'),
         'ramp': dict(display=96, title=24, sheetTitle=22, search=17, row=16, body=15, label=13,
-                     caption=11, section=12),
+                     caption=11, section=12, state=13),
         'family': 'allo',
     },
     'hacker-terminal': {
@@ -66,13 +68,14 @@ BASE = {
             'drawerRow': dict(edge='none', heightDp=30, type='row'),
             'iconButton': dict(edge='bracket', heightDp=28, insetDp=8, type='label'),
             'permissionRow': dict(edge='none', heightDp=68, type='body'),
+            'rowAction': dict(edge='bracket', heightDp=28, insetDp=8, type='label'),
             'toast': dict(edge='bracket', heightDp=28, type='label'),
         },
         'modal': dict(scrim='darker', amount=0.62,
                       note='the field goes dark and the scanlines keep running through it; the '
                            'dialog is a brighter terminal than the one behind it'),
         'ramp': dict(display=96, title=18, sheetTitle=18, search=14, row=14, body=14, label=12,
-                     caption=11, section=11),
+                     caption=11, section=11, state=12),
         'family': 'mono',
     },
     'pixelated': {
@@ -98,6 +101,7 @@ BASE = {
             'clock': dict(edge='none', heightDp=0, insetDp=0, type='display'),
             'iconButton': dict(heightDp=40, insetDp=8, type='label'),
             'permissionRow': dict(heightDp=72, insetDp=10, type='label'),
+            'rowAction': dict(heightDp=36, insetDp=10, type='label'),
             'drawerRow': dict(heightDp=44, type='row'),
             'toast': dict(heightDp=40, type='label'),
         },
@@ -105,7 +109,7 @@ BASE = {
                       note='a second impression over the first: the page greys back and takes a '
                            'dot hatch, the way a poster under another poster reads'),
         'ramp': dict(display=96, title=26, sheetTitle=24, search=16, row=16, body=14, label=12,
-                     caption=11, section=11),
+                     caption=11, section=11, state=11),
         'family': 'pixel',
     },
 }

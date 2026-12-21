@@ -36,7 +36,8 @@
       "body": 14,
       "label": 12,
       "caption": 11,
-      "section": 11
+      "section": 11,
+      "state": 12
     }
   },
   "grid": {
@@ -343,6 +344,18 @@
       "heightDp": 68,
       "insetDp": 10,
       "type": "body"
+    },
+    "rowAction": {
+      "surface": "terminal",
+      "edge": "bracket",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 28,
+      "insetDp": 8,
+      "type": "label"
     },
     "toast": {
       "surface": "terminal",

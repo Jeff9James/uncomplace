@@ -10,9 +10,9 @@ import app.uncomplace.ui.components.ControlPermissionRow
  * One permission, as a row the user can actually hit.
  *
  * The whole row is the target: before this, only the trailing button could be tapped, so a row
- * that looked like a row did nothing. The row always states its own state in the same place,
- * because an empty space is not a state. Tapping it opens whatever mechanism grants that
- * permission, whether or not it is already granted.
+ * that looked like a row did nothing. While the permission is not granted the row carries the
+ * Allow; once it is granted the Allow goes and the state carries the accent and a tick, because a
+ * state is not an action.
  *
  * The drawing belongs to the theme, through [ControlPermissionRow]: this row is on three pages,
  * and a Material row in the middle of a themed page is the seam a person notices first.
@@ -31,6 +31,7 @@ fun PermissionRow(
         granted = granted,
         grantedLabel = stringResource(R.string.filter_granted),
         notGrantedLabel = stringResource(R.string.filter_not_granted),
+        actionLabel = stringResource(R.string.permission_banner_action),
         onGrant = onGrant,
         modifier = modifier,
     )

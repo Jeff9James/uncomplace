@@ -94,8 +94,9 @@ def settings_page(p, y0=0, banner=False, compact=False):
         ('Dim after sunset', 'Follows the sun at this latitude.', True),
         ('Hide on the lock screen', 'The filter stays on when the phone locks.', False),
     ]
-    if compact:
-        rows = rows[:1]
+    # One toggle row is enough on the strip: the page also has two permission rows and a slider,
+    # and a page cut through a control reads as a layout fault rather than a scroll.
+    rows = rows[:1]
     for title, description, on in rows:
         bottom = p.row([M, y, x1, y + hh], title, description=description, reserve=tw + 14 * S)
         mid = (y + bottom) / 2
@@ -107,6 +108,8 @@ def settings_page(p, y0=0, banner=False, compact=False):
     ph = p.rule('permissionRow')['heightDp'] * S
     y = p.permission_row([M, y, x1, y + ph], 'Notifications',
                          'Needed to tell you a schedule ran.', False) + 10 * S
+    y = p.permission_row([M, y, x1, y + ph], 'Overlay',
+                         'Lets the filter draw over other apps.', True) + 10 * S
 
     y = section(p, y + 8 * S, 'INTENSITY')
     p.text((M, y), 'Warmth', 'body')

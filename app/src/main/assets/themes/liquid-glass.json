@@ -38,7 +38,8 @@
       "body": 15,
       "label": 13,
       "caption": 11,
-      "section": 12
+      "section": 12,
+      "state": 13
     }
   },
   "grid": {
@@ -363,9 +364,21 @@
       "tint": "adaptive",
       "shape": "rounded",
       "radiusDp": 20,
-      "heightDp": 76,
+      "heightDp": 82,
       "insetDp": 16,
       "type": "body"
+    },
+    "rowAction": {
+      "surface": "glass",
+      "edge": "rim",
+      "light": "directional",
+      "shadow": "contact",
+      "tint": "accent",
+      "shape": "capsule",
+      "radiusDp": 16,
+      "heightDp": 32,
+      "insetDp": 14,
+      "type": "label"
     },
     "toast": {
       "surface": "glass",

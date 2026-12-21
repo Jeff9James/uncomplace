@@ -358,26 +358,36 @@ class Painter:
                       'title' if kind != 'terminal' else 'row', anchor='rm')
         return y1
 
-    def permission_row(self, rect, title, note, granted, on='Granted', off='Not granted'):
-        """A permission row: what it is, what its state is, and that it can be tapped.
+    def permission_row(self, rect, title, note, granted, on='Granted', off='Not granted',
+                       action='Allow'):
+        """A permission row: what it is, what its state is, and the action that asks for it.
 
-        The state is never an empty space. A terminal brackets it, a printed block sets it in the
-        row's own ink, glass puts it in the accent when it is granted.
+        Not granted means the row carries its action; granted means the action goes and the state
+        carries the accent and a tick. The state is set in its own role, smaller than the row's
+        title and on the title's baseline - at the title's size it reads as a second title.
         """
         rule = self.rule('permissionRow')
         kind = rule.get('surface', 'none')
         x0, y0, x1, given = rect
         inset = rule.get('insetDp', 12) * S
-        state = (on if granted else off)
-        label = f'[ {state.upper()} ]' if kind == 'terminal' else state
-        sw = self.width(label, rule.get('type', 'label'))
-        avail = (x1 - inset - sw - 12 * S) - (x0 + inset)
+        state = on if granted else off
+        state_label = f'[ {state.upper()} ]' if kind == 'terminal' else state
+        state_role = 'state'
+        sw = self.width(state_label, state_role) + (12 * S if granted else 0)
+
+        ar = self.rule('rowAction')
+        ah = min(ar.get('heightDp', 32) * S, (given - y0) - 2 * inset)
+        aw = self.width(action, ar.get('type', 'label')) + 2 * ar.get('insetDp', 12) * S
+        action_w = 0 if granted else aw + 10 * S
+
+        avail = (x1 - inset - action_w - sw - 10 * S) - (x0 + inset)
         role, lines = self.fit(title, rule.get('type', 'body'), avail, wrap_ok=True)
         drole, dlines = self.fit(note, 'caption', avail, wrap_ok=True)
         lh = self.size(role) * S * 1.2
+        slh = self.size(state_role) * S * 1.2
         dlh = self.size(drole) * S * 1.2
         border = 3 * S if kind == 'block' else (1 * S if rule.get('edge') not in ('none', None) else 0)
-        need = 2 * inset + lh * len(lines) + 4 * S + dlh * len(dlines) + border
+        need = 2 * inset + max(lh, slh) + 4 * S + dlh * len(dlines) + border
         y1 = max(given, y0 + need)
         if y1 > given + 0.5:
             self.grown.append((f'permissionRow: {title}', round((given - y0) / S, 1),
@@ -386,14 +396,53 @@ class Painter:
             self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (200,), width=1)
         else:
             self.surface([x0, y0, x1, y1], rule)
+
         top = y0 + (y1 - y0 - (need - 2 * inset)) / 2 + inset
-        self.text((x0 + inset, top), lines[0], role, anchor='la')
+        baseline = top + lh * 0.8
+        self.text((x0 + inset, baseline), lines[0], role, anchor='ls')
+
+        sx = x1 - inset - action_w
+        if granted:
+            tick = 5 * S
+            self.d.line([sx - sw + 1 * S, baseline - tick * 0.9,
+                         sx - sw + tick * 0.5, baseline - tick * 0.2],
+                        fill=self.accent[:3] + (255,), width=max(1, int(1.6 * S)))
+            self.d.line([sx - sw + tick * 0.5, baseline - tick * 0.2,
+                         sx - sw + tick * 1.6, baseline - tick * 1.7],
+                        fill=self.accent[:3] + (255,), width=max(1, int(1.6 * S)))
+            self.text((sx, baseline), state_label, state_role, anchor='rs', colour=self.accent)
+        else:
+            self.text((sx, baseline), state_label, state_role, anchor='rs',
+                      colour=self.ink[:3] + (165,))
+            bx1 = x1 - inset
+            bx0 = bx1 - aw
+            by0 = (y0 + y1) / 2 - ah / 2
+            self.row_action([bx0, by0, bx1, by0 + ah], action, ar)
+
         for i, line in enumerate(dlines):
             self.text((x0 + inset, top + lh + 4 * S + i * dlh), line, drole, anchor='la',
                       colour=self.ink[:3] + (170,))
-        self.text((x1 - inset, (y0 + y1) / 2), label, rule.get('type', 'label'), anchor='rm',
-                  colour=self.accent if granted else self.ink[:3] + (190,))
         return y1
+
+    def row_action(self, rect, label, rule):
+        """The action inside a row, in the theme's own language."""
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, y1 = rect
+        if kind == 'terminal':
+            self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (210,), width=1)
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, rule.get('type', 'label'),
+                      anchor='mm')
+            return
+        self.surface(rect, rule)
+        if rule.get('tint') == 'accent':
+            self.d.rounded_rectangle([x0, y0, x1, y1],
+                                     radius=self.shape_radius(rule, rect),
+                                     fill=self.accent[:3] + (255,))
+            self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, rule.get('type', 'label'),
+                      anchor='mm', colour=self.on_accent)
+            return
+        self.text(((x0 + x1) / 2, (y0 + y1) / 2), label, rule.get('type', 'label'),
+                  anchor='mm')
 
     def top_bar(self, rect, title, back=True):
         rule = self.rule('topBar')

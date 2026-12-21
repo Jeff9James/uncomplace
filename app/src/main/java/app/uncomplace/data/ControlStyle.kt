@@ -32,6 +32,7 @@ enum class Control(val id: String, val label: String) {
     DRAWER_ROW("drawerRow", "Drawer row"),
     ICON_BUTTON("iconButton", "Round icon button"),
     PERMISSION_ROW("permissionRow", "Permission row with state"),
+    ROW_ACTION("rowAction", "Action inside a row"),
     TOAST("toast", "Toast"),
     ;
 

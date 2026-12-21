@@ -650,7 +650,11 @@ data class TypeStyle(
         val FAMILIES = setOf(FAMILY_ALLO, FAMILY_PIXEL, FAMILY_MONO)
         /** The roles a ramp can set. A role the app asks for and the theme omits uses the default. */
         val RAMP_ROLES = setOf(
-            "display", "title", "sheetTitle", "search", "row", "body", "label", "caption", "section",
+            "display", "title", "sheetTitle", "search", "row", "body", "label", "caption",
+            "section",
+            // A state is its own role: it is smaller than the row's title, because it is not a
+            // second title. "Not granted" set at the title's size reads as another heading.
+            "state",
         )
     }
 }

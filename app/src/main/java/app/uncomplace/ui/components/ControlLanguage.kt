@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -545,11 +546,76 @@ fun ControlRow(
 }
 
 /**
- * A permission row: what it is, what its state is, and a tap that asks for it.
+ * An action inside a row: Allow, on a permission that is not granted yet.
  *
- * The state is part of the row in every theme - glass says it in the accent, a terminal brackets
- * it, a printed block sets it in a cell - because an empty space is not a state, and because the
- * same row appears on three pages and must read the same on all of them.
+ * A row that can be tapped has to look like it can be tapped, and the action is a control of its
+ * own in the contract, because how a button looks inside a row is a theme decision: a glass
+ * capsule, a bracketed terminal cell, a printed block.
+ */
+@Composable
+fun ControlRowAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rule = controlRule(Control.ROW_ACTION)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
+    val tinted = rule.tint == ControlRule.TINT_ACCENT
+    ControlSurface(
+        control = Control.ROW_ACTION,
+        modifier = modifier
+            .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
+            .clickable(onClick = onClick),
+        contentPadding = rule.insetDp.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .then(if (tinted) Modifier.drawBehind { drawRect(accent) } else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = controlTextStyle(Control.ROW_ACTION),
+                color = if (tinted) MaterialTheme.colorScheme.onPrimary else ink,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** A tick, drawn: a theme's face may not have the character, and a box is not a tick. */
+@Composable
+private fun CheckGlyph(colour: Color, size: Dp) {
+    Canvas(Modifier.size(size)) {
+        val stroke = 1.8.dp.toPx()
+        drawLine(
+            colour,
+            Offset(this.size.width * 0.18f, this.size.height * 0.55f),
+            Offset(this.size.width * 0.42f, this.size.height * 0.78f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            colour,
+            Offset(this.size.width * 0.42f, this.size.height * 0.78f),
+            Offset(this.size.width * 0.84f, this.size.height * 0.24f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/**
+ * A permission row: what it is, what its state is, and the action that asks for it.
+ *
+ * While it is not granted the row carries its action - an Allow, drawn with the row-action rule,
+ * because a row that can be tapped has to look like it can be tapped. Once it is granted the
+ * action goes and the state carries the accent and a tick: a state is not an action, and leaving
+ * a button on a granted permission invites a second tap that does nothing.
+ *
+ * The state is set in its own type role, smaller than the row's title, and on the title's
+ * baseline. Set at the title's size it reads as a second title, which is the fault it had.
  */
 @Composable
 fun ControlPermissionRow(
@@ -558,6 +624,7 @@ fun ControlPermissionRow(
     granted: Boolean,
     grantedLabel: String,
     notGrantedLabel: String,
+    actionLabel: String,
     onGrant: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -565,7 +632,7 @@ fun ControlPermissionRow(
     val accent = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface
     val terminal = rule.surface == ControlRule.SURFACE_TERMINAL
-    val state = if (granted) grantedLabel else notGrantedLabel
+    val stateStyle = controlTextStyleFor("state")
     ControlSurface(
         control = Control.PERMISSION_ROW,
         modifier = modifier
@@ -574,24 +641,48 @@ fun ControlPermissionRow(
             .clickable(onClick = onGrant),
         contentPadding = rule.insetDp.dp,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                ProvideTextStyle(controlTextStyle(Control.PERMISSION_ROW)) { Text(title) }
-                Spacer(Modifier.height(2.dp))
-                ProvideTextStyle(
-                    MaterialTheme.typography.bodySmall.copy(color = ink.copy(alpha = 0.75f)),
-                ) { Text(note) }
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                ProvideTextStyle(controlTextStyle(Control.PERMISSION_ROW)) {
+                    Text(
+                        text = title,
+                        modifier = Modifier
+                            .weight(1f)
+                            .alignByBaseline(),
+                    )
+                }
+                if (granted) {
+                    Spacer(Modifier.width(8.dp))
+                    CheckGlyph(colour = accent, size = 14.dp)
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = grantedLabel,
+                        style = stateStyle,
+                        color = accent,
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                } else {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (terminal) "[ ${notGrantedLabel.uppercase()} ]" else notGrantedLabel,
+                        style = stateStyle,
+                        color = ink.copy(alpha = 0.65f),
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    ControlRowAction(
+                        label = actionLabel,
+                        onClick = onGrant,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = if (terminal) "[ ${state.uppercase()} ]" else state,
-                style = controlTextStyle(Control.PERMISSION_ROW),
-                color = if (granted) accent else ink.copy(alpha = 0.7f),
-                maxLines = 1,
-            )
+            Spacer(Modifier.height(2.dp))
+            ProvideTextStyle(
+                MaterialTheme.typography.bodySmall.copy(color = ink.copy(alpha = 0.75f)),
+            ) { Text(note) }
         }
     }
 }

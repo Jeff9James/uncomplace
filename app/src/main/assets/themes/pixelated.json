@@ -38,7 +38,8 @@
       "body": 14,
       "label": 12,
       "caption": 11,
-      "section": 11
+      "section": 11,
+      "state": 11
     }
   },
   "grid": {
@@ -333,6 +334,18 @@
       "shape": "square",
       "radiusDp": 0,
       "heightDp": 72,
+      "insetDp": 10,
+      "type": "label"
+    },
+    "rowAction": {
+      "surface": "block",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "hard",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 36,
       "insetDp": 10,
       "type": "label"
     },
