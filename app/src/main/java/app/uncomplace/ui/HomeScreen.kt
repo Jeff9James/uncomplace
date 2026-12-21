@@ -87,6 +87,7 @@ import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WidgetSlot
 import app.uncomplace.data.WidgetStore
@@ -107,6 +108,7 @@ import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
+import app.uncomplace.ui.pie.PieLayer
 import app.uncomplace.ui.widgets.StackEditorDialog
 import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.ui.widgets.appIcon
@@ -144,6 +146,7 @@ fun HomeScreen(
     state: HomeUiState,
     settings: SettingsStore,
     widgets: WidgetStore,
+    pie: PieStore? = null,
     frameStats: FrameStats,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onSetAsDefault: () -> Unit,
@@ -484,6 +487,18 @@ fun HomeScreen(
             }
 
 
+        // The pie: a handle on the edge and the ring it opens. It sits above the grid and below
+        // the settings page, so the ring draws over icons but never over a sheet.
+        if (pie != null) {
+            PieLayer(
+                setup = pie.setup,
+                apps = state.apps,
+                recent = pie.recent,
+                onLaunch = onLaunch,
+                onRecordLaunch = pie::recordLaunch,
+            )
+        }
+
         // The mark that names the app is the door into its settings. It sits in the launcher's
         // own top band, under the status bar inset rather than inside the system's status bar,
         // because the system owns that band and eats touches there. It is a sibling of the
@@ -524,6 +539,8 @@ fun HomeScreen(
                     // The theme picker previews the home screen with the icons already in hand,
                     // so a theme can be judged without applying it first.
                     previewApps = state.apps.take(PREVIEW_APP_COUNT),
+                    apps = state.apps,
+                    pie = pie,
                 )
             }
         }
