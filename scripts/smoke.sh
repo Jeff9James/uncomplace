@@ -83,33 +83,69 @@ X1=$1
 Y1=$2
 X2=$3
 Y2=$4
-# The middle of the mark itself, dragged inward past the open distance.
+# The middle of the mark itself.
 EDGE=$(( (X1 + X2) / 2 ))
 MIDDLE=$(( (Y1 + Y2) / 2 ))
 INWARD=$(( EDGE - 160 * DENSITY / 160 ))
-echo "handle bounds [$X1,$Y1][$X2,$Y2] on ${WIDTH}x${HEIGHT}; swiping from $EDGE to $INWARD at y=$MIDDLE"
+echo "handle bounds [$X1,$Y1][$X2,$Y2] on ${WIDTH}x${HEIGHT}, density ${DENSITY}"
+
+# Does the ring show up? The slices carry the action names and none of them is in the tree until
+# the ring is up, so this is the assertion. A screenshot alone does not say it.
+
+# A tap first, because that is what he says he does: "clicking the handle does nothing at all".
+# A tap and a drag travel different paths on the phone, so which one fails is the answer.
+echo "tapping the handle at $EDGE,$MIDDLE"
+adb shell input tap "$EDGE" "$MIDDLE" || true
+sleep 2
+adb exec-out screencap -p > shots/pie-tap.png
+TAP_OPENED=0
+attempt=0
+while [ "$attempt" -lt 3 ]; do
+  adb shell uiautomator dump --compressed /sdcard/after.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/after.xml shots/after.xml > /dev/null 2>&1 || true
+  if grep -q 'content-desc="Flashlight"' shots/after.xml 2>/dev/null; then TAP_OPENED=1; break; fi
+  attempt=$((attempt + 1))
+  sleep 2
+done
+if [ "$TAP_OPENED" = "1" ]; then
+  echo "the ring opened on a tap"
+  cp shots/after.xml shots/after-tap.xml
+  adb shell input keyevent 4 > /dev/null 2>&1 || true
+  sleep 2
+else
+  echo "the ring did not open on a tap"
+fi
+
+echo "swiping from $EDGE to $INWARD at y=$MIDDLE"
 # Slow enough for the drag threshold to be crossed rather than read as a fling.
 adb shell input swipe "$EDGE" "$MIDDLE" "$INWARD" "$MIDDLE" 900 || true
 sleep 2
 adb exec-out screencap -p > shots/pie-open.png
 echo "captured the pie"
 
-# And whether it actually opened: the ring's slices carry the app and action names, and none of
-# them is in the tree until the ring is up. A screenshot alone does not say that.
-opened=0
+SWIPE_OPENED=0
 attempt=0
 while [ "$attempt" -lt 3 ]; do
   adb shell uiautomator dump --compressed /sdcard/after.xml > /dev/null 2>&1 || true
   adb pull /sdcard/after.xml shots/after.xml > /dev/null 2>&1 || true
-  if grep -q 'content-desc="Flashlight"' shots/after.xml 2>/dev/null; then opened=1; break; fi
+  if grep -q 'content-desc="Flashlight"' shots/after.xml 2>/dev/null; then SWIPE_OPENED=1; break; fi
   attempt=$((attempt + 1))
-  sleep 3
+  sleep 2
 done
-if [ "$opened" = "1" ]; then
-  echo "the ring opened: its slices are in the tree after the swipe"
+if [ "$SWIPE_OPENED" = "1" ]; then
+  echo "the ring opened on the swipe"
+  cp shots/after.xml shots/after-swipe.xml
 else
-  echo "the ring did not open: no slice is in the tree after the swipe on the handle"
+  echo "the ring did not open on the swipe"
+fi
+
+if [ "$TAP_OPENED" = "0" ] && [ "$SWIPE_OPENED" = "0" ]; then
+  echo "neither a tap nor a swipe on the handle's own bounds opened the ring"
   echo "ring-closed" > ring-closed.txt
+fi
+if [ "$TAP_OPENED" = "1" ] && [ "$SWIPE_OPENED" = "0" ]; then
+  echo "a tap opens the ring and a swipe does not: the drag is not reaching the app"
+  echo "tap-only" > tap-only.txt
 fi
 sleep 4
 adb exec-out screencap -p > shots/pie-after.png
