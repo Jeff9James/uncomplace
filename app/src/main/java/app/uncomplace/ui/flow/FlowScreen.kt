@@ -2,6 +2,7 @@ package app.uncomplace.ui.flow
 
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
+import app.uncomplace.ui.settings.rememberAccessGranted
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -83,7 +84,9 @@ fun FlowScreen(onBack: () -> Unit) {
     var showingSchema by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var recording by remember { mutableStateOf(false) }
-    var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    // Read through the shared permission state, so a grant made in the system settings app
+    // clears this the moment the page is back in front instead of only after a restart.
+    val overlayGranted = rememberAccessGranted(Access.OVERLAY)
     var accessibilityOn by remember { mutableStateOf(accessibilityEnabled(context)) }
 
     Scaffold(

@@ -116,7 +116,7 @@
     <string name="filter_pocket">Pocket mode</string>
     <string name="filter_pocket_note">The veil comes on when the proximity sensor is covered.</string>
     <string name="filter_permissions">Permissions</string>
-    <string name="filter_permissions_note">Each one opens the system screen that grants it.</string>
+    <string name="filter_permissions_note">Tap a row to allow it. Some open a system screen, some ask right here.</string>
     <string name="filter_perm_overlay">Draw over other apps</string>
     <string name="filter_perm_overlay_note">The dim layer and the veil are windows over other apps.</string>
     <string name="filter_perm_write">Write settings</string>

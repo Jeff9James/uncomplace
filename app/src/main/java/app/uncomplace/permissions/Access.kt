@@ -26,7 +26,12 @@ enum class Access(val key: String) {
     ACCESSIBILITY("accessibility"),
     ;
 
-    fun isGranted(context: Context): Boolean = when (this) {
+    fun isGranted(context: Context): Boolean {
+        AccessProbe.override?.let { return it(this, context) }
+        return grantedInSystem(context)
+    }
+
+    private fun grantedInSystem(context: Context): Boolean = when (this) {
         OVERLAY -> Settings.canDrawOverlays(context)
         NOTIFICATIONS -> enabledListeners(context).contains(
             ComponentName(context, RuleService::class.java).flattenToString(),
@@ -53,4 +58,15 @@ enum class Access(val key: String) {
         fun enabledServices(context: Context): String =
             Settings.Secure.getString(context.contentResolver, "enabled_accessibility_services").orEmpty()
     }
+}
+
+/**
+ * A seam for tests.
+ *
+ * The system's answer is what production reads. Robolectric's app-ops shadow does not always
+ * answer the same question the platform does for overlay access, so a test that needs to change a
+ * permission mid-screen sets it here instead of pretending to be the system.
+ */
+internal object AccessProbe {
+    var override: ((Access, Context) -> Boolean)? = null
 }
