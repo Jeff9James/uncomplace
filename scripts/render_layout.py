@@ -8,7 +8,16 @@ It draws in dp at 2x, the same box the app's own screenshots use: 360x800 dp, 72
 """
 import json
 import sys
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+from glass_material import (
+    adaptive_tint, draw_glass, draw_glyph, glass_field, glass_of, normalise_light, sd_round_rect,
+)
+
+# The wallpaper a glass theme is shown on. The same file the app's preview harness loads, so the
+# sheet and the CI render are the same ground and can be compared.
+GLASS_WALLPAPER = 'app/src/main/assets/wallpapers/detail.png'
 
 S = 2  # dp -> px
 W_DP, H_DP = 360, 800
@@ -75,6 +84,8 @@ class Theme:
         self.texture = data.get('texture', {})
         self.surfaces = data.get('surfaces', {})
         self.wallpaper = data.get('wallpaper', {})
+        # The wallpaper as drawn, before anything sits on it: what a glass shape samples.
+        self.backdrop = None
 
     def g(self, key, default):
         return self.grid.get(key, default)
@@ -153,6 +164,15 @@ def draw_icon(img, x, y, side_dp, app, theme):
     x, y = int(x * S), int(y * S)
     ink = theme.colour('onSurface', '#FFFFFF')
     style = theme.icon.get('style', 'plain')
+    if style == 'glass' and theme.backdrop is not None:
+        mat = glass_of(theme)
+        draw_glass(img, theme.backdrop, x / S, y / S, side_dp, side_dp,
+                   mat['cornerRadiusDp'], mat)
+        inner = max(0.0, mat['cornerRadiusDp'] - mat['insetDp'])
+        glyph = side_dp * mat['glyphScale']
+        draw_glyph(img, (x + (side - glyph * S) / 2) / S, (y + (side - glyph * S) / 2) / S,
+                   glyph, app, inner)
+        return
     tile = Image.new('RGBA', (side, side), (0, 0, 0, 0))
     d = ImageDraw.Draw(tile)
     if style == 'monochrome':
@@ -207,6 +227,17 @@ def fit_label(text, size_dp, weight, rond, tracking_em, max_width_dp, lines=1):
     return size, f, tracking_em * size * S
 
 
+def text_with_shadow(d, xy, text, font, fill, theme, anchor='la'):
+    """A name on a photograph needs a shadow to be read; a name on a black panel does not."""
+    if glass_of(theme)['enabled']:
+        # On a photograph a name needs more than a drop shadow: a one-pixel dark ring round every
+        # glyph, then the shadow under it. The app gets this from the platform shadow; the
+        # reference renderer has to draw it.
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 2)):
+            d.text((xy[0] + dx, xy[1] + dy), text, font=font, fill=(0, 0, 0, 215), anchor=anchor)
+    d.text(xy, text, font=font, fill=fill, anchor=anchor)
+
+
 def draw_tile(img, x_dp, y_dp, cell_w_dp, app, theme, row=False, index=-1):
     """One app, drawn as the app draws it: icon centred, name under it, or a row."""
     ink = theme.colour('onSurface', '#FFFFFF')
@@ -234,7 +265,8 @@ def draw_tile(img, x_dp, y_dp, cell_w_dp, app, theme, row=False, index=-1):
             max_w = x_dp + cell_w_dp - tx - 2
             size, f, spacing = fit_label(name, 13 * theme.type.get('scale', 1), weight, rond,
                                          tracking, max_w)
-            d.text((tx * S, (y + 9 + icon_dp / 2) * S), name, font=f, fill=ink, anchor='lm')
+            text_with_shadow(d, (tx * S, (y + 9 + icon_dp / 2) * S), name, f, ink, theme,
+                             anchor='lm')
         row_h = 9 + max(icon_dp, 13) + 9
         d.line([x_dp * S, (y + row_h + 2) * S, (x_dp + cell_w_dp) * S, (y + row_h + 2) * S],
                fill=ink[:3] + (36,), width=1)
@@ -252,7 +284,8 @@ def draw_tile(img, x_dp, y_dp, cell_w_dp, app, theme, row=False, index=-1):
                                  cell_w_dp - 4, lines)
     d = ImageDraw.Draw(img)
     if lines == 1:
-        d.text(((x_dp + cell_w_dp / 2) * S, y * S), name, font=f, fill=ink, anchor='ma')
+        text_with_shadow(d, ((x_dp + cell_w_dp / 2) * S, y * S), name, f, ink, theme,
+                         anchor='ma')
         y += size * 1.4
     else:
         words = name.split(' ')
@@ -263,10 +296,11 @@ def draw_tile(img, x_dp, y_dp, cell_w_dp, app, theme, row=False, index=-1):
                 line1 = candidate
             else:
                 line2 = (line2 + ' ' + w).strip()
-        d.text(((x_dp + cell_w_dp / 2) * S, y * S), line1, font=f, fill=ink, anchor='ma')
+        text_with_shadow(d, ((x_dp + cell_w_dp / 2) * S, y * S), line1, f, ink, theme,
+                         anchor='ma')
         if line2:
-            d.text(((x_dp + cell_w_dp / 2) * S, (y + size * 1.4) * S), line2, font=f, fill=ink,
-                   anchor='ma')
+            text_with_shadow(d, ((x_dp + cell_w_dp / 2) * S, (y + size * 1.4) * S), line2, f,
+                             ink, theme, anchor='ma')
         y += size * 1.4 * 2
     return (y - y_dp) + 10
 
@@ -548,26 +582,54 @@ def draw_texture(img, theme):
     img.alpha_composite(layer)
 
 
+def draw_dock(img, theme, apps, height_dp=H_DP):
+    """The dock: one sheet of the material across the foot of the screen, apps inside it."""
+    mat = glass_of(theme)
+    sheet_r = theme.surfaces.get('cornerRadiusDp', 30)
+    height = 76
+    x = 12
+    width = W_DP - 24
+    y = height_dp - 12 - height
+    draw_glass(img, theme.backdrop, x, y, width, height, sheet_r, mat)
+    # The radius the apps inside the sheet are set at: the sheet's, less its own padding.
+    inner = max(0.0, sheet_r - 12)
+    size = 52
+    gap = (width - 24 - 4 * size) / 3
+    for i, app in enumerate(apps[:4]):
+        gx = x + 12 + i * (size + gap)
+        gy = y + (height - size) / 2
+        draw_glyph(img, gx, gy, size, app, inner)
+
+
 def render(theme_path, time_text="9:41", date_text="MONDAY 21 DECEMBER",
            short_date="MON 21 DEC", height_dp=H_DP):
     data = json.load(open(theme_path))
     theme = Theme(data)
+    glass = glass_of(theme)
     img = Image.new('RGBA', (W_DP * S, height_dp * S), theme.colour('background', '#101014'))
     d = ImageDraw.Draw(img)
 
     if not theme.wallpaper.get('solid', False):
-        # The preview's stand-in wallpaper: the theme's accent washing down into its ground.
-        top = theme.colour('primary', '#FF9E64')
-        grad = Image.new('RGBA', img.size, (0, 0, 0, 0))
-        gd = ImageDraw.Draw(grad)
-        for y in range(img.size[1]):
-            t = y / img.size[1]
-            if t <= 0.55:
-                a = 0.55 * (1 - t / 0.55)
-            else:
-                a = 0.0
-            gd.line([0, y, img.size[0], y], fill=top[:3] + (int(255 * a),))
-        img.alpha_composite(grad)
+        if glass['enabled']:
+            # Refraction is invisible on a flat ground, so a glass theme is rendered on a
+            # wallpaper with edges in it. In the app this is the user's own wallpaper.
+            img = Image.open(GLASS_WALLPAPER).convert('RGBA')
+            if img.size != (W_DP * S, height_dp * S):
+                img = img.resize((W_DP * S, height_dp * S), Image.LANCZOS)
+            d = ImageDraw.Draw(img)
+        else:
+            # The preview's stand-in wallpaper: the theme's accent washing down into its ground.
+            top = theme.colour('primary', '#FF9E64')
+            grad = Image.new('RGBA', img.size, (0, 0, 0, 0))
+            gd = ImageDraw.Draw(grad)
+            for y in range(img.size[1]):
+                t = y / img.size[1]
+                if t <= 0.55:
+                    a = 0.55 * (1 - t / 0.55)
+                else:
+                    a = 0.0
+                gd.line([0, y, img.size[0], y], fill=top[:3] + (int(255 * a),))
+            img.alpha_composite(grad)
         scrim = theme.wallpaper.get('scrim', 0.35)
         colour = hexcol(theme.surfaces.get('scrimColor', '#000000'))
         sc = Image.new('RGBA', img.size, (0, 0, 0, 0))
@@ -580,6 +642,11 @@ def render(theme_path, time_text="9:41", date_text="MONDAY 21 DECEMBER",
                 a = scrim * 0.4 + (scrim * 0.6) * ((t - 0.32) / 0.68)
             sd.line([0, y, img.size[0], y], fill=colour[:3] + (int(255 * max(0, min(1, a))),))
         img.alpha_composite(sc)
+
+    # What the glass samples: the wallpaper and the scrim, before anything sits on top of it. The
+    # shader samples the wallpaper bitmap, not the icons, so the same is true here.
+    theme.backdrop = np.asarray(img.convert('RGB'), dtype=np.float64)
+    d = ImageDraw.Draw(img)
 
     draw_texture(img, theme)
 
@@ -602,7 +669,11 @@ def render(theme_path, time_text="9:41", date_text="MONDAY 21 DECEMBER",
     footer_h = 0
     if theme.footer.get('style') in ('rule', 'status'):
         footer_h = 26 if theme.footer.get('style') == 'status' else 12
-    limit = height_dp - footer_h - 4
+    # A dock is a band at the foot of the screen: the grid stops above it, it never runs under it.
+    dock_h = 0
+    if glass['enabled'] and glass['dock']:
+        dock_h = 76 + 22
+    limit = height_dp - footer_h - dock_h - 4
 
     index = 0
     while y < limit and index < len(APPS) * 3:
@@ -622,6 +693,9 @@ def render(theme_path, time_text="9:41", date_text="MONDAY 21 DECEMBER",
             row_h = max(row_h, h)
             index += 1
         y += row_h + vgap
+
+    if glass['enabled'] and glass['dock']:
+        draw_dock(img, theme, APPS, height_dp)
 
     if placement == 'bottom':
         y = draw_clock(img, theme, start, min(y + 6, height_dp - 90), content_w, time_text,

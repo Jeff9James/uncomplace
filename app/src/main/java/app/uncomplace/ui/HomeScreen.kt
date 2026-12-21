@@ -54,6 +54,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -64,6 +65,7 @@ import androidx.compose.runtime.setValue
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
@@ -82,6 +84,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
@@ -107,6 +110,7 @@ import app.uncomplace.json.ModOverlay
 import app.uncomplace.json.rememberJsonFacts
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
+import app.uncomplace.ui.components.AppGlyph
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.ThemeClock
 import app.uncomplace.ui.components.TextureLayer
@@ -120,6 +124,10 @@ import app.uncomplace.ui.panel.PanelReadoutBlock
 import app.uncomplace.ui.panel.PanelStatusLine
 import app.uncomplace.ui.panel.PanelReadings
 import app.uncomplace.ui.panel.rememberPanelReadings
+import app.uncomplace.ui.components.GlassBackdrop
+import app.uncomplace.ui.components.GlassDock
+import app.uncomplace.ui.components.LiquidGlassSurface
+import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
@@ -133,6 +141,8 @@ import app.uncomplace.ui.widgets.widgetOffersByApp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import app.uncomplace.data.WallpaperBackdrop
@@ -144,6 +154,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import app.uncomplace.data.FooterStyle
+import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.theme.LocalMotionTokens
 import app.uncomplace.ui.theme.LocalReducedMotion
@@ -300,6 +311,46 @@ fun HomeScreen(
         if (reducedMotion) contentAlpha.snapTo(1f) else contentAlpha.animateTo(1f, Motion.enterSpec())
     }
 
+    // The glass material samples the wallpaper itself, so it needs the sharp capture at the size
+    // of the screen, once, and the cover transform that puts it there. A blurred copy comes along
+    // for the fallback path on devices that cannot run the shader.
+    val glass = themeset.glass
+    val screenWidthPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenWidthDp.dp.toPx()
+    }
+    val screenHeightPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenHeightDp.dp.toPx()
+    }
+    val glassBackdrop by produceState<GlassBackdrop?>(
+        initialValue = null,
+        glass.draws(),
+        screenWidthPx,
+        screenHeightPx,
+    ) {
+        if (!glass.draws()) {
+            value = null
+            return@produceState
+        }
+        val sharp = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
+        val soft = WallpaperBackdrop.get(context, screenWidthPx.toInt(), true)
+        value = if (sharp == null) {
+            null
+        } else {
+            val scale = maxOf(
+                screenWidthPx / sharp.width.coerceAtLeast(1),
+                screenHeightPx / sharp.height.coerceAtLeast(1),
+            )
+            GlassBackdrop(
+                bitmap = sharp,
+                blurred = soft,
+                scale = scale,
+                offsetX = (screenWidthPx - sharp.width * scale) / 2f,
+                offsetY = (screenHeightPx - sharp.height * scale) / 2f,
+            )
+        }
+    }
+
+    CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
     Box(modifier = Modifier.fillMaxSize()) {
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.
@@ -309,7 +360,12 @@ fun HomeScreen(
             // photograph with things on it, so the wallpaper is not behind it at all.
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         } else {
-            if (wallpaperBlur) {
+            // Glass refracts what is behind it. Blurring the wallpaper first would average away
+            // the detail the rim is meant to bend, so a glass theme draws the sharp capture and
+            // lets its own material be the only thing between the photo and the eye.
+            if (glass.draws()) {
+                SharpWallpaper()
+            } else if (wallpaperBlur) {
                 BlurredWallpaper()
             }
             WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
@@ -357,7 +413,10 @@ fun HomeScreen(
                         end = themeset.grid.endInsetDp().dp,
                         top = innerPadding.calculateTopPadding() + topInset +
                             if (panel) 6.dp else 4.dp,
-                        bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
+                        // A glass theme keeps a band at the foot of the screen for its dock, so
+                        // the last row of icons ends above the sheet instead of under it.
+                        bottom = innerPadding.calculateBottomPadding() + navBarBottom +
+                            if (glass.draws() && glass.dock) 98.dp else 76.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
@@ -678,6 +737,20 @@ fun HomeScreen(
         )
     }
 
+    // The dock is one sheet of the material, not a row of separate pills: one refraction across
+    // the whole width, with the apps inside it at the concentric radius.
+    if (glass.draws() && glass.dock && state.apps.isNotEmpty()) {
+        GlassDock(
+            apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
+            glass = glass,
+            sheetRadiusDp = themeset.surfaces.cornerRadiusDp,
+            iconSizeDp = iconSizeDp,
+            bottomInset = navBarBottom,
+            onLaunch = onLaunch,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+
     if (selection.isNotEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             SelectionBar(
@@ -692,6 +765,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(bottom = 88.dp + navBarBottom),
             )
         }
+    }
     }
 }
 
@@ -744,6 +818,32 @@ private fun BlurredWallpaper() {
     }
     val backdrop by produceState<android.graphics.Bitmap?>(initialValue = null, widthPx) {
         value = WallpaperBackdrop.get(context, widthPx, true)
+    }
+    backdrop?.let { bitmap ->
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/**
+ * The wallpaper, sharp, drawn by the launcher.
+ *
+ * A glass theme needs the photo itself, not a blurred average of it: the bend at a glass rim is
+ * only visible where the wallpaper has an edge to bend, and a blur is the one thing that removes
+ * every edge. This is the same cached capture the blurred path uses, with the blur left off.
+ */
+@Composable
+private fun SharpWallpaper() {
+    val context = LocalContext.current
+    val widthPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenWidthDp.dp.roundToPx()
+    }
+    val backdrop by produceState<android.graphics.Bitmap?>(initialValue = null, widthPx) {
+        value = WallpaperBackdrop.get(context, widthPx, false)
     }
     backdrop?.let { bitmap ->
         Image(

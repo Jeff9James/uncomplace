@@ -319,8 +319,13 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
     val themeset = LocalThemeset.current
     val palette = LocalResolvedPalette.current
     val iconStyle = themeset.icon
-    val plate = plateColorFor(iconStyle, palette)
-    val sidePx = with(LocalDensity.current) { side.roundToPx() }
+    val glass = themeset.glass
+    // A glass icon is a piece of the theme's material with the app's artwork inside it, so the
+    // artwork is composed at the size it is drawn at rather than at the size of the tile.
+    val glassy = iconStyle.style == IconStyle.STYLE_GLASS && glass.draws()
+    val glyphSide = if (glassy) side * glass.glyphScale else side
+    val plate = if (glassy) null else plateColorFor(iconStyle, palette)
+    val sidePx = with(LocalDensity.current) { glyphSide.roundToPx() }
     val composed = remember(app.icon, app.glyph, iconStyle, palette, plate, sidePx) {
         IconComposition.render(
             source = app.icon,
@@ -331,6 +336,39 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
             plateColor = plate,
             sizePx = sidePx.coerceAtLeast(1),
         )
+    }
+    if (glassy) {
+        // The tile is the glass; the artwork sits inside it at the concentric radius, so the two
+        // read as one piece of material with one thickness. The refraction, the lit rim and the
+        // tint are drawn by the material, not by the icon.
+        LiquidGlassSurface(
+            material = glass,
+            modifier = Modifier.size(side),
+            cornerRadius = glass.cornerRadiusDp.dp,
+        ) {
+            Image(
+                bitmap = composed,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(glyphSide)
+                    .clip(RoundedCornerShape(glass.innerRadiusDp().dp)),
+            )
+            if (selected) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(20.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .padding(2.dp),
+                )
+            }
+        }
+        return
     }
     Box {
         Image(
@@ -354,6 +392,38 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
             )
         }
     }
+}
+
+/**
+ * One app's artwork, masked, with none of the tile around it.
+ *
+ * This is what a dock holds: the glass sheet is the dock's, so the thing inside it is the app's own
+ * icon at the radius the sheet gives it, and no plate of its own.
+ */
+@Composable
+fun AppGlyph(app: InstalledApp, side: Dp, cornerRadius: Dp) {
+    val iconStyle = LocalThemeset.current.icon
+    val palette = LocalResolvedPalette.current
+    val sidePx = with(LocalDensity.current) { side.roundToPx() }
+    val composed = remember(app.icon, app.glyph, iconStyle, palette, sidePx) {
+        IconComposition.render(
+            source = app.icon,
+            glyph = app.glyph,
+            componentKey = app.componentName.flattenToString(),
+            icon = iconStyle,
+            palette = palette,
+            plateColor = null,
+            sizePx = sidePx.coerceAtLeast(1),
+        )
+    }
+    Image(
+        bitmap = composed,
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier
+            .size(side)
+            .clip(RoundedCornerShape(cornerRadius)),
+    )
 }
 
 /**

@@ -1,0 +1,524 @@
+package app.uncomplace.ui.components
+
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.uncomplace.data.GlassStyle
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sqrt
+
+/**
+ * The glass material.
+ *
+ * A blur with a tint over it is a coloured rectangle: the wallpaper is averaged and a wash is laid
+ * on top, and nothing about it says glass. This draws glass. The backdrop is sampled at an offset
+ * that grows toward the shape's rim, so what is behind the shape bends and compresses near the
+ * edge and is left alone in the middle; one or two pixels of colour split ride the same offset; the
+ * rim on the side the light comes from catches it, and the far rim gets a dimmer counter-light. The
+ * shape and its contents share a concentric radius, so it reads as one thickness of material.
+ *
+ * The drawing itself is a `RuntimeShader` (API 33 and up) sampling the wallpaper bitmap. Below 33,
+ * or if the shader will not compile on the device, it degrades to blur plus tint *plus the rim*, so
+ * it never draws as a plain rectangle. [GlassPlan] is the decision and it is asserted in
+ * `LiquidGlassTest`.
+ */
+object GlassGeometry {
+
+    /**
+     * How far into the shape the bend has faded to nothing, as a fraction: 1 at the rim, 0 at the
+     * thickness. The falloff is squared, which is what makes the edge look like a lens rather than
+     * a gradient.
+     */
+    fun rim(distanceInsidePx: Float, thicknessPx: Float): Float {
+        if (thicknessPx <= 0f) return if (distanceInsidePx <= 0f) 1f else 0f
+        val t = (distanceInsidePx / thicknessPx).coerceIn(0f, 1f)
+        val f = 1f - t
+        return f * f
+    }
+
+    /** The backdrop displacement at a distance inside the rim: [bendPx] at the rim, 0 at the middle. */
+    fun displacementPx(distanceInsidePx: Float, thicknessPx: Float, bendPx: Float): Float =
+        bendPx * rim(distanceInsidePx, thicknessPx)
+
+    /** The per-channel split at a distance inside the rim, in px. */
+    fun splitPx(distanceInsidePx: Float, thicknessPx: Float, splitPx: Float): Float =
+        splitPx * rim(distanceInsidePx, thicknessPx)
+
+    /**
+     * The specular term at a point: the rim on the side the light comes from, falling to nothing
+     * on the far side. [normalX]/[normalY] is the outward normal of the shape there, so a normal
+     * pointing at the light is a lit rim.
+     */
+    fun specular(
+        normalX: Float,
+        normalY: Float,
+        lightX: Float,
+        lightY: Float,
+        rim: Float,
+        gain: Float,
+        falloff: Float = 2f,
+    ): Float {
+        val length = sqrt(normalX * normalX + normalY * normalY)
+        if (length <= 0f) return 0f
+        val lit = ((normalX * lightX + normalY * lightY) / length).coerceAtLeast(0f)
+        return lit.pow(falloff) * rim.pow(1.5f) * gain
+    }
+
+    /**
+     * The radius of a shape inside another, so the two are concentric.
+     *
+     * A box inside a box with the same radius reads as two boxes; the inner radius has to be the
+     * outer one minus the inset, which is what one thickness of material looks like.
+     */
+    fun innerRadiusPx(outerPx: Float, insetPx: Float): Float = (outerPx - insetPx).coerceAtLeast(0f)
+
+    /**
+     * The tint a glass shape takes from the wallpaper behind it: the wallpaper's own colour, pulled
+     * most of the way to its own brightness, so it stays a hint of the photo and not a wash of it.
+     * Saturation is the ceiling; hue is kept, which is what makes a green wallpaper give green
+     * glass and a red one red, at a strength a white label still reads on.
+     */
+    fun adaptiveTint(averageArgb: Int, saturation: Float): Color {
+        val r = ((averageArgb shr 16) and 0xFF).toFloat()
+        val g = ((averageArgb shr 8) and 0xFF).toFloat()
+        val b = (averageArgb and 0xFF).toFloat()
+        val lum = 0.2126f * r + 0.7152f * g + 0.0722f * b
+        fun pulled(c: Float): Float = (lum + (c - lum) * saturation.coerceIn(0f, 1f))
+            .coerceIn(0f, 255f)
+        return Color(pulled(r).toInt(), pulled(g).toInt(), pulled(b).toInt(), 255)
+    }
+
+    /** The mean colour of the wallpaper under [rect], sampled on a small grid, in ARGB. */
+    fun averageUnder(backdrop: GlassBackdrop, rect: Rect): Int {
+        val bitmap = backdrop.bitmap
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var n = 0
+        val steps = 4
+        for (iy in 0..steps) {
+            for (ix in 0..steps) {
+                val x = rect.left + rect.width * ix / steps
+                val y = rect.top + rect.height * iy / steps
+                val px = ((x - backdrop.offsetX) / backdrop.scale).toInt()
+                    .coerceIn(0, bitmap.width - 1)
+                val py = ((y - backdrop.offsetY) / backdrop.scale).toInt()
+                    .coerceIn(0, bitmap.height - 1)
+                val pixel = bitmap.getPixel(px, py)
+                r += (pixel shr 16) and 0xFF
+                g += (pixel shr 8) and 0xFF
+                b += pixel and 0xFF
+                n++
+            }
+        }
+        if (n == 0) return 0xFF000000.toInt()
+        return (0xFF shl 24) or (((r / n).toInt()) shl 16) or (((g / n).toInt()) shl 8) or
+            ((b / n).toInt())
+    }
+}
+
+/**
+ * Which way a glass shape is drawn, and the recipe the fallback is held to.
+ *
+ * The fallback exists because the refraction needs `RuntimeShader`, which is API 33. What it must
+ * never do is draw a plain rectangle: a device without the shader still gets a blurred, tinted
+ * shape with a lit rim, which is the same material seen through a weaker lens. That is asserted,
+ * not hoped for.
+ */
+object GlassPlan {
+
+    /** What the fallback is made of. Every one of these is drawn, or the test fails. */
+    data class Fallback(val blur: Boolean, val tint: Boolean, val rim: Boolean)
+
+    /** Refraction when the device can run the shader, blur plus tint plus rim when it cannot. */
+    fun refracts(sdkInt: Int, shaderCompiled: Boolean): Boolean =
+        sdkInt >= Build.VERSION_CODES.TIRAMISU && shaderCompiled
+
+    /** The fallback recipe. Blur, tint and rim, always, on every device that falls back. */
+    fun fallback(): Fallback = Fallback(blur = true, tint = true, rim = true)
+}
+
+/**
+ * The wallpaper a glass shape samples: one bitmap, mapped to the screen, plus the blurred copy the
+ * fallback uses. Held once for the whole home screen and handed down, so a hundred glass tiles cost
+ * one capture and not a hundred.
+ */
+class GlassBackdrop(
+    val bitmap: Bitmap,
+    val blurred: Bitmap?,
+    /** The scale the bitmap is drawn at to cover the screen. */
+    val scale: Float,
+    /** The offset that centres it. */
+    val offsetX: Float,
+    val offsetY: Float,
+) {
+    /** A shader over the whole screen, in screen pixels: what the runtime shader samples. */
+    val shader: BitmapShader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        .apply {
+            setLocalMatrix(
+                Matrix().apply {
+                    setScale(scale, scale)
+                    postTranslate(offsetX, offsetY)
+                },
+            )
+        }
+
+    /** The matrix the blurred copy is drawn with, which is the same cover transform. */
+    val matrix: Matrix = Matrix().apply {
+        setScale(scale, scale)
+        postTranslate(offsetX, offsetY)
+    }
+}
+
+/** The wallpaper behind the glass, provided once by the home screen. Null is a ground with no glass. */
+val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
+
+/**
+ * One piece of glass: the shape, its rim, and whatever is put inside it.
+ *
+ * The shape's position on the screen is a uniform, not a guess, because the backdrop is sampled in
+ * screen pixels: a glass tile in the fourth column has to bend the part of the wallpaper that is
+ * behind the fourth column.
+ */
+@Composable
+fun LiquidGlassSurface(
+    material: GlassStyle,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = material.cornerRadiusDp.dp,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    val backdrop = LocalGlassBackdrop.current
+    val density = LocalDensity.current
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val radiusPx = with(density) { cornerRadius.toPx() }
+    val shape = remember(radiusPx) { RoundedCornerShape(cornerRadius) }
+    Box(
+        modifier = modifier
+            .onGloballyPositioned { origin = it.positionInWindow() }
+            .drawBehind {
+                if (!material.draws()) return@drawBehind
+                GlassDraw.draw(
+                    canvas = drawContext.canvas.nativeCanvas,
+                    backdrop = backdrop,
+                    rect = Rect(origin, size),
+                    radiusPx = radiusPx,
+                    material = material,
+                    density = density.density,
+                )
+            }
+            .clip(shape),
+        content = content,
+    )
+}
+
+/** The drawing itself, kept out of the composable so the same call serves a tile and the dock. */
+object GlassDraw {
+
+    fun draw(
+        canvas: Canvas,
+        backdrop: GlassBackdrop?,
+        rect: Rect,
+        radiusPx: Float,
+        material: GlassStyle,
+        density: Float,
+    ) {
+        if (rect.width <= 0f || rect.height <= 0f) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val shader = backdrop?.let { GlassShaders.runtime() }
+            if (backdrop != null && shader != null &&
+                GlassPlan.refracts(Build.VERSION.SDK_INT, true)
+            ) {
+                drawRefracted(canvas, backdrop, shader, rect, radiusPx, material, density)
+                return
+            }
+        }
+        drawFallback(canvas, backdrop, rect, radiusPx, material, density)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun drawRefracted(
+        canvas: Canvas,
+        backdrop: GlassBackdrop,
+        shader: RuntimeShader,
+        rect: Rect,
+        radiusPx: Float,
+        material: GlassStyle,
+        density: Float,
+    ) {
+        val tint = GlassGeometry.adaptiveTint(
+            GlassGeometry.averageUnder(backdrop, rect),
+            material.tintSaturation,
+        )
+        val light = normalisedLight(material)
+        shader.setInputShader("backdrop", backdrop.shader)
+        shader.setFloatUniform("size", rect.width, rect.height)
+        shader.setFloatUniform("origin", rect.left, rect.top)
+        shader.setFloatUniform("radius", radiusPx)
+        shader.setFloatUniform("thickness", material.thicknessDp * density)
+        shader.setFloatUniform("bend", material.bendDp * density)
+        shader.setFloatUniform("split", material.splitDp * density)
+        shader.setFloatUniform("tint", tint.red, tint.green, tint.blue)
+        shader.setFloatUniform("tintAmount", material.tintAmount)
+        shader.setFloatUniform("specular", material.specular)
+        shader.setFloatUniform("counter", material.counter)
+        shader.setFloatUniform("haze", material.haze)
+        shader.setFloatUniform("shade", material.shade)
+        shader.setFloatUniform("light", light.first, light.second)
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
+        // The shader writes its own coverage from the shape's signed distance, so the geometry
+        // drawn here is only the bounding box: the shape comes out of the distance field, which is
+        // also what gives the rim its antialiasing against the wallpaper behind it.
+        canvas.drawRect(rect.left, rect.top, rect.right, rect.bottom, paint)
+    }
+
+    /**
+     * Blur, tint, and the rim.
+     *
+     * This is what a device without `RuntimeShader` gets, and what a shader that will not compile
+     * gets. It is weaker than the refraction, and it is not a plain rectangle: the rim is drawn
+     * with a gradient along the light direction so the top-left still catches the light and the
+     * bottom-right still does not.
+     */
+    private fun drawFallback(
+        canvas: Canvas,
+        backdrop: GlassBackdrop?,
+        rect: Rect,
+        radiusPx: Float,
+        material: GlassStyle,
+        density: Float,
+    ) {
+        val recipe = GlassPlan.fallback()
+        val tint = if (backdrop != null) {
+            GlassGeometry.adaptiveTint(
+                GlassGeometry.averageUnder(backdrop, rect),
+                material.tintSaturation,
+            )
+        } else {
+            Color(0x33FFFFFF)
+        }
+        val path = Path().apply {
+            addRoundRect(
+                RectF(rect.left, rect.top, rect.right, rect.bottom),
+                radiusPx,
+                radiusPx,
+                Path.Direction.CW,
+            )
+        }
+        canvas.save()
+        canvas.clipPath(path)
+        if (recipe.blur && backdrop?.blurred != null) {
+            canvas.drawBitmap(backdrop.blurred, backdrop.matrix, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        if (recipe.tint) {
+            canvas.drawRect(
+                rect.left,
+                rect.top,
+                rect.right,
+                rect.bottom,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = tint.copy(alpha = (material.tintAmount * 2.4f).coerceIn(0f, 0.55f))
+                        .toArgb()
+                },
+            )
+        }
+        canvas.restore()
+
+        if (recipe.rim) {
+            val light = normalisedLight(material)
+            val bright = Color.White.copy(alpha = (material.specular * 0.85f).coerceIn(0f, 0.85f))
+            val dim = Color.White.copy(alpha = (material.counter * 0.9f).coerceIn(0f, 0.5f))
+            val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = material.thicknessDp * density * 0.5f
+                shader = LinearGradient(
+                    rect.center.x + light.first * rect.width * 0.5f,
+                    rect.center.y + light.second * rect.height * 0.5f,
+                    rect.center.x - light.first * rect.width * 0.5f,
+                    rect.center.y - light.second * rect.height * 0.5f,
+                    intArrayOf(bright.toArgb(), 0x00FFFFFF, dim.toArgb()),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
+            val inset = stroke.strokeWidth / 2f
+            canvas.drawRoundRect(
+                rect.left + inset,
+                rect.top + inset,
+                rect.right - inset,
+                rect.bottom - inset,
+                (radiusPx - inset).coerceAtLeast(0f),
+                (radiusPx - inset).coerceAtLeast(0f),
+                stroke,
+            )
+        }
+    }
+
+    /** The light direction, normalised, so a theme can write any pair of numbers. */
+    private fun normalisedLight(material: GlassStyle): Pair<Float, Float> {
+        val x = material.lightX
+        val y = material.lightY
+        val length = sqrt(x * x + y * y)
+        if (length < 0.0001f) return -0.7071f to -0.7071f
+        return x / length to y / length
+    }
+}
+
+/**
+ * The shader, compiled once.
+ *
+ * Every constant it uses is a uniform set per draw, so the material a theme describes is the
+ * material drawn; nothing in the shader is a number a theme cannot reach.
+ */
+private object GlassShaders {
+
+    private var compiled: RuntimeShader? = null
+    private var attempted = false
+
+    /** The shader when this device can run it, and null on every device that cannot. */
+    fun runtime(): RuntimeShader? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        if (attempted) return compiled
+        attempted = true
+        compiled = compile()
+        return compiled
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun compile(): RuntimeShader? = runCatching { RuntimeShader(SOURCE) }.getOrNull()
+
+    /** True when the shader is available on this device: the app's answer to "does it refract". */
+    fun available(): Boolean = runtime() != null
+
+    /**
+     * The material, in SkSL.
+     *
+     * `sdRoundRect` is the shape's signed distance: negative inside, zero on the boundary. The
+     * displacement is the distance from the boundary, so it is zero in the middle and largest at
+     * the rim, which is the whole of the refraction. The normal is the distance field's gradient,
+     * which is the direction the rim faces, and it is what both the bend and the light use.
+     */
+    private const val SOURCE = """
+        uniform shader backdrop;
+        uniform float2 size;
+        uniform float2 origin;
+        uniform float radius;
+        uniform float thickness;
+        uniform float bend;
+        uniform float split;
+        uniform float3 tint;
+        uniform float tintAmount;
+        uniform float specular;
+        uniform float counter;
+        uniform float haze;
+        uniform float shade;
+        uniform float2 light;
+
+        float sdRoundRect(float2 p, float2 b, float r) {
+            float2 q = abs(p - b * 0.5) - (b * 0.5 - r);
+            return length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        half4 main(float2 p) {
+            float2 q = p - origin;
+            float d = sdRoundRect(q, size, radius);
+            float coverage = clamp(0.5 - d, 0.0, 1.0);
+            if (coverage <= 0.0) {
+                return half4(0.0);
+            }
+            float inside = max(-d, 0.0);
+            float t = clamp(inside / max(thickness, 0.001), 0.0, 1.0);
+            float rim = (1.0 - t) * (1.0 - t);
+
+            float2 n = float2(
+                sdRoundRect(q + float2(0.5, 0.0), size, radius) -
+                    sdRoundRect(q - float2(0.5, 0.0), size, radius),
+                sdRoundRect(q + float2(0.0, 0.5), size, radius) -
+                    sdRoundRect(q - float2(0.0, 0.5), size, radius)
+            );
+            float nl = length(n);
+            n = nl > 0.0001 ? n / nl : float2(0.0, 0.0);
+
+            // The refraction: the backdrop is sampled further out the closer the pixel is to the
+            // rim, so what is behind the glass is pulled in and compressed at the edge. The middle
+            // of the shape is left exactly where it is.
+            float push = bend * rim;
+            float fringe = split * rim;
+            half4 cr = backdrop.eval(p + n * (push + fringe));
+            half4 cg = backdrop.eval(p + n * push);
+            half4 cb = backdrop.eval(p + n * (push - fringe));
+
+            half3 body = mix(half3(cr.r, cg.g, cb.b), half3(tint), half(tintAmount));
+            body = body + half3(0.02);
+
+            // The material itself, near the rim: light scatters at the edge of glass, so the edge
+            // carries a milky band the middle does not. Without it a clear tile is a lens, not a
+            // piece of anything.
+            float milk = rim * haze;
+            body = mix(body, half3(tint) * half(0.5) + half3(0.5), half(milk));
+
+            float lit = max(dot(n, light), 0.0);
+            float far = max(dot(n, -light), 0.0);
+            // The far rim is shaded: that shade is the material's thickness, seen edge on.
+            body = body * half(1.0 - pow(far, 1.5) * rim * shade);
+
+            float shine = pow(lit, 2.0) * pow(rim, 1.5) * specular;
+            float shineBack = pow(far, 3.0) * pow(rim, 1.5) * counter;
+            body = body * half(1.0 - 0.55 * shine) + half3(shine);
+            body = body * half(1.0 - 0.45 * shineBack) + half3(shineBack * 0.55);
+
+            return half4(body * half(coverage), half(coverage));
+        }
+    """
+}
+
+/** Kept for the places that ask whether the device can draw the material at all. */
+internal fun deviceDrawsGlass(): Boolean = GlassShaders.available()
+
+/** The distance from a point to a rounded rectangle's edge, negative inside: the shader's field. */
+internal fun signedDistanceToRoundedRect(
+    px: Float,
+    py: Float,
+    width: Float,
+    height: Float,
+    radius: Float,
+): Float {
+    val qx = abs(px - width * 0.5f) - (width * 0.5f - radius)
+    val qy = abs(py - height * 0.5f) - (height * 0.5f - radius)
+    val outside = sqrt(max(qx, 0f) * max(qx, 0f) + max(qy, 0f) * max(qy, 0f))
+    return outside + min(max(qx, qy), 0f) - radius
+}

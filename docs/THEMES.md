@@ -21,7 +21,7 @@ field in it is read by the code that draws it:
 | `palette` | `mode`, five colours, `secondary`, `tertiary`, optional `light` | Ground, ink, accents; `light` makes one theme two looks, chosen by the phone's own setting |
 | `type` | `family`, `roundness`, `labelStyle`, `weightShift`, `trackingEm`, `scale` | The face (Allo or the dot-matrix Silkscreen), the ROND axis, how names are set, and the weight, tracking and size of every role |
 | `grid` | `flow`, `columns`, `iconSizeDp`, `labelLines`, `tileCornerRadiusDp`, `columnSpacingDp`, `rowSpacingDp`, `edgePaddingDp`, `edgeStartDp`, `edgeEndDp`, `labelGapDp`, `listIndex` | Density, rhythm and margins, and the shape of the screen itself: `grid` is a tiled home screen, `list` is one app per row with its number and its name beside it. `edgeStartDp` and `edgeEndDp` let a theme be asymmetric |
-| `clock` | `style`, `placement`, `scale`, `plate`, `showDate`, `align`, `rule` | The header: where it sits (`top`, `bottom`, `none`), what draws it (`large`, `compact`, `mono`, `panel`, or the drawn `bitmap`, `ascii` and `hairline`), how big, whether it is a boxed plate, and whether it is ruled off |
+| `clock` | `style`, `placement`, `scale`, `plate`, `showDate`, `align`, `rule` | The header: where it sits (`top`, `bottom`, `none`), what draws it (`large`, `compact`, `mono`, `panel`, or the drawn `bitmap`, `segments` and `hairline`), how big, whether it is a boxed plate, and whether it is ruled off |
 | `label` | `show`, `shadow`, `plate`, `align` | How a name is set, or that there is no name at all: shadow, a plate behind it, centred or ranged left |
 | `footer` | `style` | Nothing, a hairline, or a status line with the real app count and the theme's name |
 | `texture` | `style`, `alpha`, `scaleDp` | The ground's surface: dots, grid, scanlines, checker, at the theme's cell size |
@@ -57,7 +57,7 @@ real redraw of the app's own icon, done once per icon and cached:
 | Hacker terminal | square, **monochrome**, 28dp | Allo ROND 0, mono, -50 weight | **list**, one app per row, numbered | **character clock**, 1.3, ruled | status | scanlines | still |
 | TUI retro | square, **outline** | Allo ROND 10, mono | 4 columns, 44dp, 1 line, no row gap | mono, rule | status | grid | crisp |
 | Windows XP | rounded 6, plain, shadow | Allo ROND 12, -0.01 tracking | **5 columns**, 40dp, no column gap | compact | none | none | soft |
-| Glassmorphism | squircle **2.1**, plain, pill plate | Allo ROND 95, normal, -100 weight | 4 columns, 56dp, 2 lines | compact, **centred glass plate**, 1.2 | none | none | soft |
+| Liquid glass | **glass**, squircle 2.1, no plate | Allo ROND 95, normal, -20 weight | 4 columns, 58dp, 1 line, **glass dock** | large, 0.55, left | none | none | soft |
 | Instrument | square, no inset | **Silkscreen**, caps, 11sp | 4 columns, 52dp, 1 line | **panel**, rule | rule | dots | still |
 
 ## A theme is a screen, not a palette
@@ -67,13 +67,35 @@ size, the same grid, the same names under the same icons. The schema now says wh
 a theme is, and the three themes rebuilt first are three different kinds:
 
 - **Hacker terminal** is a session. `grid.flow: "list"` draws one app per row, numbered, its icon
-  small and monochrome and its name beside it; `clock.style: "ascii"` draws the time in characters
-  three rows tall; the ground is the theme's own black with scanlines over it.
+  small and monochrome and its name beside it; `clock.style: "segments"` draws the time as
+  seven-segment bars, three rows tall, with no font involved; the ground is the theme's own black with scanlines over it.
 - **Pixelated** is a printed poster. `label.show: false` means there are no names at all, three
   columns of 64dp pixel icons sit in a 6dp margin on the left and a 26dp one on the right, and
   `clock.style: "bitmap"` draws the time as block cells at 1.6x.
-- **Glassmorphism** is a surface. The header is a `compact` clock on a `surface` plate, centred,
-  and the icons sit on pill plates over a blurred photograph.
+- **Liquid glass** is a material. There is no plate and no blur: every icon is a piece of glass
+  sitting on the wallpaper, refracting what is behind it, with the light caught along its top-left
+  rim and the far rim shaded, and the dock is one sheet of the same glass. The wallpaper is drawn
+  sharp, because a blur is the one thing with no edges for a rim to bend.
+
+### The glass material
+
+`glass` is a block of the schema, not a flag. `enabled` turns it on; `cornerRadiusDp` and
+`insetDp` give the shape and the radius of what sits inside it (`inner = outer - inset`, so a tile
+and its artwork read as one thickness); `thicknessDp` is how far in from the rim the backdrop
+bends and `bendDp` how far it is pulled there; `splitDp` is the per-channel fringe at the rim;
+`tintAmount` and `tintSaturation` say how much of the wallpaper's own colour the body takes and how
+far that colour is pulled toward grey, so a label stays readable on any wallpaper; `specular` and
+`counter` are the lit and unlit rims; `haze` is how milky the edge goes; `shade` is the thickness
+the far rim shows; `lightX`/`lightY` are the light direction; `dock` puts the first apps on one
+sheet at the foot of the screen; `glyphScale` is how much of a glass icon the app's artwork fills.
+
+It is drawn by a `RuntimeShader` that samples the wallpaper (API 33 and up). Below that, or if the
+shader will not compile, it degrades to blur plus tint **plus the rim**, so it never draws as a
+plain rectangle; `LiquidGlassTest` asserts that fallback rather than trusting it.
+
+The theme was called `glassmorphism` while it was a blur with a tint on top. That id still parses:
+it becomes `liquidGlass`, its icons become glass and its wallpaper is drawn sharp, because that is
+what the rename means.
 
 ### The drawn clocks
 
@@ -81,8 +103,9 @@ Three clock styles are drawn rather than typeset, and each is a table plus a dra
 
 - **`bitmap`** is a five by seven grid of cells per digit, drawn as flat squares. `BlockDigits`
   holds the table.
-- **`ascii`** is three rows of characters per digit, in the platform's monospace face, because
-  ASCII art only lines up when every character is the same width. `AsciiDigits` holds the table.
+- **`segments`** is seven bars per digit, drawn as strokes with each digit advancing by its own
+  ink, so a one is narrow and an eight is wide. `SegmentDigits` holds the masks. `ascii` is the id
+  this clock had while it was a character table; it still parses and draws the same bars.
 - **`hairline`** is seven thin strokes per digit with the unlit ones ghosted at 12%, so the figure
   the digit is made of is visible and only the lit part is ink. `SegmentDigits` holds the masks.
 

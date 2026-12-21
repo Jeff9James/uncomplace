@@ -11,3 +11,4 @@ captures/
 *.aab
 *.keystore
 app/docs/
+scripts/__pycache__/

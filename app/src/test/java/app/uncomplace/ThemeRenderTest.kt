@@ -76,7 +76,7 @@ class ThemeRenderTest {
     fun windowsXp() = render("windows-xp")
 
     @Test
-    fun glassmorphism() = render("glassmorphism")
+    fun liquidGlass() = render("liquidGlass", file = "liquid-glass")
 
     @Test
     fun defaultTheme() = render("default")
@@ -147,7 +147,7 @@ class ThemeRenderTest {
     @Test
     fun labelsAtSixColumns() {
         val default = theme("default")
-        val glass = theme("glassmorphism")
+        val glass = theme("liquidGlass")
         composeRule.setContent {
             Column(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.weight(1f)) {

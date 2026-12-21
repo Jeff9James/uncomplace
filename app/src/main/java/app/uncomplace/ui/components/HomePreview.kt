@@ -1,6 +1,8 @@
 package app.uncomplace.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -30,12 +32,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.uncomplace.data.ClockStyle
+import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.GridStyle
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.Themeset
@@ -139,20 +144,35 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
     val date = remember(now) { now.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) }
     val shortDate = remember(now) { now.format(DateTimeFormatter.ofPattern("EEE d MMM")) }
     val clock = themeset.clock
+    val glass = themeset.glass
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val backdrop = rememberPreviewBackdrop(glass, constraints.maxWidth, constraints.maxHeight)
+    CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
     Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
         if (!themeset.wallpaper.solid) {
             // The stand-in wallpaper. It is the theme's own accent, so a theme with a soft
             // palette reads soft here for the same reason it does on the phone. A theme that
-            // paints its own ground has no wallpaper to stand in for.
-            Box(
-                modifier = Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to palette.primary.copy(alpha = 0.55f),
-                        0.55f to palette.background,
-                        1f to palette.background,
+            // paints its own ground has no wallpaper to stand in for. A glass theme gets the
+            // wallpaper the sheet is drawn on instead, because a blur or a gradient has no edges
+            // in it and a bend that bends nothing shows nothing.
+            if (glass.draws() && backdrop != null) {
+                Image(
+                    bitmap = backdrop.bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0f to palette.primary.copy(alpha = 0.55f),
+                            0.55f to palette.background,
+                            1f to palette.background,
+                        ),
                     ),
-                ),
-            )
+                )
+            }
             WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
         }
         TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
@@ -232,10 +252,59 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
                     shortDateText = shortDate,
                 )
             }
+            if (glass.draws() && glass.dock) {
+                // The dock is a band: the grid stops above it rather than running under it.
+                Spacer(Modifier.height(DOCK_BAND_DP.dp))
+            }
             FooterBand(themeset = themeset, appCount = apps.size, bottomInset = 0.dp)
         }
+        if (glass.draws() && glass.dock && apps.isNotEmpty()) {
+            GlassDock(
+                apps = apps.take(GlassStyle.DOCK_SLOTS),
+                glass = glass,
+                sheetRadiusDp = themeset.surfaces.cornerRadiusDp,
+                iconSizeDp = themeset.grid.iconSizeDp,
+                bottomInset = 0.dp,
+                onLaunch = { _, _ -> },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+    }
     }
 }
+
+/**
+ * The wallpaper a glass preview is drawn on, loaded from the asset the sheet is drawn on too.
+ *
+ * A preview has no system wallpaper to read, and glass with nothing behind it is a frosted tile
+ * rather than glass. This is the same file `scripts/render_layout.py` draws the sheet on, so the
+ * two can be compared.
+ */
+@Composable
+private fun rememberPreviewBackdrop(glass: GlassStyle, widthPx: Int, heightPx: Int): GlassBackdrop? {
+    if (!glass.draws() || widthPx <= 0 || heightPx <= 0) return null
+    val context = LocalContext.current
+    return remember(widthPx, heightPx) {
+        val bitmap = runCatching {
+            context.assets.open(PREVIEW_WALLPAPER).use { BitmapFactory.decodeStream(it) }
+        }.getOrNull() ?: return@remember null
+        val scale = maxOf(widthPx / bitmap.width.toFloat(), heightPx / bitmap.height.toFloat())
+        GlassBackdrop(
+            bitmap = bitmap,
+            blurred = null,
+            scale = scale,
+            offsetX = (widthPx - bitmap.width * scale) / 2f,
+            offsetY = (heightPx - bitmap.height * scale) / 2f,
+        )
+    }
+}
+
+/** The wallpaper the glass theme is drawn on, in the app's assets and in the reference renderer. */
+private const val PREVIEW_WALLPAPER = "wallpapers/detail.png"
+
+/** The band a glass dock needs under the grid: the sheet, and the air under it. */
+private const val DOCK_BAND_DP = 98
 
 /** Ticks over only when the displayed minute changes, so the preview shows the real time. */
 @Composable

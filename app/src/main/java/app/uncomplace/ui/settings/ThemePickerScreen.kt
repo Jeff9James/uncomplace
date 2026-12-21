@@ -485,7 +485,7 @@ private fun signatureOf(theme: Themeset): String {
 }
 
 private val BUILT_IN_IDS = setOf(
-    "default", "cyberpunk", "glassmorphism", "hacker-terminal", "instrument",
+    "default", "cyberpunk", "liquidGlass", "hacker-terminal", "instrument",
     "material-you", "pixelated", "tui-retro", "windows-xp",
 )
 
