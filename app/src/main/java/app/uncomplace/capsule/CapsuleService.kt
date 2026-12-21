@@ -82,6 +82,7 @@ class CapsuleService : Service() {
         }
         windowManager.addView(overlay, windowParams())
         view = overlay
+        overlay.post { logPlacement() }
         addHalo()
 
         CapsuleRuntime.layoutRefresh = { applyLayout() }
@@ -207,6 +208,27 @@ class CapsuleService : Service() {
     private fun applyLayout() {
         val overlay = view ?: return
         runCatching { windowManager.updateViewLayout(overlay, windowParams()) }
+        logPlacement()
+    }
+
+    /**
+     * The cutout the display reports and the window that was actually placed, on one line, so the
+     * distance between them is a number from the device rather than a claim. [window] is where the
+     * view really is, asked after the layout, not where the parameters meant it to be.
+     */
+    private fun logPlacement() {
+        val overlay = view ?: return
+        val at = IntArray(2)
+        runCatching { overlay.getLocationOnScreen(at) }
+        val width = overlay.width
+        val height = overlay.height
+        if (width <= 0 || height <= 0) return
+        val cutout = CapsuleRuntime.cutout
+        android.util.Log.i(
+            "CapsulePlacement",
+            "cutout=[${cutout.left},${cutout.top}][${cutout.right},${cutout.bottom}] " +
+                "window=[${at[0]},${at[1]}][${at[0] + width},${at[1] + height}]",
+        )
     }
 
     private fun windowParams(): WindowManager.LayoutParams {

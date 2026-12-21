@@ -20,6 +20,9 @@ grep -q "Success" install.txt
 for P in android.permission.CAMERA android.permission.READ_CONTACTS android.permission.CALL_PHONE; do
   adb shell pm grant app.uncomplace "$P" > /dev/null 2>&1 || true
 done
+# The capsule is an overlay window, so it needs the overlay grant to exist at all. Without it
+# there is nothing to measure against the cutout.
+adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
 
 # The handle is a home-screen control, so the launcher has to be the default home app. Without
 # this the emulator's screen carries the "Make uncomplace your home screen" card, whose right edge
@@ -45,6 +48,11 @@ sleep 10
 
 mkdir -p shots
 adb exec-out screencap -p > shots/home.png
+
+# Where the capsule is, against where the camera is. The service prints the cutout rect and the
+# window it actually placed, both in pixels, so the distance between them is a number.
+adb logcat -d -s CapsulePlacement | tail -n 5 > shots/placement.txt || true
+cat shots/placement.txt || true
 echo "captured the home screen"
 
 # The pie: the handle's bounds come from the app's own accessibility tree, so the swipe starts on
