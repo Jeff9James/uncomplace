@@ -81,6 +81,13 @@ object CapsuleRuntime {
     @Volatile
     var layoutRefresh: (() -> Unit)? = null
 
+    /**
+     * The overlay is not focusable while it is just a pill, so it never takes the keyboard. A
+     * reply needs the keyboard, so the window is told when to become focusable.
+     */
+    @Volatile
+    var requestWindowFocus: ((Boolean) -> Unit)? = null
+
     fun settings(context: Context): CapsuleSettings {
         appContext = context.applicationContext
         return settingsRef ?: CapsuleSettings(context).also { settingsRef = it }
@@ -156,6 +163,7 @@ object CapsuleRuntime {
         if (notification.category == Notification.CATEGORY_MESSAGE ||
             notification.category == Notification.CATEGORY_EMAIL
         ) {
+            CapsuleReplies.remember(key, notification)
             controller.publish(
                 CapsuleActivity.Message(label, title, text, sbn.packageName).withKey(key),
             )
@@ -164,6 +172,7 @@ object CapsuleRuntime {
 
     fun onNotificationRemoved(sbn: StatusBarNotification) {
         val key = sbn.key
+        CapsuleReplies.forget(key)
         controller.withdrawWhere { activity -> activity.key.endsWith(key) }
     }
 
