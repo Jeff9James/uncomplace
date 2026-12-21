@@ -97,6 +97,8 @@
     <string name="flow_handle_width">Handle width</string>
     <string name="flow_handle_position">Position along the edge</string>
     <string name="flow_rules">Rules</string>
+    <string name="flow_record_gesture">Record a gesture</string>
+    <string name="flow_gesture_saved">%1$s is saved. Draw it in the drawer to run it.</string>
     <string name="flow_paste">Paste rules</string>
     <string name="flow_copy">Copy rules</string>
     <string name="flow_schema">Schema</string>

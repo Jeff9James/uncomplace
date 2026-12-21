@@ -155,6 +155,8 @@ Built, compiled, and unit-tested on the JVM:
 - The drawer: quick actions, the stroke pad, clipboard history, recent media
 - The settings page: master switch, live permission state, handle shape, rule list with switches
   and delete, paste/export/schema of the JSON
+- The gesture recorder: draw a stroke on a pad, name it, pick a system action or an installed app,
+  and it saves a normal stroke rule with the points normalised to the pad
 
 Stubbed, and says so when it runs:
 
@@ -164,8 +166,8 @@ Stubbed, and says so when it runs:
 Not built:
 
 - Holds and swipes as gesture types (only drawn strokes are matched)
-- Per-rule gesture recording UI: a stroke trigger is written as points in JSON today; the drawer's
-  pad records a stroke to *run* a rule, not to create one
+- A gesture whose action is anything other than a system action or opening an app: those two are
+  what the recorder offers, and anything else is written as JSON
 - Media *sharing* from the drawer (opening works; sharing is a chooser away but not wired)
 - The drawer's own opacity, blur and dim as settings (the scrim is fixed at 45%)
 

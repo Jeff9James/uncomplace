@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.flow.ClipboardHistory
 import app.uncomplace.flow.FlowAccessibilityService
+import app.uncomplace.flow.FlowRule
+import app.uncomplace.flow.FlowTrigger
 import app.uncomplace.flow.FlowOverlayService
 import app.uncomplace.flow.FlowRuntime
 import app.uncomplace.flow.FlowStore
@@ -75,6 +77,7 @@ fun FlowScreen(onBack: () -> Unit) {
     var pasted by remember { mutableStateOf("") }
     var showingSchema by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var recording by remember { mutableStateOf(false) }
     var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var accessibilityOn by remember { mutableStateOf(accessibilityEnabled(context)) }
 
@@ -219,6 +222,9 @@ fun FlowScreen(onBack: () -> Unit) {
             item { FlowSectionHeader(stringResource(R.string.flow_rules)) }
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    TextButton(onClick = { recording = true }) {
+                        Text(stringResource(R.string.flow_record_gesture))
+                    }
                     TextButton(onClick = { pasting = true }) {
                         Text(stringResource(R.string.flow_paste))
                     }
@@ -295,6 +301,24 @@ fun FlowScreen(onBack: () -> Unit) {
                 )
             }
         }
+    }
+
+    if (recording) {
+        GestureRecorderDialog(
+            onDismiss = { recording = false },
+            onSave = { name, points, action ->
+                store.put(
+                    FlowRule(
+                        id = "gesture-" + System.currentTimeMillis(),
+                        name = name,
+                        trigger = FlowTrigger.Stroke(points),
+                        actions = listOf(action),
+                    ),
+                )
+                message = context.getString(R.string.flow_gesture_saved, name)
+                recording = false
+            },
+        )
     }
 
     if (pasting) {

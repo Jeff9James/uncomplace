@@ -149,6 +149,26 @@ class FlowEngineTest {
     }
 
     @Test
+    fun aRecordedGestureFiresWhenTheSameShapeIsDrawnSmaller() {
+        val recorded = listOf(
+            FlowPoint(0.1f, 0.2f),
+            FlowPoint(0.5f, 0.2f),
+            FlowPoint(0.5f, 0.8f),
+        )
+        val gesture = FlowRule(
+            id = "g",
+            name = "g",
+            trigger = FlowTrigger.Stroke(recorded),
+            actions = listOf(FlowAction(FlowAction.TYPE_GLOBAL, target = "back")),
+        )
+        val drawn = recorded.map { FlowPoint(it.x * 0.5f + 0.2f, it.y * 0.5f + 0.1f) }
+        assertEquals(
+            1,
+            engine.plan(listOf(gesture), FlowEvent(FlowEvent.STROKE, stroke = drawn), FlowContext()).size,
+        )
+    }
+
+    @Test
     fun twoRulesOnTheSameEventBothRun() {
         val rules = listOf(rule(id = "a"), rule(id = "b"))
         assertEquals(2, engine.plan(rules, FlowEvent(FlowEvent.DRAWER), FlowContext()).size)

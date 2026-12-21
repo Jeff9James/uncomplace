@@ -1,0 +1,207 @@
+package app.uncomplace.ui.flow
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.LauncherRepository
+import app.uncomplace.flow.FlowAction
+import app.uncomplace.flow.FlowPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Records a stroke and binds it to one action, which is what makes a gesture rule without anyone
+ * writing JSON.
+ *
+ * The points are stored as fractions of the pad, so the same shape drawn on a bigger pad, or on a
+ * phone with a different screen, still matches. What it saves is a normal rule: it appears in the
+ * list beside the ones that were pasted in, and it can be edited, disabled or deleted there.
+ */
+@Composable
+fun GestureRecorderDialog(
+    onDismiss: () -> Unit,
+    onSave: (name: String, points: List<FlowPoint>, action: FlowAction) -> Unit,
+) {
+    val context = LocalContext.current
+    var name by remember { mutableStateOf("") }
+    var points by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    var normalised by remember { mutableStateOf<List<FlowPoint>>(emptyList()) }
+    var chosenGlobal by remember { mutableStateOf("back") }
+    var chosenApp by remember { mutableStateOf<InstalledApp?>(null) }
+    var pickingApp by remember { mutableStateOf(false) }
+
+    val apps by produceState(initialValue = emptyList<InstalledApp>()) {
+        value = withContext(Dispatchers.IO) { LauncherRepository(context).loadApps() }
+    }
+
+    val action: FlowAction? = when {
+        chosenApp != null -> FlowAction(FlowAction.TYPE_LAUNCH, target = chosenApp!!.packageName)
+        else -> FlowAction(FlowAction.TYPE_GLOBAL, target = chosenGlobal)
+    }
+    val canSave = normalised.size > 1 && action != null
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Record a gesture") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                val ink = MaterialTheme.colorScheme.primary
+                val surface = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp)
+                        .background(surface, RoundedCornerShape(16.dp))
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDragStart = { points = listOf(it) },
+                                onDragEnd = {
+                                    // Normalised here, where the pad's own size is known, so a
+                                    // stroke drawn on this pad matches the same shape drawn on a
+                                    // pad of any other size.
+                                    val width = size.width.toFloat().coerceAtLeast(1f)
+                                    val height = size.height.toFloat().coerceAtLeast(1f)
+                                    normalised = points.map { FlowPoint(it.x / width, it.y / height) }
+                                },
+                                onDragCancel = { points = emptyList(); normalised = emptyList() },
+                            ) { change, _ -> points = points + change.position }
+                        },
+                ) {
+                    if (points.size > 1) {
+                        val path = Path().apply {
+                            moveTo(points.first().x, points.first().y)
+                            points.drop(1).forEach { lineTo(it.x, it.y) }
+                        }
+                        drawPath(path, ink, style = Stroke(width = 6f))
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = { points = emptyList(); normalised = emptyList() }) {
+                        Text("Clear")
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Action", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = chosenApp == null,
+                        onClick = { chosenApp = null; pickingApp = false },
+                        label = { Text("System") },
+                    )
+                    FilterChip(
+                        selected = chosenApp != null,
+                        onClick = { pickingApp = true },
+                        label = { Text(chosenApp?.label ?: "Open an app") },
+                    )
+                }
+                if (chosenApp == null) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 180.dp)) {
+                        items(FlowAction.GLOBAL_NAMES, key = { it }) { global ->
+                            ListItem(
+                                modifier = Modifier.clickable { chosenGlobal = global },
+                                trailingContent = {
+                                    if (chosenGlobal == global) {
+                                        Text("✓", style = MaterialTheme.typography.titleMedium)
+                                    }
+                                },
+                            ) {
+                                Text(
+                                    text = FlowAction.GLOBAL_LABELS[global] ?: global,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (pickingApp) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
+                        items(apps, key = { it.packageName }) { app ->
+                            ListItem(
+                                modifier = Modifier.clickable {
+                                    chosenApp = app
+                                    pickingApp = false
+                                },
+                                supportingContent = {
+                                    Text(
+                                        text = app.packageName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            ) {
+                                Text(app.label, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = canSave,
+                onClick = {
+                    val chosen = action ?: return@TextButton
+                    onSave(
+                        name.ifBlank { "Gesture" },
+                        normalised,
+                        chosen,
+                    )
+                },
+            ) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
