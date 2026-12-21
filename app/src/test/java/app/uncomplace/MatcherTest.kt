@@ -1,0 +1,165 @@
+package app.uncomplace
+
+import app.uncomplace.rules.Clock
+import app.uncomplace.rules.Conditions
+import app.uncomplace.rules.DeviceState
+import app.uncomplace.rules.Field
+import app.uncomplace.rules.Filter
+import app.uncomplace.rules.MatchOp
+import app.uncomplace.rules.Matcher
+import app.uncomplace.rules.NotificationEvent
+import app.uncomplace.rules.RingerMode
+import app.uncomplace.rules.TimeWindow
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The phrase groups are the part of BuzzKill people actually write by hand, and the four group
+ * types are easy to get subtly wrong: "doesn't contain all of" is not "doesn't contain any of".
+ * These tests pin each one to the definition in BuzzKill's own help page.
+ */
+class MatcherTest {
+
+    private val clock = Clock(now = 1_000_000L, minuteOfDay = 12 * 60, dayOfWeek = 3)
+
+    private fun event(
+        title: String = "",
+        text: String = "",
+        subtext: String = "",
+        people: List<String> = emptyList(),
+        packageName: String = "com.example.chat",
+        appLabel: String = "Chat",
+    ) = NotificationEvent(
+        packageName = packageName,
+        appLabel = appLabel,
+        id = 1,
+        title = title,
+        text = text,
+        subtext = subtext,
+        people = people,
+    )
+
+    private fun phrase(text: String) = Filter.Text(text)
+
+    private fun group(op: MatchOp, vararg children: Filter) = Filter.Words(op, children.toList())
+
+    @Test
+    fun `a phrase matches as a substring and ignores case`() {
+        assertTrue(phrase("john").matches("John Smith"))
+        assertTrue(phrase("Smith").matches("John Smith"))
+        assertFalse(phrase("mary").matches("John Smith"))
+        assertFalse(Filter.Text("John", caseSensitive = true).matches("john smith"))
+    }
+
+    @Test
+    fun `contains all of needs every phrase`() {
+        val filter = group(MatchOp.AllOf, phrase("john"), phrase("fishing"))
+        assertTrue(filter.matches("John is going fishing"))
+        assertFalse(filter.matches("John is going home"))
+    }
+
+    @Test
+    fun `contains any of needs one phrase`() {
+        val filter = group(MatchOp.AnyOf, phrase("emergency"), phrase("help"))
+        assertTrue(filter.matches("need help now"))
+        assertFalse(filter.matches("all quiet"))
+    }
+
+    @Test
+    fun `doesn't contain all of matches when one phrase is missing`() {
+        val filter = group(MatchOp.NotAllOf, phrase("john"), phrase("fishing"))
+        assertTrue(filter.matches("John is going home"))
+        assertFalse(filter.matches("John is going fishing"))
+    }
+
+    @Test
+    fun `doesn't contain any of matches when no phrase is there`() {
+        val filter = group(MatchOp.NoneOf, phrase("john"), phrase("jane"))
+        assertTrue(filter.matches("the group is quiet"))
+        assertFalse(filter.matches("jane is here"))
+    }
+
+    @Test
+    fun `a group of groups reads like the help page example`() {
+        // Alarm if it says emergency or help, and it is from the wife or the dad.
+        val filter = group(
+            MatchOp.AllOf,
+            group(MatchOp.AnyOf, phrase("emergency"), phrase("help")),
+            group(MatchOp.AnyOf, phrase("Wife"), phrase("Dad")),
+        )
+        assertTrue(filter.matches("Wife: emergency at home"))
+        assertTrue(filter.matches("Dad: can you help"))
+        assertFalse(filter.matches("Wife: dinner is ready"))
+        assertFalse(filter.matches("Boss: emergency"))
+    }
+
+    @Test
+    fun `an empty group never matches`() {
+        assertFalse(Filter.Words(MatchOp.AllOf, emptyList()).matches("anything"))
+        assertFalse(Filter.Words(MatchOp.NoneOf, emptyList()).matches("anything"))
+    }
+
+    @Test
+    fun `the filter only reads the fields the rule asks for`() {
+        val onlyTitle = Conditions(filter = phrase("fishing"), fields = setOf(Field.Title))
+        val onlyText = Conditions(filter = phrase("fishing"), fields = setOf(Field.Text))
+        val notification = event(title = "John", text = "gone fishing")
+        assertFalse(Matcher.matches(onlyTitle, notification, clock, DeviceState()))
+        assertTrue(Matcher.matches(onlyText, notification, clock, DeviceState()))
+    }
+
+    @Test
+    fun `a package condition narrows to that app`() {
+        val conditions = Conditions(packages = listOf("com.example.chat"))
+        assertTrue(Matcher.matches(conditions, event(), clock, DeviceState()))
+        assertFalse(
+            Matcher.matches(conditions, event(packageName = "com.other"), clock, DeviceState()),
+        )
+    }
+
+    @Test
+    fun `a contact condition reads the person extras and the title`() {
+        val conditions = Conditions(contacts = listOf("Mum"))
+        assertTrue(
+            Matcher.matches(conditions, event(title = "Mum", text = "call me"), clock, DeviceState()),
+        )
+        assertTrue(
+            Matcher.matches(
+                conditions,
+                event(title = "Family", people = listOf("Mum")),
+                clock,
+                DeviceState(),
+            ),
+        )
+        assertFalse(
+            Matcher.matches(conditions, event(title = "Family", text = "dinner"), clock, DeviceState()),
+        )
+    }
+
+    @Test
+    fun `a schedule that runs past midnight covers both sides of it`() {
+        val quiet = TimeWindow(22 * 60, 6 * 60)
+        assertTrue(quiet.contains(23 * 60))
+        assertTrue(quiet.contains(1 * 60))
+        assertFalse(quiet.contains(12 * 60))
+
+        val daytime = TimeWindow(9 * 60, 17 * 60)
+        assertTrue(daytime.contains(12 * 60))
+        assertFalse(daytime.contains(18 * 60))
+    }
+
+    @Test
+    fun `device conditions read the phone`() {
+        val silent = Conditions(screenOn = false, ringer = RingerMode.Silent)
+        assertTrue(
+            Matcher.matches(silent, event(), clock, DeviceState(screenOn = false, ringer = RingerMode.Silent)),
+        )
+        assertFalse(Matcher.matches(silent, event(), clock, DeviceState(screenOn = true, ringer = RingerMode.Silent)))
+    }
+
+    @Test
+    fun `a rule with no conditions matches everything`() {
+        assertTrue(Matcher.matches(Conditions(), event(title = "anything"), clock, DeviceState()))
+    }
+}

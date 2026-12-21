@@ -1,0 +1,366 @@
+package app.uncomplace.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.uncomplace.R
+import app.uncomplace.filter.ColorTemperature
+import app.uncomplace.filter.FilterConfig
+import app.uncomplace.filter.FilterPermissions
+import app.uncomplace.filter.FilterReason
+import app.uncomplace.filter.FilterRuntime
+import app.uncomplace.filter.FilterService
+import app.uncomplace.filter.FilterStore
+import app.uncomplace.ui.systemBarsInsets
+import java.util.Locale
+
+/**
+ * The screen filter's page: what it draws, when, for which apps, and the veil.
+ *
+ * Every number here is read back from what is actually in force: the dim is the layer's alpha,
+ * the kelvin is the tint's temperature, the brightness is what the system reports, and the sun
+ * times are the ones the schedule will use.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FilterScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember(context) { FilterStore(context) }
+    val config = store.config
+    val runtime by FilterRuntime.state.collectAsStateWithLifecycle()
+    val bars = systemBarsInsets()
+
+    // The permission state lives in the system, so it is re-read whenever this page comes back
+    // into view rather than cached in a remembered value.
+    var permissionTick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { permissionTick++ }
+
+    val permissions = remember(permissionTick, context) {
+        PermissionState(
+            overlay = FilterPermissions.canDrawOverlays(context),
+            writeSettings = FilterPermissions.canWriteSettings(context),
+            usage = FilterPermissions.hasUsageAccess(context),
+            notifications = FilterPermissions.canPostNotifications(context),
+            location = FilterPermissions.canReadLocation(context),
+        )
+    }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.filter_title)) },
+                windowInsets = bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(bottom = 32.dp),
+        ) {
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = statusLine(config, runtime.filterActive, runtime.reason, permissions.overlay),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.enabled,
+                            onCheckedChange = { on ->
+                                store.update { it.copy(enabled = on, manualOverride = false) }
+                                if (on) FilterService.start(context) else FilterService.stop(context)
+                            },
+                        )
+                    },
+                    headlineContent = { Text(stringResource(R.string.filter_enabled)) },
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.filter_enabled_note)) },
+                    supportingContent = {
+                        Text(
+                            text = if (runtime.serviceRunning) {
+                                stringResource(R.string.filter_running_yes)
+                            } else {
+                                stringResource(R.string.filter_running_no)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                )
+            }
+
+            item { FilterSectionHeader(stringResource(R.string.filter_dim)) }
+            item {
+                ValueSlider(
+                    label = stringResource(R.string.filter_dim),
+                    value = config.dimPercent.toFloat(),
+                    valueRange = FilterConfig.MIN_DIM.toFloat()..FilterConfig.MAX_DIM.toFloat(),
+                    steps = 8,
+                    valueLabel = "${config.dimPercent}%",
+                    onChange = { store.update { current -> current.withDim(it.toInt()) } },
+                )
+            }
+            item {
+                ValueSlider(
+                    label = stringResource(R.string.filter_temperature),
+                    value = config.temperatureK.toFloat(),
+                    valueRange = FilterConfig.MIN_KELVIN.toFloat()..FilterConfig.MAX_KELVIN.toFloat(),
+                    steps = 22,
+                    valueLabel = "${config.temperatureK} K",
+                    enabled = !config.redLight,
+                    onChange = { store.update { current -> current.withTemperature(it.toInt()) } },
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.filter_temperature_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.filter_red_light)) },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_red_light_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.redLight,
+                            onCheckedChange = { on -> store.update { it.copy(redLight = on) } },
+                        )
+                    },
+                )
+            }
+            item {
+                val tint = ColorTemperature.tintColor(config)
+                val swatch = if (config.redLight) tint else ColorTemperature.rgbForKelvin(config.temperatureK)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = String.format(
+                            Locale.US,
+                            "#%06X",
+                            swatch and 0xFFFFFF,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            item { FilterSectionHeader(stringResource(R.string.filter_brightness)) }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.filter_brightness)) },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_brightness_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.applyBrightness,
+                            onCheckedChange = { on -> store.update { it.copy(applyBrightness = on) } },
+                        )
+                    },
+                )
+            }
+            if (config.applyBrightness) {
+                item {
+                    ValueSlider(
+                        label = stringResource(R.string.filter_brightness_level),
+                        value = config.brightnessLevel.toFloat(),
+                        valueRange = FilterConfig.MIN_BRIGHTNESS.toFloat()..FilterConfig.MAX_BRIGHTNESS.toFloat(),
+                        steps = 0,
+                        valueLabel = "${config.brightnessLevel}/255",
+                        onChange = { store.update { current -> current.copy(brightnessLevel = it.toInt()) } },
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(
+                            R.string.filter_brightness_now,
+                            FilterService.systemBrightnessLabel(context) ?: "-",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+
+            item { FilterSectionHeader(stringResource(R.string.section_behaviour)) }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.filter_shake)) },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_shake_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.shakeToDisable,
+                            onCheckedChange = { on -> store.update { it.copy(shakeToDisable = on) } },
+                        )
+                    },
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.filter_pocket)) },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_pocket_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.pocketMode,
+                            onCheckedChange = { on -> store.update { it.copy(pocketMode = on) } },
+                        )
+                    },
+                )
+            }
+
+            item { FilterPermissionsSection(permissions) }
+            item { FilterSchedulesSection(store, runtime.sunriseMinute, runtime.sunsetMinute) }
+            item { FilterRulesSection(store) }
+            item { FilterVeilSection(store, runtime) }
+
+            item { HorizontalDivider() }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+}
+
+/** The permission state as it was read on the last resume. */
+internal data class PermissionState(
+    val overlay: Boolean,
+    val writeSettings: Boolean,
+    val usage: Boolean,
+    val notifications: Boolean,
+    val location: Boolean,
+)
+
+@Composable
+internal fun FilterSectionHeader(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+internal fun ValueSlider(
+    label: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    valueLabel: String,
+    onChange: (Float) -> Unit,
+    enabled: Boolean = true,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = valueLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = valueRange,
+            steps = steps,
+            enabled = enabled,
+        )
+    }
+}
+
+@Composable
+private fun statusLine(
+    config: FilterConfig,
+    active: Boolean,
+    reason: FilterReason,
+    overlayGranted: Boolean,
+): String = when {
+    !overlayGranted -> stringResource(R.string.filter_state_no_overlay)
+    reason == FilterReason.APP_IGNORE -> stringResource(R.string.filter_state_ignored)
+    active -> stringResource(
+        R.string.filter_state_active,
+        config.dimPercent,
+        config.temperatureK,
+    )
+
+    config.enabled -> stringResource(R.string.filter_state_waiting)
+    else -> stringResource(R.string.filter_state_off)
+}

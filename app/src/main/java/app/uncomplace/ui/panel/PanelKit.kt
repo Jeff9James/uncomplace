@@ -1,0 +1,368 @@
+package app.uncomplace.ui.panel
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.uncomplace.perf.FrameStats
+import kotlin.math.roundToInt
+
+/**
+ * The panel's parts: drawn frames, bracketed labels, block readouts and a dot-matrix plot.
+ *
+ * These are components rather than theme fields because a frame with corner ticks and a plot with
+ * axes are structure, not colour: a theme changes the ink they are drawn in and nothing else about
+ * them.
+ */
+
+/** The ink a panel's hairlines are drawn in. */
+private val hairline: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+
+/** The ink of a block that is not filled. */
+private val faintInk: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+
+/**
+ * A block of content inside a drawn frame: a hairline box with a tick inside each corner, the way
+ * a panel prints one.
+ */
+@Composable
+fun PanelBlock(
+    modifier: Modifier = Modifier,
+    contentPadding: Dp = 10.dp,
+    content: @Composable () -> Unit,
+) {
+    val ink = hairline
+    Box(modifier = modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier.matchParentSize(),
+            shape = RectangleShape,
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, ink),
+        ) {}
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val tick = 7.dp.toPx()
+            val stroke = 1.dp.toPx()
+            val right = size.width
+            val bottom = size.height
+            // Each corner gets an L: a horizontal and a vertical tick inside the frame.
+            drawLine(ink, Offset(0f, 0f), Offset(tick, 0f), stroke)
+            drawLine(ink, Offset(0f, 0f), Offset(0f, tick), stroke)
+            drawLine(ink, Offset(right, 0f), Offset(right - tick, 0f), stroke)
+            drawLine(ink, Offset(right, 0f), Offset(right, tick), stroke)
+            drawLine(ink, Offset(0f, bottom), Offset(tick, bottom), stroke)
+            drawLine(ink, Offset(0f, bottom), Offset(0f, bottom - tick), stroke)
+            drawLine(ink, Offset(right, bottom), Offset(right - tick, bottom), stroke)
+            drawLine(ink, Offset(right, bottom), Offset(right, bottom - tick), stroke)
+        }
+        Box(modifier = Modifier.padding(contentPadding)) {
+            content()
+        }
+    }
+}
+
+/** A bracketed, letterspaced label: the way every block on the panel is named. */
+@Composable
+fun PanelLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = "[ $text ]",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = modifier,
+    )
+}
+
+/**
+ * One readout: a label, a bar of blocks, and the value beside it.
+ *
+ * The bar is [cells] blocks with a fraction of them filled, which is how a panel prints a value it
+ * also states as a number.
+ */
+@Composable
+fun PanelReadout(
+    label: String,
+    fraction: Float,
+    value: String,
+    modifier: Modifier = Modifier,
+    cells: Int = 12,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val empty = faintInk
+    Row(
+        modifier = modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ink,
+            maxLines = 1,
+            modifier = Modifier.width(70.dp),
+        )
+        Text(
+            text = "[",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Canvas(modifier = Modifier.weight(1f).height(11.dp).padding(horizontal = 3.dp)) {
+            val gap = 2.dp.toPx()
+            val cellWidth = (size.width - gap * (cells - 1)) / cells
+            val filled = (fraction.coerceIn(0f, 1f) * cells).roundToInt()
+            for (cell in 0 until cells) {
+                drawRect(
+                    color = if (cell < filled) ink else empty,
+                    topLeft = Offset(cell * (cellWidth + gap), 0f),
+                    size = Size(cellWidth, size.height),
+                )
+            }
+        }
+        Text(
+            text = "]",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelSmall,
+            color = ink,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.width(46.dp),
+        )
+    }
+}
+
+/**
+ * The frame-time plot: one dot per measured frame, on axes with the tick values printed down the
+ * side. The data is the launcher's own [FrameStats], so the shape is what the phone actually did.
+ */
+@Composable
+fun PanelPlot(
+    frames: FrameStats,
+    modifier: Modifier = Modifier,
+    ceilingMs: Double = 50.0,
+) {
+    val samples = frames.recentFrameMs
+    val ink = MaterialTheme.colorScheme.onSurface
+    val faint = faintInk
+    val ticks = listOf(ceilingMs, ceilingMs / 2, 16.0, 0.0)
+    Row(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.width(30.dp).height(64.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            ticks.forEach { tick ->
+                Text(
+                    text = tick.roundToInt().toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+        Canvas(modifier = Modifier.weight(1f).height(64.dp)) {
+            val dot = 1.3.dp.toPx()
+            drawLine(faint, Offset(0f, size.height), Offset(size.width, size.height), 1f)
+            ticks.forEach { tick ->
+                val y = (size.height * (1f - (tick / ceilingMs).toFloat())).coerceIn(0f, size.height)
+                drawLine(faint, Offset(0f, y), Offset(size.width, y), 1f)
+            }
+            if (samples.isNotEmpty()) {
+                val step = size.width / (samples.size.coerceAtLeast(1) - 1).coerceAtLeast(1)
+                samples.forEachIndexed { index, ms ->
+                    val x = index * step
+                    val y = size.height * (1f - (ms / ceilingMs).toFloat()).coerceIn(0f, 1f)
+                    drawCircle(color = ink, radius = dot, center = Offset(x, y))
+                }
+            }
+        }
+    }
+}
+
+/** The header strip: the time, the date, and the readings a panel puts at the top. */
+@Composable
+fun PanelHeader(
+    time: String,
+    date: String,
+    batteryPercent: Int?,
+    charging: Boolean,
+    network: String?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        // The settings mark floats at the end of this band, so the header stops short of it.
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp, end = 56.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = time,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        Text(
+            text = "|",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 8.dp),
+            maxLines = 1,
+        )
+        Text(
+            text = date,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        network?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.padding(end = 10.dp),
+            )
+        }
+        batteryPercent?.let {
+            Text(
+                text = if (charging) "$it% +" else "$it%",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** The status line under the header: the counts, in one letterspaced row. */
+@Composable
+fun PanelStatusLine(readings: PanelReadings, modifier: Modifier = Modifier) {
+    val parts = buildList {
+        add("APPS ${readings.appCount}")
+        bytesToGb(readings.memoryUsedBytes)?.let { used ->
+            bytesToGb(readings.memoryTotalBytes)?.let { total -> add("MEM $used/$total GB") }
+        }
+        bytesToGb(readings.storageUsedBytes)?.let { used ->
+            bytesToGb(readings.storageTotalBytes)?.let { total -> add("STORE $used/$total GB") }
+        }
+    }
+    Text(
+        text = parts.joinToString(" · "),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+    )
+}
+
+/** The readouts block: battery, memory and storage, each a bar with its value beside it. */
+@Composable
+fun PanelReadoutBlock(readings: PanelReadings, modifier: Modifier = Modifier) {
+    // A frame with nothing in it is worse than no frame: if the system gave no reading at all,
+    // the block is not drawn.
+    if (readings.batteryPercent == null &&
+        readings.memoryFraction == null &&
+        readings.storageFraction == null
+    ) {
+        return
+    }
+    PanelBlock(modifier = modifier) {
+        Column {
+            PanelLabel("READOUTS")
+            Spacer(Modifier.height(6.dp))
+            readings.batteryPercent?.let { percent ->
+                PanelReadout(
+                    label = "BATTERY",
+                    fraction = percent / 100f,
+                    value = if (readings.charging) "$percent% +" else "$percent%",
+                )
+            }
+            readings.memoryFraction?.let { fraction ->
+                PanelReadout(
+                    label = "MEMORY",
+                    fraction = fraction,
+                    value = percent(fraction).orEmpty(),
+                )
+            }
+            readings.storageFraction?.let { fraction ->
+                PanelReadout(
+                    label = "STORAGE",
+                    fraction = fraction,
+                    value = percent(fraction).orEmpty(),
+                )
+            }
+        }
+    }
+}
+
+/** The plot block: the launcher's own frame times, plotted. */
+@Composable
+fun PanelPlotBlock(frames: FrameStats, modifier: Modifier = Modifier) {
+    // Not one frame measured yet, so there is no plot: an empty chart with 0.0 under it is a
+    // readout that says nothing and looks broken. It appears on the first measured frame.
+    if (frames.recentFrameMs.isEmpty()) return
+    PanelBlock(modifier = modifier) {
+        Column {
+            PanelLabel("FRAME MS")
+            Spacer(Modifier.height(4.dp))
+            PanelPlot(frames = frames)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "AVG %.1f · P95 %.1f · JANK %.0f%%".format(
+                    frames.averageFrameMs,
+                    frames.p95FrameMs,
+                    frames.jankPercent,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * The bottom of the panel: the readings that have nowhere better to be, in a framed strip.
+ *
+ * It is also what closes the surface. A panel ends on a rule, not on wallpaper.
+ */
+@Composable
+fun PanelFooter(readings: PanelReadings, modifier: Modifier = Modifier) {
+    val parts = buildList {
+        readings.nextAlarm?.let { add("ALARM $it") }
+        add("UP ${readings.uptime}")
+        readings.network?.let { add("NET $it") }
+    }
+    PanelBlock(modifier = modifier, contentPadding = 8.dp) {
+        Text(
+            text = parts.joinToString(" · "),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
+}

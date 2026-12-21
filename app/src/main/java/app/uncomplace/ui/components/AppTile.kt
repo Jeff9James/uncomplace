@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -105,11 +106,17 @@ fun AppTile(
     }
 
     // Allocated once per typography, not on every recomposition of every tile.
-    val baseLabel = MaterialTheme.typography.labelLarge
+    // Five and six column grids get 12sp: 13sp at six columns pushes names past the cell and
+    // the label truncates, which is the fault the audit measured.
+    val gridColumns = LocalThemeset.current.grid.columns
+    val labelSize = if (gridColumns >= 5) 12.sp else 13.sp
+    val baseLabel = MaterialTheme.typography.labelLarge.copy(fontSize = labelSize)
     val labelStyle = remember(baseLabel, labelTreatment) {
         val treated = when (labelTreatment) {
-            "mono" -> baseLabel.copy(fontFamily = FontFamily.Monospace)
-            "wide" -> baseLabel.copy(letterSpacing = 0.12.em)
+            // No second family: a theme that asks for mono gets the theme's own face, which for
+            // the pixel theme is already monospaced, with tabular figures and wider tracking.
+            "mono" -> baseLabel.copy(letterSpacing = 0.05.em)
+            "wide" -> baseLabel.copy(letterSpacing = 0.04.em)
             else -> baseLabel
         }
         treated.copy(
@@ -191,7 +198,7 @@ fun AppTile(
                             if (fillsMask) 0.dp else themeset.icon.legacyInsetDp.dp,
                         ),
                     colorFilter = if (themeset.icon.tint) {
-                        ColorFilter.tint(MaterialTheme.colorScheme.primary)
+                        ColorFilter.colorMatrix(monoTint(MaterialTheme.colorScheme.primary))
                     } else {
                         null
                     },
@@ -306,4 +313,28 @@ private fun TextLayoutResult.breaksInsideAWord(text: String): Boolean {
         if (!text[end - 1].isWhitespace() && !text[end].isWhitespace()) return true
     }
     return false
+}
+
+/**
+ * A mono theme's one colour, applied so the artwork survives it.
+ *
+ * A plain tint filter replaces every opaque pixel with one colour, and an adaptive icon's
+ * background layer is opaque from edge to edge: the icon became a blank square of the theme's
+ * colour on a real phone. This matrix maps each pixel's luminance into the theme colour instead,
+ * so a dark background stays dark and a bright glyph stays bright. The theme still speaks in one
+ * colour; the icon still says which app it is.
+ */
+internal fun monoTint(color: Color): ColorMatrix {
+    // Rec. 709 luma weights: what the eye reads as brightness.
+    val lr = 0.2126f
+    val lg = 0.7152f
+    val lb = 0.0722f
+    return ColorMatrix(
+        floatArrayOf(
+            lr * color.red, lg * color.red, lb * color.red, 0f, 0f,
+            lr * color.green, lg * color.green, lb * color.green, 0f, 0f,
+            lr * color.blue, lg * color.blue, lb * color.blue, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    )
 }

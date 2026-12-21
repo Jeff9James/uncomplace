@@ -1,0 +1,514 @@
+package app.uncomplace.filter
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.PixelFormat
+import android.location.LocationManager
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.view.WindowManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import app.uncomplace.MainActivity
+import app.uncomplace.R
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+
+/**
+ * The screen filter itself: one dimming window, the veil, the floating button, the sensors, the
+ * schedules and the notification that switches it all.
+ *
+ * It is a foreground service because the overlay has to outlive the launcher's own screen, and it
+ * publishes what it is doing to [FilterRuntime] so the settings page can show the real numbers
+ * instead of the ones it asked for.
+ */
+class FilterService : Service() {
+
+    private lateinit var windowManager: WindowManager
+    private lateinit var store: FilterStore
+    private lateinit var veil: VeilController
+    private lateinit var sensors: SensorWatch
+
+    private var overlay: FilterOverlayView? = null
+    private var overlayParams: WindowManager.LayoutParams? = null
+    private var sunTimes: SunTimes? = null
+    private var sunDay: LocalDate? = null
+    private var foregroundPackage: String? = null
+    private var applied: ActiveFilter = ActiveFilter.Off
+    private var brightnessBefore: Int? = null
+    private var lastWrittenBrightness: Int? = null
+    private var lastNotificationText: String? = null
+    private var tickCount = 0
+    private var pocketVeil = false
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val tick = object : Runnable {
+        override fun run() {
+            tickCount++
+            refresh()
+            handler.postDelayed(this, TICK_MS)
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        windowManager = getSystemService(WindowManager::class.java)
+        store = FilterStore(this)
+        veil = VeilController(this, windowManager) { showing -> if (!showing) pocketVeil = false }
+        sensors = SensorWatch(
+            context = this,
+            onShake = ::onShake,
+            onPocketChanged = ::onPocketChanged,
+        )
+        createChannel()
+        startForegroundWithNotification(buildNotification(ActiveFilter.Off))
+        sensors.start(store.config.shakeToDisable, store.config.pocketMode)
+        veil.showBubble(store.config.veil.floatingButton)
+        refresh()
+        handler.postDelayed(tick, TICK_MS)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_TOGGLE -> toggleFilter()
+            ACTION_DIM_UP -> nudgeDim(+STEP_DIM)
+            ACTION_DIM_DOWN -> nudgeDim(-STEP_DIM)
+            ACTION_VEIL -> if (veil.isShowing) veil.hide() else veil.show(store.config.veil, false)
+            ACTION_UNVEIL -> veil.hide()
+            ACTION_SLEEP_TIMER -> veil.startSleepTimer(store.config.veil.sleepTimerMinutes)
+            ACTION_REFRESH -> Unit
+        }
+        refresh()
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(tick)
+        sensors.stop()
+        veil.release()
+        removeOverlay()
+        restoreBrightness()
+        FilterRuntime.clear()
+        super.onDestroy()
+    }
+
+    // ---------------------------------------------------------------- the loop
+
+    private fun refresh() {
+        val config = store.config
+        ensureSun(config)
+        if (tickCount % USAGE_POLL_TICKS == 0) {
+            foregroundPackage = currentForegroundPackage()
+        }
+
+        val active = AppRuleEngine.effective(
+            config = config,
+            foregroundPackage = foregroundPackage,
+            at = LocalDateTime.now(),
+            sun = sunTimes,
+        )
+        applied = active
+        renderOverlay(active)
+        applyBrightness(active, config)
+        publish(active, config)
+
+        val text = notificationText(active, config)
+        if (text != lastNotificationText) {
+            lastNotificationText = text
+            notify(buildNotification(active))
+        }
+    }
+
+    private fun ensureSun(config: FilterConfig) {
+        val needsSun = config.schedules.any { it.enabled && it.kind == ScheduleKind.SUN }
+        if (!needsSun) {
+            sunTimes = null
+            sunDay = null
+            return
+        }
+        val today = LocalDate.now()
+        if (sunTimes != null && sunDay == today) return
+        val position = lastKnownPosition()
+        if (position == null) {
+            sunTimes = null
+            return
+        }
+        val offset = ZonedDateTime.now().offset.totalSeconds / 60
+        sunTimes = SolarTimes.forDate(today, position.first, position.second, offset)
+        sunDay = today
+    }
+
+    private fun lastKnownPosition(): Pair<Double, Double>? {
+        if (!FilterPermissions.canReadLocation(this)) return null
+        val manager = getSystemService(LocationManager::class.java) ?: return null
+        val providers = listOf(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER,
+        )
+        for (provider in providers) {
+            val location = runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+            if (location != null) return location.latitude to location.longitude
+        }
+        return null
+    }
+
+    /**
+     * Which app is in front, through usage access. It is polled rather than listened to because
+     * Android offers no callback for it, and two seconds is fast enough for a rule that decides
+     * whether a filter is on.
+     */
+    private fun currentForegroundPackage(): String? {
+        if (!FilterPermissions.hasUsageAccess(this)) return null
+        val usage = getSystemService(android.app.usage.UsageStatsManager::class.java) ?: return null
+        val now = System.currentTimeMillis()
+        val events = runCatching { usage.queryEvents(now - USAGE_WINDOW_MS, now) }.getOrNull()
+            ?: return null
+        var last: String? = null
+        val event = android.app.usage.UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                last = event.packageName
+            }
+        }
+        return last
+    }
+
+    // ---------------------------------------------------------------- the overlay
+
+    private fun renderOverlay(active: ActiveFilter) {
+        if (!active.active) {
+            removeOverlay()
+            return
+        }
+        if (!FilterPermissions.canDrawOverlays(this)) {
+            removeOverlay()
+            return
+        }
+        val view = overlay ?: createOverlay() ?: return
+        view.render(
+            store.config.copy(
+                dimPercent = active.dimPercent,
+                temperatureK = active.temperatureK,
+                redLight = active.redLight,
+            ),
+        )
+    }
+
+    private fun createOverlay(): FilterOverlayView? {
+        val view = FilterOverlayView(this)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        val added = runCatching { windowManager.addView(view, params) }.isSuccess
+        if (!added) return null
+        overlay = view
+        overlayParams = params
+        return view
+    }
+
+    private fun removeOverlay() {
+        overlay?.let { runCatching { windowManager.removeView(it) } }
+        overlay = null
+        overlayParams = null
+    }
+
+    private fun applyBrightness(active: ActiveFilter, config: FilterConfig) {
+        if (!config.applyBrightness) {
+            restoreBrightness()
+            return
+        }
+        if (!active.active) {
+            restoreBrightness()
+            return
+        }
+        if (!FilterPermissions.canWriteSettings(this)) return
+        val level = config.brightnessLevel.coerceIn(FilterConfig.MIN_BRIGHTNESS, FilterConfig.MAX_BRIGHTNESS)
+        if (level == lastWrittenBrightness) return
+        if (brightnessBefore == null) brightnessBefore = FilterPermissions.readSystemBrightness(this)
+        if (FilterPermissions.writeSystemBrightness(this, level)) {
+            lastWrittenBrightness = level
+        }
+    }
+
+    private fun restoreBrightness() {
+        val previous = brightnessBefore ?: return
+        if (FilterPermissions.canWriteSettings(this)) {
+            FilterPermissions.writeSystemBrightness(this, previous)
+        }
+        brightnessBefore = null
+        lastWrittenBrightness = null
+    }
+
+    // ---------------------------------------------------------------- the sensors
+
+    private fun onShake() {
+        val config = store.config
+        if (!config.shakeToDisable) return
+        if (!config.enabled && !config.manualOverride) return
+        store.update { it.copy(enabled = false, manualOverride = false) }
+        refresh()
+    }
+
+    private fun onPocketChanged(near: Boolean) {
+        val config = store.config
+        if (!config.pocketMode) return
+        if (near) {
+            pocketVeil = true
+            veil.show(config.veil, dim = false)
+        } else if (pocketVeil) {
+            pocketVeil = false
+            veil.hide()
+        }
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    private fun toggleFilter() {
+        val config = store.config
+        if (config.enabled) {
+            store.update { it.copy(enabled = false, manualOverride = false) }
+        } else {
+            val schedulesOn = ScheduleEngine.hasEnabledSchedule(config.schedules)
+            store.update { it.copy(enabled = true, manualOverride = schedulesOn) }
+        }
+        refresh()
+    }
+
+    private fun nudgeDim(delta: Int) {
+        store.update { it.withDim(it.dimPercent + delta) }
+        refresh()
+    }
+
+    // ---------------------------------------------------------------- notification
+
+    private fun createChannel() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.filter_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = getString(R.string.filter_channel_description)
+                setShowBadge(false)
+            },
+        )
+    }
+
+    private fun startForegroundWithNotification(notification: Notification) {
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        } else {
+            0
+        }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+    }
+
+    private fun notify(notification: Notification) {
+        if (!FilterPermissions.canPostNotifications(this)) return
+        runCatching {
+            getSystemService(NotificationManager::class.java)
+                ?.notify(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun buildNotification(active: ActiveFilter): Notification {
+        val config = store.config
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(getString(R.string.filter_notification_title))
+            .setContentText(notificationText(active, config))
+            .setOngoing(true)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this,
+                    0,
+                    Intent(this, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .addAction(0, getString(R.string.filter_action_dim_down), serviceIntent(ACTION_DIM_DOWN, 1))
+            .addAction(0, getString(R.string.filter_action_dim_up), serviceIntent(ACTION_DIM_UP, 2))
+            .addAction(
+                0,
+                getString(R.string.filter_action_toggle),
+                serviceIntent(ACTION_TOGGLE, 3),
+            )
+            .addAction(0, getString(R.string.filter_action_veil), serviceIntent(ACTION_VEIL, 4))
+        if (config.veil.sleepTimerMinutes > 0) {
+            builder.addAction(
+                0,
+                getString(R.string.filter_action_sleep_timer, config.veil.sleepTimerMinutes),
+                serviceIntent(ACTION_SLEEP_TIMER, 5),
+            )
+        }
+        return builder.build()
+    }
+
+    private fun serviceIntent(action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getService(
+            this,
+            requestCode,
+            Intent(this, FilterService::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    /**
+     * The line under the title, built from the values in force. Nothing here is a placeholder:
+     * the percentage is the dim layer's alpha and the kelvin is the tint's colour temperature.
+     */
+    private fun notificationText(active: ActiveFilter, config: FilterConfig): String = when {
+        !FilterPermissions.canDrawOverlays(this) -> getString(R.string.filter_state_no_overlay)
+        active.reason == FilterReason.APP_IGNORE -> getString(R.string.filter_state_ignored)
+        active.active -> getString(
+            R.string.filter_state_active,
+            active.dimPercent,
+            active.temperatureK,
+        )
+
+        config.enabled -> getString(R.string.filter_state_waiting)
+        else -> getString(R.string.filter_state_off)
+    }
+
+    // ---------------------------------------------------------------- runtime state
+
+    private fun publish(active: ActiveFilter, config: FilterConfig) {
+        FilterRuntime.publish(
+            FilterRuntimeState(
+                serviceRunning = true,
+                filterActive = active.active,
+                dimPercent = active.dimPercent,
+                temperatureK = active.temperatureK,
+                redLight = active.redLight,
+                reason = active.reason,
+                foregroundPackage = foregroundPackage,
+                veilOn = veil.isShowing,
+                sunriseMinute = sunTimes?.sunriseMinute,
+                sunsetMinute = sunTimes?.sunsetMinute,
+                systemBrightness = FilterPermissions.readSystemBrightness(this),
+                sleepTimerEndsAt = veil.sleepTimerEndsAt(),
+            ),
+        )
+    }
+
+    companion object {
+        const val ACTION_START = "app.uncomplace.filter.START"
+        const val ACTION_TOGGLE = "app.uncomplace.filter.TOGGLE"
+        const val ACTION_DIM_UP = "app.uncomplace.filter.DIM_UP"
+        const val ACTION_DIM_DOWN = "app.uncomplace.filter.DIM_DOWN"
+        const val ACTION_VEIL = "app.uncomplace.filter.VEIL"
+        const val ACTION_UNVEIL = "app.uncomplace.filter.UNVEIL"
+        const val ACTION_SLEEP_TIMER = "app.uncomplace.filter.SLEEP_TIMER"
+        const val ACTION_REFRESH = "app.uncomplace.filter.REFRESH"
+
+        private const val CHANNEL_ID = "filter"
+        private const val NOTIFICATION_ID = 41
+        private const val TICK_MS = 1000L
+        private const val USAGE_POLL_TICKS = 2
+        private const val USAGE_WINDOW_MS = 5_000L
+        const val STEP_DIM = 5
+
+        /** Time on the notification, e.g. 22:14, from the sun times that are in force. */
+        val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, FilterService::class.java).setAction(ACTION_START),
+            )
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, FilterService::class.java))
+        }
+
+        fun toggle(context: Context) {
+            val config = FilterStore.read(context)
+            val next = config.copy(enabled = !config.enabled, manualOverride = false)
+            FilterStore.write(context, next)
+            when {
+                next.enabled -> start(context)
+                FilterRuntime.state.value.serviceRunning -> send(context, ACTION_REFRESH)
+                else -> Unit
+            }
+        }
+
+        fun nudgeDim(context: Context, delta: Int) {
+            FilterStore.write(context, FilterStore.read(context).withDim(FilterStore.read(context).dimPercent + delta))
+            if (FilterRuntime.state.value.serviceRunning) send(context, ACTION_REFRESH)
+        }
+
+        fun showVeil(context: Context) {
+            start(context)
+            send(context, ACTION_VEIL)
+        }
+
+        fun hideVeil(context: Context) {
+            send(context, ACTION_UNVEIL)
+        }
+
+        fun startSleepTimer(context: Context) {
+            start(context)
+            send(context, ACTION_SLEEP_TIMER)
+        }
+
+        /** True when the filter should be running at all, which the boot receiver asks. */
+        fun shouldRun(config: FilterConfig): Boolean =
+            config.enabled || config.veil.floatingButton || config.pocketMode ||
+                ScheduleEngine.hasEnabledSchedule(config.schedules)
+
+        private fun send(context: Context, action: String) {
+            runCatching {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, FilterService::class.java).setAction(action),
+                )
+            }
+        }
+
+        /** Formats a minute of the day the way a clock reads, for the sun times on screen. */
+        fun clockLabel(minute: Int?): String? =
+            minute?.let { "%02d:%02d".format(it / 60, it % 60) }
+
+        /** Reads the brightness the system reports, so the UI shows a real number. */
+        fun systemBrightnessLabel(context: Context): String? =
+            FilterPermissions.readSystemBrightness(context)?.let { "$it/255" }
+
+        /** Whether the overlay permission is in place, so a screen can say so plainly. */
+        fun overlayReady(context: Context): Boolean = Settings.canDrawOverlays(context)
+    }
+}

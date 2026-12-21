@@ -43,11 +43,13 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.flow.FlowStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.flow.FlowScreen
+import app.uncomplace.ui.rules.RulesScreen
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
@@ -66,18 +68,33 @@ fun SettingsScreen(
     frameStats: FrameStats,
     onBack: () -> Unit,
     previewApps: List<InstalledApp> = emptyList(),
+    apps: List<InstalledApp> = emptyList(),
+    pie: PieStore? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
     var showThemes by remember { mutableStateOf(false) }
+    var showFilter by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
+    var showPie by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
 
+    if (showFilter) {
+        FilterScreen(onBack = { showFilter = false })
+        return
+    }
+
     if (showFlow) {
         FlowScreen(onBack = { showFlow = false })
+        return
+    }
+
+    if (showRules) {
+        RulesScreen(onBack = { showRules = false })
         return
     }
 
@@ -87,6 +104,11 @@ fun SettingsScreen(
             apps = previewApps,
             onBack = { showThemes = false },
         )
+        return
+    }
+
+    if (showPie && pie != null) {
+        PieEditorScreen(store = pie, apps = apps, onBack = { showPie = false })
         return
     }
 
@@ -210,6 +232,50 @@ fun SettingsScreen(
                     )
                 }
             }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showFilter = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.filter_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item { SectionHeader(stringResource(R.string.pie_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showPie = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.pie_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = if (pie?.setup?.enabled == true) {
+                                stringResource(R.string.pie_enabled)
+                            } else {
+                                stringResource(R.string.pie_disabled)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.pie_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
             item { SectionHeader(stringResource(R.string.section_layout)) }
             item {
                 ChoiceRow(
@@ -260,6 +326,24 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.flow_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.rules_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showRules = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.rules_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.rules_row),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

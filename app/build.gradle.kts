@@ -14,8 +14,8 @@ android {
         applicationId = "app.uncomplace"
         minSdk = 26
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.6.0"
+        versionCode = 28
+        versionName = "0.8.1"
     }
 
     signingConfigs {
@@ -64,8 +64,13 @@ android {
             isIncludeAndroidResources = true
             all { test ->
                 test.maxHeapSize = "420m"
-                // Roborazzi writes the PNGs only when this reaches the test JVM.
-                if (project.hasProperty("recordRoborazzi")) {
+                // Roborazzi writes the PNGs only when this reaches the test JVM. CI passes
+                // -Proborazzi.test.record=true while a local run passes -PrecordRoborazzi, and
+                // honouring only one of them meant CI never recorded: every screenshot in the
+                // artifact was the committed file, so a green build proved nothing visual.
+                val record = project.hasProperty("recordRoborazzi") ||
+                    project.findProperty("roborazzi.test.record")?.toString()?.toBoolean() == true
+                if (record) {
                     test.systemProperty("roborazzi.test.record", "true")
                 }
             }

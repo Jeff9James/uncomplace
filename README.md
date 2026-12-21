@@ -19,6 +19,7 @@ gives a long press the two system actions a launcher is allowed to offer.
 - An app drawer: every app alphabetical with sticky letter headers, a search field at the top and
   an alphabet strip on the right edge that follows the finger
 - A setting that makes the drawer the home screen, so there is no wallpaper page behind it
+- A pie: an edge handle that opens a ring of apps, actions and curved sliders
 
 ## Themes
 
@@ -28,11 +29,30 @@ ship with the app, one of them with a light and a dark ground that follow the ph
 theme's own home screen beside its name so a theme can be judged without applying it. See
 [`docs/THEMES.md`](docs/THEMES.md) for what each one is and what makes the square ones square.
 
+The JSON is the whole API: any model can write a theme, delete one with
+`{"action":"delete","id":"the-id"}`, or edit a copy of one that ships, with no MCP, no CLI and no
+key. A paste is read, validated with the exact reason for anything it could not use, previewed as a
+home screen, applied only when accepted, and undoable. See
+[`docs/JSON-THEMES.md`](docs/JSON-THEMES.md).
+
 ## Widgets
 
 A widget picker in a bottom sheet, grouped by widget name, with the provider's preview at the
 shape it asks for and its size in cells underneath. A widget that is added is drawn on the home
 screen, and widgets can be stacked.
+
+## The pie
+
+A handle on the edge of the home screen. Swipe inward and a ring of slices opens beside it: apps,
+actions (flashlight, auto-rotate, Do Not Disturb, Wi-Fi, Settings) and sliders (media, ring and
+alarm volume, brightness) that bend round the ring and are written while the finger moves. Hold a
+slice for its second action, point a slice at another ring for rings inside rings, and the whole
+setup is JSON: copy it out, paste one in.
+
+It is the launcher's answer to [Pie](https://play.google.com/store/apps/details?id=com.piyush.pie),
+which draws the same ring over every app through an accessibility service. A home screen has no
+such service, so the ring lives on the home screen and holds what a launcher can honestly do.
+[`docs/PIE.md`](docs/PIE.md) is the full list of what is reproduced, approximated and not built.
 
 ## What is not here yet
 

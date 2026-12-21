@@ -37,7 +37,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.runtime.remember
+import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -45,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.ThemesetStore
 import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.ui.components.WidgetOfferHeader
@@ -277,6 +282,56 @@ class InsetScreenshotTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/widget-picker.png")
     }
 
+    /**
+     * The instrument panel: the real home screen under the Instrument theme, with its readings and
+     * its frame-time plot. The frame times are recorded by a real [FrameStats] as the test clock
+     * advances, so the plot is the shape of actual frames rather than a drawn sample.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun instrumentPanelDark() = renderPanel("home-panel-dark")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-notnight-xhdpi")
+    fun instrumentPanelLight() = renderPanel("home-panel-light")
+
+    private fun renderPanel(file: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        ThemesetStore(context).select("instrument")
+        val settings = SettingsStore(context)
+        val widgets = WidgetStore(context)
+        widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
+        // No frame sampling in the harness: a Choreographer callback that reschedules itself
+        // forever is a composition that never goes idle, so the plot is drawn from whatever
+        // FrameStats holds, which here is nothing.
+        val frames = FrameStats()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SimulatedDevice {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                apps = PanelApps,
+                                isLoading = false,
+                                isDefaultLauncher = true,
+                            ),
+                            settings = settings,
+                            widgets = widgets,
+                            frameStats = frames,
+                            onLaunch = { _, _ -> },
+                            onSetAsDefault = {},
+                            onOpenAppInfo = {},
+                            onUninstall = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/$file.png")
+    }
+
     /** The whole settings page in one frame, so the version on the Perf header is visible. */
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h1500dp-xhdpi")
@@ -443,7 +498,18 @@ class InsetScreenshotTest {
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
     fun homeUnderTuiRetro() = renderTheme("tui-retro", "home-tui-retro.png")
 
-    private fun renderTheme(themeId: String, file: String) {
+    /** His theme, on his phone: the ground, the mono icons, the setup card and the date. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun homeUnderHackerTerminal() = renderTheme("hacker-terminal", "home-hacker-terminal.png")
+
+    /** The card and the date over a wallpaper, which is what he was looking at. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+    fun homeSetupCardUnderHackerTerminal() =
+        renderTheme("hacker-terminal", "home-setup-card.png", defaultLauncher = false)
+
+    private fun renderTheme(themeId: String, file: String, defaultLauncher: Boolean = true) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         app.uncomplace.data.ThemesetStore(context).select(themeId)
         val settings = SettingsStore(context)
@@ -457,7 +523,7 @@ class InsetScreenshotTest {
                             state = HomeUiState(
                                 apps = SampleApps,
                                 isLoading = false,
-                                isDefaultLauncher = true,
+                                isDefaultLauncher = defaultLauncher,
                             ),
                             settings = settings,
                             widgets = widgets,
@@ -540,13 +606,21 @@ private fun SimulatedDevice(content: @Composable () -> Unit) {
 
 @Composable
 private fun SimulatedStatusBar(modifier: Modifier = Modifier) {
+    // The phone's own clock and the panel header must agree: a render where one says 9:08 and
+    // the other says 9:18 reads as broken even though both are drawn by the harness. Both now
+    // format the same instant the same way.
+    val context = LocalContext.current
+    val clock = remember {
+        val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
+        LocalDateTime.now().format(DateTimeFormatter.ofPattern(pattern))
+    }
     Box(modifier = modifier.background(Color.Black.copy(alpha = 0.34f))) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "9:08",
+                text = clock,
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFFEDEBF1),
             )
@@ -724,13 +798,41 @@ private fun SampleApp(label: String, color: Long): InstalledApp = InstalledApp(
         artworkCoverage = 1f,
 )
 
+/**
+ * A fixture icon with a mark inside it, not a flat square: a mono theme maps an icon's luminance
+ * into one colour, and a flat fill has only one luminance, so a flat fixture would render as a
+ * blank tile and hide whether the glyph path works.
+ */
 private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
     .also { bitmap ->
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
-        canvas.drawRoundRect(0f, 0f, 144f, 144f, 36f, 36f, paint)
+        canvas.drawRect(0f, 0f, 144f, 144f, paint)
+        val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = 0xFFFFFFFF.toInt() }
+        canvas.drawCircle(72f, 72f, 34f, mark)
+        val inner = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() }
+        canvas.drawCircle(72f, 72f, 18f, inner)
     }
     .asImageBitmap()
 
 /** A host id that belongs to no real launcher, used only to render the picker. */
 private const val WIDGET_HOST_ID_FOR_RENDER = 4242
+
+/**
+ * Twenty-four apps, which is what his own home screen holds. A twelve-app render leaves a third
+ * of the panel bare and makes the density look worse than it is.
+ */
+private val PanelApps: List<InstalledApp> = SampleApps + listOf(
+    SampleApp("Calendar", 0xFF4285F4),
+    SampleApp("Camera", 0xFF9AA0A6),
+    SampleApp("Clock", 0xFF4285F4),
+    SampleApp("Contacts", 0xFFEA4335),
+    SampleApp("Discord", 0xFF5865F2),
+    SampleApp("Documents", 0xFF34A853),
+    SampleApp("FamApp", 0xFFFF9900),
+    SampleApp("Gallery", 0xFFE1306C),
+    SampleApp("Gmail", 0xFFEA4335),
+    SampleApp("My Files", 0xFFFFB300),
+    SampleApp("Notion", 0xFF21201E),
+    SampleApp("Phone", 0xFF34A853),
+)
