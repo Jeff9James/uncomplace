@@ -1,0 +1,94 @@
+package app.uncomplace.capsule.cards
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+
+/**
+ * A kind of card the creator can make.
+ *
+ * This is the one extension point in the feature. The creator, the store and the strip know a
+ * card by its [id] and ask the kind for everything else: how its target is asked for, how tall it
+ * is drawn, what it draws, what tapping it runs, and what is wrong with what the person typed.
+ * A kind that arrives later is one `CardKinds.register(...)` call and no edit to any file here.
+ *
+ * Every member past [needsTarget] has a default, so a kind states only what it actually has an
+ * opinion about. A kind that only draws itself (a barcode is read, not tapped) leaves [run] null
+ * and the strip draws it without a tap action.
+ */
+interface CardKind {
+
+    /** Stored with the card. Never change an id once it has shipped. */
+    val id: String
+
+    /** What the creator calls this kind. */
+    val label: String
+
+    /** One line under the label in the creator. */
+    val blurb: String
+
+    /** Whether the creator has to point the card at something before it can be saved. */
+    val needsTarget: Boolean
+
+    /** How the creator asks for that something: a field of the kind's own, or the app/website pair. */
+    val targetEntry: CardTargetEntry get() = CardTargetEntry.Field("Target")
+
+    /** How tall the card is drawn. A barcode that has to be scanned needs more than a shortcut. */
+    val cardHeightDp: Int get() = 64
+
+    /** What the card draws inside its tile, or null for the plain name and line under it. */
+    val face: (@Composable (CapsuleCard, Modifier) -> Unit)? get() = null
+
+    /** What tapping the card runs, or null for a kind that only draws itself. */
+    val run: ((Context, CapsuleCard) -> Boolean)? get() = null
+
+    /**
+     * What is wrong with the draft's target, in this kind's own words. The default refuses an
+     * empty one; a kind with a rule of its own answers with [CardProblem.Custom] so it can say
+     * what the rule is instead of borrowing a sentence about apps.
+     */
+    fun targetProblem(draft: CardDraft): CardProblem? =
+        if (draft.target.isBlank()) CardProblem.Builtin.NoTarget else null
+}
+
+/** Every kind this install knows, in the order the creator offers them. */
+object CardKinds {
+
+    private val registered = LinkedHashMap<String, CardKind>()
+
+    init {
+        register(ShortcutKind)
+    }
+
+    fun register(kind: CardKind) {
+        registered[kind.id] = kind
+    }
+
+    fun find(id: String?): CardKind? = if (id == null) null else registered[id]
+
+    fun isRegistered(id: String?): Boolean = id != null && registered.containsKey(id)
+
+    fun all(): List<CardKind> = registered.values.toList()
+}
+
+/** The kind the creator itself makes: a card that opens one app or one website. */
+object ShortcutKind : CardKind {
+
+    override val id: String = "shortcut"
+    override val label: String = "Shortcut"
+    override val blurb: String = "Opens one app, or one website, in a single tap."
+    override val needsTarget: Boolean = true
+    override val targetEntry: CardTargetEntry = CardTargetEntry.AppOrWeb
+    override val run: ((Context, CapsuleCard) -> Boolean)? =
+        { context, card -> CardRunner.openShortcut(context, card) }
+
+    /** The two ways a shortcut points somewhere, each with the reason it can be refused. */
+    override fun targetProblem(draft: CardDraft): CardProblem? = when (draft.targetType) {
+        CardTargetType.App -> if (draft.target.isBlank()) CardProblem.Builtin.NoApp else null
+        CardTargetType.Web -> when {
+            draft.target.isBlank() -> CardProblem.Builtin.NoWebsite
+            CardTargets.normaliseUrl(draft.target) == null -> CardProblem.Builtin.BadWebsite
+            else -> null
+        }
+    }
+}

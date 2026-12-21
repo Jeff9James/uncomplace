@@ -81,7 +81,7 @@ compiled where it was written; the branch push is what compiles it.
 |---|---|---|---|---|
 | C1 | Dynamic cards that stay while an event runs | press | free | built |
 | C2 | Mini events that appear and go away by themselves | press | free | built for charging only |
-| C3 | Card creator: custom shortcuts, sliders, barcodes | listing, press | pro | not built |
+| C3 | Card creator: custom shortcuts, sliders, barcodes | listing, press | pro | built for the shortcut kind: the creator, the editor, the store and the strip. Sliders and barcodes arrive through `CardKinds.register` (see [CARDS.md](CARDS.md)) |
 | C4 | Barcode cards (loyalty cards) | listing, press | pro | not built |
 | C5 | Launch an app from a card | listing | free | not built |
 | C6 | Launch a contact call from a card | listing | free | not built |
@@ -89,8 +89,8 @@ compiled where it was written; the branch push is what compiles it.
 | C8 | Volume slider inside the capsule | listing | free | not built |
 | C9 | Flashlight intensity slider | listing, press | free | not built |
 | C10 | Interactive widgets in the capsule | listing | free | not built |
-| C11 | Ready-made card templates | notes | pro | not built |
-| C12 | Equalizer display | notes | pro | not built |
+| C11 | Ready-made card templates | notes | pro | built: six templates, dropped by `CardTemplates.available()` when their kind is not registered |
+| C12 | Equalizer display | notes | pro | built: bars, wave and blocks in the music card, reading the phone's output mix; it needs RECORD_AUDIO and says so when that is missing |
 
 ## D. Gestures and actions
 

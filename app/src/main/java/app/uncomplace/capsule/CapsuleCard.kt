@@ -1,5 +1,7 @@
 package app.uncomplace.capsule
 
+import app.uncomplace.capsule.cards.CardStrip
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -157,7 +159,9 @@ private fun ActivityBody(
         is CapsuleActivity.Message -> MessageBody(activity, wide, onReply, onReplyFocus)
         is CapsuleActivity.Call -> CallBody(activity, wide)
         is CapsuleActivity.Charging -> ChargingBody(activity, wide)
-        null -> EmptyBody()
+        // Nothing live: the capsule shows the person's own cards. This is the seam the cards
+        // branch brought with it; without it the card strip is built and never drawn.
+        null -> CardStrip()
     }
 }
 

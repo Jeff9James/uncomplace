@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -25,6 +26,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +66,9 @@ import app.uncomplace.capsule.MenuEntry
 import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.capsule.CapsuleService
 import app.uncomplace.capsule.CapsuleSettings
+import app.uncomplace.capsule.eq.EqualizerRuntime
+import app.uncomplace.capsule.eq.EqualizerStyle
+import app.uncomplace.capsule.eq.VisualizerFeed
 import app.uncomplace.capsule.CapsuleRules
 import app.uncomplace.capsule.CapsuleShape
 import app.uncomplace.capsule.CapsuleSize
@@ -96,6 +102,11 @@ fun CapsuleScreen(
     LaunchedEffect(Unit) {
         installed = withContext(Dispatchers.IO) { LauncherRepository(context).loadApps() }
     }
+    val equalizer = remember(context) { EqualizerRuntime.settings(context) }
+    var audioGranted by remember { mutableStateOf(VisualizerFeed.canCapture(context)) }
+    val audio = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> audioGranted = granted }
 
     // The grants are made in Settings, outside this app, so the page reads them again while it is
     // open rather than pretending the answer it had on the way in is still true.
@@ -380,6 +391,37 @@ fun CapsuleScreen(
                 },
             ) {
                 Text("Living Halo", style = MaterialTheme.typography.bodyLarge)
+            }
+
+            HorizontalDivider()
+            Header("Equalizer")
+            ToggleRow(
+                label = "Equalizer in the music card",
+                checked = equalizer.show,
+                onChange = equalizer::updateShow,
+            )
+            Chips(
+                options = EqualizerStyle.entries.map { it.id to it.label },
+                selected = equalizer.style.id,
+                onSelect = { id -> equalizer.updateStyle(EqualizerStyle.fromId(id)) },
+            )
+            if (!audioGranted) {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = "The equalizer reads the phone's output mix, so it needs audio " +
+                                "access. Without it the music card draws flat bars and says why.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        TextButton(
+                            onClick = { audio.launch(Manifest.permission.RECORD_AUDIO) },
+                        ) { Text("Allow") }
+                    },
+                ) {
+                    Text("Audio access", style = MaterialTheme.typography.bodyLarge)
+                }
             }
 
             HorizontalDivider()
