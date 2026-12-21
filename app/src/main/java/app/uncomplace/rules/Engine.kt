@@ -16,11 +16,26 @@ data class Decision(
     val reason: String,
 )
 
-/** A notification held back by a batch rule until [until]. */
+/** A rule that was looked at and did not fire, and why. The activity view shows these. */
+data class Skip(
+    val ruleId: String,
+    val ruleName: String,
+    val why: String,
+)
+
+/**
+ * A notification held back until [until].
+ *
+ * A batch rule restores what it held, one notification per notification. A summarize rule does not:
+ * [summary] marks the held notifications that become one summary when the window closes, and
+ * [groupKey] is the app's own grouping key, which is what says "these belong together".
+ */
 data class Held(
     val event: NotificationEvent,
     val ruleId: String,
     val until: Long,
+    val summary: Boolean = false,
+    val groupKey: String = "",
 )
 
 /** What the engine remembers between notifications. Persisted, so a restart keeps cooldowns. */
@@ -39,8 +54,8 @@ data class RuntimeState(
 data class Evaluation(
     val decisions: List<Decision>,
     val state: RuntimeState,
-    /** One line per rule that did not fire and why, for the history screen. */
-    val skipped: List<String> = emptyList(),
+    /** One entry per rule that did not fire and why, for the activity view. */
+    val skipped: List<Skip> = emptyList(),
 )
 
 object Engine {
@@ -70,11 +85,11 @@ object Engine {
         state: RuntimeState = RuntimeState(),
     ): Evaluation {
         val decisions = ArrayList<Decision>()
-        val skipped = ArrayList<String>()
+        val skipped = ArrayList<Skip>()
         var runtime = state
         val live = rules.filter { it.isOn(clock.now) }
         val off = rules.filterNot { it.isOn(clock.now) }
-        off.forEach { skipped += "${it.name}: off" }
+        off.forEach { skipped += Skip(it.id, it.name, "off") }
 
         val ordered = live
             .withIndex()
@@ -83,11 +98,11 @@ object Engine {
 
         for (rule in ordered) {
             if (!Matcher.matches(rule.conditions, event, clock, device)) {
-                skipped += "${rule.name}: conditions did not match"
+                skipped += Skip(rule.id, rule.name, "conditions did not match")
                 continue
             }
             if (rule.actions.isEmpty()) {
-                skipped += "${rule.name}: no actions"
+                skipped += Skip(rule.id, rule.name, "no actions")
                 continue
             }
             for (action in rule.actions) {
@@ -109,18 +124,18 @@ object Engine {
                             )
                         } else {
                             runtime = runtime.copy(lastAlert = runtime.lastAlert + (key to clock.now))
-                            skipped += "${rule.name}: cooldown started, first notification through"
+                            skipped += Skip(rule.id, rule.name, "cooldown started, first one through")
                         }
                     }
 
                     ActionType.Batch -> {
                         val window = action.window
                         if (window == null) {
-                            skipped += "${rule.name}: batch has no window"
+                            skipped += Skip(rule.id, rule.name, "batch has no window")
                             continue
                         }
                         if (!window.contains(clock.minuteOfDay)) {
-                            skipped += "${rule.name}: outside the batch window"
+                            skipped += Skip(rule.id, rule.name, "outside the batch window")
                             continue
                         }
                         val until = endOfWindow(clock, window)
@@ -134,6 +149,32 @@ object Engine {
                             rule.priority,
                             action,
                             "batch until ${TimeWindow.hhmm(window.endMinute)}",
+                        )
+                    }
+
+                    ActionType.Summarize -> {
+                        val window = action.window
+                        if (window == null) {
+                            skipped += Skip(rule.id, rule.name, "summarize has no window")
+                            continue
+                        }
+                        if (!window.contains(clock.minuteOfDay)) {
+                            skipped += Skip(rule.id, rule.name, "outside the summarize window")
+                            continue
+                        }
+                        // Held now, summarized when the window closes: the summary is a picture of
+                        // the whole window, so it cannot be posted before the window is over.
+                        val until = endOfWindow(clock, window)
+                        runtime = runtime.copy(
+                            held = runtime.held.filterNot { it.event.key == event.key } +
+                                Held(event, rule.id, until, summary = true, groupKey = event.groupKey),
+                        )
+                        decisions += Decision(
+                            rule.id,
+                            rule.name,
+                            rule.priority,
+                            action,
+                            "summarized until ${TimeWindow.hhmm(window.endMinute)}",
                         )
                     }
 
@@ -183,8 +224,9 @@ object Engine {
     }
 
     /**
-     * The notifications a batch rule is holding that are now due. The caller restores them and
-     * drops them from the state, so a held notification is never restored twice.
+     * The notifications a batch or summarize rule is holding that are now due. The caller restores
+     * or summarizes them and drops them from the state, so a held notification is never released
+     * twice.
      */
     fun due(clock: Clock, state: RuntimeState): Pair<List<Held>, RuntimeState> {
         val (due, waiting) = state.held.partition { it.until <= clock.now }

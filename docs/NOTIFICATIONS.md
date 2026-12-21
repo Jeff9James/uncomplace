@@ -53,7 +53,7 @@ Every action BuzzKill lists, with what actually happens here.
 | Flashlight | `flashlight` | Blinks the torch in `pattern` | Yes |
 | Secret | `secret` | Replaces the notification with a generic one titled `text` | Yes |
 | Sticky | `sticky` | Reposts it so it cannot be swiped away | Yes, on our copy |
-| Summarize | `summarize` | Collects matching notifications into one | **Partial.** Holds them; the summary notification itself is not drawn yet |
+| Summarize | `summarize` | Holds matching notifications during `window`, then posts one summary that stands for them, grouped by the app's own grouping key | Yes |
 | Add share button | `shareButton` | Adds a Share button that sends the text elsewhere | Yes |
 | Dismiss | `dismiss` | Removes the notification, now or after `seconds` | Yes |
 | Undo dismiss | `undoDismiss` | When the user swipes it away, posts a restore prompt for 20 s | Yes |
@@ -140,6 +140,26 @@ Expectations, not results: none of this has run on a phone.
 The first rule to try is the built-in one: Settings → Notification rules → Mute an app for 10
 minutes. It is one app, one mute, and it switches itself off, so a wrong result is easy to undo.
 
+## Summarize
+
+A summarize rule holds its notifications the way a batch rule does, and when the window closes it
+posts one notification instead of restoring them one by one: the app's label, the count of what was
+held, and the held notifications' own titles, capped at five lines with "N more" under them. The
+held copies are posted in the app's own group, and the summary carries that group, so the whole
+window can be swiped away in one go.
+
+Android groups notifications per package, so the group is our own key built from the app's own
+grouping key: two conversations the app keeps apart stay apart. Nothing is counted that was not
+held.
+
+## Activity
+
+The engine already works out, for every notification, which rules were looked at and did not fire
+and why (conditions did not match, outside the window, a cooldown already running, no actions).
+Those are kept newest first, 200 deep, clearable, and shown under Notification rules → Activity with
+the time, the rule's name and the reason. A rule that is simply switched off is not recorded: that
+is not news about a notification.
+
 ## What is not tested
 
 Nothing here has run on a phone. The engine, the matcher, the JSON and the store are covered by 33
@@ -150,10 +170,7 @@ screen, torch blinking, quick-reply filling, and Tasker/MacroDroid broadcasts.
 
 ## Not built
 
-- Summarize's summary notification (holding works, the single summary does not).
 - BuzzKill's "batch every", which restores at fixed times of day rather than at the window's end.
 - Folders in the UI (the `folder` field exists and is written, the screen does not group by it).
-- Activity view in history (which rules did and did not fire and why is computed by the engine as
-  `skipped`, but the screen shows only what fired).
 - Notification-timer extras ("timer below or above"), "is urgent", and the wording-based category.
 - Backups: BuzzKill auto-exports; here the JSON export is manual.

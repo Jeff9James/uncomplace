@@ -68,7 +68,7 @@ class EngineTest {
 
         val outside = Engine.evaluate(event(), listOf(quiet), noon, DeviceState())
         assertTrue(outside.decisions.isEmpty())
-        assertTrue(outside.skipped.any { it.contains("conditions did not match") })
+        assertTrue(outside.skipped.any { it.why.contains("conditions did not match") })
     }
 
     @Test
@@ -165,7 +165,7 @@ class EngineTest {
         )
         val result = Engine.evaluate(event(), listOf(paused), noon, DeviceState())
         assertTrue(result.decisions.isEmpty())
-        assertTrue(result.skipped.any { it.contains("off") })
+        assertTrue(result.skipped.any { it.why.contains("off") })
     }
 
     @Test
@@ -200,7 +200,7 @@ class EngineTest {
         val empty = rule(actions = emptyList())
         val result = Engine.evaluate(event(), listOf(empty), noon, DeviceState())
         assertTrue(result.decisions.isEmpty())
-        assertTrue(result.skipped.any { it.contains("no actions") })
+        assertTrue(result.skipped.any { it.why.contains("no actions") })
     }
 
     @Test

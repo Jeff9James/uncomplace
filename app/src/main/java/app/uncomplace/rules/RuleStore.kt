@@ -18,6 +18,13 @@ data class HistoryEntry(
     val what: String,
 )
 
+/** One line of the activity view: a rule that was looked at and did not fire, and why. */
+data class SkipEntry(
+    val at: Long,
+    val ruleName: String,
+    val why: String,
+)
+
 /**
  * The rules, the memory the engine keeps, and the history, in the launcher's own preferences.
  *
@@ -34,6 +41,10 @@ class RuleStore(context: Context) {
         private set
 
     var history by mutableStateOf(readHistory())
+        private set
+
+    /** Rules that were looked at and did not fire, newest first. */
+    var skipped by mutableStateOf(readSkipped())
         private set
 
     /** How hard a mute tries. Read by the executor; see docs/NOTIFICATIONS.md. */
@@ -152,6 +163,46 @@ class RuleStore(context: Context) {
         prefs.edit().remove(KEY_HISTORY).apply()
     }
 
+    fun recordSkipped(entries: List<SkipEntry>) {
+        if (entries.isEmpty()) return
+        // Newest first: the activity view reads as a log, so the order is the time.
+        skipped = (entries + skipped).sortedByDescending { it.at }.take(SKIP_LIMIT)
+        writeSkipped()
+    }
+
+    fun clearSkipped() {
+        skipped = emptyList()
+        prefs.edit().remove(KEY_SKIPPED).apply()
+    }
+
+    private fun writeSkipped() {
+        val array = JSONArray()
+        skipped.forEach { item ->
+            array.put(
+                JSONObject()
+                    .put("at", item.at)
+                    .put("rule", item.ruleName)
+                    .put("why", item.why),
+            )
+        }
+        prefs.edit().putString(KEY_SKIPPED, array.toString()).apply()
+    }
+
+    private fun readSkipped(): List<SkipEntry> {
+        val raw = prefs.getString(KEY_SKIPPED, null) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                SkipEntry(
+                    at = item.optLong("at"),
+                    ruleName = item.optString("rule"),
+                    why = item.optString("why"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
     private fun readRules(): List<Rule> {
         val raw = prefs.getString(KEY_RULES, null) ?: return emptyList()
         return runCatching { RuleJson.rulesFrom(raw) }.getOrDefault(emptyList())
@@ -195,7 +246,9 @@ class RuleStore(context: Context) {
         private const val KEY_RULES = "rules"
         private const val KEY_RUNTIME = "runtime"
         private const val KEY_HISTORY = "history"
+        private const val KEY_SKIPPED = "skipped"
         private const val KEY_MUTE_MODE = "muteMode"
         private const val HISTORY_LIMIT = 200
+        private const val SKIP_LIMIT = 200
     }
 }

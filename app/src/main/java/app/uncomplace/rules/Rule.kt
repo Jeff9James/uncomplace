@@ -295,6 +295,8 @@ data class NotificationEvent(
     val postedAt: Long = 0L,
     /** True when this replaced an earlier notification with the same key. */
     val isUpdate: Boolean = false,
+    /** The app's own grouping key, which is what says two notifications belong together. */
+    val groupKey: String = "",
 ) {
     /** What the text filters read, when the rule asks for [Field.People] too. */
     fun haystack(fields: Set<Field>): String = buildString {

@@ -81,6 +81,12 @@ class RuleService : NotificationListenerService() {
         val evaluation = Engine.evaluate(event, store.rules, clock, deviceState(), runtime)
         runtime = evaluation.state
         evaluation.decisions.forEach { decision -> executor.apply(decision, sbn, event) }
+        // Rules that were looked at and did not fire, so the activity view can say why. "off" is
+        // left out: a rule that is switched off is not news about this notification.
+        val skips = evaluation.skipped.filterNot { it.why == "off" }
+        if (skips.isNotEmpty()) {
+            store.recordSkipped(skips.map { app.uncomplace.rules.SkipEntry(clock.now, it.ruleName, it.why) })
+        }
         store.saveRuntime(runtime)
     }
 
@@ -95,7 +101,7 @@ class RuleService : NotificationListenerService() {
             val clock = now()
             val (due, remaining) = Engine.due(clock, runtime)
             if (due.isNotEmpty()) {
-                executor.releaseHeld(due.map { it.event.key })
+                executor.release(due)
                 runtime = remaining
                 store.saveRuntime(runtime)
             }
@@ -153,6 +159,7 @@ class RuleService : NotificationListenerService() {
             actionCount = actions.size,
             postedAt = sbn.postTime,
             isUpdate = isUpdate,
+            groupKey = sbn.groupKey ?: "",
         )
     }
 

@@ -70,6 +70,6 @@ class QuickRulesTest {
         val later = Clock(now + 11 * 60_000L, 12 * 60, 3)
         val result = Engine.evaluate(event("com.example.noisy"), listOf(rule), later, DeviceState())
         assertTrue(result.decisions.isEmpty())
-        assertTrue(result.skipped.any { it.contains("off") })
+        assertTrue(result.skipped.any { it.why.contains("off") })
     }
 }

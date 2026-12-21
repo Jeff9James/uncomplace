@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.withContext
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
@@ -79,6 +82,7 @@ fun RulesScreen(onBack: () -> Unit) {
     var showJson by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
+    var showActivity by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -228,6 +232,23 @@ fun RulesScreen(onBack: () -> Unit) {
 
             item {
                 ListItem(
+                    headlineContent = { Text(stringResource(R.string.rules_activity)) },
+                    supportingContent = {
+                        Text(
+                            if (store.skipped.isEmpty()) {
+                                stringResource(R.string.rules_activity_empty)
+                            } else {
+                                "${store.skipped.size} · ${stringResource(R.string.rules_activity_note)}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().clickable { showActivity = true },
+                )
+            }
+
+            item {
+                ListItem(
                     headlineContent = { Text(stringResource(R.string.rules_history)) },
                     supportingContent = {
                         Text(
@@ -317,6 +338,38 @@ fun RulesScreen(onBack: () -> Unit) {
                 copied = true
             },
             copied = copied,
+        )
+    }
+
+    if (showActivity) {
+        val clockFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+        AlertDialog(
+            onDismissRequest = { showActivity = false },
+            confirmButton = {
+                TextButton(onClick = { store.clearSkipped(); showActivity = false }) {
+                    Text(stringResource(R.string.rules_clear_history))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showActivity = false }) {
+                    Text(stringResource(R.string.rules_cancel))
+                }
+            },
+            title = { Text(stringResource(R.string.rules_activity)) },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                ) {
+                    store.skipped.forEach { entry ->
+                        Text(
+                            "${clockFormat.format(Date(entry.at))} · ${entry.ruleName}",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(entry.why, style = MaterialTheme.typography.bodySmall)
+                        HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                    }
+                }
+            },
         )
     }
 

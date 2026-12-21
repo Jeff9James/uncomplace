@@ -121,4 +121,8 @@
     <string name="rules_mute_default">Quiet copy</string>
     <string name="rules_mute_high">Quiet copy and Do Not Disturb for 30s</string>
     <string name="rules_quick_mute">Mute an app for 10 minutes</string>
-    <string name="rules_quick_mute_note">One rule, that app only, switched off by itself when the ten minutes are up.</string></resources>
+    <string name="rules_quick_mute_note">One rule, that app only, switched off by itself when the ten minutes are up.</string>    <string name="rules_activity">Activity</string>
+    <string name="rules_activity_empty">No rule has been looked at yet.</string>
+    <string name="rules_activity_note">Rules that were checked and did not fire, and why.</string>
+    <string name="rules_fired">What fired</string>
+</resources>

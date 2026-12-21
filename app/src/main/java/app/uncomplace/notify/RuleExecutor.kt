@@ -19,7 +19,10 @@ import app.uncomplace.rules.Action
 import app.uncomplace.rules.ActionType
 import app.uncomplace.rules.NotificationEvent
 import app.uncomplace.rules.RingerMode
+import app.uncomplace.rules.Held
 import app.uncomplace.rules.RuleStore
+import app.uncomplace.rules.Summary
+import app.uncomplace.rules.SummaryGroup
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -105,6 +108,52 @@ class RuleExecutor(private val context: Context, private val store: RuleStore) {
                 what = "${action.type.json}: $what",
             ),
         )
+    }
+
+    /**
+     * Releases what a window was holding. A batch rule's notifications come back one by one; a
+     * summarize rule's become one summary, posted now, because a summary is a picture of the whole
+     * window and cannot be drawn before the window is over.
+     */
+    fun release(due: List<Held>) {
+        Summary.groups(due).forEach { group ->
+            val copies = group.events.mapNotNull { held.remove(it.key) }
+            if (copies.isEmpty()) return@forEach
+            copies.forEach { copy ->
+                postCopy(copy.event, copy.title, copy.text, quiet = true, group = group.groupKey)
+            }
+            postSummary(group)
+        }
+        due.filterNot { it.summary }.forEach { item ->
+            val copy = held.remove(item.event.key) ?: return@forEach
+            postCopy(copy.event, copy.title, copy.text, quiet = false)
+        }
+    }
+
+    /** The single notification a summarize rule leaves behind, under the app's own group. */
+    private fun postSummary(group: SummaryGroup) {
+        Channels.ensure(context)
+        val text = group.text()
+        val builder = Notification.Builder(context, Channels.QUIET)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(group.title())
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setGroup(group.groupKey)
+            .setGroupSummary(true)
+            .setAutoCancel(true)
+        val launch = context.packageManager.getLaunchIntentForPackage(group.packageName)
+        if (launch != null) {
+            builder.setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    SUMMARY_ID,
+                    launch,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
+        }
+        runCatching { manager.notify(group.groupKey, SUMMARY_ID, builder.build()) }
     }
 
     /** Puts back everything a batch rule was holding once its window is over. */
@@ -429,6 +478,7 @@ class RuleExecutor(private val context: Context, private val store: RuleStore) {
         pattern: List<Long> = emptyList(),
         sound: Boolean = true,
         vibrate: Boolean = true,
+        group: String? = null,
     ) {
         val channel = if (quiet) Channels.QUIET else Channels.ALERT
         Channels.ensure(context)
@@ -439,6 +489,9 @@ class RuleExecutor(private val context: Context, private val store: RuleStore) {
             .setAutoCancel(!ongoing)
             .setOngoing(ongoing)
             .setOnlyAlertOnce(true)
+        if (group != null) {
+            builder.setGroup(group).setGroupSummary(false)
+        }
 
         val launch = context.packageManager.getLaunchIntentForPackage(event.packageName)
         if (launch != null) {
@@ -495,6 +548,7 @@ class RuleExecutor(private val context: Context, private val store: RuleStore) {
         private const val PREFS = "uncomplace.reboot"
         private const val KEY_SNAPSHOT = "snapshot"
         private const val RESTORE_TAG = "uncomplace.restore"
+        private const val SUMMARY_ID = 7100
     }
 }
 
