@@ -41,6 +41,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -89,6 +90,7 @@ import app.uncomplace.data.WidgetStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
+import app.uncomplace.ui.components.DotLattice
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
@@ -217,10 +219,19 @@ fun HomeScreen(
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.
         // With it off the window stays transparent and the system's own wallpaper shows through.
-        if (themeset.wallpaper.blur) {
-            BlurredWallpaper()
+        if (themeset.wallpaper.solid) {
+            // The theme is its own ground: an instrument panel is a painted panel, not a
+            // photograph with things on it, so the wallpaper is not behind it at all.
+            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        } else {
+            if (themeset.wallpaper.blur) {
+                BlurredWallpaper()
+            }
+            WallpaperScrim(themeset.wallpaper.scrim)
         }
-        WallpaperScrim(themeset.wallpaper.scrim)
+        if (themeset.grid.dots) {
+            DotLattice(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f))
+        }
 
         Scaffold(
                 modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -236,7 +247,21 @@ fun HomeScreen(
                         "compact" -> MaterialTheme.typography.titleLarge
                         else -> MaterialTheme.typography.displayMedium
                     }
-                    if (themeset.clock.style == "compact") {
+                    if (themeset.clock.style == "panel") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .windowInsetsPadding(
+                                    bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                                ),
+                        ) {
+                            PanelClock(
+                                time = timeText,
+                                date = shortDateText.uppercase(),
+                                showDate = themeset.clock.showDate,
+                            )
+                        }
+                    } else if (themeset.clock.style == "compact") {
                         TopAppBar(
                             title = {
                                 Text(
@@ -590,6 +615,52 @@ internal fun WallpaperScrim(strength: Float) {
                 ),
             ),
     )
+}
+
+/**
+ * The instrument header: the time and the date on one line, in the monospaced face, over a
+ * hairline rule that runs the width of the screen.
+ *
+ * It is a header strip rather than an app bar because that is what the look is: a panel's top
+ * edge with its readouts on it, not a title bar with a title in it.
+ */
+@Composable
+private fun PanelClock(time: String, date: String, showDate: Boolean) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = time,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            if (showDate) {
+                Text(
+                    text = "|",
+                    style = MaterialTheme.typography.titleMedium,
+                    // The one accent on the panel: a single mark, not a wash of colour.
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                    maxLines = 1,
+                )
+                Text(
+                    text = date,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+        )
+    }
 }
 
 @Composable

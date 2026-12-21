@@ -113,9 +113,68 @@ object AlloType {
         )
     }
 
+    /**
+     * The whole scale in the family the theme asks for. Allo is the launcher's own face; the
+     * dot-matrix family is for a theme that is an instrument panel rather than a home screen,
+     * and it is a different face, not Allo at another size.
+     */
+    fun typography(theme: ThemeDefinition, family: String): Typography =
+        if (family == app.uncomplace.data.TypeStyle.FAMILY_PIXEL) {
+            PixelType.typography()
+        } else {
+            typography(theme)
+        }
+
     /** Exposed for the record in docs/TYPE-SCALE.md and for a font-scale check. */
     const val OPTICAL_SIZE_MAX = OPSZ_MAX
 
     /** The variable font's registered family name, as it is inside the file. */
     const val FAMILY = FAMILY_NAME
+}
+
+/**
+ * Silkscreen: the dot-matrix face, for themes that are instrument panels.
+ *
+ * It has one weight and one width, and it is drawn on a pixel grid, so the scale is smaller than
+ * Allo's at the same role and the tracking is much wider: a pixel face set tight closes up, and
+ * the reference this theme comes from sets every label as letterspaced caps. Nothing here is
+ * synthesised bold, because a faked bold on a pixel face smears the grid.
+ */
+object PixelType {
+
+    const val FAMILY_NAME = "Silkscreen"
+
+    private val family = FontFamily(Font(R.font.pixel, FontWeight.Normal, FontStyle.Normal))
+
+    private fun role(sizeSp: Float, trackingEm: Float, lineHeightRatio: Float = 1.2f) = TextStyle(
+        fontFamily = family,
+        fontWeight = FontWeight.Normal,
+        fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * lineHeightRatio).sp,
+        letterSpacing = (sizeSp * trackingEm).sp,
+        fontFeatureSettings = "tnum",
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
+
+    fun typography(): Typography = Typography().copy(
+        displayLarge = role(34f, 0.02f),
+        displayMedium = role(40f, 0.02f),
+        displaySmall = role(26f, 0.03f),
+        headlineLarge = role(24f, 0.04f),
+        headlineMedium = role(20f, 0.05f),
+        headlineSmall = role(18f, 0.05f),
+        titleLarge = role(18f, 0.06f),
+        titleMedium = role(16f, 0.08f),
+        titleSmall = role(13f, 0.08f),
+        bodyLarge = role(14f, 0.06f),
+        bodyMedium = role(13f, 0.05f),
+        bodySmall = role(11f, 0.05f),
+        // App names: letterspaced caps, and a line box tall enough for two lines to clear.
+        labelLarge = role(11f, 0.16f, lineHeightRatio = 1.5f),
+        labelMedium = role(10f, 0.18f),
+        labelSmall = role(9f, 0.14f),
+    )
 }

@@ -3,6 +3,7 @@ package app.uncomplace.ui.theme
 import android.os.Build
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -19,6 +20,13 @@ import app.uncomplace.data.IconStyle
 import app.uncomplace.data.Palette
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.components.SquircleShape
+
+/**
+ * The palette actually in force, after the phone's own light or dark setting has picked between a
+ * theme's two grounds. Anything drawing the theme's background by hand reads this rather than
+ * `themeset.palette`, which is only the dark ground of a two-ground theme.
+ */
+val LocalResolvedPalette = androidx.compose.runtime.staticCompositionLocalOf { Palette() }
 
 /** The mask every app icon is drawn through, as the themeset asks for it. */
 val LocalIconShape = androidx.compose.runtime.staticCompositionLocalOf<Shape> { SquircleShape() }
@@ -44,10 +52,13 @@ fun ThemeSurface(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val colorScheme = if (themeset.palette.mode == "dynamic" && Build.VERSION.SDK_INT >= 31) {
+    // A theme with two grounds follows the phone; a theme with one ground never does.
+    val darkGround = isSystemInDarkTheme()
+    val palette = if (!darkGround) themeset.paletteLight ?: themeset.palette else themeset.palette
+    val colorScheme = if (palette.mode == "dynamic" && Build.VERSION.SDK_INT >= 31) {
         dynamicDarkColorScheme(context)
     } else {
-        schemeFrom(themeset.palette)
+        schemeFrom(palette)
     }
 
     val definition = ThemeDefinition(
@@ -70,12 +81,13 @@ fun ThemeSurface(
         LocalThemeDefinition provides definition,
         LocalThemeset provides themeset,
         LocalIconShape provides iconShapeFor(themeset.icon),
+        LocalResolvedPalette provides palette,
         LocalDensity provides cappedDensity,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive(),
-            typography = AlloType.typography(definition),
+            typography = AlloType.typography(definition, themeset.type.family),
             content = content,
         )
     }

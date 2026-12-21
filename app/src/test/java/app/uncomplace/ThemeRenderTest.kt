@@ -202,7 +202,16 @@ class ThemeRenderTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/theme-picker.png")
     }
 
-    private fun render(id: String) {
+    /** The instrument theme's two grounds: the same look on black and on paper. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xhdpi")
+    fun instrumentDark() = render("instrument", "instrument-dark")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xhdpi")
+    fun instrumentLight() = render("instrument", "instrument-light")
+
+    private fun render(id: String, file: String = id) {
         val themeset = theme(id)
         composeRule.setContent {
             HomePreview(
@@ -212,7 +221,7 @@ class ThemeRenderTest {
             )
         }
         composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-$id.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-$file.png")
     }
 }
 

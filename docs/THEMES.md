@@ -20,6 +20,7 @@ for a minute.
 | TUI retro | **square**, tinted, 6dp inset | automatic, 44dp, one-line mono labels | mono | 0.70 |
 | Windows XP | rounded, 6dp | **five columns**, 40dp, no horizontal spacing, one-line labels | compact, on one line with a short date | 0.22 |
 | Glassmorphism | squircle at **ROND 2.1**, the roundest the mask allows | four columns, 58dp, 14dp between rows, wide-tracked labels | large | **0.08** |
+| Instrument | **square**, no inset | four columns, 52dp, one-line letterspaced caps in the dot-matrix face | **panel**: time, an accent bar, the date, over a hairline rule | none: the theme paints its own ground |
 
 ## The two that are looks rather than palettes
 
@@ -30,6 +31,28 @@ for a minute.
 - **Glassmorphism** is the softest thing in the app: icons at ROND 2.1, which is as close to a
   circle as the squircle goes without becoming one, four roomy columns, labels tracked wide at
   ROND 95, and a scrim of 0.08 so the wallpaper stays almost untouched behind the names.
+
+## Instrument, the one with two grounds
+
+Instrument is a dot-matrix instrument panel rather than a photograph with icons on it, and it is
+the first theme that is two looks in one file:
+
+- **Its ground is its own.** `wallpaper.solid` paints the theme's background instead of letting the
+  system wallpaper through, so the panel is black or paper and nothing else.
+- **Two palettes, one theme.** `palette.light` is the cream ground with black ink; the dark palette
+  is black with cream ink. The phone's own light or dark setting picks between them, so the same
+  theme is the reference's two screens depending on the hour, and no other theme is affected.
+- **The dot-matrix face.** `type.family: "pixel"` swaps the whole scale to Silkscreen (SIL Open
+  Font License, shipped in `res/font/pixel.ttf` with its licence in `res/raw`), set as
+  letterspaced caps at a smaller scale than Allo's: 11sp labels with 0.16em tracking.
+- **The lattice.** `grid.dots` draws the ruled dot grid the panel is printed on, in the ink colour
+  at 9%.
+- **The panel clock.** `clock.style: "panel"` is a header strip, not an app bar: the time, the
+  theme's one accent as a bar, the date, and a hairline rule the width of the screen.
+
+Every other surface follows from the same themeset path: the app drawer, search, the widget
+picker, the theme screen and settings all take their colours from the palette in force and their
+type from the family, so they are black on cream or cream on black with the same face.
 
 ## Names are never broken
 

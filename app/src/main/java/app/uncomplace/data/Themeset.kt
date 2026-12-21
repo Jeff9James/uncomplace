@@ -19,6 +19,15 @@ data class Themeset(
     val name: String,
     val icon: IconStyle,
     val palette: Palette,
+    /**
+     * The ground the theme uses when the phone is in light mode, when it has two.
+     *
+     * Some looks are two looks: a cream panel with black ink and a black panel with cream ink
+     * are the same instrument, not two themes. A theme that carries a light palette follows the
+     * phone's own setting instead of forcing one ground, and a theme with only one palette
+     * ignores the setting entirely, which is what every theme did before this existed.
+     */
+    val paletteLight: Palette? = null,
     val type: TypeStyle,
     val grid: GridStyle,
     val clock: ClockStyle,
@@ -44,17 +53,30 @@ data class Themeset(
             .put("surface", palette.surface.toHex())
             .put("onSurface", palette.onSurface.toHex())
             .put("primary", palette.primary.toHex())
-            .put("onPrimary", palette.onPrimary.toHex()))
+            .put("onPrimary", palette.onPrimary.toHex())
+            .also { json ->
+                paletteLight?.let { light ->
+                    json.put("light", JSONObject()
+                        .put("mode", light.mode)
+                        .put("background", light.background.toHex())
+                        .put("surface", light.surface.toHex())
+                        .put("onSurface", light.onSurface.toHex())
+                        .put("primary", light.primary.toHex())
+                        .put("onPrimary", light.onPrimary.toHex()))
+                }
+            })
         .put("type", JSONObject()
             .put("roundness", type.roundness)
-            .put("labelStyle", type.labelStyle))
+            .put("labelStyle", type.labelStyle)
+            .put("family", type.family))
         .put("grid", JSONObject()
             .put("columns", grid.columns)
             .put("iconSizeDp", grid.iconSizeDp)
             .put("labelLines", grid.labelLines)
             .put("tileCornerRadiusDp", grid.tileCornerRadiusDp.toDouble())
             .put("spacingDp", grid.spacingDp.toDouble())
-            .put("rowSpacingDp", grid.rowSpacingDp.toDouble()))
+            .put("rowSpacingDp", grid.rowSpacingDp.toDouble())
+            .put("dots", grid.dots))
         .put("clock", JSONObject()
             .put("style", clock.style)
             .put("showDate", clock.showDate))
@@ -63,6 +85,7 @@ data class Themeset(
             .put("showStackDots", widgets.showStackDots))
         .put("wallpaper", JSONObject()
             .put("blur", wallpaper.blur)
+            .put("solid", wallpaper.solid)
             .put("scrim", wallpaper.scrim.toDouble()))
 
     companion object {
@@ -84,19 +107,23 @@ data class Themeset(
               "palette": {
                 "mode": "static | dynamic (dynamic follows the wallpaper, Android 12+)",
                 "background": "#RRGGBB", "surface": "#RRGGBB", "onSurface": "#RRGGBB",
-                "primary": "#RRGGBB", "onPrimary": "#RRGGBB"
+                "primary": "#RRGGBB", "onPrimary": "#RRGGBB",
+                "light": "optional, the same five fields: the ground used when the phone is
+                          in light mode, so one theme can carry a light and a dark look"
               },
               "type": { "roundness": "0-100, the Allo ROND axis",
-                        "labelStyle": "normal | mono | upper | wide" },
+                        "labelStyle": "normal | mono | upper | wide",
+                        "family": "allo | pixel (pixel is the dot-matrix face)" },
               "grid": {
                 "columns": "0 = automatic, else 3-6",
                 "iconSizeDp": "40-72", "labelLines": "1-2",
                 "tileCornerRadiusDp": "0-48", "spacingDp": "0-16",
-                "rowSpacingDp": "0-24"
+                "rowSpacingDp": "0-24", "dots": "true draws a dot lattice behind the grid"
               },
-              "clock": { "style": "large | compact | mono", "showDate": true },
+              "clock": { "style": "large | compact | mono | panel", "showDate": true },
               "widgets": { "cornerRadiusDp": "0-32", "showStackDots": true },
-              "wallpaper": { "blur": true, "scrim": "0.0-0.9" }
+              "wallpaper": { "blur": true, "solid": "true paints the theme's own background
+                             instead of the system wallpaper", "scrim": "0.0-0.9" }
             }
         """.trimIndent()
 
@@ -143,20 +170,17 @@ data class Themeset(
                     ).toFloat().coerceIn(0f, 16f),
                     tint = icon?.optBoolean("tint") ?: fallback.icon.tint,
                 ),
-                palette = Palette(
-                    mode = palette?.optString("mode")?.takeIf { it == "dynamic" || it == "static" }
-                        ?: fallback.palette.mode,
-                    background = palette.optColor("background", fallback.palette.background),
-                    surface = palette.optColor("surface", fallback.palette.surface),
-                    onSurface = palette.optColor("onSurface", fallback.palette.onSurface),
-                    primary = palette.optColor("primary", fallback.palette.primary),
-                    onPrimary = palette.optColor("onPrimary", fallback.palette.onPrimary),
-                ),
+                palette = paletteOf(palette, fallback.palette),
+                paletteLight = palette?.optJSONObject("light")?.let { light ->
+                    paletteOf(light, fallback.paletteLight ?: fallback.palette)
+                },
                 type = TypeStyle(
                     roundness = (type?.optInt("roundness") ?: fallback.type.roundness)
                         .coerceIn(0, 100),
                     labelStyle = type?.optString("labelStyle")
                         ?.takeIf { it in TypeStyle.LABEL_STYLES } ?: fallback.type.labelStyle,
+                    family = type?.optString("family")
+                        ?.takeIf { it in TypeStyle.FAMILIES } ?: fallback.type.family,
                 ),
                 grid = GridStyle(
                     columns = (grid?.optInt("columns") ?: fallback.grid.columns)
@@ -175,6 +199,7 @@ data class Themeset(
                         "rowSpacingDp",
                         fallback.grid.rowSpacingDp.toDouble(),
                     ).toFloat().coerceIn(0f, 24f),
+                    dots = grid?.optBoolean("dots") ?: fallback.grid.dots,
                 ),
                 clock = ClockStyle(
                     style = clock?.optString("style")
@@ -191,6 +216,7 @@ data class Themeset(
                 ),
                 wallpaper = WallpaperStyle(
                     blur = wallpaper?.optBoolean("blur") ?: fallback.wallpaper.blur,
+                    solid = wallpaper?.optBoolean("solid") ?: fallback.wallpaper.solid,
                     scrim = wallpaper.optDoubleOr("scrim", fallback.wallpaper.scrim.toDouble())
                         .toFloat().coerceIn(0f, 0.9f),
                 ),
@@ -237,9 +263,14 @@ data class TypeStyle(
     val roundness: Int = 50,
     /** How app names are set: normal, mono, upper, or wide (letter-spaced). */
     val labelStyle: String = "normal",
+    /** Which face the whole app is set in: Allo, or the dot-matrix face. */
+    val family: String = FAMILY_ALLO,
 ) {
     companion object {
         val LABEL_STYLES = setOf("normal", "mono", "upper", "wide")
+        const val FAMILY_ALLO = "allo"
+        const val FAMILY_PIXEL = "pixel"
+        val FAMILIES = setOf(FAMILY_ALLO, FAMILY_PIXEL)
     }
 }
 
@@ -251,17 +282,28 @@ data class GridStyle(
     val spacingDp: Float = 2f,
     /** Space between rows of the grid: the theme's rhythm. */
     val rowSpacingDp: Float = 2f,
+    /**
+     * Draw a lattice of dots behind the grid. It is the ruled paper an instrument panel is
+     * printed on, and it is the only texture in the app: a theme that asks for it gets it.
+     */
+    val dots: Boolean = false,
 )
 
 data class ClockStyle(val style: String = "large", val showDate: Boolean = true) {
     companion object {
-        val STYLES = setOf("large", "compact", "mono")
+        /** `panel` is the instrument header: time and date on one line over a hairline rule. */
+        val STYLES = setOf("large", "compact", "mono", "panel")
     }
 }
 
 data class WidgetStyle(val cornerRadiusDp: Float = 0f, val showStackDots: Boolean = true)
 
-data class WallpaperStyle(val blur: Boolean = true, val scrim: Float = 0.35f)
+data class WallpaperStyle(
+    val blur: Boolean = true,
+    /** Paint the theme's own background instead of the system wallpaper. */
+    val solid: Boolean = false,
+    val scrim: Float = 0.35f,
+)
 
 /**
  * A double that falls back when the key is missing or not a number.
@@ -274,6 +316,17 @@ private fun JSONObject?.optDoubleOr(key: String, fallback: Double): Double {
     val value = optDouble(key)
     return if (value.isNaN() || value.isInfinite()) fallback else value
 }
+
+/** One palette out of JSON, with every field falling back to the one already in force. */
+private fun paletteOf(json: JSONObject?, fallback: Palette): Palette = Palette(
+    mode = json?.optString("mode")?.takeIf { it == "dynamic" || it == "static" }
+        ?: fallback.mode,
+    background = json.optColor("background", fallback.background),
+    surface = json.optColor("surface", fallback.surface),
+    onSurface = json.optColor("onSurface", fallback.onSurface),
+    primary = json.optColor("primary", fallback.primary),
+    onPrimary = json.optColor("onPrimary", fallback.onPrimary),
+)
 
 /** Parses "#RRGGBB" or "#AARRGGBB"; anything else falls back rather than throwing. */
 private fun JSONObject?.optColor(key: String, fallback: Color): Color {

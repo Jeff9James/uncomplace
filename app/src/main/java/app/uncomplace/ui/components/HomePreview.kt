@@ -1,7 +1,9 @@
 package app.uncomplace.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -13,12 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalDensity
@@ -27,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.WallpaperScrim
+import app.uncomplace.ui.theme.LocalResolvedPalette
 import app.uncomplace.ui.theme.ThemeSurface
 
 /**
@@ -70,22 +78,55 @@ fun HomePreview(
     }
 }
 
+/**
+ * The lattice of dots a panel is printed on: one dot every [spacing], in the ink colour at a
+ * whisper of an alpha, so it reads as paper rather than as a pattern.
+ */
+@Composable
+internal fun DotLattice(
+    color: Color,
+    spacing: Dp = 8.dp,
+    radius: Dp = 0.7.dp,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val step = spacing.toPx()
+        val dot = radius.toPx()
+        var y = step
+        while (y < size.height) {
+            var x = step
+            while (x < size.width) {
+                drawCircle(color = color, radius = dot, center = Offset(x, y))
+                x += step
+            }
+            y += step
+        }
+    }
+}
+
 @Composable
 private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
     val columns = if (themeset.grid.columns == 0) AUTO_COLUMNS else themeset.grid.columns
-    Box(modifier = Modifier.fillMaxSize().background(themeset.palette.background)) {
-        // The stand-in wallpaper. It is the theme's own accent, so a theme with a soft palette
-        // reads soft here for the same reason it does on the phone.
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to themeset.palette.primary.copy(alpha = 0.55f),
-                    0.55f to themeset.palette.background,
-                    1f to themeset.palette.background,
+    val palette = LocalResolvedPalette.current
+    Box(modifier = Modifier.fillMaxSize().background(palette.background)) {
+        if (!themeset.wallpaper.solid) {
+            // The stand-in wallpaper. It is the theme's own accent, so a theme with a soft
+            // palette reads soft here for the same reason it does on the phone. A theme that
+            // paints its own ground has no wallpaper to stand in for.
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to palette.primary.copy(alpha = 0.55f),
+                        0.55f to palette.background,
+                        1f to palette.background,
+                    ),
                 ),
-            ),
-        )
-        WallpaperScrim(themeset.wallpaper.scrim)
+            )
+            WallpaperScrim(themeset.wallpaper.scrim)
+        }
+        if (themeset.grid.dots) {
+            DotLattice(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f))
+        }
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
             Spacer(Modifier.height(STATUS_BAND_DP.dp))
             PreviewClock(themeset)
@@ -117,6 +158,41 @@ private fun PreviewClock(themeset: Themeset) {
     val time = "8:41"
     val date = "Saturday 19 December"
     val style = themeset.clock.style
+    if (style == "panel") {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = time,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                if (themeset.clock.showDate) {
+                    Text(
+                        text = "|",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = "MON 21 DEC",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+            }
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+            )
+        }
+        return
+    }
     if (style == "compact") {
         Text(
             text = if (themeset.clock.showDate) "$time · Sat 19 Dec" else time,

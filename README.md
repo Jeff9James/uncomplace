@@ -23,8 +23,8 @@ gives a long press the two system actions a launcher is allowed to offer.
 ## Themes
 
 A theme is the whole look of the home screen, as raw JSON: the icon mask, the palette, the type's
-roundness and label treatment, the grid's density, the clock and the scrim. Eight ship with the
-app, the theme screen applies, pastes, copies and shows the schema, and the picker draws each
+family, roundness and label treatment, the grid's density and lattice, the clock and the scrim. Nine
+ship with the app, one of them with a light and a dark ground that follow the phone, the theme screen applies, pastes, copies and shows the schema, and the picker draws each
 theme's own home screen beside its name so a theme can be judged without applying it. See
 [`docs/THEMES.md`](docs/THEMES.md) for what each one is and what makes the square ones square.
 
