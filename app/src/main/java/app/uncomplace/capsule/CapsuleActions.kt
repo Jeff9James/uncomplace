@@ -145,6 +145,11 @@ class CapsuleActions(private val context: Context) {
     }
 
     private fun toggleTorch(): Boolean = runCatching {
+        if (!canUseTorch(context)) {
+            // Asked here, the first time the torch is used, and not before.
+            CapsuleRuntime.requestCamera?.invoke()
+            return false
+        }
         val manager = cameraManager ?: return false
         val id = torchId ?: manager.cameraIdList.firstOrNull { candidate ->
             manager.getCameraCharacteristics(candidate)

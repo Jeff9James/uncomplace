@@ -110,6 +110,14 @@ object CapsuleRuntime {
      */
     var cutout by mutableStateOf(CapsuleCutout())
 
+    /**
+     * Asks the person for the camera, when a feature that needs it is first used. The launcher
+     * activity installs this; nothing asks for the camera before the torch or the mirror is
+     * touched, because a permission dialog on first launch reads as the app wanting the camera for
+     * no reason, and he asked exactly that.
+     */
+    var requestCamera: (() -> Unit)? = null
+
     fun onNotificationAccess(service: NotificationListenerService, connected: Boolean) {
         val context = service.applicationContext
         appContext = context

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Rect as AndroidRect
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -16,6 +17,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.getValue
@@ -29,6 +31,7 @@ import app.uncomplace.data.InstalledApp
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.crash.CrashLog
+import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.ui.HomeScreen
 import app.uncomplace.ui.crash.CrashReportScreen
 import app.uncomplace.ui.HomeViewModel
@@ -94,17 +97,29 @@ class MainActivity : ComponentActivity() {
                     )
                     return@UncomplaceTheme
                 }
-                // The torch is the one feature that needs the camera, and it is asked for the
-                // first time the capsule is on rather than at launch, so a person who never
-                // turns the capsule on is never asked for their camera.
-                val capsuleOn = viewModel.pie?.setup?.enabled == true
-                LaunchedEffect(capsuleOn) {
-                    if (!capsuleOn) return@LaunchedEffect
-                    val granted = ContextCompat.checkSelfPermission(
-                        this@MainActivity,
-                        android.Manifest.permission.CAMERA,
-                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                    if (!granted) requestCamera.launch(android.Manifest.permission.CAMERA)
+                // The camera is asked for at the first use of the torch or the mirror, and never
+                // before. Asking when the capsule came on meant a permission dialog on first
+                // launch, which reads as the app wanting the camera for no reason: he asked
+                // exactly that. The capsule calls this hook when a feature needs the camera, and
+                // the sentence is said before the dialog so the dialog has a reason attached.
+                LaunchedEffect(Unit) {
+                    CapsuleRuntime.requestCamera = {
+                        val granted = ContextCompat.checkSelfPermission(
+                            this@MainActivity,
+                            android.Manifest.permission.CAMERA,
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                        if (!granted) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "The torch and the mirror use the camera. That is what this is for.",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                            requestCamera.launch(android.Manifest.permission.CAMERA)
+                        }
+                    }
+                }
+                DisposableEffect(Unit) {
+                    onDispose { CapsuleRuntime.requestCamera = null }
                 }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 HomeScreen(
