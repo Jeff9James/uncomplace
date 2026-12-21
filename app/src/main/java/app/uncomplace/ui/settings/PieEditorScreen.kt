@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.pie.PiePreview
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -128,6 +129,25 @@ fun PieEditorScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = bars.calculateBottomPadding() + 24.dp),
         ) {
+            // What the pie actually looks like, drawn in this app's own window. The ring on the
+            // home screen only appears when the handle is dragged, so a page that configures it
+            // showed nothing of it, and a ring that did not appear there had nothing to compare
+            // with. This needs no permission: the pie is drawn inside the launcher, not over
+            // other apps.
+            item {
+                setup.rings.firstOrNull { it.id == setup.primaryRingId }?.let { preview ->
+                    PiePreview(
+                        setup = setup,
+                        ring = preview,
+                        apps = apps,
+                        recent = store.recent,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(220.dp)
+                            .padding(horizontal = 12.dp),
+                    )
+                }
+            }
             item {
                 ListItem(
                     supportingContent = {

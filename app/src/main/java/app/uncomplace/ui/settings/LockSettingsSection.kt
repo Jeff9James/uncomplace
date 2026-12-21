@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.permissions.Access
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -60,6 +61,8 @@ fun LockScreenSettings() {
     var notificationsOn by remember { mutableStateOf(hasNotificationAccess(context)) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        PermissionBanner(access = Access.NOTIFICATIONS, feature = "The lock panel's notifications")
+        PermissionBanner(access = Access.ACCESSIBILITY, feature = "The lock panel's screen reading")
         ListItem(
             supportingContent = {
                 Text(

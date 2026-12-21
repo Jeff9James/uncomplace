@@ -354,7 +354,7 @@ fun PieLayer(
 }
 
 /** Every slice of a ring, resolved: an app's own name and icon, or an action's own label. */
-private fun resolve(
+internal fun resolve(
     context: Context,
     setup: PieSetup,
     ring: PieRing,

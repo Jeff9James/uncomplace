@@ -1,5 +1,7 @@
 package app.uncomplace.ui.rules
 
+import app.uncomplace.ui.settings.PermissionBanner
+import app.uncomplace.permissions.Access
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,6 +128,7 @@ fun RulesScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
+            item { PermissionBanner(access = Access.NOTIFICATIONS, feature = "Notification rules") }
             item {
                 // The action sits under the paragraph, not beside it. Beside it, the notice got a
                 // narrow column and wrapped to seven short lines while the button floated in the

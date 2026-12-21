@@ -1,5 +1,7 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.settings.PermissionBanner
+import app.uncomplace.permissions.Access
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -102,6 +104,7 @@ fun FilterScreen(onBack: () -> Unit) {
                 .padding(padding),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
+            item { PermissionBanner(access = Access.OVERLAY, feature = "The screen filter") }
             item {
                 ListItem(
                     supportingContent = {

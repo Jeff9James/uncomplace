@@ -1,5 +1,7 @@
 package app.uncomplace.ui.flow
 
+import app.uncomplace.ui.settings.PermissionBanner
+import app.uncomplace.permissions.Access
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -104,6 +106,7 @@ fun FlowScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = barsPadding.calculateBottomPadding() + 24.dp),
         ) {
+            item { PermissionBanner(access = Access.OVERLAY, feature = "Flow actions that draw over other apps") }
             item {
                 ListItem(
                     supportingContent = {

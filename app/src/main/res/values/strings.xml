@@ -440,4 +440,9 @@
     <string name="lock_panel_title">uncomplace lock panel</string>
     <!-- The prompt's own cell, so the text you copy is a thing rather than a block. -->
     <string name="json_prompt_cell">The prompt</string>
+    <string name="permission_banner_body">%1$s cannot work until this is allowed. The button opens the system page that grants it.</string>
+    <string name="permission_banner_action">Allow</string>
+    <string name="permission_overlay_title">Appear on top is off</string>
+    <string name="permission_notifications_title">Notification access is off</string>
+    <string name="permission_accessibility_title">The accessibility service is off</string>
 </resources>
