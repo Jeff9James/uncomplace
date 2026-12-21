@@ -188,6 +188,10 @@ jobs:
           api-level: 36
           target: default
           arch: x86_64
+          # A generic AVD reports no camera cutout, so the capsule takes its no-cutout path and
+          # there is nothing to measure it against. A device profile with a hole punch gives the
+          # display a real rect, on a screen close to his 720x1600 rather than 320x640.
+          profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           # The action runs each line through sh -c, so the work lives in a file.

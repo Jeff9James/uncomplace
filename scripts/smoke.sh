@@ -127,7 +127,13 @@ if [ -n "$LINE" ]; then
     adb exec-out screencap -p > shots/card-late.png || true
     sleep 2
     adb exec-out screencap -p > shots/card-settled.png || true
-    echo "captured the card mid-open, late and settled"
+    # A second look, well after any animation could still be running, and the tree at the same
+    # moment: the text bounds say where the card's first row sits relative to the card.
+    sleep 5
+    adb exec-out screencap -p > shots/card-settled2.png || true
+    adb shell uiautomator dump --compressed /sdcard/card.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/card.xml shots/card-tree.xml > /dev/null 2>&1 || true
+    echo "captured the card mid-open, late, settled, and settled again with its tree"
     adb logcat -d -s CapsulePlacement | tail -n 2 >> shots/placement.txt || true
   fi
 fi
