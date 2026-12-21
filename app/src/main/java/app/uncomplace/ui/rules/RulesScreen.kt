@@ -127,43 +127,40 @@ fun RulesScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item {
-                ListItem(
-                    headlineContent = {
+                // The action sits under the paragraph, not beside it. Beside it, the notice got a
+                // narrow column and wrapped to seven short lines while the button floated in the
+                // gap: a sentence set that badly is harder to read than the permission it
+                // explains.
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        text = if (accessOn) {
+                            stringResource(R.string.rules_access_on)
+                        } else {
+                            stringResource(R.string.rules_access_off)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    if (!accessOn) {
                         Text(
-                            if (accessOn) {
-                                stringResource(R.string.rules_access_on)
-                            } else {
-                                stringResource(R.string.rules_access_off)
-                            },
+                            text = stringResource(R.string.rules_access_off_note),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = 4.dp),
                         )
-                    },
-                    supportingContent = if (accessOn) {
-                        null
-                    } else {
-                        {
-                            Text(
-                                stringResource(R.string.rules_access_off_note),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    },
-                    trailingContent = if (accessOn) {
-                        null
-                    } else {
-                        {
-                            TextButton(onClick = {
+                        TextButton(
+                            onClick = {
                                 // Android's own page: the switch that lets this app see
                                 // notifications cannot be flipped from inside the app.
                                 context.startActivity(
                                     Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
-                            }) {
-                                Text(stringResource(R.string.rules_access_action))
-                            }
+                            },
+                            modifier = Modifier.padding(top = 4.dp),
+                        ) {
+                            Text(stringResource(R.string.rules_access_action))
                         }
-                    },
-                )
+                    }
+                }
             }
 
             item {

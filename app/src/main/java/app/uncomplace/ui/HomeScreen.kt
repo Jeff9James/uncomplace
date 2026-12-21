@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -845,6 +846,7 @@ internal fun FooterBand(
         FooterStyle.STYLE_RULE -> Box(
             modifier = modifier
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
                 .padding(bottom = bottomInset)
                 .padding(horizontal = themeset.grid.edgePaddingDp.dp),
         ) {
@@ -854,9 +856,13 @@ internal fun FooterBand(
             )
         }
 
+        // The footer sits over a grid that scrolls under it, so it carries the ground with it.
+        // Without that, the last row of icons and their names show through the text and the
+        // footer reads as a bug rather than as a band.
         FooterStyle.STYLE_STATUS -> Row(
             modifier = modifier
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
                 .padding(bottom = bottomInset)
                 .padding(horizontal = themeset.grid.edgePaddingDp.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -904,7 +910,12 @@ private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(14.dp))
-            Button(onClick = onSetAsDefault) {
+            // The button takes the theme's own corner radius. A pill inside a theme whose tiles
+            // are square is the one shape on the screen that belongs to no theme at all.
+            Button(
+                onClick = onSetAsDefault,
+                shape = RoundedCornerShape(LocalThemeset.current.grid.tileCornerRadiusDp.dp),
+            ) {
                 Text(stringResource(R.string.set_home_action))
             }
         }

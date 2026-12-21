@@ -11,6 +11,7 @@ import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.UncomplaceTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,9 +56,12 @@ class ThemeColorRoleTest {
     }
 
     @Test
-    fun everySurfaceRoleIsNearBlack() {
+    fun everySurfaceRoleIsDarkAndEachOneStepsAboveTheLast() {
         val scheme = captureScheme()
-        val surfaces = mapOf(
+        // Dark, but not all the same dark: every container role used to be the surface colour
+        // itself, which made anything drawn with one of them invisible on it. The roles are
+        // checked in Material's order, each a step brighter than the one before.
+        val steps = listOf(
             "background" to scheme.background,
             "surface" to scheme.surface,
             "surfaceContainerLowest" to scheme.surfaceContainerLowest,
@@ -66,15 +70,25 @@ class ThemeColorRoleTest {
             "surfaceContainerHigh" to scheme.surfaceContainerHigh,
             "surfaceContainerHighest" to scheme.surfaceContainerHighest,
         )
-        surfaces.forEach { (role, color) ->
-            val luminance = color.luminance()
-            assertNotEquals("$role should not be pure black", 0f, luminance)
+        steps.forEach { (role, color) ->
+            assertNotEquals("$role should not be pure black", 0f, color.luminance())
             assertEquals(
-                "$role is not near-black: $color",
+                "$role must stay dark, it is a launcher's ground: $color",
                 true,
-                luminance < 0.04f,
+                color.luminance() < 0.2f,
             )
         }
+        steps.zipWithNext().forEach { (lower, higher) ->
+            assertTrue(
+                "${higher.first} must sit above ${lower.first}: " +
+                    "${higher.second.luminance()} vs ${lower.second.luminance()}",
+                higher.second.luminance() > lower.second.luminance(),
+            )
+        }
+        assertTrue(
+            "surfaceContainerHigh must be a visible step above the ground, not the same colour",
+            scheme.surfaceContainerHigh.luminance() > scheme.surface.luminance() + 0.004f,
+        )
     }
 
     private fun captureScheme(): ColorScheme {

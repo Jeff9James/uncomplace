@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -507,6 +508,7 @@ internal fun PromptBody(
     prompt: String,
     onKind: (JsonKind) -> Unit,
     onWish: (String) -> Unit,
+    onCopy: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -538,17 +540,35 @@ internal fun PromptBody(
             minLines = 2,
         )
         Spacer(Modifier.height(12.dp))
+        // The prompt is the thing you came here to take away, so it is a cell with a label and
+        // its own copy action, not a wall of mono that happens to sit under the form.
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             shape = MaterialTheme.shapes.small,
         ) {
-            Text(
-                text = prompt,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
-                ),
-                modifier = Modifier.padding(10.dp),
-            )
+            Column(modifier = Modifier.padding(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.json_prompt_cell),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onCopy) {
+                        Text(stringResource(R.string.json_copy_prompt))
+                    }
+                }
+                Text(
+                    text = prompt,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                    ),
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
 }

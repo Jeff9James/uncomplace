@@ -257,9 +257,64 @@ object IconRender {
      */
     private fun markMask(glyph: ImageBitmap?, source: Bitmap): Bitmap? {
         val fromLayer = glyph?.asAndroidBitmap()
-        if (fromLayer != null && hasInk(fromLayer)) return fromLayer
+        if (fromLayer != null && isAMark(fromLayer)) return fromLayer
+        // A bright plate defeats a brightness mask: the whole icon counts as "bright", the mask
+        // becomes the plate, and a mono theme paints a blank square. So the first mask tried is
+        // contrast against the icon's own dominant colour, which finds a dark ring on a bright
+        // plate as readily as a bright ring on a dark one.
+        val fromContrast = contrastMask(source)
+        if (isAMark(fromContrast)) return fromContrast
         val fromBrightness = brightMask(source)
-        return if (hasInk(fromBrightness)) fromBrightness else null
+        return if (isAMark(fromBrightness)) fromBrightness else null
+    }
+
+    /**
+     * A mark is a part of the icon, not all of it. A mask that covers nearly the whole icon is the
+     * plate wearing the mark's name, and using it is how a theme ends up painting a blank square.
+     */
+    private fun isAMark(mask: Bitmap): Boolean {
+        val width = mask.width
+        val height = mask.height
+        val pixels = IntArray(width * height)
+        mask.getPixels(pixels, 0, width, 0, 0, width, height)
+        var inked = 0
+        for (pixel in pixels) if ((pixel ushr 24) >= 0x20) inked++
+        val coverage = inked.toFloat() / pixels.size
+        return coverage > 0.005f && coverage < 0.7f
+    }
+
+    /**
+     * Everything in the icon that is not the plate's own colour: the mark, whatever its
+     * brightness. The plate is the most common colour in the artwork, which is true of every
+     * adaptive icon ever shipped.
+     */
+    private fun contrastMask(source: Bitmap): Bitmap {
+        val width = source.width
+        val height = source.height
+        val pixels = IntArray(width * height)
+        source.getPixels(pixels, 0, width, 0, 0, width, height)
+        val counts = HashMap<Int, Int>()
+        for (pixel in pixels) {
+            if ((pixel ushr 24) < 0x20) continue
+            val quantised = pixel and 0x00F0F0F0
+            counts[quantised] = (counts[quantised] ?: 0) + 1
+        }
+        val plate = counts.maxByOrNull { it.value }?.key ?: return brightMask(source)
+        val plateRed = (plate shr 16) and 0xFF
+        val plateGreen = (plate shr 8) and 0xFF
+        val plateBlue = plate and 0xFF
+        for (index in pixels.indices) {
+            val pixel = pixels[index]
+            if ((pixel ushr 24) < 0x20) continue
+            val red = (pixel shr 16) and 0xFF
+            val green = (pixel shr 8) and 0xFF
+            val blue = pixel and 0xFF
+            val distance = (kotlin.math.abs(red - plateRed) +
+                kotlin.math.abs(green - plateGreen) +
+                kotlin.math.abs(blue - plateBlue)) / (255f * 3f)
+            if (distance < 0.12f) pixels[index] = pixel and 0x00FFFFFF
+        }
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
     }
 
     /** True when a mask actually holds something: a mask of nothing is not a mark. */

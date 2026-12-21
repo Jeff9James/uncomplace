@@ -776,6 +776,10 @@ private fun sampleWallpaper(width: Int): Bitmap {
 }
 
 private val SampleApps: List<InstalledApp> = listOf(
+    // First, so the mixed case is in the picture: these two carry no mark, every other icon
+    // carries one, and a mono theme has to draw the first two untouched.
+    SampleApp("Bank", 0xFF6D4C41, markless = true),
+    SampleApp("Notes", 0xFF37474F, markless = true),
     SampleApp("Adobe Lightroom", 0xFF001E36),
     SampleApp("Amazon", 0xFFFF9900),
     SampleApp("Digital Wellbeing", 0xFF4285F4),
@@ -788,12 +792,15 @@ private val SampleApps: List<InstalledApp> = listOf(
     SampleApp("Photos", 0xFF4285F4),
     SampleApp("Settings", 0xFF9AA0A6),
     SampleApp("WhatsApp", 0xFF25D366),
+    // Two apps whose icon carries no mark at all: a flat plate. A mono theme must draw these
+    // untouched rather than paint their plate in the theme colour, and they have to be in the
+    // picture or that case is never seen.
 )
 
-private fun SampleApp(label: String, color: Long): InstalledApp = InstalledApp(
+private fun SampleApp(label: String, color: Long, markless: Boolean = false): InstalledApp = InstalledApp(
     componentName = ComponentName("app.uncomplace.sample", label.replace(" ", "")),
     label = label,
-    icon = sampleIcon(color),
+    icon = if (markless) plateIcon(color) else sampleIcon(color),
     isSystemApp = false,
         artworkCoverage = 1f,
 )
@@ -803,6 +810,19 @@ private fun SampleApp(label: String, color: Long): InstalledApp = InstalledApp(
  * into one colour, and a flat fill has only one luminance, so a flat fixture would render as a
  * blank tile and hide whether the glyph path works.
  */
+/** An icon with no mark: one flat plate, which is what a broken adaptive icon looks like. */
+private fun plateIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
+    .also { bitmap ->
+        Canvas(bitmap).drawRect(
+            0f,
+            0f,
+            144f,
+            144f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toInt() },
+        )
+    }
+    .asImageBitmap()
+
 private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
     .also { bitmap ->
         val canvas = Canvas(bitmap)
