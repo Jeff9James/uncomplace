@@ -31,6 +31,7 @@ enum class Control(val id: String, val label: String) {
     CLOCK("clock", "Clock"),
     DRAWER_ROW("drawerRow", "Drawer row"),
     ICON_BUTTON("iconButton", "Round icon button"),
+    PERMISSION_ROW("permissionRow", "Permission row with state"),
     TOAST("toast", "Toast"),
     ;
 

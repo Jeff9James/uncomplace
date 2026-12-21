@@ -1,5 +1,6 @@
 package app.uncomplace.ui.rules
 
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
@@ -169,9 +170,9 @@ fun RulesScreen(onBack: () -> Unit) {
             }
 
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_mute_mode)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_mute_mode)) },
+                    supporting = {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ControlChip(
                 label = stringResource(R.string.rules_mute_default),
@@ -190,9 +191,9 @@ fun RulesScreen(onBack: () -> Unit) {
 
             item {
                 // The first rule anyone wants, in one tap: this app, ten minutes, then off.
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_quick_mute)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_quick_mute)) },
+                    supporting = {
                         Text(
                             stringResource(R.string.rules_quick_mute_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -206,17 +207,17 @@ fun RulesScreen(onBack: () -> Unit) {
 
             if (store.rules.isEmpty()) {
                 item {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.rules_empty)) },
+                    ControlRow(
+                        headline = { Text(stringResource(R.string.rules_empty)) },
                     )
                 }
             }
 
             items(store.rules, key = { it.id }) { rule ->
-                ListItem(
-                    headlineContent = { Text(rule.name) },
-                    supportingContent = { Text(summary(rule), style = MaterialTheme.typography.bodySmall) },
-                    trailingContent = {
+                ControlRow(
+                    headline = { Text(rule.name) },
+                    supporting = { Text(summary(rule), style = MaterialTheme.typography.bodySmall) },
+                    trailing = {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             TextButton(onClick = { editing = rule }) {
                                 Text(stringResource(R.string.rules_json))
@@ -233,9 +234,9 @@ fun RulesScreen(onBack: () -> Unit) {
             }
 
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_activity)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_activity)) },
+                    supporting = {
                         Text(
                             if (store.skipped.isEmpty()) {
                                 stringResource(R.string.rules_activity_empty)
@@ -250,9 +251,9 @@ fun RulesScreen(onBack: () -> Unit) {
             }
 
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_history)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_history)) },
+                    supporting = {
                         Text(
                             if (store.history.isEmpty()) {
                                 stringResource(R.string.rules_history_empty)
@@ -294,9 +295,9 @@ fun RulesScreen(onBack: () -> Unit) {
             text = {
                 Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     apps.forEach { app ->
-                        ListItem(
-                            headlineContent = { Text(app.label) },
-                            supportingContent = {
+                        ControlRow(
+                            headline = { Text(app.label) },
+                            supporting = {
                                 Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                             },
                             modifier = Modifier.fillMaxWidth().clickable {

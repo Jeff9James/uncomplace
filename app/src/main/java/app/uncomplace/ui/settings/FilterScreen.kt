@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
 import androidx.compose.foundation.layout.Arrangement
@@ -107,14 +108,14 @@ fun FilterScreen(onBack: () -> Unit) {
         ) {
             item { PermissionBanner(access = Access.OVERLAY, feature = "The screen filter") }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = statusLine(config, runtime.filterActive, runtime.reason, permissions.overlay),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = config.enabled,
                             onCheckedChange = { on ->
@@ -123,13 +124,13 @@ fun FilterScreen(onBack: () -> Unit) {
                             },
                         )
                     },
-                    headlineContent = { Text(stringResource(R.string.filter_enabled)) },
+                    headline = { Text(stringResource(R.string.filter_enabled)) },
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_enabled_note)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_enabled_note)) },
+                    supporting = {
                         Text(
                             text = if (runtime.serviceRunning) {
                                 stringResource(R.string.filter_running_yes)
@@ -173,15 +174,15 @@ fun FilterScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_red_light)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_red_light)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_red_light_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = config.redLight,
                             onCheckedChange = { on -> store.update { it.copy(redLight = on) } },
@@ -212,15 +213,15 @@ fun FilterScreen(onBack: () -> Unit) {
 
             item { FilterSectionHeader(stringResource(R.string.filter_brightness)) }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_brightness)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_brightness)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_brightness_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = config.applyBrightness,
                             onCheckedChange = { on -> store.update { it.copy(applyBrightness = on) } },
@@ -254,15 +255,15 @@ fun FilterScreen(onBack: () -> Unit) {
 
             item { FilterSectionHeader(stringResource(R.string.section_behaviour)) }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_shake)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_shake)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_shake_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = config.shakeToDisable,
                             onCheckedChange = { on -> store.update { it.copy(shakeToDisable = on) } },
@@ -271,15 +272,15 @@ fun FilterScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_pocket)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_pocket)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_pocket_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = config.pocketMode,
                             onCheckedChange = { on -> store.update { it.copy(pocketMode = on) } },

@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.pie.PiePreview
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -150,14 +151,14 @@ fun PieEditorScreen(
                 }
             }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.pie_row_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = setup.enabled,
                             onCheckedChange = { on -> store.edit { it.copy(enabled = on) } },
@@ -281,14 +282,14 @@ fun PieEditorScreen(
                 )
             }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.pie_ring_sound_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = setup.sound,
                             onCheckedChange = { on -> store.edit { it.copy(sound = on) } },
@@ -341,12 +342,12 @@ fun PieEditorScreen(
                 } else {
                     stringResource(R.string.pie_ring_slice_count, item.slices.size)
                 }
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { editingRing = item.id },
-                    supportingContent = {
+                    supporting = {
                         Text(slices, style = MaterialTheme.typography.bodySmall)
                     },
-                    trailingContent = {
+                    trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (item.id == setup.primaryRingId) {
                                 Text(
@@ -601,15 +602,15 @@ private fun SliceEditor(
                 }
                 items(ring.slices.size, key = { index -> "${ring.id}-$index" }) { index ->
                     val slice = ring.slices[index]
-                    ListItem(
-                        leadingContent = { SliceLeading(slice, apps) },
-                        supportingContent = {
+                    ControlRow(
+                        leading = { SliceLeading(slice, apps) },
+                        supporting = {
                             Text(
                                 text = sliceLine(slice),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         },
-                        trailingContent = {
+                        trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { holdingFor = index }) {
                                     Icon(
@@ -719,7 +720,7 @@ private fun SliceEditor(
             text = {
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
                     items(apps, key = { it.componentName.flattenToString() }) { app ->
-                        ListItem(
+                        ControlRow(
                             modifier = Modifier.clickable {
                                 write(
                                     ring.slices + PieSlice(
@@ -729,7 +730,7 @@ private fun SliceEditor(
                                 )
                                 pickingApp = false
                             },
-                            leadingContent = {
+                            leading = {
                                 Image(
                                     bitmap = app.icon,
                                     contentDescription = null,
@@ -818,7 +819,7 @@ private fun PickerDialog(
         text = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 options.forEach { (id, label) ->
-                    ListItem(
+                    ControlRow(
                         modifier = Modifier.clickable { onPick(id) },
                     ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
                 }

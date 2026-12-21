@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
@@ -59,9 +60,9 @@ internal fun FilterRulesSection(store: FilterStore) {
         )
 
         rules.forEach { rule ->
-            ListItem(
-                headlineContent = { Text(labelFor(context, rule.packageName)) },
-                supportingContent = {
+            ControlRow(
+                headline = { Text(labelFor(context, rule.packageName)) },
+                supporting = {
                     Text(
                         text = stringResource(
                             R.string.filter_rule_values,
@@ -71,7 +72,7 @@ internal fun FilterRulesSection(store: FilterStore) {
                         style = MaterialTheme.typography.bodySmall,
                     )
                 },
-                trailingContent = {
+                trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(
                             onClick = {
@@ -182,10 +183,10 @@ private fun AppPickerDialog(
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                 items(apps.filterNot { it.packageName in already }.distinctBy { it.packageName }) { app ->
-                    ListItem(
+                    ControlRow(
                         modifier = Modifier.clickable { onPick(app.packageName) },
-                        headlineContent = { Text(app.label) },
-                        leadingContent = {
+                        headline = { Text(app.label) },
+                        leading = {
                             Image(
                                 bitmap = app.icon,
                                 contentDescription = null,

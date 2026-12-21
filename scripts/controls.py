@@ -358,6 +358,43 @@ class Painter:
                       'title' if kind != 'terminal' else 'row', anchor='rm')
         return y1
 
+    def permission_row(self, rect, title, note, granted, on='Granted', off='Not granted'):
+        """A permission row: what it is, what its state is, and that it can be tapped.
+
+        The state is never an empty space. A terminal brackets it, a printed block sets it in the
+        row's own ink, glass puts it in the accent when it is granted.
+        """
+        rule = self.rule('permissionRow')
+        kind = rule.get('surface', 'none')
+        x0, y0, x1, given = rect
+        inset = rule.get('insetDp', 12) * S
+        state = (on if granted else off)
+        label = f'[ {state.upper()} ]' if kind == 'terminal' else state
+        sw = self.width(label, rule.get('type', 'label'))
+        avail = (x1 - inset - sw - 12 * S) - (x0 + inset)
+        role, lines = self.fit(title, rule.get('type', 'body'), avail, wrap_ok=True)
+        drole, dlines = self.fit(note, 'caption', avail, wrap_ok=True)
+        lh = self.size(role) * S * 1.2
+        dlh = self.size(drole) * S * 1.2
+        border = 3 * S if kind == 'block' else (1 * S if rule.get('edge') not in ('none', None) else 0)
+        need = 2 * inset + lh * len(lines) + 4 * S + dlh * len(dlines) + border
+        y1 = max(given, y0 + need)
+        if y1 > given + 0.5:
+            self.grown.append((f'permissionRow: {title}', round((given - y0) / S, 1),
+                               round((y1 - y0) / S, 1)))
+        if kind == 'terminal':
+            self.d.rectangle([x0, y0, x1, y1], outline=self.ink[:3] + (200,), width=1)
+        else:
+            self.surface([x0, y0, x1, y1], rule)
+        top = y0 + (y1 - y0 - (need - 2 * inset)) / 2 + inset
+        self.text((x0 + inset, top), lines[0], role, anchor='la')
+        for i, line in enumerate(dlines):
+            self.text((x0 + inset, top + lh + 4 * S + i * dlh), line, drole, anchor='la',
+                      colour=self.ink[:3] + (170,))
+        self.text((x1 - inset, (y0 + y1) / 2), label, rule.get('type', 'label'), anchor='rm',
+                  colour=self.accent if granted else self.ink[:3] + (190,))
+        return y1
+
     def top_bar(self, rect, title, back=True):
         rule = self.rule('topBar')
         x0, y0, x1, y1 = rect

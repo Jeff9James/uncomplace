@@ -355,6 +355,18 @@
       "insetDp": 12,
       "type": "label"
     },
+    "permissionRow": {
+      "surface": "glass",
+      "edge": "rim",
+      "light": "directional",
+      "shadow": "contact",
+      "tint": "adaptive",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 76,
+      "insetDp": 16,
+      "type": "body"
+    },
     "toast": {
       "surface": "glass",
       "edge": "rim",

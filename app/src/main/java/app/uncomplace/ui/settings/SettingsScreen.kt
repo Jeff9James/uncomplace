@@ -44,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
@@ -150,15 +151,15 @@ fun SettingsScreen(
             item { SectionHeader(stringResource(R.string.section_appearance)) }
             item {
                 val themesetStore = LocalThemesetStore.current
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showThemes = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.theme_row_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = themesetStore?.current?.name.orEmpty(),
                             style = MaterialTheme.typography.labelLarge,
@@ -173,14 +174,14 @@ fun SettingsScreen(
                 }
             }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.setting_wallpaper_blur_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = settings.wallpaperBlur,
                             onCheckedChange = settings::updateWallpaperBlur,
@@ -219,9 +220,9 @@ fun SettingsScreen(
             }
             }
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showFilter = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_row_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -238,14 +239,14 @@ fun SettingsScreen(
             if (page == SettingsPage.WIDGETS) {
             item { SectionHeader(stringResource(R.string.section_widgets)) }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.setting_widgets_home_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = settings.widgetsOnHome,
                             onCheckedChange = settings::updateWidgetsOnHome,
@@ -262,15 +263,15 @@ fun SettingsScreen(
             if (page == SettingsPage.ONE_HAND) {
             item { SectionHeader(stringResource(R.string.pie_title)) }
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showPie = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.pie_row_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = if (pie?.setup?.enabled == true) {
                                 stringResource(R.string.pie_enabled)
@@ -325,15 +326,15 @@ fun SettingsScreen(
             if (page == SettingsPage.ACTION_CENTER) {
             item { SectionHeader(stringResource(R.string.section_flow)) }
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showFlow = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.flow_row_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = if (FlowStore(context).enabled) {
                                 stringResource(R.string.flow_on)
@@ -356,9 +357,9 @@ fun SettingsScreen(
             if (page == SettingsPage.NOTIFICATIONS) {
             item { SectionHeader(stringResource(R.string.rules_title)) }
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showRules = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.rules_row_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -376,14 +377,14 @@ fun SettingsScreen(
             if (page == SettingsPage.APPS) {
             item { SectionHeader(stringResource(R.string.section_behaviour)) }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.setting_search_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(checked = false, onCheckedChange = null, enabled = false)
                     },
                 ) {
@@ -469,17 +470,17 @@ private fun LazyListScope.settingsHub(
 ) {
     SettingsPage.values().forEach { page ->
         item(key = page.name) {
-            ListItem(
+            ControlRow(
                 modifier = Modifier
                     .clickable { onOpen(page) }
                     .testTag("settings_row_${page.name}"),
-                supportingContent = {
+                supporting = {
                     Text(
                         text = stringResource(page.descRes),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 },
-                trailingContent = {
+                trailing = {
                     Icon(
                         painter = painterResource(R.drawable.ic_chevron_right),
                         contentDescription = null,
@@ -555,8 +556,8 @@ private fun ChoiceRow(
 
 @Composable
 private fun ValueRow(label: String, value: String) {
-    ListItem(
-        supportingContent = { Text(value, style = MaterialTheme.typography.bodyLarge) },
+    ControlRow(
+        supporting = { Text(value, style = MaterialTheme.typography.bodyLarge) },
     ) {
         Text(label, style = MaterialTheme.typography.titleSmall)
     }

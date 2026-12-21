@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -478,6 +479,119 @@ fun ControlSnackbar(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * A settings row: the theme's ground, the theme's edge, and the app's own content.
+ *
+ * This is the shape most of the app is made of. A Material `ListItem` inside a themed page is the
+ * gap a person sees first - a themed switch sitting in a row that belongs to another design - so
+ * the row is a control in the contract too, with a rule in every theme.
+ */
+@Composable
+fun ControlRow(
+    modifier: Modifier = Modifier,
+    supporting: (@Composable () -> Unit)? = null,
+    overline: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    headline: @Composable () -> Unit,
+) {
+    val control = if (supporting == null) Control.SETTINGS_HUB_ROW else Control.SETTINGS_ROW
+    val rule = controlRule(control)
+    ControlSurface(
+        control = control,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        contentPadding = rule.insetDp.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                if (overline != null) {
+                    ProvideTextStyle(
+                        MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        ),
+                    ) { overline() }
+                }
+                ProvideTextStyle(controlTextStyle(control)) { headline() }
+                if (supporting != null) {
+                    Spacer(Modifier.height(2.dp))
+                    ProvideTextStyle(
+                        MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                        ),
+                    ) { supporting() }
+                }
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(12.dp))
+                trailing()
+            }
+        }
+    }
+}
+
+/**
+ * A permission row: what it is, what its state is, and a tap that asks for it.
+ *
+ * The state is part of the row in every theme - glass says it in the accent, a terminal brackets
+ * it, a printed block sets it in a cell - because an empty space is not a state, and because the
+ * same row appears on three pages and must read the same on all of them.
+ */
+@Composable
+fun ControlPermissionRow(
+    title: String,
+    note: String,
+    granted: Boolean,
+    grantedLabel: String,
+    notGrantedLabel: String,
+    onGrant: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rule = controlRule(Control.PERMISSION_ROW)
+    val accent = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val terminal = rule.surface == ControlRule.SURFACE_TERMINAL
+    val state = if (granted) grantedLabel else notGrantedLabel
+    ControlSurface(
+        control = Control.PERMISSION_ROW,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
+            .clickable(onClick = onGrant),
+        contentPadding = rule.insetDp.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                ProvideTextStyle(controlTextStyle(Control.PERMISSION_ROW)) { Text(title) }
+                Spacer(Modifier.height(2.dp))
+                ProvideTextStyle(
+                    MaterialTheme.typography.bodySmall.copy(color = ink.copy(alpha = 0.75f)),
+                ) { Text(note) }
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = if (terminal) "[ ${state.uppercase()} ]" else state,
+                style = controlTextStyle(Control.PERMISSION_ROW),
+                color = if (granted) accent else ink.copy(alpha = 0.7f),
+                maxLines = 1,
+            )
         }
     }
 }

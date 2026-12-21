@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.permissions.Access
 import android.content.Context
@@ -66,16 +67,16 @@ fun LockScreenSettings() {
     val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        PermissionBanner(access = Access.NOTIFICATIONS, feature = "Lock panel notifications")
-        PermissionBanner(access = Access.ACCESSIBILITY, feature = "Lock panel screen reading")
-        ListItem(
-            supportingContent = {
+        PermissionBanner(access = Access.NOTIFICATIONS, feature = "The lock panel's notifications")
+        PermissionBanner(access = Access.ACCESSIBILITY, feature = "The lock panel's screen reading")
+        ControlRow(
+            supporting = {
                 Text(
                     text = stringResource(R.string.lock_tab_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
-            trailingContent = {
+            trailing = {
                 ControlSwitch(
                     checked = settings.tabEnabled,
                     onCheckedChange = settings::updateTabEnabled,
@@ -188,14 +189,14 @@ fun LockScreenSettings() {
             }
         }
 
-        ListItem(
-            supportingContent = {
+        ControlRow(
+            supporting = {
                 Text(
                     text = stringResource(R.string.lock_group_by_person_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
-            trailingContent = {
+            trailing = {
                 ControlSwitch(
                     checked = settings.groupByPerson,
                     onCheckedChange = settings::updateGroupByPerson,

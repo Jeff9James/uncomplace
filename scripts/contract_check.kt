@@ -24,7 +24,7 @@ fun main() {
     for ((id, pair) in loaded) {
         val block = pair.second
         for (key in block.keys()) {
-            if (key != "default" && key !in Control.BY_ID) { println("  $id: unknown control '$key'"); illegal++ }
+            if (key != "default" && key != "modal" && key !in Control.BY_ID) { println("  $id: unknown control '$key'"); illegal++ }
             val rule = block.optJSONObject(key) ?: continue
             val checks = listOf(
                 "surface" to ControlRule.SURFACES,
@@ -50,7 +50,7 @@ fun main() {
         val b = loaded[ids[j]]!!.first
         val diff = Control.entries.count { a.of(it) != b.of(it) }
         val sameSurface = Control.entries.count { a.of(it).surface == b.of(it).surface }
-        println("${ids[i]} vs ${ids[j]}: $diff/19 controls differ, $sameSurface/19 share a surface")
+        println("${ids[i]} vs ${ids[j]}: $diff/${Control.entries.size} controls differ, $sameSurface/${Control.entries.size} share a surface")
     }
 
     // Round trip.

@@ -332,6 +332,18 @@
       "insetDp": 8,
       "type": "label"
     },
+    "permissionRow": {
+      "surface": "terminal",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 68,
+      "insetDp": 10,
+      "type": "body"
+    },
     "toast": {
       "surface": "terminal",
       "edge": "bracket",

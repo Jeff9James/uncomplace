@@ -1,5 +1,6 @@
 package app.uncomplace.ui.flow
 
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
@@ -113,14 +114,14 @@ fun FlowScreen(onBack: () -> Unit) {
         ) {
             item { PermissionBanner(access = Access.OVERLAY, feature = "Action Center drawing over apps") }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.flow_master_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = store.enabled,
                             onCheckedChange = { on ->
@@ -167,14 +168,14 @@ fun FlowScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.flow_clipboard_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         ControlSwitch(
                             checked = history.enabled,
                             onCheckedChange = history::updateEnabled,
@@ -258,18 +259,18 @@ fun FlowScreen(onBack: () -> Unit) {
                 }
             }
             items(store.rules, key = { it.id }) { rule ->
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable {
                         FlowRuntime.runNow(context, rule)
                         message = context.getString(R.string.flow_ran, rule.name)
                     },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = rule.summary(),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             ControlSwitch(
                                 checked = rule.enabled,
@@ -407,9 +408,9 @@ private fun StatusRow(
     missingText: String,
     onClick: () -> Unit,
 ) {
-    ListItem(
+    ControlRow(
         modifier = Modifier.clickable(onClick = onClick),
-        supportingContent = {
+        supporting = {
             Text(
                 text = if (granted) grantedText else missingText,
                 style = MaterialTheme.typography.bodySmall,

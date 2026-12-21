@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
@@ -148,9 +149,9 @@ fun GestureRecorderDialog(
                 if (chosenApp == null) {
                     LazyColumn(modifier = Modifier.heightIn(max = 180.dp)) {
                         items(FlowAction.GLOBAL_NAMES, key = { it }) { global ->
-                            ListItem(
+                            ControlRow(
                                 modifier = Modifier.clickable { chosenGlobal = global },
-                                trailingContent = {
+                                trailing = {
                                     if (chosenGlobal == global) {
                                         Text("✓", style = MaterialTheme.typography.titleMedium)
                                     }
@@ -167,12 +168,12 @@ fun GestureRecorderDialog(
                 if (pickingApp) {
                     LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
                         items(apps, key = { it.packageName }) { app ->
-                            ListItem(
+                            ControlRow(
                                 modifier = Modifier.clickable {
                                     chosenApp = app
                                     pickingApp = false
                                 },
-                                supportingContent = {
+                                supporting = {
                                     Text(
                                         text = app.packageName,
                                         style = MaterialTheme.typography.bodySmall,

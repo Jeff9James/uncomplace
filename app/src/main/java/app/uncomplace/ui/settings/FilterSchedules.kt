@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSwitch
@@ -78,21 +79,21 @@ internal fun FilterSchedulesSection(
         }
 
         schedules.forEach { schedule ->
-            ListItem(
+            ControlRow(
                 modifier = Modifier.clickable { editing = schedule },
-                headlineContent = {
+                headline = {
                     Text(
                         text = windowLabel(schedule, sunriseMinute, sunsetMinute),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 },
-                supportingContent = {
+                supporting = {
                     Text(
                         text = daysLabel(schedule.days),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 },
-                trailingContent = {
+                trailing = {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         ControlSwitch(
                             checked = schedule.enabled,

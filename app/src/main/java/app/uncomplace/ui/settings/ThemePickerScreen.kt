@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.ThemeBlock
@@ -125,8 +126,8 @@ fun ThemePickerScreen(
             ),
         ) {
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.theme_current_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -166,12 +167,12 @@ fun ThemePickerScreen(
             item { HorizontalDivider() }
             items(store.all(), key = { it.id }) { theme ->
                 val applied = theme.id == store.current.id
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { store.select(theme.id) },
                     // The preview is the theme's own home screen, drawn by the code that draws
                     // the real one, so a theme is judged by looking rather than by applying it
                     // and living with it for a minute.
-                    leadingContent = {
+                    leading = {
                         HomePreview(
                             themeset = theme,
                             apps = apps,
@@ -181,7 +182,7 @@ fun ThemePickerScreen(
                                 .testTag("theme-preview-${theme.id}"),
                         )
                     },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = signatureOf(theme),
                             style = MaterialTheme.typography.bodySmall,
@@ -190,7 +191,7 @@ fun ThemePickerScreen(
                     // The active row's badge sits on its own line above the name. In the
                     // trailing slot it crowded the copy button and pushed the signature to four
                     // lines, which read as a broken row.
-                    overlineContent = if (applied) {
+                    overline = if (applied) {
                         {
                             Text(
                                 text = stringResource(R.string.theme_applied).uppercase(),
@@ -203,7 +204,7 @@ fun ThemePickerScreen(
                     } else {
                         null
                     },
-                    trailingContent = {
+                    trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!applied && theme.id in store.userThemes.map { it.id }) {
                                 TextButton(onClick = {

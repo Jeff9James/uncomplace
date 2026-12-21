@@ -102,6 +102,12 @@ def settings_page(p, y0=0, banner=False, compact=False):
         p.toggle([x1 - M - tw, mid - toggle_h / 2, x1 - M, mid + toggle_h / 2], on)
         y = bottom + 10 * S
 
+    # A permission row: the shared control three pages use, and its state.
+    y = section(p, y + 8 * S, 'PERMISSIONS')
+    ph = p.rule('permissionRow')['heightDp'] * S
+    y = p.permission_row([M, y, x1, y + ph], 'Notifications',
+                         'Needed to tell you a schedule ran.', False) + 10 * S
+
     y = section(p, y + 8 * S, 'INTENSITY')
     p.text((M, y), 'Warmth', 'body')
     p.text((x1, y), '34%', 'body', anchor='ra')
@@ -116,11 +122,9 @@ def settings_page(p, y0=0, banner=False, compact=False):
         p.chips([M, y, x1, y + ch], ('Off', 'Sunset', 'Custom'), 1)
         y += ch + 26 * S
 
-    bh = p.rule('primaryButton')['heightDp'] * S
-    half = (x1 - M - 12 * S) / 2
-    p.button([M, y, M + half, y + bh], 'Save theme', primary=True)
-    p.button([M + half + 12 * S, y, x1, y + bh], 'Reset', primary=False)
-    return y + bh
+    # The page ends here: the buttons are proved in the dialog panel, where they are what the
+    # dialog is for, and a page cut through a button reads as a layout fault rather than a scroll.
+    return y
 
 
 def screen_settings(theme, kind, banner=False, dialog=None):
