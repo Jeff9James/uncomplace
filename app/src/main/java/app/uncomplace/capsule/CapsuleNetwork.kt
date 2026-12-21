@@ -16,14 +16,15 @@ import java.net.URL
  */
 class LiveNetworkSpeed {
 
-    private var lastTotal = TrafficStats.UNSUPPORTED
+    private var lastTotal = TrafficStats.UNSUPPORTED.toLong()
     private var lastAtMillis = 0L
 
     fun sample(): Long {
         val total = TrafficStats.getTotalRxBytes()
         val at = SystemClock.elapsedRealtime()
         val delta = CapsuleControlMath.bytesPerSecond(total - lastTotal, at - lastAtMillis)
-        val usable = total != TrafficStats.UNSUPPORTED && lastTotal != TrafficStats.UNSUPPORTED
+        val usable = total != TrafficStats.UNSUPPORTED.toLong() &&
+            lastTotal != TrafficStats.UNSUPPORTED.toLong()
         lastTotal = total
         lastAtMillis = at
         return if (usable) delta else 0L
