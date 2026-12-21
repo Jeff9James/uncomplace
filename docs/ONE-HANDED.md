@@ -95,7 +95,7 @@ pretended:
 
 Every field has a default, an unknown field is reported and ignored, and a number out of range is
 clamped. A setup that says `{}` is a working ring. The schema is in the app (Settings → Pie →
-Schema), in `PieSetup.SCHEMA_DOC`, and here:
+Schema), in `OneHandedSetup.SCHEMA_DOC`, and here:
 
 ```json
 {
@@ -127,9 +127,9 @@ Schema), in `PieSetup.SCHEMA_DOC`, and here:
 
 ## Screenshots
 
-`docs/screenshots/pie-ring-0.png` is the ring drawn by `PieRenderTest`, through the same code the
+`docs/screenshots/pie-ring-0.png` is the ring drawn by `OneHandedRenderTest`, through the same code the
 launcher runs. Regenerate it with:
 
 ```bash
-./gradlew testDebugUnitTest --tests '*PieRenderTest*' -PrecordRoborazzi
+./gradlew testDebugUnitTest --tests '*OneHandedRenderTest*' -PrecordRoborazzi
 ```

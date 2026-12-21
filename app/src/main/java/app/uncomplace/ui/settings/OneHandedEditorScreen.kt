@@ -1,6 +1,6 @@
 package app.uncomplace.ui.settings
 
-import app.uncomplace.ui.pie.PiePreview
+import app.uncomplace.ui.onehanded.OneHandedPreview
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,16 +56,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.data.PieAction
-import app.uncomplace.data.PieRing
-import app.uncomplace.data.PieSetup
-import app.uncomplace.data.PieShape
-import app.uncomplace.data.PieSide
-import app.uncomplace.data.PieSlider
-import app.uncomplace.data.PieSlice
-import app.uncomplace.data.PieSliceKind
-import app.uncomplace.data.PieStore
-import app.uncomplace.data.PieTheme
+import app.uncomplace.data.OneHandedAction
+import app.uncomplace.data.OneHandedRing
+import app.uncomplace.data.OneHandedSetup
+import app.uncomplace.data.OneHandedShape
+import app.uncomplace.data.OneHandedSide
+import app.uncomplace.data.OneHandedSlider
+import app.uncomplace.data.OneHandedSlice
+import app.uncomplace.data.OneHandedSliceKind
+import app.uncomplace.data.OneHandedStore
+import app.uncomplace.data.OneHandedTheme
 import app.uncomplace.ui.systemBarsInsets
 import androidx.compose.foundation.layout.asPaddingValues
 
@@ -79,8 +79,8 @@ import androidx.compose.foundation.layout.asPaddingValues
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PieEditorScreen(
-    store: PieStore,
+fun OneHandedEditorScreen(
+    store: OneHandedStore,
     apps: List<InstalledApp>,
     onBack: () -> Unit,
 ) {
@@ -146,7 +146,7 @@ fun PieEditorScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp, top = 8.dp),
                     )
-                    PiePreview(
+                    OneHandedPreview(
                         setup = setup,
                         ring = preview,
                         apps = apps,
@@ -181,20 +181,20 @@ fun PieEditorScreen(
             item {
                 ChoiceChips(
                     label = stringResource(R.string.pie_handle_side),
-                    options = PieSide.entries.map { it.id to stringResource(it.labelRes) },
+                    options = OneHandedSide.entries.map { it.id to stringResource(it.labelRes) },
                     selected = setup.side.id,
                     onSelect = { id ->
-                        store.edit { it.copy(side = PieSide.entries.first { s -> s.id == id }) }
+                        store.edit { it.copy(side = OneHandedSide.entries.first { s -> s.id == id }) }
                     },
                 )
             }
             item {
                 ChoiceChips(
                     label = stringResource(R.string.pie_handle_shape),
-                    options = PieShape.entries.map { it.id to stringResource(it.labelRes) },
+                    options = OneHandedShape.entries.map { it.id to stringResource(it.labelRes) },
                     selected = setup.shape.id,
                     onSelect = { id ->
-                        store.edit { it.copy(shape = PieShape.entries.first { s -> s.id == id }) }
+                        store.edit { it.copy(shape = OneHandedShape.entries.first { s -> s.id == id }) }
                     },
                 )
             }
@@ -233,14 +233,14 @@ fun PieEditorScreen(
             item {
                 ChoiceChips(
                     label = stringResource(R.string.pie_ring_theme),
-                    options = PieTheme.entries.map { it.id to stringResource(it.labelRes) },
+                    options = OneHandedTheme.entries.map { it.id to stringResource(it.labelRes) },
                     selected = setup.theme.id,
                     onSelect = { id ->
-                        store.edit { it.copy(theme = PieTheme.entries.first { t -> t.id == id }) }
+                        store.edit { it.copy(theme = OneHandedTheme.entries.first { t -> t.id == id }) }
                     },
                 )
             }
-            if (setup.theme == PieTheme.CUSTOM) {
+            if (setup.theme == OneHandedTheme.CUSTOM) {
                 item {
                     Swatches(
                         label = stringResource(R.string.pie_ring_colour),
@@ -367,7 +367,7 @@ fun PieEditorScreen(
                 } else {
                     item.name.ifBlank { item.id }
                 }
-                val slices = if (item.id == PieSetup.RECENT_RING_ID) {
+                val slices = if (item.id == OneHandedSetup.RECENT_RING_ID) {
                     stringResource(R.string.pie_ring_recent_note)
                 } else {
                     stringResource(R.string.pie_ring_slice_count, item.slices.size)
@@ -386,8 +386,8 @@ fun PieEditorScreen(
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                             }
-                            if (item.id != PieSetup.PRIMARY_RING_ID &&
-                                item.id != PieSetup.RECENT_RING_ID
+                            if (item.id != OneHandedSetup.PRIMARY_RING_ID &&
+                                item.id != OneHandedSetup.RECENT_RING_ID
                             ) {
                                 TextButton(onClick = { store.removeRing(item.id) }) {
                                     Text(stringResource(R.string.theme_delete))
@@ -408,7 +408,7 @@ fun PieEditorScreen(
                         onClick = {
                             store.edit { current ->
                                 val ids = current.rings.map { it.id }.toSet()
-                                val missing = PieSetup.defaultRings().filter { it.id !in ids }
+                                val missing = OneHandedSetup.defaultRings().filter { it.id !in ids }
                                 current.copy(rings = current.rings + missing)
                             }
                         },
@@ -547,7 +547,7 @@ fun PieEditorScreen(
                         .verticalScroll(rememberScrollState()),
                 ) {
                     Text(
-                        text = PieSetup.SCHEMA_DOC,
+                        text = OneHandedSetup.SCHEMA_DOC,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                         ),
@@ -556,7 +556,7 @@ fun PieEditorScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    clipboard.setText(AnnotatedString(PieSetup.SCHEMA_DOC))
+                    clipboard.setText(AnnotatedString(OneHandedSetup.SCHEMA_DOC))
                     showingSchema = false
                 }) { Text(stringResource(R.string.theme_copy_schema)) }
             },
@@ -583,8 +583,8 @@ fun PieEditorScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SliceEditor(
-    store: PieStore,
-    ring: PieRing,
+    store: OneHandedStore,
+    ring: OneHandedRing,
     apps: List<InstalledApp>,
     onBack: () -> Unit,
 ) {
@@ -596,10 +596,10 @@ private fun SliceEditor(
     var pickingSlider by remember { mutableStateOf(false) }
     var pickingRing by remember { mutableStateOf(false) }
     var holdingFor by remember { mutableStateOf<Int?>(null) }
-    val dynamic = ring.kind != app.uncomplace.data.PieRingKind.STATIC
+    val dynamic = ring.kind != app.uncomplace.data.OneHandedRingKind.STATIC
 
-    fun write(slices: List<PieSlice>) {
-        store.putRing(ring.copy(slices = slices.take(PieSetup.MAX_SLICES)))
+    fun write(slices: List<OneHandedSlice>) {
+        store.putRing(ring.copy(slices = slices.take(OneHandedSetup.MAX_SLICES)))
     }
 
     Scaffold(
@@ -771,8 +771,8 @@ private fun SliceEditor(
                         ListItem(
                             modifier = Modifier.clickable {
                                 write(
-                                    ring.slices + PieSlice(
-                                        PieSliceKind.APP,
+                                    ring.slices + OneHandedSlice(
+                                        OneHandedSliceKind.APP,
                                         app.componentName.flattenToString(),
                                     ),
                                 )
@@ -800,10 +800,10 @@ private fun SliceEditor(
     if (pickingAction) {
         PickerDialog(
             title = stringResource(R.string.pie_add_action),
-            options = PieAction.entries.map { it.id to stringResource(it.labelRes) },
+            options = OneHandedAction.entries.map { it.id to stringResource(it.labelRes) },
             onDismiss = { pickingAction = false },
             onPick = { id ->
-                write(ring.slices + PieSlice(PieSliceKind.ACTION, id))
+                write(ring.slices + OneHandedSlice(OneHandedSliceKind.ACTION, id))
                 pickingAction = false
             },
         )
@@ -812,10 +812,10 @@ private fun SliceEditor(
     if (pickingSlider) {
         PickerDialog(
             title = stringResource(R.string.pie_add_slider),
-            options = PieSlider.entries.map { it.id to stringResource(it.labelRes) },
+            options = OneHandedSlider.entries.map { it.id to stringResource(it.labelRes) },
             onDismiss = { pickingSlider = false },
             onPick = { id ->
-                write(ring.slices + PieSlice(PieSliceKind.SLIDER, id))
+                write(ring.slices + OneHandedSlice(OneHandedSliceKind.SLIDER, id))
                 pickingSlider = false
             },
         )
@@ -829,7 +829,7 @@ private fun SliceEditor(
                 .map { it.id to (if (it.nameRes != 0) it.id else it.name) },
             onDismiss = { pickingRing = false },
             onPick = { id ->
-                write(ring.slices + PieSlice(PieSliceKind.RING, id))
+                write(ring.slices + OneHandedSlice(OneHandedSliceKind.RING, id))
                 pickingRing = false
             },
         )
@@ -841,7 +841,7 @@ private fun SliceEditor(
             PickerDialog(
                 title = stringResource(R.string.pie_slice_hold),
                 options = listOf("" to stringResource(R.string.pie_slice_hold_none)) +
-                    PieAction.entries.map { it.id to stringResource(it.labelRes) },
+                    OneHandedAction.entries.map { it.id to stringResource(it.labelRes) },
                 onDismiss = { holdingFor = null },
                 onPick = { id ->
                     val next = ring.slices.toMutableList()
@@ -880,7 +880,7 @@ private fun PickerDialog(
 }
 
 @Composable
-private fun SliceLeading(slice: PieSlice, apps: List<InstalledApp>) {
+private fun SliceLeading(slice: OneHandedSlice, apps: List<InstalledApp>) {
     val app = apps.firstOrNull {
         it.componentName.flattenToString() == slice.value || it.componentName.packageName == slice.value
     }
@@ -905,18 +905,18 @@ private fun SliceLeading(slice: PieSlice, apps: List<InstalledApp>) {
 }
 
 @Composable
-private fun sliceTitle(slice: PieSlice, apps: List<InstalledApp>): String = when (slice.kind) {
-    PieSliceKind.APP -> apps.firstOrNull {
+private fun sliceTitle(slice: OneHandedSlice, apps: List<InstalledApp>): String = when (slice.kind) {
+    OneHandedSliceKind.APP -> apps.firstOrNull {
         it.componentName.flattenToString() == slice.value || it.componentName.packageName == slice.value
     }?.label ?: slice.value
-    PieSliceKind.ACTION -> PieAction.of(slice.value)
+    OneHandedSliceKind.ACTION -> OneHandedAction.of(slice.value)
         ?.let { stringResource(it.labelRes) } ?: slice.value
-    PieSliceKind.SLIDER -> PieSlider.of(slice.value)
+    OneHandedSliceKind.SLIDER -> OneHandedSlider.of(slice.value)
         ?.let { stringResource(it.labelRes) } ?: slice.value
-    PieSliceKind.RING -> slice.label.ifBlank { slice.value }
+    OneHandedSliceKind.RING -> slice.label.ifBlank { slice.value }
 }
 
-private fun sliceLine(slice: PieSlice): String =
+private fun sliceLine(slice: OneHandedSlice): String =
     if (slice.hold.isBlank()) slice.kind.id else "${slice.kind.id} · hold: ${slice.hold}"
 
 @Composable

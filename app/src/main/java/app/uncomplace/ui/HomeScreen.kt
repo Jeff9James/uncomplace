@@ -88,7 +88,7 @@ import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.data.PieStore
+import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WidgetSlot
 import app.uncomplace.data.WidgetStore
@@ -120,7 +120,7 @@ import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
-import app.uncomplace.ui.pie.PieLayer
+import app.uncomplace.ui.onehanded.OneHandedLayer
 import app.uncomplace.ui.widgets.StackEditorDialog
 import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.ui.widgets.appIcon
@@ -163,7 +163,7 @@ fun HomeScreen(
     state: HomeUiState,
     settings: SettingsStore,
     widgets: WidgetStore,
-    pie: PieStore? = null,
+    pie: OneHandedStore? = null,
     frameStats: FrameStats,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onSetAsDefault: () -> Unit,
@@ -579,7 +579,7 @@ fun HomeScreen(
         // The pie: a handle on the edge and the ring it opens. It sits above the grid and below
         // the settings page, so the ring draws over icons but never over a sheet.
         if (pie != null) {
-            PieLayer(
+            OneHandedLayer(
                 setup = pie.setup,
                 apps = state.apps,
                 recent = pie.recent,

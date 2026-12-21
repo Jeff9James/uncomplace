@@ -14,7 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import app.uncomplace.data.PieStore
+import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.LocalSystemBars
@@ -49,7 +49,7 @@ class SettingsHubScreenshotTest {
     @Test
     fun theHub() {
         val settings = SettingsStore(context)
-        val pie = PieStore(context)
+        val pie = OneHandedStore(context)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {

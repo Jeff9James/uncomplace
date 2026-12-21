@@ -11,10 +11,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import app.uncomplace.data.PieSetup
+import app.uncomplace.data.OneHandedSetup
 import app.uncomplace.data.Themeset
 import app.uncomplace.permissions.Access
-import app.uncomplace.ui.pie.PiePreview
+import app.uncomplace.ui.onehanded.OneHandedPreview
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.ui.theme.ThemeSurface
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h400dp-xhdpi")
-class PiePreviewTest {
+class OneHandedPreviewTest {
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -61,11 +61,11 @@ class PiePreviewTest {
 
     @Test
     fun theRingDrawsInTheAppsOwnWindow() {
-        val setup = PieSetup.Default
+        val setup = OneHandedSetup.Default
         val ring = setup.rings.first { it.id == setup.primaryRingId }
         composeRule.setContent {
             ThemeSurface(themeset = Themeset.Default) {
-                PiePreview(
+                OneHandedPreview(
                     setup = setup,
                     ring = ring,
                     apps = apps(),

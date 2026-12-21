@@ -1,4 +1,4 @@
-package app.uncomplace.ui.pie
+package app.uncomplace.ui.onehanded
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -13,8 +13,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.data.PieRing
-import app.uncomplace.data.PieSetup
+import app.uncomplace.data.OneHandedRing
+import app.uncomplace.data.OneHandedSetup
 import kotlin.math.min
 
 /**
@@ -27,9 +27,9 @@ import kotlin.math.min
  * the same composable, open, at the size the setup asks for, beside the handle that opens it.
  */
 @Composable
-fun PiePreview(
-    setup: PieSetup,
-    ring: PieRing,
+fun OneHandedPreview(
+    setup: OneHandedSetup,
+    ring: OneHandedRing,
     apps: List<InstalledApp>,
     recent: List<String>,
     modifier: Modifier = Modifier,
@@ -51,7 +51,7 @@ fun PiePreview(
             with(density) { maxHeight.toPx() } / 2f,
         )
 
-        PieRing(
+        OneHandedRing(
             center = center,
             radiusPx = radiusPx,
             holePx = holePx,
@@ -80,7 +80,7 @@ fun PiePreview(
                             alpha = setup.handleOpacity.coerceAtLeast(HANDLE_MIN_OPACITY),
                         ),
                         thicknessDp = 6f,
-                        outerRight = setup.side != app.uncomplace.data.PieSide.LEFT,
+                        outerRight = setup.side != app.uncomplace.data.OneHandedSide.LEFT,
                         boxWidth = size.width,
                         boxHeight = handleHeight,
                     )

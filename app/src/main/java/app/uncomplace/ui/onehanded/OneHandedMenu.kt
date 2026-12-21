@@ -1,4 +1,4 @@
-package app.uncomplace.ui.pie
+package app.uncomplace.ui.onehanded
 
 import android.content.ComponentName
 import android.content.Context
@@ -61,18 +61,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.data.PieAction
-import app.uncomplace.data.PieRing
-import app.uncomplace.data.PieRingKind
-import app.uncomplace.data.PieSetup
-import app.uncomplace.data.PieShape
-import app.uncomplace.data.PieSide
-import app.uncomplace.data.PieSlider
-import app.uncomplace.data.PieSliceKind
-import app.uncomplace.data.PieTheme
-import app.uncomplace.pie.PieGeometry
-import app.uncomplace.pie.PieResult
-import app.uncomplace.pie.PieRuntime
+import app.uncomplace.data.OneHandedAction
+import app.uncomplace.data.OneHandedRing
+import app.uncomplace.data.OneHandedRingKind
+import app.uncomplace.data.OneHandedSetup
+import app.uncomplace.data.OneHandedShape
+import app.uncomplace.data.OneHandedSide
+import app.uncomplace.data.OneHandedSlider
+import app.uncomplace.data.OneHandedSliceKind
+import app.uncomplace.data.OneHandedTheme
+import app.uncomplace.onehanded.OneHandedGeometry
+import app.uncomplace.onehanded.OneHandedResult
+import app.uncomplace.onehanded.OneHandedRuntime
 import app.uncomplace.ui.systemBarsInsets
 import app.uncomplace.ui.systemGestureInsets
 import app.uncomplace.ui.theme.LocalReducedMotion
@@ -83,18 +83,18 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** One slice, resolved to the thing the ring draws. */
-sealed interface PieItem {
+sealed interface OneHandedItem {
     val label: String
 
-    data class App(val app: InstalledApp) : PieItem {
+    data class App(val app: InstalledApp) : OneHandedItem {
         override val label: String get() = app.label
     }
 
-    data class Action(val action: PieAction, override val label: String) : PieItem
+    data class Action(val action: OneHandedAction, override val label: String) : OneHandedItem
 
-    data class Slider(val slider: PieSlider, override val label: String) : PieItem
+    data class Slider(val slider: OneHandedSlider, override val label: String) : OneHandedItem
 
-    data class Ring(val ringId: String, override val label: String) : PieItem
+    data class Ring(val ringId: String, override val label: String) : OneHandedItem
 }
 
 /**
@@ -111,8 +111,8 @@ sealed interface PieItem {
  * inside a ring usable.
  */
 @Composable
-fun PieLayer(
-    setup: PieSetup,
+fun OneHandedLayer(
+    setup: OneHandedSetup,
     apps: List<InstalledApp>,
     recent: List<String>,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
@@ -155,21 +155,21 @@ fun PieLayer(
     fun sliceAt(position: Offset, radiusPx: Float, holePx: Float): Int {
         val dx = position.x - center.x
         val dy = position.y - center.y
-        val distance = PieGeometry.distance(dx, dy)
+        val distance = OneHandedGeometry.distance(dx, dy)
         if (distance < holePx / 2f || distance > radiusPx * 1.15f) return -1
-        val angle = PieGeometry.angleDeg(dx, dy)
-        val index = PieGeometry.sliceIndex(angle, liveItems.size, setup.gapDeg.toFloat())
+        val angle = OneHandedGeometry.angleDeg(dx, dy)
+        val index = OneHandedGeometry.sliceIndex(angle, liveItems.size, setup.gapDeg.toFloat())
         val item = liveItems.getOrNull(index)
-        if (item is PieItem.Slider) {
-            val (start, end) = PieGeometry.sliceBoundsDeg(
+        if (item is OneHandedItem.Slider) {
+            val (start, end) = OneHandedGeometry.sliceBoundsDeg(
                 index,
                 liveItems.size,
                 setup.gapDeg.toFloat(),
             )
-            PieRuntime.setSlider(
+            OneHandedRuntime.setSlider(
                 context,
                 item.slider,
-                PieGeometry.valueForAngle(angle, start, end - start),
+                OneHandedGeometry.valueForAngle(angle, start, end - start),
             )
         }
         return index
@@ -180,11 +180,11 @@ fun PieLayer(
         val item = liveItems.getOrNull(index) ?: return
         val holdId = liveRing.slices.getOrNull(index)?.hold.orEmpty()
         if (held && holdId.isNotBlank()) {
-            report(context, PieRuntime.runHold(context, holdId) ?: return)
+            report(context, OneHandedRuntime.runHold(context, holdId) ?: return)
             return
         }
         when (item) {
-            is PieItem.App -> {
+            is OneHandedItem.App -> {
                 val halfTile = with(density) { TILE_DP.dp.toPx() / 2f }
                 val bounds = AndroidRect(
                     (center.x - halfTile).roundToInt(),
@@ -196,9 +196,9 @@ fun PieLayer(
                 onLaunch(item.app, bounds)
             }
 
-            is PieItem.Action -> report(context, PieRuntime.run(context, item.action))
-            is PieItem.Slider -> Unit
-            is PieItem.Ring -> {
+            is OneHandedItem.Action -> report(context, OneHandedRuntime.run(context, item.action))
+            is OneHandedItem.Slider -> Unit
+            is OneHandedItem.Ring -> {
                 ringId = item.ringId
                 selected = -1
                 haptic(2)
@@ -223,13 +223,13 @@ fun PieLayer(
 
         val bandPx = (heightPx - topPx - bottomPx - handleLengthPx).coerceAtLeast(0f)
         val handleTop = topPx + bandPx * setup.handlePosition.coerceIn(0f, 1f)
-        val handleX = if (setup.side == PieSide.LEFT) {
+        val handleX = if (setup.side == OneHandedSide.LEFT) {
             edgePx
         } else {
             widthPx - edgePx - hitWidthPx
         }
 
-        val desired = if (setup.side == PieSide.LEFT) {
+        val desired = if (setup.side == OneHandedSide.LEFT) {
             Offset(handleX + hitWidthPx + marginPx + radiusPx, handleTop + handleLengthPx / 2f)
         } else {
             Offset(handleX - marginPx - radiusPx, handleTop + handleLengthPx / 2f)
@@ -266,7 +266,7 @@ fun PieLayer(
         val colors = pieColors(setup)
 
         if (open) {
-            PieRing(
+            OneHandedRing(
                 center = center,
                 radiusPx = radiusPx,
                 holePx = holePx,
@@ -278,7 +278,7 @@ fun PieLayer(
                 ringName = ringName(context, ring),
                 modifier = Modifier
                     .fillMaxSize()
-                    .testTag(PIE_RING_TAG)
+                    .testTag(ONE_HANDED_RING_TAG)
                     .pointerInput(ringId, items.size) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
@@ -301,7 +301,7 @@ fun PieLayer(
                             val choice = selected
                             if (choice >= 0) {
                                 run(choice, liveHold)
-                                open = liveItems.getOrNull(choice) is PieItem.Ring
+                                open = liveItems.getOrNull(choice) is OneHandedItem.Ring
                             } else {
                                 // A tap that is not on a slice closes the ring: the hole in the
                                 // middle and the space around it are both "away".
@@ -324,7 +324,7 @@ fun PieLayer(
                 modifier = Modifier
                     .offset {
                         val shift = with(density) { 180.dp.toPx() }
-                        val left = if (setup.side == PieSide.RIGHT) handleX - shift else handleX
+                        val left = if (setup.side == OneHandedSide.RIGHT) handleX - shift else handleX
                         IntOffset(
                             left.coerceAtLeast(0f).roundToInt(),
                             (handleTop + handleLengthPx / 2f).roundToInt(),
@@ -344,7 +344,7 @@ fun PieLayer(
             }
         }
 
-        PieHandle(
+        OneHandedHandle(
             setup = setup,
             widthPx = hitWidthPx,
             heightPx = handleLengthPx,
@@ -363,12 +363,12 @@ fun PieLayer(
                         val event = awaitPointerEvent(PointerEventPass.Main)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!dragging) {
-                            val inward = if (setup.side == PieSide.RIGHT) {
+                            val inward = if (setup.side == OneHandedSide.RIGHT) {
                                 down.position.x - change.position.x
                             } else {
                                 change.position.x - down.position.x
                             }
-                            if (inward > with(density) { PieSetup.OPEN_DISTANCE_DP.dp.toPx() }) {
+                            if (inward > with(density) { OneHandedSetup.OPEN_DISTANCE_DP.dp.toPx() }) {
                                 dragging = true
                                 ringId = setup.primaryRingId
                                 selected = -1
@@ -392,7 +392,7 @@ fun PieLayer(
                             }
                         } else if (!change.pressed) {
                             // A tap on the handle opens the ring: there is no app underneath on
-                            // the home screen to pass it through to. Recorded in docs/PIE.md.
+                            // the home screen to pass it through to. Recorded in docs/ONE-HANDED.md.
                             ringId = setup.primaryRingId
                             selected = -1
                             open = true
@@ -409,70 +409,70 @@ fun PieLayer(
 /** Every slice of a ring, resolved: an app's own name and icon, or an action's own label. */
 internal fun resolve(
     context: Context,
-    setup: PieSetup,
-    ring: PieRing,
+    setup: OneHandedSetup,
+    ring: OneHandedRing,
     apps: List<InstalledApp>,
     recent: List<String>,
-): List<PieItem> {
-    if (ring.kind == PieRingKind.RECENT) {
+): List<OneHandedItem> {
+    if (ring.kind == OneHandedRingKind.RECENT) {
         return recent.mapNotNull { flattened ->
             apps.firstOrNull { it.componentName.flattenToString() == flattened }
                 ?: apps.firstOrNull { it.componentName.packageName == flattened }
-        }.distinctBy { it.componentName }.take(PieSetup.MAX_SLICES).map { PieItem.App(it) }
+        }.distinctBy { it.componentName }.take(OneHandedSetup.MAX_SLICES).map { OneHandedItem.App(it) }
     }
     return ring.slices.mapNotNull { slice ->
         when (slice.kind) {
-            PieSliceKind.APP -> {
+            OneHandedSliceKind.APP -> {
                 val app = apps.firstOrNull {
                     it.componentName.flattenToString() == slice.value ||
                         it.componentName.packageName == slice.value
                 }
                 app?.let {
-                    PieItem.App(
+                    OneHandedItem.App(
                         if (slice.label.isBlank()) it else it.copy(label = slice.label),
                     )
                 }
             }
 
-            PieSliceKind.ACTION -> PieAction.of(slice.value)?.let {
-                PieItem.Action(
+            OneHandedSliceKind.ACTION -> OneHandedAction.of(slice.value)?.let {
+                OneHandedItem.Action(
                     it,
                     slice.label.ifBlank { context.getString(it.labelRes) },
                 )
             }
 
-            PieSliceKind.SLIDER -> PieSlider.of(slice.value)?.let {
-                PieItem.Slider(it, slice.label.ifBlank { context.getString(it.labelRes) })
+            OneHandedSliceKind.SLIDER -> OneHandedSlider.of(slice.value)?.let {
+                OneHandedItem.Slider(it, slice.label.ifBlank { context.getString(it.labelRes) })
             }
 
-            PieSliceKind.RING -> setup.ring(slice.value)?.let {
-                PieItem.Ring(it.id, slice.label.ifBlank { ringName(context, it) })
+            OneHandedSliceKind.RING -> setup.ring(slice.value)?.let {
+                OneHandedItem.Ring(it.id, slice.label.ifBlank { ringName(context, it) })
             }
         }
     }
 }
 
-private fun ringName(context: Context, ring: PieRing): String =
+private fun ringName(context: Context, ring: OneHandedRing): String =
     if (ring.nameRes != 0) context.getString(ring.nameRes) else ring.name
 
 /** A permission the slice needs is one tap away: say what it is, then open the page that grants it. */
-private fun report(context: Context, result: PieResult) {
+private fun report(context: Context, result: OneHandedResult) {
     when (result) {
-        PieResult.Done -> Unit
-        is PieResult.NeedsPermission -> {
+        OneHandedResult.Done -> Unit
+        is OneHandedResult.NeedsPermission -> {
             Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
             result.intent?.let { intent ->
                 runCatching { context.startActivity(intent) }
             }
         }
 
-        is PieResult.Unavailable -> {
+        is OneHandedResult.Unavailable -> {
             Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
         }
     }
 }
 
-internal data class PieColors(
+internal data class OneHandedColors(
     val slice: Color,
     val selected: Color,
     val tile: Color,
@@ -486,10 +486,10 @@ internal data class PieColors(
 )
 
 @Composable
-internal fun pieColors(setup: PieSetup): PieColors {
+internal fun pieColors(setup: OneHandedSetup): OneHandedColors {
     val scheme = MaterialTheme.colorScheme
     return when (setup.theme) {
-        PieTheme.AMOLED -> PieColors(
+        OneHandedTheme.AMOLED -> OneHandedColors(
             slice = Color.Black.copy(alpha = 0.92f),
             selected = Color.White.copy(alpha = 0.28f),
             tile = Color.White.copy(alpha = 0.08f),
@@ -501,10 +501,10 @@ internal fun pieColors(setup: PieSetup): PieColors {
             accent = Color.White,
         )
 
-        PieTheme.CUSTOM -> {
+        OneHandedTheme.CUSTOM -> {
             val base = Color(setup.color ?: scheme.primary.value.toInt())
             val dark = base.luminance() < 0.4f
-            PieColors(
+            OneHandedColors(
                 slice = base.copy(alpha = 0.9f),
                 selected = if (dark) Color.White.copy(alpha = 0.3f) else Color.Black.copy(alpha = 0.25f),
                 tile = if (dark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.1f),
@@ -517,7 +517,7 @@ internal fun pieColors(setup: PieSetup): PieColors {
             )
         }
 
-        PieTheme.TONAL -> PieColors(
+        OneHandedTheme.TONAL -> OneHandedColors(
             slice = scheme.surfaceContainerHigh.copy(alpha = 0.94f),
             selected = scheme.primary.copy(alpha = 0.9f),
             tile = scheme.surfaceContainerLowest.copy(alpha = 0.9f),
@@ -533,13 +533,13 @@ internal fun pieColors(setup: PieSetup): PieColors {
 
 /** The handle: a small mark on the edge, in one of eight shapes. */
 @Composable
-private fun PieHandle(
-    setup: PieSetup,
+private fun OneHandedHandle(
+    setup: OneHandedSetup,
     widthPx: Float,
     heightPx: Float,
     x: Float,
     y: Float,
-    colors: PieColors,
+    colors: OneHandedColors,
     modifier: Modifier = Modifier,
     gesture: Modifier = Modifier,
 ) {
@@ -559,7 +559,7 @@ private fun PieHandle(
             .then(gesture)
             // A name in the tree, so the handle can be found and touched by something other than
             // a hand-derived coordinate, and so TalkBack says what the edge control is.
-            .testTag(PIE_HANDLE_TAG)
+            .testTag(ONE_HANDED_HANDLE_TAG)
             .semantics { contentDescription = handleDescription },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -568,14 +568,14 @@ private fun PieHandle(
             // theme's ink, so it reads on a light wallpaper and on a dark one, and the opacity
             // setting can only make it quieter down to a floor that still reads.
             val alpha = setup.handleOpacity.coerceAtLeast(HANDLE_MIN_OPACITY)
-            drawHandle(setup.shape, colors.handle.copy(alpha = alpha * 0.45f), thicknessDp = HANDLE_RIM_DP, outerRight = setup.side == PieSide.RIGHT)
-            drawHandle(setup.shape, colors.accent.copy(alpha = alpha), thicknessDp = HANDLE_MARK_DP, outerRight = setup.side == PieSide.RIGHT)
+            drawHandle(setup.shape, colors.handle.copy(alpha = alpha * 0.45f), thicknessDp = HANDLE_RIM_DP, outerRight = setup.side == OneHandedSide.RIGHT)
+            drawHandle(setup.shape, colors.accent.copy(alpha = alpha), thicknessDp = HANDLE_MARK_DP, outerRight = setup.side == OneHandedSide.RIGHT)
         }
     }
 }
 
 internal fun DrawScope.drawHandle(
-    shape: PieShape,
+    shape: OneHandedShape,
     color: Color,
     thicknessDp: Float = 6f,
     outerRight: Boolean = true,
@@ -587,14 +587,14 @@ internal fun DrawScope.drawHandle(
     val thickness = thicknessDp.dp.toPx()
     val left = if (outerRight) w - thickness else 0f
     when (shape) {
-        PieShape.CAPSULE -> drawRoundRect(
+        OneHandedShape.CAPSULE -> drawRoundRect(
             color = color,
             topLeft = Offset(left, 0f),
             size = Size(thickness, h),
             cornerRadius = CornerRadius(thickness / 2f),
         )
 
-        PieShape.LINE -> drawLine(
+        OneHandedShape.LINE -> drawLine(
             color = color,
             start = Offset(left + thickness / 2f, h * 0.1f),
             end = Offset(left + thickness / 2f, h * 0.9f),
@@ -602,13 +602,13 @@ internal fun DrawScope.drawHandle(
             cap = StrokeCap.Round,
         )
 
-        PieShape.DOT -> drawCircle(
+        OneHandedShape.DOT -> drawCircle(
             color = color,
             radius = 4.dp.toPx(),
             center = Offset(left + thickness / 2f, h / 2f),
         )
 
-        PieShape.NOTCH -> {
+        OneHandedShape.NOTCH -> {
             val segment = h * 0.34f
             listOf(0f, h - segment).forEach { top ->
                 drawRoundRect(
@@ -620,14 +620,14 @@ internal fun DrawScope.drawHandle(
             }
         }
 
-        PieShape.TAB -> drawRoundRect(
+        OneHandedShape.TAB -> drawRoundRect(
             color = color,
             topLeft = Offset(left - thickness / 2f, h * 0.18f),
             size = Size(thickness * 2f, h * 0.64f),
             cornerRadius = CornerRadius(3.dp.toPx()),
         )
 
-        PieShape.CHEVRON -> {
+        OneHandedShape.CHEVRON -> {
             val step = 5.dp.toPx()
             val cx = left + thickness / 2f
             val path = Path().apply {
@@ -638,7 +638,7 @@ internal fun DrawScope.drawHandle(
             drawPath(path, color = color, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
         }
 
-        PieShape.WEDGE -> {
+        OneHandedShape.WEDGE -> {
             val path = Path().apply {
                 moveTo(left, h * 0.16f)
                 lineTo(left + thickness * 1.6f, h * 0.5f)
@@ -648,7 +648,7 @@ internal fun DrawScope.drawHandle(
             drawPath(path, color = color)
         }
 
-        PieShape.PILL -> {
+        OneHandedShape.PILL -> {
             val pillWidth = thickness * 1.6f
             drawRoundRect(
                 color = color,
@@ -665,15 +665,15 @@ internal fun DrawScope.drawHandle(
  * is a shape and a slice of a ring is not a box.
  */
 @Composable
-internal fun PieRing(
+internal fun OneHandedRing(
     center: Offset,
     radiusPx: Float,
     holePx: Float,
     gapDeg: Float,
-    items: List<PieItem>,
+    items: List<OneHandedItem>,
     selected: Int,
     progress: Float,
-    colors: PieColors,
+    colors: OneHandedColors,
     ringName: String,
     modifier: Modifier = Modifier,
 ) {
@@ -684,7 +684,7 @@ internal fun PieRing(
             val pathRadius = (radius + holePx) / 2f
             val band = radius - holePx
             items.indices.forEach { index ->
-                val (start, end) = PieGeometry.sliceBoundsDeg(index, items.size, gapDeg)
+                val (start, end) = OneHandedGeometry.sliceBoundsDeg(index, items.size, gapDeg)
                 drawArc(
                     color = if (index == selected) colors.selected else colors.slice,
                     startAngle = start - 90f,
@@ -702,7 +702,7 @@ internal fun PieRing(
             val tilePx = band * 0.62f
             val midRadius = (radius + holePx) / 2f
             items.forEachIndexed { index, item ->
-                val radians = Math.toRadians(PieGeometry.sliceCenterDeg(index, items.size).toDouble())
+                val radians = Math.toRadians(OneHandedGeometry.sliceCenterDeg(index, items.size).toDouble())
                 val x = center.x + (sin(radians) * midRadius).toFloat()
                 val y = center.y - (cos(radians) * midRadius).toFloat()
                 val on = index == selected
@@ -719,7 +719,7 @@ internal fun PieRing(
                         .background(if (on) colors.selectedTile else colors.tile),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PieSliceGlyph(
+                    OneHandedSliceGlyph(
                         item = item,
                         color = if (on) colors.selectedInk else colors.ink,
                         modifier = Modifier.fillMaxSize(0.6f),
@@ -761,31 +761,31 @@ internal fun PieRing(
 }
 
 @Composable
-private fun PieSliceGlyph(item: PieItem, color: Color, modifier: Modifier = Modifier) {
+private fun OneHandedSliceGlyph(item: OneHandedItem, color: Color, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     when (item) {
-        is PieItem.App -> Image(
+        is OneHandedItem.App -> Image(
             bitmap = item.app.icon,
             contentDescription = item.app.label,
             modifier = modifier,
         )
 
-        is PieItem.Action -> {
-            val on = PieRuntime.isOn(context, item.action) == true
+        is OneHandedItem.Action -> {
+            val on = OneHandedRuntime.isOn(context, item.action) == true
             Canvas(modifier = modifier) { drawActionGlyph(item.action, color, on) }
         }
 
-        is PieItem.Slider -> Canvas(modifier = modifier) { drawSliderGlyph(color) }
-        is PieItem.Ring -> Canvas(modifier = modifier) { drawRingGlyph(color) }
+        is OneHandedItem.Slider -> Canvas(modifier = modifier) { drawSliderGlyph(color) }
+        is OneHandedItem.Ring -> Canvas(modifier = modifier) { drawRingGlyph(color) }
     }
 }
 
-private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boolean) {
+private fun DrawScope.drawActionGlyph(action: OneHandedAction, color: Color, on: Boolean) {
     val w = size.width
     val h = size.height
     val stroke = (w * 0.12f).coerceAtLeast(1.5f)
     when (action) {
-        PieAction.FLASHLIGHT -> {
+        OneHandedAction.FLASHLIGHT -> {
             val path = Path().apply {
                 moveTo(w * 0.58f, 0f)
                 lineTo(w * 0.2f, h * 0.56f)
@@ -806,7 +806,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             }
         }
 
-        PieAction.AUTO_ROTATE -> {
+        OneHandedAction.AUTO_ROTATE -> {
             drawArc(
                 color = color,
                 startAngle = 40f,
@@ -825,7 +825,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             drawPath(head, color = color)
         }
 
-        PieAction.DO_NOT_DISTURB -> {
+        OneHandedAction.DO_NOT_DISTURB -> {
             drawCircle(
                 color = color,
                 radius = w * 0.38f,
@@ -841,7 +841,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             )
         }
 
-        PieAction.WIFI -> {
+        OneHandedAction.WIFI -> {
             // Three arcs from one centre near the bottom, so they read as one signal.
             val cx = w / 2f
             val baseY = h * 0.84f
@@ -860,7 +860,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             drawCircle(color = color, radius = w * 0.08f, center = Offset(cx, baseY))
         }
 
-        PieAction.SETTINGS -> {
+        OneHandedAction.SETTINGS -> {
             drawCircle(
                 color = color,
                 radius = w * 0.3f,
@@ -870,7 +870,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             drawCircle(color = color, radius = w * 0.1f, center = Offset(w / 2f, h / 2f))
         }
 
-        PieAction.BACK -> {
+        OneHandedAction.BACK -> {
             val path = Path().apply {
                 moveTo(w * 0.6f, h * 0.2f)
                 lineTo(w * 0.3f, h * 0.5f)
@@ -886,7 +886,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             )
         }
 
-        PieAction.HOME -> {
+        OneHandedAction.HOME -> {
             val path = Path().apply {
                 moveTo(w * 0.5f, h * 0.18f)
                 lineTo(w * 0.86f, h * 0.5f)
@@ -900,7 +900,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             drawPath(path, color = color, style = Stroke(width = stroke, cap = StrokeCap.Round))
         }
 
-        PieAction.RECENTS -> {
+        OneHandedAction.RECENTS -> {
             val barWidth = w * 0.2f
             listOf(0.16f, 0.4f, 0.64f).forEach { top ->
                 drawRoundRect(
@@ -920,7 +920,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             )
         }
 
-        PieAction.NOTIFICATIONS -> {
+        OneHandedAction.NOTIFICATIONS -> {
             // The shade: a short bar at the top and three lines under it.
             drawRoundRect(
                 color = color,
@@ -939,7 +939,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             }
         }
 
-        PieAction.QUICK_SETTINGS -> {
+        OneHandedAction.QUICK_SETTINGS -> {
             listOf(0.3f to 0.62f, 0.7f to 0.38f).forEach { (y, knob) ->
                 drawLine(
                     color = color,
@@ -952,7 +952,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             }
         }
 
-        PieAction.POWER_MENU -> {
+        OneHandedAction.POWER_MENU -> {
             drawArc(
                 color = color,
                 startAngle = 120f,
@@ -971,7 +971,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             )
         }
 
-        PieAction.LOCK_SCREEN -> {
+        OneHandedAction.LOCK_SCREEN -> {
             drawRoundRect(
                 color = color,
                 topLeft = Offset(w * 0.22f, h * 0.46f),
@@ -990,7 +990,7 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             )
         }
 
-        PieAction.SCREENSHOT -> {
+        OneHandedAction.SCREENSHOT -> {
             drawRoundRect(
                 color = color,
                 topLeft = Offset(w * 0.12f, h * 0.2f),
@@ -1056,10 +1056,10 @@ private val HANDLE_MARK_DP = 14f
 private val HANDLE_RIM_DP = HANDLE_MARK_DP + 6f
 
 /** The handle's name in the semantics tree, so a test can click the real one. */
-internal const val PIE_HANDLE_TAG = "pie_handle"
+internal const val ONE_HANDED_HANDLE_TAG = "pie_handle"
 
 /** The open ring's name in the semantics tree, so a test can see whether the handle opened it. */
-internal const val PIE_RING_TAG = "pie_ring"
+internal const val ONE_HANDED_RING_TAG = "pie_ring"
 
 /** How long the first-look hint stays up. */
 private const val HINT_MS = 6000L

@@ -15,7 +15,7 @@ import org.json.JSONArray
  * is the launches this launcher made. Pie reads the same list from the accessibility service,
  * which a launcher does not have.
  */
-class PieStore(context: Context) {
+class OneHandedStore(context: Context) {
 
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -38,20 +38,20 @@ class PieStore(context: Context) {
     }
 
     /** Every change goes through here, so the file and the screen can never disagree. */
-    fun edit(block: (PieSetup) -> PieSetup) {
+    fun edit(block: (OneHandedSetup) -> OneHandedSetup) {
         setup = block(setup)
         prefs.edit().putString(KEY_SETUP, setup.toJson().toString()).apply()
     }
 
-    fun putRing(ring: PieRing) {
+    fun putRing(ring: OneHandedRing) {
         edit { current ->
             current.copy(rings = current.rings.map { if (it.id == ring.id) ring else it })
         }
     }
 
     /** A ring of your own, named after the number it is, so nothing is invented for it. */
-    fun addRing(name: String): PieRing {
-        val ring = PieRing(id = "ring-${System.currentTimeMillis()}", name = name)
+    fun addRing(name: String): OneHandedRing {
+        val ring = OneHandedRing(id = "ring-${System.currentTimeMillis()}", name = name)
         edit { current -> current.copy(rings = current.rings + ring) }
         return ring
     }
@@ -61,18 +61,18 @@ class PieStore(context: Context) {
      * empty ring.
      */
     fun removeRing(id: String) {
-        if (id == PieSetup.PRIMARY_RING_ID) return
+        if (id == OneHandedSetup.PRIMARY_RING_ID) return
         edit { current ->
             val rings = current.rings
                 .filterNot { it.id == id }
                 .map { ring ->
                     ring.copy(slices = ring.slices.filterNot {
-                        it.kind == PieSliceKind.RING && it.value == id
+                        it.kind == OneHandedSliceKind.RING && it.value == id
                     })
                 }
             current.copy(
                 rings = rings,
-                primaryRingId = if (current.primaryRingId == id) PieSetup.PRIMARY_RING_ID
+                primaryRingId = if (current.primaryRingId == id) OneHandedSetup.PRIMARY_RING_ID
                 else current.primaryRingId,
             )
         }
@@ -87,21 +87,21 @@ class PieStore(context: Context) {
 
     fun export(): String = setup.toJson().toString(2)
 
-    fun import(text: String): Result<PieSetup> = runCatching {
-        val parsed = PieSetup.fromJson(text)
+    fun import(text: String): Result<OneHandedSetup> = runCatching {
+        val parsed = OneHandedSetup.fromJson(text)
         setup = parsed
         prefs.edit().putString(KEY_SETUP, parsed.toJson().toString()).apply()
         parsed
     }
 
     fun reset() {
-        setup = PieSetup.Default
+        setup = OneHandedSetup.Default
         prefs.edit().putString(KEY_SETUP, setup.toJson().toString()).apply()
     }
 
-    private fun read(): PieSetup {
-        val raw = prefs.getString(KEY_SETUP, null) ?: return PieSetup.Default
-        return PieSetup.fromJson(raw)
+    private fun read(): OneHandedSetup {
+        val raw = prefs.getString(KEY_SETUP, null) ?: return OneHandedSetup.Default
+        return OneHandedSetup.fromJson(raw)
     }
 
     private fun readRecent(): List<String> {
@@ -117,6 +117,6 @@ class PieStore(context: Context) {
         const val KEY_HINT = "pie.hintShown"
         const val KEY_SETUP = "pieSetup"
         const val KEY_RECENT = "pieRecent"
-        const val RECENT_LIMIT = PieSetup.MAX_SLICES
+        const val RECENT_LIMIT = OneHandedSetup.MAX_SLICES
     }
 }

@@ -3,10 +3,10 @@ package app.uncomplace
 import android.content.ComponentName
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import app.uncomplace.data.PieSetup
-import app.uncomplace.data.PieSlice
-import app.uncomplace.data.PieSliceKind
-import app.uncomplace.data.PieStore
+import app.uncomplace.data.OneHandedSetup
+import app.uncomplace.data.OneHandedSlice
+import app.uncomplace.data.OneHandedSliceKind
+import app.uncomplace.data.OneHandedStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,28 +23,28 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class PieStoreTest {
+class OneHandedStoreTest {
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
     fun aChangeToTheSetupIsOnDiskForTheNextRun() {
-        val store = PieStore(context)
+        val store = OneHandedStore(context)
         store.edit { it.copy(handleLengthDp = 200, enabled = false) }
 
-        val reloaded = PieStore(context)
+        val reloaded = OneHandedStore(context)
         assertEquals(200, reloaded.setup.handleLengthDp)
         assertFalse(reloaded.setup.enabled)
     }
 
     @Test
     fun recentAppsAreMostRecentFirstWithoutDuplicates() {
-        val store = PieStore(context)
+        val store = OneHandedStore(context)
         store.recordLaunch(ComponentName("app.test", "A"))
         store.recordLaunch(ComponentName("app.test", "B"))
         store.recordLaunch(ComponentName("app.test", "A"))
 
-        val reloaded = PieStore(context)
+        val reloaded = OneHandedStore(context)
         assertEquals(
             listOf("app.test/A", "app.test/B"),
             reloaded.recent,
@@ -53,23 +53,23 @@ class PieStoreTest {
 
     @Test
     fun theRecentListIsCappedAtWhatARingCanHold() {
-        val store = PieStore(context)
-        (0 until PieSetup.MAX_SLICES + 6).forEach { index ->
+        val store = OneHandedStore(context)
+        (0 until OneHandedSetup.MAX_SLICES + 6).forEach { index ->
             store.recordLaunch(ComponentName("app.test", "Activity$index"))
         }
-        assertEquals(PieSetup.MAX_SLICES, PieStore(context).recent.size)
-        assertEquals("app.test/Activity${PieSetup.MAX_SLICES + 5}", PieStore(context).recent.first())
+        assertEquals(OneHandedSetup.MAX_SLICES, OneHandedStore(context).recent.size)
+        assertEquals("app.test/Activity${OneHandedSetup.MAX_SLICES + 5}", OneHandedStore(context).recent.first())
     }
 
     @Test
     fun aRingOfYourOwnIsAddedAndItsSlicesAreKept() {
-        val store = PieStore(context)
+        val store = OneHandedStore(context)
         val ring = store.addRing("Mine")
         store.putRing(
-            ring.copy(slices = listOf(PieSlice(PieSliceKind.ACTION, "flashlight"))),
+            ring.copy(slices = listOf(OneHandedSlice(OneHandedSliceKind.ACTION, "flashlight"))),
         )
 
-        val reloaded = PieStore(context).setup.ring(ring.id)
+        val reloaded = OneHandedStore(context).setup.ring(ring.id)
         assertNotNull(reloaded)
         assertEquals(1, reloaded!!.slices.size)
         assertEquals("flashlight", reloaded.slices.single().value)
@@ -77,49 +77,49 @@ class PieStoreTest {
 
     @Test
     fun removingARingAlsoRemovesTheSlicesThatPointedAtIt() {
-        val store = PieStore(context)
+        val store = OneHandedStore(context)
         val ring = store.addRing("Mine")
-        val primary = store.setup.ring(PieSetup.PRIMARY_RING_ID)!!
+        val primary = store.setup.ring(OneHandedSetup.PRIMARY_RING_ID)!!
         store.putRing(
             primary.copy(
-                slices = primary.slices + PieSlice(PieSliceKind.RING, ring.id),
+                slices = primary.slices + OneHandedSlice(OneHandedSliceKind.RING, ring.id),
             ),
         )
         store.removeRing(ring.id)
 
-        val reloaded = PieStore(context).setup
+        val reloaded = OneHandedStore(context).setup
         assertEquals(null, reloaded.ring(ring.id))
         assertTrue(
-            reloaded.ring(PieSetup.PRIMARY_RING_ID)!!
-                .slices.none { it.kind == PieSliceKind.RING && it.value == ring.id },
+            reloaded.ring(OneHandedSetup.PRIMARY_RING_ID)!!
+                .slices.none { it.kind == OneHandedSliceKind.RING && it.value == ring.id },
         )
     }
 
     @Test
     fun thePrimaryRingCannotBeRemoved() {
-        val store = PieStore(context)
-        store.removeRing(PieSetup.PRIMARY_RING_ID)
-        assertNotNull(PieStore(context).setup.ring(PieSetup.PRIMARY_RING_ID))
+        val store = OneHandedStore(context)
+        store.removeRing(OneHandedSetup.PRIMARY_RING_ID)
+        assertNotNull(OneHandedStore(context).setup.ring(OneHandedSetup.PRIMARY_RING_ID))
     }
 
     @Test
     fun anExportedSetupImportsBackUnchanged() {
-        val store = PieStore(context)
-        store.edit { it.copy(sizeDp = 300, side = app.uncomplace.data.PieSide.LEFT) }
+        val store = OneHandedStore(context)
+        store.edit { it.copy(sizeDp = 300, side = app.uncomplace.data.OneHandedSide.LEFT) }
         val exported = store.export()
 
-        val fresh = PieStore(context)
+        val fresh = OneHandedStore(context)
         fresh.reset()
         assertTrue(fresh.import(exported).isSuccess)
-        assertEquals(300, PieStore(context).setup.sizeDp)
-        assertEquals(app.uncomplace.data.PieSide.LEFT, PieStore(context).setup.side)
+        assertEquals(300, OneHandedStore(context).setup.sizeDp)
+        assertEquals(app.uncomplace.data.OneHandedSide.LEFT, OneHandedStore(context).setup.side)
     }
 
     @Test
     fun resetPutsTheDefaultRingBack() {
-        val store = PieStore(context)
+        val store = OneHandedStore(context)
         store.edit { it.copy(enabled = false, sizeDp = 200) }
         store.reset()
-        assertEquals(PieSetup.Default, PieStore(context).setup)
+        assertEquals(OneHandedSetup.Default, OneHandedStore(context).setup)
     }
 }

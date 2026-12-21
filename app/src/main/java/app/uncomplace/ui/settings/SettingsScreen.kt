@@ -47,7 +47,7 @@ import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.data.PieStore
+import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.flow.FlowStore
@@ -73,7 +73,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     previewApps: List<InstalledApp> = emptyList(),
     apps: List<InstalledApp> = emptyList(),
-    pie: PieStore? = null,
+    pie: OneHandedStore? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -82,7 +82,7 @@ fun SettingsScreen(
     var showIsland by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
-    var showPie by remember { mutableStateOf(false) }
+    var showOneHanded by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<SettingsPage?>(null) }
     var showNumbers by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
@@ -122,8 +122,8 @@ fun SettingsScreen(
         return
     }
 
-    if (showPie && pie != null) {
-        PieEditorScreen(store = pie, apps = apps, onBack = { showPie = false })
+    if (showOneHanded && pie != null) {
+        OneHandedEditorScreen(store = pie, apps = apps, onBack = { showOneHanded = false })
         return
     }
 
@@ -279,7 +279,7 @@ fun SettingsScreen(
             if (page == SettingsPage.ONE_HAND) {
             item {
                 ListItem(
-                    modifier = Modifier.clickable { showPie = true },
+                    modifier = Modifier.clickable { showOneHanded = true },
                     supportingContent = {
                         Text(
                             text = stringResource(R.string.pie_row_note),

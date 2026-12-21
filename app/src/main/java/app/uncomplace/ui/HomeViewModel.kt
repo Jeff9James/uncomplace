@@ -17,7 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.uncomplace.data.LauncherRepository
-import app.uncomplace.data.PieStore
+import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WidgetStore
@@ -38,7 +38,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val settings = SettingsStore(application)
     val widgets = WidgetStore(application)
     val json = JsonStore(application)
-    val pie = PieStore(application)
+    val pie = OneHandedStore(application)
     private val launcherApps: LauncherApps? = application.getSystemService(LauncherApps::class.java)
 
     private val _uiState = MutableStateFlow(HomeUiState())

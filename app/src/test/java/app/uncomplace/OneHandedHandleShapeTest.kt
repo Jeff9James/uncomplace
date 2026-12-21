@@ -14,10 +14,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.InstalledApp
-import app.uncomplace.data.PieSetup
-import app.uncomplace.data.PieShape
+import app.uncomplace.data.OneHandedSetup
+import app.uncomplace.data.OneHandedShape
 import app.uncomplace.data.Themeset
-import app.uncomplace.ui.pie.PieLayer
+import app.uncomplace.ui.onehanded.OneHandedLayer
 import app.uncomplace.ui.theme.ThemeSurface
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h400dp-xhdpi")
-class PieHandleShapeTest {
+class OneHandedHandleShapeTest {
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -59,7 +59,7 @@ class PieHandleShapeTest {
     }
 
     /** The pixels of the right-hand strip of one shape's box, where its handle is drawn. */
-    private fun stripOf(shape: PieShape): IntArray {
+    private fun stripOf(shape: OneHandedShape): IntArray {
         val pixels = composeRule.onNodeWithTag("shape-" + shape.id).captureToImage().toPixelMap()
         val out = IntArray(pixels.height * 40)
         var index = 0
@@ -77,7 +77,7 @@ class PieHandleShapeTest {
 
     @Test
     fun everyShapeDrawsItsOwnHandle() {
-        val shapes = listOf(PieShape.CAPSULE, PieShape.LINE, PieShape.DOT)
+        val shapes = listOf(OneHandedShape.CAPSULE, OneHandedShape.LINE, OneHandedShape.DOT)
         composeRule.setContent {
             ThemeSurface(themeset = Themeset.Default) {
                 Row {
@@ -87,10 +87,10 @@ class PieHandleShapeTest {
                                 .size(120.dp, 400.dp)
                                 .testTag("shape-" + shape.id),
                         ) {
-                            PieLayer(
-                                setup = PieSetup.Default.copy(
+                            OneHandedLayer(
+                                setup = OneHandedSetup.Default.copy(
                                     shape = shape,
-                                    side = app.uncomplace.data.PieSide.RIGHT,
+                                    side = app.uncomplace.data.OneHandedSide.RIGHT,
                                 ),
                                 apps = apps(),
                                 recent = emptyList(),
@@ -104,8 +104,8 @@ class PieHandleShapeTest {
         }
         composeRule.waitForIdle()
 
-        val capsule = stripOf(PieShape.CAPSULE)
-        listOf(PieShape.LINE, PieShape.DOT).forEach { shape ->
+        val capsule = stripOf(OneHandedShape.CAPSULE)
+        listOf(OneHandedShape.LINE, OneHandedShape.DOT).forEach { shape ->
             val other = stripOf(shape)
             val different = other.indices.count { other[it] != capsule[it] }
             assertTrue(

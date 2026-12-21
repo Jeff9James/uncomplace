@@ -14,12 +14,12 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import app.uncomplace.data.PieAction
-import app.uncomplace.data.PieSetup
-import app.uncomplace.data.PieSlider
-import app.uncomplace.ui.pie.PieItem
-import app.uncomplace.ui.pie.PieRing
-import app.uncomplace.ui.pie.pieColors
+import app.uncomplace.data.OneHandedAction
+import app.uncomplace.data.OneHandedSetup
+import app.uncomplace.data.OneHandedSlider
+import app.uncomplace.ui.onehanded.OneHandedItem
+import app.uncomplace.ui.onehanded.OneHandedRing
+import app.uncomplace.ui.onehanded.pieColors
 import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertNotEquals
@@ -36,25 +36,25 @@ import org.robolectric.annotation.GraphicsMode
  * A ring is a drawing, so the only honest test is the picture: the band is painted where the
  * slices are, the hole is painted where the hole is, and the slice under the finger is a
  * different colour from the ones beside it. The PNG lands in docs/screenshots with
- * `./gradlew testDebugUnitTest --tests '*PieRenderTest*' -PrecordRoborazzi`.
+ * `./gradlew testDebugUnitTest --tests '*OneHandedRenderTest*' -PrecordRoborazzi`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xhdpi")
-class PieRenderTest {
+class OneHandedRenderTest {
 
     @get:Rule
     val composeRule = createComposeRule()
 
     private val items = listOf(
-        PieItem.Slider(PieSlider.MEDIA_VOLUME, "Media volume"),
-        PieItem.Action(PieAction.FLASHLIGHT, "Flashlight"),
-        PieItem.Action(PieAction.AUTO_ROTATE, "Auto-rotate"),
-        PieItem.Action(PieAction.DO_NOT_DISTURB, "Do Not Disturb"),
-        PieItem.Action(PieAction.WIFI, "Wi-Fi"),
-        PieItem.Action(PieAction.SETTINGS, "Settings"),
-        PieItem.Ring(PieSetup.RECENT_RING_ID, "Recent apps"),
-        PieItem.Slider(PieSlider.BRIGHTNESS, "Brightness"),
+        OneHandedItem.Slider(OneHandedSlider.MEDIA_VOLUME, "Media volume"),
+        OneHandedItem.Action(OneHandedAction.FLASHLIGHT, "Flashlight"),
+        OneHandedItem.Action(OneHandedAction.AUTO_ROTATE, "Auto-rotate"),
+        OneHandedItem.Action(OneHandedAction.DO_NOT_DISTURB, "Do Not Disturb"),
+        OneHandedItem.Action(OneHandedAction.WIFI, "Wi-Fi"),
+        OneHandedItem.Action(OneHandedAction.SETTINGS, "Settings"),
+        OneHandedItem.Ring(OneHandedSetup.RECENT_RING_ID, "Recent apps"),
+        OneHandedItem.Slider(OneHandedSlider.BRIGHTNESS, "Brightness"),
     )
 
     @Test
@@ -88,7 +88,7 @@ class PieRenderTest {
         composeRule.setContent {
             UncomplaceTheme {
                 Box(modifier = Modifier.fillMaxSize().background(Color.Black).testTag("pie")) {
-                    PieRing(
+                    OneHandedRing(
                         center = Offset(180f * DENSITY, 300f * DENSITY),
                         radiusPx = 116f * DENSITY,
                         holePx = 64f * DENSITY,
@@ -96,7 +96,7 @@ class PieRenderTest {
                         items = items,
                         selected = selected.value,
                         progress = 1f,
-                        colors = pieColors(PieSetup.Default),
+                        colors = pieColors(OneHandedSetup.Default),
                         ringName = "Your ring",
                     )
                 }

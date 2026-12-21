@@ -1,11 +1,11 @@
 package app.uncomplace
 
-import app.uncomplace.data.PieRingKind
-import app.uncomplace.data.PieSetup
-import app.uncomplace.data.PieShape
-import app.uncomplace.data.PieSide
-import app.uncomplace.data.PieSliceKind
-import app.uncomplace.data.PieTheme
+import app.uncomplace.data.OneHandedRingKind
+import app.uncomplace.data.OneHandedSetup
+import app.uncomplace.data.OneHandedShape
+import app.uncomplace.data.OneHandedSide
+import app.uncomplace.data.OneHandedSliceKind
+import app.uncomplace.data.OneHandedTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -25,28 +25,28 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class PieSetupTest {
+class OneHandedSetupTest {
 
     @Test
     fun anEmptySetupIsAWorkingRing() {
-        val setup = PieSetup.fromJson("{}")
+        val setup = OneHandedSetup.fromJson("{}")
         assertTrue(setup.enabled)
-        assertEquals(PieSide.RIGHT, setup.side)
-        assertEquals(PieShape.CAPSULE, setup.shape)
-        assertEquals(PieTheme.TONAL, setup.theme)
-        assertEquals(PieSetup.PRIMARY_RING_ID, setup.primaryRingId)
+        assertEquals(OneHandedSide.RIGHT, setup.side)
+        assertEquals(OneHandedShape.CAPSULE, setup.shape)
+        assertEquals(OneHandedTheme.TONAL, setup.theme)
+        assertEquals(OneHandedSetup.PRIMARY_RING_ID, setup.primaryRingId)
         val primary = setup.ring(setup.primaryRingId)
         assertNotNull(primary)
         assertEquals(9, primary!!.slices.size)
         // The ring that ships opens with real slices, not with placeholders to fill in.
-        assertTrue(primary.slices.any { it.kind == PieSliceKind.SLIDER })
-        assertTrue(primary.slices.any { it.kind == PieSliceKind.RING })
-        assertTrue(setup.ring(PieSetup.RECENT_RING_ID)!!.kind == PieRingKind.RECENT)
+        assertTrue(primary.slices.any { it.kind == OneHandedSliceKind.SLIDER })
+        assertTrue(primary.slices.any { it.kind == OneHandedSliceKind.RING })
+        assertTrue(setup.ring(OneHandedSetup.RECENT_RING_ID)!!.kind == OneHandedRingKind.RECENT)
     }
 
     @Test
     fun everyNumberIsClampedToSomethingThatCanBeDrawn() {
-        val setup = PieSetup.fromJson(
+        val setup = OneHandedSetup.fromJson(
             """
             {"handle":{"lengthDp":1,"position":9,"opacity":0},
              "look":{"sizeDp":9999,"holeDp":9999,"gapDeg":-4,"speedMs":9999,"haptic":9}}
@@ -65,28 +65,28 @@ class PieSetupTest {
 
     @Test
     fun aSetupSurvivesItsOwnExport() {
-        val original = PieSetup.Default.copy(
-            side = PieSide.LEFT,
-            shape = PieShape.WEDGE,
+        val original = OneHandedSetup.Default.copy(
+            side = OneHandedSide.LEFT,
+            shape = OneHandedShape.WEDGE,
             sizeDp = 280,
             haptic = 1,
-            theme = PieTheme.CUSTOM,
+            theme = OneHandedTheme.CUSTOM,
             color = 0xFF7C4DFF.toInt(),
         )
-        val round = PieSetup.fromJson(original.toJson().toString())
+        val round = OneHandedSetup.fromJson(original.toJson().toString())
         assertEquals(original, round)
     }
 
     @Test
     fun unknownFieldsAreReportedAndNotFatal() {
-        val setup = PieSetup.fromJson("""{"enabled":true,"wobble":3}""")
+        val setup = OneHandedSetup.fromJson("""{"enabled":true,"wobble":3}""")
         assertEquals(listOf("wobble"), setup.ignoredFields)
         assertTrue(setup.enabled)
     }
 
     @Test
     fun aSliceThatCannotBeReadIsDroppedAndTheRestOfTheRingStays() {
-        val setup = PieSetup.fromJson(
+        val setup = OneHandedSetup.fromJson(
             """
             {"rings":[{"id":"mine","slices":[
                {"kind":"app","value":"com.example/.Main"},
@@ -104,7 +104,7 @@ class PieSetupTest {
 
     @Test
     fun aRingWithNoSlicesStillLoads() {
-        val setup = PieSetup.fromJson("""{"rings":[{"id":"empty"}]}""")
+        val setup = OneHandedSetup.fromJson("""{"rings":[{"id":"empty"}]}""")
         assertEquals(1, setup.rings.size)
         assertEquals(0, setup.rings.single().slices.size)
         // The primary ring id has to point at a ring that exists.
@@ -113,19 +113,19 @@ class PieSetupTest {
 
     @Test
     fun unreadableJsonFallsBackToTheDefaultRingWithTheReason() {
-        val setup = PieSetup.fromJson("not json at all")
+        val setup = OneHandedSetup.fromJson("not json at all")
         assertEquals(listOf("unreadable json"), setup.ignoredFields)
         assertEquals(9, setup.ring(setup.primaryRingId)!!.slices.size)
     }
 
     @Test
     fun aHoldActionIsKeptAndAnUnknownRingSliceIsKeptForTheRingToDrop() {
-        val setup = PieSetup.fromJson(
+        val setup = OneHandedSetup.fromJson(
             """{"rings":[{"id":"r","slices":[{"kind":"action","value":"flashlight","hold":"do-not-disturb"}]}]}""",
         )
         val slice = setup.rings.single().slices.single()
         assertEquals("do-not-disturb", slice.hold)
-        assertNull(PieSetup.fromJson("""{"look":{"theme":"chartreuse"}}""").let { null })
-        assertEquals(PieTheme.TONAL, PieSetup.fromJson("""{"look":{"theme":"chartreuse"}}""").theme)
+        assertNull(OneHandedSetup.fromJson("""{"look":{"theme":"chartreuse"}}""").let { null })
+        assertEquals(OneHandedTheme.TONAL, OneHandedSetup.fromJson("""{"look":{"theme":"chartreuse"}}""").theme)
     }
 }

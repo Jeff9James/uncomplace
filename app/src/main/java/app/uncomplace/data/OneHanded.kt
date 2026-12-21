@@ -11,14 +11,14 @@ import org.json.JSONObject
  * This is the launcher's answer to Pie (com.piyush.pie, "Sensu"), which draws the same ring over
  * every app through an accessibility service. A home screen cannot draw over other apps, so the
  * ring lives on the home screen itself: same handle, same swipe in, same slide-and-release, same
- * curved sliders. docs/PIE.md records what of Pie's list is reproduced, approximated, and what a
+ * curved sliders. docs/ONE-HANDED.md records what of Pie's list is reproduced, approximated, and what a
  * launcher cannot do without that service.
  *
  * Everything here is data with a default on every field, the same contract as [Themeset]: a
  * setup that says `{}` still opens a working ring, an unknown field is reported rather than
  * rejected, and a number out of range is clamped. That is what lets a model write one.
  */
-enum class PieAction(
+enum class OneHandedAction(
     val id: String,
     @StringRes val labelRes: Int,
     /**
@@ -26,7 +26,7 @@ enum class PieAction(
      * service can perform. Null means the launcher does it itself.
      *
      * Serial 13's FlowAccessibilityService is the app's only accessibility service; the pie does
-     * not bring its own. See [app.uncomplace.pie.PieRuntime.run].
+     * not bring its own. See [app.uncomplace.onehanded.OneHandedRuntime.run].
      */
     val global: String? = null,
 ) {
@@ -48,23 +48,23 @@ enum class PieAction(
     ;
 
     companion object {
-        fun of(id: String): PieAction? = entries.firstOrNull { it.id == id }
+        fun of(id: String): OneHandedAction? = entries.firstOrNull { it.id == id }
     }
 }
 
 /** The sliders that can bend round the ring. Each one is a real system value, read and written. */
-enum class PieSlider(val id: String, @StringRes val labelRes: Int) {
+enum class OneHandedSlider(val id: String, @StringRes val labelRes: Int) {
     MEDIA_VOLUME("media-volume", R.string.pie_slider_media),
     RING_VOLUME("ring-volume", R.string.pie_slider_ring),
     ALARM_VOLUME("alarm-volume", R.string.pie_slider_alarm),
     BRIGHTNESS("brightness", R.string.pie_slider_brightness);
 
     companion object {
-        fun of(id: String): PieSlider? = entries.firstOrNull { it.id == id }
+        fun of(id: String): OneHandedSlider? = entries.firstOrNull { it.id == id }
     }
 }
 
-enum class PieSliceKind(val id: String) {
+enum class OneHandedSliceKind(val id: String) {
     APP("app"),
     ACTION("action"),
     SLIDER("slider"),
@@ -72,7 +72,7 @@ enum class PieSliceKind(val id: String) {
     ;
 
     companion object {
-        fun of(id: String): PieSliceKind? = entries.firstOrNull { it.id == id }
+        fun of(id: String): OneHandedSliceKind? = entries.firstOrNull { it.id == id }
     }
 }
 
@@ -84,8 +84,8 @@ enum class PieSliceKind(val id: String) {
  * [hold] is a second action id, run when the slice is held for a second before release. It is a
  * capability, not a paid feature: Pie sells it, this app does not.
  */
-data class PieSlice(
-    val kind: PieSliceKind,
+data class OneHandedSlice(
+    val kind: OneHandedSliceKind,
     val value: String,
     val label: String = "",
     val hold: String = "",
@@ -97,11 +97,11 @@ data class PieSlice(
         .also { json -> if (hold.isNotBlank()) json.put("hold", hold) }
 
     companion object {
-        fun fromJson(json: JSONObject): PieSlice? {
-            val kind = PieSliceKind.of(json.optString("kind")) ?: return null
+        fun fromJson(json: JSONObject): OneHandedSlice? {
+            val kind = OneHandedSliceKind.of(json.optString("kind")) ?: return null
             val value = json.optString("value")
             if (value.isBlank()) return null
-            return PieSlice(
+            return OneHandedSlice(
                 kind = kind,
                 value = value,
                 label = json.optString("label"),
@@ -111,7 +111,7 @@ data class PieSlice(
     }
 }
 
-enum class PieRingKind(val id: String) {
+enum class OneHandedRingKind(val id: String) {
     /** Slices are the ones written down. */
     STATIC("static"),
 
@@ -120,17 +120,17 @@ enum class PieRingKind(val id: String) {
     ;
 
     companion object {
-        fun of(id: String): PieRingKind? = entries.firstOrNull { it.id == id }
+        fun of(id: String): OneHandedRingKind? = entries.firstOrNull { it.id == id }
     }
 }
 
 /** A ring. [nameRes] is set for the rings that ship; a ring someone made carries [name]. */
-data class PieRing(
+data class OneHandedRing(
     val id: String,
     @StringRes val nameRes: Int = 0,
     val name: String = "",
-    val kind: PieRingKind = PieRingKind.STATIC,
-    val slices: List<PieSlice> = emptyList(),
+    val kind: OneHandedRingKind = OneHandedRingKind.STATIC,
+    val slices: List<OneHandedSlice> = emptyList(),
 ) {
     fun toJson(): JSONObject {
         val array = JSONArray()
@@ -143,7 +143,7 @@ data class PieRing(
     }
 }
 
-enum class PieSide(val id: String, @StringRes val labelRes: Int) {
+enum class OneHandedSide(val id: String, @StringRes val labelRes: Int) {
     LEFT("left", R.string.pie_side_left),
     RIGHT("right", R.string.pie_side_right),
 }
@@ -152,7 +152,7 @@ enum class PieSide(val id: String, @StringRes val labelRes: Int) {
  * The eight handle shapes. Pie sells "all eight handle shapes" with Pro; here they are a field,
  * so all eight are available and the ring's own handle can be any of them.
  */
-enum class PieShape(val id: String, @StringRes val labelRes: Int) {
+enum class OneHandedShape(val id: String, @StringRes val labelRes: Int) {
     CAPSULE("capsule", R.string.pie_shape_capsule),
     LINE("line", R.string.pie_shape_line),
     DOT("dot", R.string.pie_shape_dot),
@@ -164,16 +164,16 @@ enum class PieShape(val id: String, @StringRes val labelRes: Int) {
 }
 
 /** How the ring is painted. Pie's "colour styles", reduced to what this launcher's own palette can honour. */
-enum class PieTheme(val id: String, @StringRes val labelRes: Int) {
+enum class OneHandedTheme(val id: String, @StringRes val labelRes: Int) {
     TONAL("tonal", R.string.pie_theme_tonal),
     AMOLED("amoled", R.string.pie_theme_amoled),
     CUSTOM("custom", R.string.pie_theme_custom),
 }
 
-data class PieSetup(
+data class OneHandedSetup(
     val enabled: Boolean = true,
-    val side: PieSide = PieSide.RIGHT,
-    val shape: PieShape = PieShape.CAPSULE,
+    val side: OneHandedSide = OneHandedSide.RIGHT,
+    val shape: OneHandedShape = OneHandedShape.CAPSULE,
     /** Handle length along the edge, in dp. */
     val handleLengthDp: Int = 132,
     /** Where along the edge the handle sits, 0 is the top of the usable band, 1 the bottom. */
@@ -189,14 +189,14 @@ data class PieSetup(
     /** 0 off, 1 opens with a tick, 2 also ticks on each slice, 3 also on the choice. */
     val haptic: Int = 2,
     val sound: Boolean = true,
-    val theme: PieTheme = PieTheme.TONAL,
-    /** The custom colour, ARGB, used when [theme] is [PieTheme.CUSTOM]. */
+    val theme: OneHandedTheme = OneHandedTheme.TONAL,
+    /** The custom colour, ARGB, used when [theme] is [OneHandedTheme.CUSTOM]. */
     val color: Int? = null,
     val primaryRingId: String = PRIMARY_RING_ID,
-    val rings: List<PieRing> = defaultRings(),
+    val rings: List<OneHandedRing> = defaultRings(),
     val ignoredFields: List<String> = emptyList(),
 ) {
-    fun ring(id: String): PieRing? = rings.firstOrNull { it.id == id }
+    fun ring(id: String): OneHandedRing? = rings.firstOrNull { it.id == id }
 
     fun toJson(): JSONObject {
         val array = JSONArray()
@@ -269,70 +269,70 @@ data class PieSetup(
         """.trimIndent()
 
         /** The ring the handle opens before anything is changed: eight slices, all of them real. */
-        fun defaultRings(): List<PieRing> = listOf(
-            PieRing(
+        fun defaultRings(): List<OneHandedRing> = listOf(
+            OneHandedRing(
                 id = PRIMARY_RING_ID,
                 nameRes = R.string.pie_ring_primary,
                 slices = listOf(
-                    PieSlice(PieSliceKind.SLIDER, PieSlider.MEDIA_VOLUME.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.FLASHLIGHT.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.AUTO_ROTATE.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.DO_NOT_DISTURB.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.WIFI.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.SETTINGS.id),
-                    PieSlice(PieSliceKind.RING, RECENT_RING_ID),
-                    PieSlice(PieSliceKind.RING, SYSTEM_RING_ID),
-                    PieSlice(PieSliceKind.SLIDER, PieSlider.BRIGHTNESS.id),
+                    OneHandedSlice(OneHandedSliceKind.SLIDER, OneHandedSlider.MEDIA_VOLUME.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.FLASHLIGHT.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.AUTO_ROTATE.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.DO_NOT_DISTURB.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.WIFI.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.SETTINGS.id),
+                    OneHandedSlice(OneHandedSliceKind.RING, RECENT_RING_ID),
+                    OneHandedSlice(OneHandedSliceKind.RING, SYSTEM_RING_ID),
+                    OneHandedSlice(OneHandedSliceKind.SLIDER, OneHandedSlider.BRIGHTNESS.id),
                 ),
             ),
-            PieRing(
+            OneHandedRing(
                 id = TOGGLES_RING_ID,
                 nameRes = R.string.pie_ring_toggles,
                 slices = listOf(
-                    PieSlice(PieSliceKind.ACTION, PieAction.FLASHLIGHT.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.AUTO_ROTATE.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.DO_NOT_DISTURB.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.WIFI.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.FLASHLIGHT.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.AUTO_ROTATE.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.DO_NOT_DISTURB.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.WIFI.id),
                 ),
             ),
-            PieRing(
+            OneHandedRing(
                 id = SOUND_RING_ID,
                 nameRes = R.string.pie_ring_sound,
                 slices = listOf(
-                    PieSlice(PieSliceKind.SLIDER, PieSlider.MEDIA_VOLUME.id),
-                    PieSlice(PieSliceKind.SLIDER, PieSlider.RING_VOLUME.id),
-                    PieSlice(PieSliceKind.SLIDER, PieSlider.ALARM_VOLUME.id),
-                    PieSlice(PieSliceKind.SLIDER, PieSlider.BRIGHTNESS.id),
+                    OneHandedSlice(OneHandedSliceKind.SLIDER, OneHandedSlider.MEDIA_VOLUME.id),
+                    OneHandedSlice(OneHandedSliceKind.SLIDER, OneHandedSlider.RING_VOLUME.id),
+                    OneHandedSlice(OneHandedSliceKind.SLIDER, OneHandedSlider.ALARM_VOLUME.id),
+                    OneHandedSlice(OneHandedSliceKind.SLIDER, OneHandedSlider.BRIGHTNESS.id),
                 ),
             ),
-            PieRing(
+            OneHandedRing(
                 id = SYSTEM_RING_ID,
                 nameRes = R.string.pie_ring_system,
                 slices = listOf(
-                    PieSlice(PieSliceKind.ACTION, PieAction.BACK.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.RECENTS.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.NOTIFICATIONS.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.QUICK_SETTINGS.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.POWER_MENU.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.LOCK_SCREEN.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.SCREENSHOT.id),
-                    PieSlice(PieSliceKind.ACTION, PieAction.HOME.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.BACK.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.RECENTS.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.NOTIFICATIONS.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.QUICK_SETTINGS.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.POWER_MENU.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.LOCK_SCREEN.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.SCREENSHOT.id),
+                    OneHandedSlice(OneHandedSliceKind.ACTION, OneHandedAction.HOME.id),
                 ),
             ),
-            PieRing(
+            OneHandedRing(
                 id = RECENT_RING_ID,
                 nameRes = R.string.pie_ring_recent,
-                kind = PieRingKind.RECENT,
+                kind = OneHandedRingKind.RECENT,
             ),
         )
 
-        val Default = PieSetup()
+        val Default = OneHandedSetup()
 
-        fun fromJson(text: String, fallback: PieSetup = Default): PieSetup = runCatching {
+        fun fromJson(text: String, fallback: OneHandedSetup = Default): OneHandedSetup = runCatching {
             fromJson(JSONObject(text), fallback)
         }.getOrElse { fallback.copy(ignoredFields = listOf("unreadable json")) }
 
-        fun fromJson(json: JSONObject, fallback: PieSetup = Default): PieSetup {
+        fun fromJson(json: JSONObject, fallback: OneHandedSetup = Default): OneHandedSetup {
             val ignored = ArrayList<String>()
             val known = setOf("schemaVersion", "enabled", "handle", "look", "primaryRing", "rings")
             json.keys().forEach { key -> if (key !in known) ignored += key }
@@ -347,11 +347,11 @@ data class PieSetup(
                 // The hole can never eat the band the slices are drawn in.
                 .coerceAtMost(sizeDp / 2 - 16)
 
-            return PieSetup(
+            return OneHandedSetup(
                 enabled = json.optBoolean("enabled", fallback.enabled),
-                side = PieSide.entries.firstOrNull { it.id == handle?.optString("side") }
+                side = OneHandedSide.entries.firstOrNull { it.id == handle?.optString("side") }
                     ?: fallback.side,
-                shape = PieShape.entries.firstOrNull { it.id == handle?.optString("shape") }
+                shape = OneHandedShape.entries.firstOrNull { it.id == handle?.optString("shape") }
                     ?: fallback.shape,
                 handleLengthDp = (handle?.optInt("lengthDp") ?: fallback.handleLengthDp)
                     .coerceIn(64, 240),
@@ -365,7 +365,7 @@ data class PieSetup(
                 speedMs = (look?.optInt("speedMs") ?: fallback.speedMs).coerceIn(0, 400),
                 haptic = (look?.optInt("haptic") ?: fallback.haptic).coerceIn(0, 3),
                 sound = look?.optBoolean("sound") ?: fallback.sound,
-                theme = PieTheme.entries.firstOrNull { it.id == look?.optString("theme") }
+                theme = OneHandedTheme.entries.firstOrNull { it.id == look?.optString("theme") }
                     ?: fallback.theme,
                 color = if (look?.has("color") == true) look.optInt("color") else fallback.color,
                 primaryRingId = if (rings.any { it.id == primary }) primary else rings.first().id,
@@ -378,27 +378,27 @@ data class PieSetup(
          * Rings as written, with the two rules that keep a setup usable: the list is never empty,
          * and a slice that cannot be read is dropped rather than turning the ring into nothing.
          */
-        private fun readRings(array: JSONArray?, fallback: List<PieRing>): List<PieRing> {
+        private fun readRings(array: JSONArray?, fallback: List<OneHandedRing>): List<OneHandedRing> {
             if (array == null || array.length() == 0) return fallback
-            val rings = ArrayList<PieRing>(array.length())
+            val rings = ArrayList<OneHandedRing>(array.length())
             for (index in 0 until array.length()) {
                 val entry = array.optJSONObject(index) ?: continue
                 val id = entry.optString("id").ifBlank { "ring-${index + 1}" }
                 if (rings.any { it.id == id }) continue
-                val slices = ArrayList<PieSlice>()
+                val slices = ArrayList<OneHandedSlice>()
                 val sliceArray = entry.optJSONArray("slices")
                 if (sliceArray != null) {
                     for (position in 0 until sliceArray.length()) {
-                        sliceArray.optJSONObject(position)?.let { PieSlice.fromJson(it) }?.let {
+                        sliceArray.optJSONObject(position)?.let { OneHandedSlice.fromJson(it) }?.let {
                             if (slices.size < MAX_SLICES) slices += it
                         }
                     }
                 }
-                rings += PieRing(
+                rings += OneHandedRing(
                     id = id,
                     nameRes = builtInNameRes(id),
                     name = entry.optString("name"),
-                    kind = PieRingKind.of(entry.optString("kind")) ?: PieRingKind.STATIC,
+                    kind = OneHandedRingKind.of(entry.optString("kind")) ?: OneHandedRingKind.STATIC,
                     slices = slices,
                 )
             }

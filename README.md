@@ -52,7 +52,7 @@ setup is JSON: copy it out, paste one in.
 It is the launcher's answer to [Pie](https://play.google.com/store/apps/details?id=com.piyush.pie),
 which draws the same ring over every app through an accessibility service. A home screen has no
 such service, so the ring lives on the home screen and holds what a launcher can honestly do.
-[`docs/PIE.md`](docs/PIE.md) is the full list of what is reproduced, approximated and not built.
+[`docs/ONE-HANDED.md`](docs/ONE-HANDED.md) is the full list of what is reproduced, approximated and not built.
 
 ## What is not here yet
 

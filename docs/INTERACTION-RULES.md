@@ -182,7 +182,7 @@ role a Material component draws from is still the Material baseline value.
 A handle on the edge, a ring of slices, and one gesture from the handle to the slice. The whole
 gesture belongs to the handle, because Compose gives a pointer to the node hit at touch-down: the
 ring can appear mid-gesture and still be driven by the finger that opened it. See
-[`PIE.md`](PIE.md) for what the ring holds.
+[`ONE-HANDED.md`](ONE-HANDED.md) for what the ring holds.
 
 | Interaction | Rule applied | Value | Source |
 | --- | --- | --- | --- |
@@ -197,6 +197,6 @@ ring can appear mid-gesture and still be driven by the finger that opened it. Se
 | Slider drag | Track phase is the finger: 1:1, no easing, no duration | the value is written while the finger moves, not on release | `gestures/SKILL.md` Track phase rules |
 | A ring inside a ring | One entrance per container: the ring is not replaced by a second surface | the same ring redraws on the new ring's slices, no close and re-open | `choreograph/SKILL.md` Hard Rule 1 |
 | Ring closing | The ring is gone the moment the finger lifts; an exit animation would animate something already off screen | none | `animate/SKILL.md` §1 frequency gate |
-| Tap on the handle | Deviation: a tap opens the ring instead of passing through to what is underneath | `24 dp` threshold is bypassed; the ring opens | recorded in `PIE.md`; there is no app underneath on the home screen |
+| Tap on the handle | Deviation: a tap opens the ring instead of passing through to what is underneath | `24 dp` threshold is bypassed; the ring opens | recorded in `ONE-HANDED.md`; there is no app underneath on the home screen |
 | The ring never draws under the bars | Same rule as the rest of the launcher: the ring's centre is clamped inside the status bar and the gesture bar | `radius` + `12 dp` from each edge | `mobile-native/SKILL.md` §7 "Content stops at the notch" |
 | The handle clears the back strip | The right edge is the back gesture on gesture navigation | `8 dp` + the right `systemGestures` inset | `INTERACTION-RULES.md` insets table |

@@ -1,4 +1,4 @@
-package app.uncomplace.pie
+package app.uncomplace.onehanded
 
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -12,7 +12,7 @@ import kotlin.math.hypot
  * tested without a screen: a ring that picks the neighbour of the slice the finger is on is a
  * bug that is invisible in a screenshot.
  */
-object PieGeometry {
+object OneHandedGeometry {
 
     /** Degrees clockwise from up. Straight up is 0, right is 90, down is 180, left is 270. */
     fun angleDeg(dx: Float, dy: Float): Float {

@@ -83,7 +83,7 @@ class AppLaunchTest {
 
         assertNotNull(app.uncomplace.data.WidgetStore(context))
         assertNotNull(app.uncomplace.json.JsonStore(context))
-        assertNotNull(app.uncomplace.data.PieStore(context))
+        assertNotNull(app.uncomplace.data.OneHandedStore(context))
         assertNotNull(app.uncomplace.flow.FlowStore(context))
         assertNotNull(app.uncomplace.lock.LockSettingsStore(context))
         assertNotNull(app.uncomplace.rules.RuleStore(context))
