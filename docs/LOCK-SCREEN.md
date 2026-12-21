@@ -136,8 +136,12 @@ checked rather than what was intended:
   (`processDebugManifestForPackage`) and resource compile (`processDebugResources`) pass with it,
   which is what validates the two new service declarations, the accessibility XML and the new
   strings.
-- `:app:testDebugUnitTest --tests app.uncomplace.WidgetStoreTest` was started and did not finish
-  inside the sandbox's per-command time limit (the sandbox kills the process group when a shell
-  call ends, so a build had to fit in about 100 seconds). **The new store tests have not been run
-  to completion.** They compile, and CI runs the whole suite; treat the first CI run as the real
-  test result.
+- `:app:testDebugUnitTest` **passes**: 63 tests, 0 failures. That includes the three new
+  `WidgetStoreTest` cases (a lock slot and a home slot stay apart across a restart, a slot
+  written before the lock screen reads back as home, a slot can move between surfaces).
+- One existing test needed a change and it is worth knowing why: `SettingsEntryTest` asserted
+  that "Grid columns" was on screen after the settings mark was pressed. Adding the lock screen
+  section above the layout section pushed that row below the fold, and a lazy list does not
+  compose what is off screen, so the assertion was really asserting the page's length. It now
+  asserts the page's first section heading and its back affordance, which is what "the mark opens
+  settings" means.
