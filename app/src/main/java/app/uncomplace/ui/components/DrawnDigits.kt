@@ -163,4 +163,28 @@ object SegmentDigits {
     }
 
     fun characters(): Set<Char> = MASKS.keys
+
+    /**
+     * Where a digit's ink actually falls across its box, in the same units as the box.
+     *
+     * A one is only the right-hand verticals, so its ink sits against the right edge of a full
+     * width box: advancing by the full box leaves a hole where its empty left half is, and the
+     * time reads as "9:4 1" with a stray bar. Advancing by the ink instead, plus one fixed gap,
+     * makes every digit sit the same distance from its neighbour whatever shape it is.
+     *
+     * Returns null for a character with no lit segment at all.
+     */
+    fun inkSpan(char: Char, width: Float, stroke: Float, inset: Float): Pair<Float, Float>? {
+        var left = Float.MAX_VALUE
+        var right = -Float.MAX_VALUE
+        fun add(from: Float, to: Float) {
+            if (from < left) left = from
+            if (to > right) right = to
+        }
+        val half = stroke / 2f
+        if (isLit(char, 0) || isLit(char, 3) || isLit(char, 6)) add(inset, width - inset)
+        if (isLit(char, 1) || isLit(char, 2)) add(width - half, width + half)
+        if (isLit(char, 4) || isLit(char, 5)) add(-half, half)
+        return if (right <= left) null else left to right
+    }
 }

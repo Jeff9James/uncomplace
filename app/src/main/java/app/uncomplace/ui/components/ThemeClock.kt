@@ -288,9 +288,23 @@ private fun SegmentClock(
         // the digit reads as one figure rather than as scattered marks.
         val inset = w * 0.07f
         val gap = w * 0.42f
-        val colonWidth = strokePx * 1.6f
+        // The colon advances by exactly the width of its dots, so the gap on each side of it is
+        // the same gap as between two digits.
+        val colonWidth = strokePx * 1.3f
+
+        // The advance is the digit's own ink, plus one fixed gap. A one is only the right-hand
+        // verticals, so advancing by the full box would leave a hole where its empty left half is.
+        fun advanceOf(char: Char): Float {
+            if (char == ':') return colonWidth
+            val span = SegmentDigits.inkSpan(char, w, strokePx, inset) ?: return w
+            return span.second - span.first
+        }
+
         var total = 0f
-        timeText.forEach { char -> total += if (char == ':') colonWidth + gap else w + gap }
+        timeText.forEachIndexed { index, char ->
+            total += advanceOf(char)
+            if (index < timeText.length - 1) total += gap
+        }
         var x = when (align) {
             Alignment.CenterHorizontally -> (size.width - total) / 2f
             Alignment.End -> size.width - total
@@ -313,29 +327,38 @@ private fun SegmentClock(
                 drawRect(ink, topLeft = Offset(x + o, h * 0.64f + o), size = Size(dot, dot))
                 x += colonWidth + gap
             } else {
-                // a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle.
-                if (SegmentDigits.isLit(char, 0)) {
-                    segment(Offset(x + inset, 0f), Offset(x + w - inset, 0f))
+                val span = SegmentDigits.inkSpan(char, w, strokePx, inset)
+                if (span == null) {
+                    x += w + gap
+                } else {
+                    // The ink, not the box, starts at the pen.
+                    val dx = x - span.first
+                    val left = dx
+                    val right = dx + w
+                    // a top, b top right, c bottom right, d bottom, e bottom left, f top left, g middle.
+                    if (SegmentDigits.isLit(char, 0)) {
+                        segment(Offset(left + inset, 0f), Offset(right - inset, 0f))
+                    }
+                    if (SegmentDigits.isLit(char, 1)) {
+                        segment(Offset(right, inset), Offset(right, h / 2f))
+                    }
+                    if (SegmentDigits.isLit(char, 2)) {
+                        segment(Offset(right, h / 2f), Offset(right, h - inset))
+                    }
+                    if (SegmentDigits.isLit(char, 3)) {
+                        segment(Offset(left + inset, h), Offset(right - inset, h))
+                    }
+                    if (SegmentDigits.isLit(char, 4)) {
+                        segment(Offset(left, h / 2f), Offset(left, h - inset))
+                    }
+                    if (SegmentDigits.isLit(char, 5)) {
+                        segment(Offset(left, inset), Offset(left, h / 2f))
+                    }
+                    if (SegmentDigits.isLit(char, 6)) {
+                        segment(Offset(left + inset, h / 2f), Offset(right - inset, h / 2f))
+                    }
+                    x += (span.second - span.first) + gap
                 }
-                if (SegmentDigits.isLit(char, 1)) {
-                    segment(Offset(x + w, inset), Offset(x + w, h / 2f))
-                }
-                if (SegmentDigits.isLit(char, 2)) {
-                    segment(Offset(x + w, h / 2f), Offset(x + w, h - inset))
-                }
-                if (SegmentDigits.isLit(char, 3)) {
-                    segment(Offset(x + inset, h), Offset(x + w - inset, h))
-                }
-                if (SegmentDigits.isLit(char, 4)) {
-                    segment(Offset(x, h / 2f), Offset(x, h - inset))
-                }
-                if (SegmentDigits.isLit(char, 5)) {
-                    segment(Offset(x, inset), Offset(x, h / 2f))
-                }
-                if (SegmentDigits.isLit(char, 6)) {
-                    segment(Offset(x + inset, h / 2f), Offset(x + w - inset, h / 2f))
-                }
-                x += w + gap
             }
         }
     }

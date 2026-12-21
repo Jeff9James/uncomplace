@@ -152,6 +152,55 @@ class ThemeClockTest {
         )
     }
 
+    /**
+     * The advance follows the ink, not the box.
+     *
+     * A one is only the right-hand verticals, so a full-box advance leaves a hole where its empty
+     * left half is and the time reads as "9:4 1" with a stray bar. The check is the one the eye
+     * makes: the space between two glyphs is the same in a time made of ones as in a time made of
+     * eights.
+     */
+    @Test
+    fun everyDigitAdvancesByItsOwnInk() {
+        val theme = clockOf("segments", showDate = false)
+        composeRule.setContent {
+            ThemeSurface(theme) {
+                Column(modifier = Modifier.background(Color.Black)) {
+                    Box(modifier = Modifier.testTag("narrow")) {
+                        ThemeClock(
+                            themeset = theme,
+                            timeText = "1:11",
+                            dateText = "",
+                            shortDateText = "",
+                        )
+                    }
+                    Box(modifier = Modifier.testTag("wide")) {
+                        ThemeClock(
+                            themeset = theme,
+                            timeText = "8:88",
+                            dateText = "",
+                            shortDateText = "",
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        val narrow = gaps(inkRuns(composeRule.onNodeWithTag("narrow").captureToImage().toPixelMap()))
+        val wide = gaps(inkRuns(composeRule.onNodeWithTag("wide").captureToImage().toPixelMap()))
+
+        assertEquals("the two times do not have the same number of glyphs", narrow.size, wide.size)
+        narrow.forEachIndexed { index, gap ->
+            assertEquals(
+                "the gap after glyph $index is ${gap}px in 1:11 and ${wide[index]}px in 8:88: " +
+                    "the advance does not follow the ink",
+                gap,
+                wide[index],
+            )
+        }
+    }
+
     /** The terminal clock at the size the theme draws it, for a person to look at. */
     @Test
     fun theTerminalClockAtItsRealSize() {
@@ -178,6 +227,39 @@ class ThemeClockTest {
             "../docs/screenshots/clock-ascii.png",
         )
     }
+
+    /**
+     * The columns that contain ink, as runs. One run is one glyph, whatever its shape.
+     */
+    private fun inkRuns(pixels: PixelMap): List<IntRange> {
+        val ground = pixels[0, 0]
+        fun hasInk(x: Int): Boolean {
+            for (y in 0 until pixels.height) {
+                val pixel = pixels[x, y]
+                val distance = abs(pixel.red - ground.red) +
+                    abs(pixel.green - ground.green) +
+                    abs(pixel.blue - ground.blue)
+                if (distance > 0.15f) return true
+            }
+            return false
+        }
+        val runs = ArrayList<IntRange>()
+        var start = -1
+        for (x in 0 until pixels.width) {
+            val ink = hasInk(x)
+            if (ink && start < 0) start = x
+            if (!ink && start >= 0) {
+                runs += start until x
+                start = -1
+            }
+        }
+        if (start >= 0) runs += start until pixels.width
+        return runs
+    }
+
+    /** The space between one glyph's last ink column and the next glyph's first. */
+    private fun gaps(runs: List<IntRange>): List<Int> =
+        (1 until runs.size).map { index -> runs[index].first - runs[index - 1].last - 1 }
 
     /**
      * The top and bottom row of the ink in a captured image, in pixels.

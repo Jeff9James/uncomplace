@@ -318,6 +318,27 @@ def draw_block_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
     return cell * 7
 
 
+def ink_span(mask, w, stroke, inset):
+    """Where a digit's ink falls across its box, as ThemeClock/SegmentDigits.inkSpan does."""
+    left, right = None, None
+    half = stroke / S / 2
+
+    def add(a, b):
+        nonlocal left, right
+        left = a if left is None else min(left, a)
+        right = b if right is None else max(right, b)
+
+    if mask & 1 or mask >> 3 & 1 or mask >> 6 & 1:
+        add(inset, w - inset)
+    if mask >> 1 & 1 or mask >> 2 & 1:
+        add(w - half, w + half)
+    if mask >> 4 & 1 or mask >> 5 & 1:
+        add(-half, half)
+    if left is None or right <= left:
+        return None
+    return left, right
+
+
 def draw_segment_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
     """Seven bars a digit, drawn: the same geometry ThemeClock.SegmentClock uses."""
     d = ImageDraw.Draw(img)
@@ -327,8 +348,15 @@ def draw_segment_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
     o = stroke / S / 2
     inset = w * 0.07
     gap = w * 0.42
-    colon = stroke / S * 1.6
-    total = sum(colon + gap if ch == ':' else w + gap for ch in time_text)
+    colon = stroke / S * 1.3
+
+    def advance_of(ch):
+        if ch == ':':
+            return colon
+        span = ink_span(SEG.get(ch, 0), w, stroke, inset)
+        return w if span is None else span[1] - span[0]
+
+    total = sum(advance_of(c) for c in time_text) + gap * max(0, len(time_text) - 1)
     x = x_dp if align == 'start' else (x_dp + (width_dp - total) / 2 if align == 'center'
                                        else x_dp + width_dp - total)
     for ch in time_text:
@@ -341,20 +369,27 @@ def draw_segment_clock(img, x_dp, y_dp, width_dp, time_text, scale, ink, align):
             x += colon + gap
         else:
             mask = SEG.get(ch, 0)
+            span = ink_span(mask, w, stroke, inset)
+            if span is None:
+                x += w + gap
+                continue
+            dx = x - span[0]
+            left = dx
+            right = dx + w
             segs = [
-                ((x + inset, y_dp), (x + w - inset, y_dp)),
-                ((x + w, y_dp + inset), (x + w, y_dp + h / 2)),
-                ((x + w, y_dp + h / 2), (x + w, y_dp + h - inset)),
-                ((x + inset, y_dp + h), (x + w - inset, y_dp + h)),
-                ((x, y_dp + h / 2), (x, y_dp + h - inset)),
-                ((x, y_dp + inset), (x, y_dp + h / 2)),
-                ((x + inset, y_dp + h / 2), (x + w - inset, y_dp + h / 2)),
+                ((left + inset, y_dp), (right - inset, y_dp)),
+                ((right, y_dp + inset), (right, y_dp + h / 2)),
+                ((right, y_dp + h / 2), (right, y_dp + h - inset)),
+                ((left + inset, y_dp + h), (right - inset, y_dp + h)),
+                ((left, y_dp + h / 2), (left, y_dp + h - inset)),
+                ((left, y_dp + inset), (left, y_dp + h / 2)),
+                ((left + inset, y_dp + h / 2), (right - inset, y_dp + h / 2)),
             ]
             for i, (a, b) in enumerate(segs):
                 if (mask >> i) & 1 == 1:
                     d.line([(a[0] + o) * S, (a[1] + o) * S, (b[0] + o) * S, (b[1] + o) * S],
                            fill=ink, width=stroke)
-            x += w + gap
+            x += (span[1] - span[0]) + gap
     return h
 
 
