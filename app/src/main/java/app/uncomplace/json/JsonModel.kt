@@ -169,6 +169,9 @@ sealed interface UiNode {
         val align: String = "center",
         val tap: List<JsonAction> = emptyList(),
         val weight: Float = 0f,
+        val padding: Int = 0,
+        val background: String = "none",
+        val corner: Int = 0,
     ) : UiNode
 
     data class Column(
@@ -177,6 +180,9 @@ sealed interface UiNode {
         val align: String = "start",
         val tap: List<JsonAction> = emptyList(),
         val weight: Float = 0f,
+        val padding: Int = 0,
+        val background: String = "none",
+        val corner: Int = 0,
     ) : UiNode
 
     data class Grid(
@@ -617,6 +623,15 @@ object JsonDocs {
         if (json.has("tap") && type !in setOf("box", "row", "column")) {
             errors += JsonIssue("$path.tap", "$type cannot be tapped; put the tap on a column or a box")
         }
+        // A key this node does not have is a key that would silently do nothing, which is the
+        // worst outcome for a document written by a model: it looks right and draws wrong.
+        NODE_KEYS[type]?.let { allowed ->
+            json.keys().forEach { key ->
+                if (key !in allowed) {
+                    warnings += JsonIssue("$path.$key", "$type has no \"$key\"; it was ignored", Severity.WARNING)
+                }
+            }
+        }
         return when (type) {
             "text" -> {
                 val text = json.optString("text")
@@ -690,6 +705,9 @@ object JsonDocs {
                         align = json.optString("align", "center").takeIf { it in ALIGNS } ?: "center",
                         tap = tap,
                         weight = weight,
+                        padding = json.optInt("padding", 0).coerceIn(0, 32),
+                        background = json.optString("background", "none").takeIf { it in BACKGROUNDS } ?: "none",
+                        corner = json.optInt("corner", 0).coerceIn(0, 40),
                     )
                     "column" -> UiNode.Column(
                         children = children,
@@ -697,6 +715,9 @@ object JsonDocs {
                         align = json.optString("align", "start").takeIf { it in ALIGNS } ?: "start",
                         tap = tap,
                         weight = weight,
+                        padding = json.optInt("padding", 0).coerceIn(0, 32),
+                        background = json.optString("background", "none").takeIf { it in BACKGROUNDS } ?: "none",
+                        corner = json.optInt("corner", 0).coerceIn(0, 40),
                     )
                     else -> UiNode.Grid(
                         columns = json.optInt("columns", 2).coerceIn(1, 6),
@@ -828,6 +849,19 @@ object JsonDocs {
         model = null,
         errors = listOf(JsonIssue(path, message)),
         warnings = emptyList(),
+    )
+
+    /** The keys each node type owns. Anything else on that node is reported and ignored. */
+    private val NODE_KEYS: Map<String, Set<String>> = mapOf(
+        "text" to setOf("type", "text", "size", "bold", "mono", "color", "align", "maxLines", "weight"),
+        "icon" to setOf("type", "app", "size", "weight"),
+        "progress" to setOf("type", "bind", "max", "height", "color", "weight"),
+        "divider" to setOf("type", "color"),
+        "spacer" to setOf("type", "size"),
+        "box" to setOf("type", "children", "padding", "background", "corner", "tap", "weight"),
+        "row" to setOf("type", "children", "gap", "align", "tap", "weight", "padding", "background", "corner"),
+        "column" to setOf("type", "children", "gap", "align", "tap", "weight", "padding", "background", "corner"),
+        "grid" to setOf("type", "children", "columns", "gap", "weight"),
     )
 
     private val ID = Regex("[A-Za-z0-9._-]{1,64}")

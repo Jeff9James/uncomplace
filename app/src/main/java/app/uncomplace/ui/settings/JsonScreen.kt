@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -348,7 +350,7 @@ private fun JsonItemRow(
  * until there is nothing left to fix.
  */
 @Composable
-private fun PasteDialog(
+internal fun PasteDialog(
     onDismiss: () -> Unit,
     onApply: (JsonItem, JsonResult) -> Unit,
 ) {
@@ -462,7 +464,7 @@ private fun describe(action: app.uncomplace.json.JsonAction): String = when (act
 
 /** The prompt side: pick the case, say what you want, copy what comes out. */
 @Composable
-private fun PromptDialog(
+internal fun PromptDialog(
     onDismiss: () -> Unit,
     onCopy: (String) -> Unit,
 ) {
@@ -474,45 +476,13 @@ private fun PromptDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.json_get_prompt)) },
         text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PromptBook.kinds.forEach { option ->
-                        FilterChip(
-                            selected = option == kind,
-                            onClick = { kind = option },
-                            label = { Text(option.title) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(PromptBook.blurb(kind), style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = wish,
-                    onValueChange = { wish = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.json_what_i_want)) },
-                    minLines = 2,
-                )
-                Spacer(Modifier.height(12.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = MaterialTheme.shapes.small,
-                ) {
-                    Text(
-                        text = prompt,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                        ),
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
-            }
+            PromptBody(
+                kind = kind,
+                wish = wish,
+                prompt = prompt,
+                onKind = { kind = it },
+                onWish = { wish = it },
+            )
         },
         confirmButton = {
             TextButton(onClick = { onCopy(prompt) }) { Text(stringResource(R.string.json_copy_prompt)) }
@@ -521,6 +491,66 @@ private fun PromptDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.json_cancel)) }
         },
     )
+}
+
+/**
+ * The body of the prompt dialog: the case, the user's words, and the prompt that comes out.
+ *
+ * It is its own composable so the screenshot test can render the real thing: a dialog is a
+ * separate window, and a window cannot be captured from the same rule that draws the screen.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PromptBody(
+    kind: JsonKind,
+    wish: String,
+    prompt: String,
+    onKind: (JsonKind) -> Unit,
+    onWish: (String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+    ) {
+        // Five cases do not fit one 360dp line: a row would push "App" off the edge and cut
+        // "Modification" in half, so the chips wrap instead.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PromptBook.kinds.forEach { option ->
+                FilterChip(
+                    selected = option == kind,
+                    onClick = { onKind(option) },
+                    label = { Text(option.title) },
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(PromptBook.blurb(kind), style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = wish,
+            onValueChange = onWish,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.json_what_i_want)) },
+            minLines = 2,
+        )
+        Spacer(Modifier.height(12.dp))
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.small,
+        ) {
+            Text(
+                text = prompt,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                ),
+                modifier = Modifier.padding(10.dp),
+            )
+        }
+    }
 }
 
 /**

@@ -84,14 +84,15 @@ object PromptBook {
                 "and its own starting state. It runs inside uncomplace, full screen, with its own data."
     }
 
-    private val SHARED_RULES = """
-        - Reply with one JSON object and nothing else. No prose, no code fence, no comments.
-        - Use only the keys and values named in the vocabulary. Anything else is refused.
-        - Every number or word that describes the phone must come from a binding. Never write a
-          literal that pretends to be data, and never write a placeholder like "42%" or "Example".
-        - Ids are lowercase letters, digits, dot, dash or underscore, at most 64 characters.
-        - Keep it small: at most 120 nodes, 8 levels deep, 40 children in one container.
-    """.trimIndent()
+    private val SHARED_RULES = listOf(
+        "- Reply with one JSON object and nothing else. No prose, no code fence, no comments.",
+        "- Use only the keys and values named in the vocabulary. Anything else is refused.",
+        "- Every number or word that describes the phone must come from a binding. Never write a " +
+            "literal that pretends to be data, and never write a placeholder like \"42%\" or " +
+            "\"Example\".",
+        "- Ids are lowercase letters, digits, dot, dash or underscore, at most 64 characters.",
+        "- Keep it small: at most 120 nodes, 8 levels deep, 40 children in one container.",
+    ).joinToString("\n")
 
     private fun kindRule(kind: JsonKind): String = when (kind) {
         JsonKind.FEATURE ->

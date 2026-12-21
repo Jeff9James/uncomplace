@@ -111,6 +111,7 @@ fun JsonContent(
         is UiNode.Row -> Row(
             modifier = modifier
                 .fillMaxWidth()
+                .panel(node)
                 .tap(node.tap, onAction),
             horizontalArrangement = Arrangement.spacedBy(node.gap.dp),
             verticalAlignment = vertical(node.align),
@@ -123,6 +124,7 @@ fun JsonContent(
         is UiNode.Column -> Column(
             modifier = modifier
                 .fillMaxWidth()
+                .panel(node)
                 .tap(node.tap, onAction),
             verticalArrangement = Arrangement.spacedBy(node.gap.dp),
             horizontalAlignment = horizontal(node.align),
@@ -208,10 +210,18 @@ private fun textColor(role: String): Color = when (role) {
     else -> MaterialTheme.colorScheme.onSurface
 }
 
+/**
+ * A panel behind a node.
+ *
+ * The theme sets every surface container role to the same colour as the surface itself, so a card
+ * drawn with `surfaceContainer` is invisible on every themeset. A tint of the theme's own ink is
+ * what reads as a raised panel on a light ground and on a dark one, and it follows whatever
+ * palette the theme carries.
+ */
 @Composable
 private fun background(role: String): Color = when (role) {
-    "surface" -> MaterialTheme.colorScheme.surfaceContainer
-    "surfaceHigh" -> MaterialTheme.colorScheme.surfaceContainerHigh
+    "surface" -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    "surfaceHigh" -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     "primary" -> MaterialTheme.colorScheme.primaryContainer
     "outline" -> MaterialTheme.colorScheme.outlineVariant
     else -> Color.Transparent
@@ -227,6 +237,18 @@ private fun horizontal(align: String): Alignment.Horizontal = when (align) {
     "center" -> Alignment.CenterHorizontally
     "end" -> Alignment.End
     else -> Alignment.Start
+}
+
+/** A container's own panel: the tint, the corners and the padding it asked for. */
+@Composable
+private fun Modifier.panel(node: UiNode): Modifier = when (node) {
+    is UiNode.Row -> this
+        .background(background(node.background), RoundedCornerShape(node.corner.dp))
+        .padding(node.padding.dp)
+    is UiNode.Column -> this
+        .background(background(node.background), RoundedCornerShape(node.corner.dp))
+        .padding(node.padding.dp)
+    else -> this
 }
 
 private fun Modifier.tap(actions: List<JsonAction>, onAction: (List<JsonAction>) -> Unit): Modifier =

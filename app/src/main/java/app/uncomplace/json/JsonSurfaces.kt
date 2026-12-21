@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.ThemesetStore
 import app.uncomplace.ui.theme.LocalThemeset
+import app.uncomplace.ui.systemBarsInsets
 import kotlinx.coroutines.delay
 
 /**
@@ -69,7 +71,7 @@ fun JsonWidgetView(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(themeset.widgets.cornerRadiusDp.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Box(modifier = Modifier.padding(14.dp)) {
@@ -133,7 +135,7 @@ private fun JsonTile(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
@@ -233,7 +235,10 @@ fun JsonAppScreen(
         )
     }
     val screen = model.screens.firstOrNull { it.id == screenId } ?: model.screens.first()
-    Column(modifier = Modifier.fillMaxSize()) {
+    // The app covers the home screen, so it owns the system bars: without this its title sits
+    // under the status bar and its Close button under the gesture strip.
+    val bars = systemBarsInsets()
+    Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(bars)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
