@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.WidgetStore
+import app.uncomplace.data.WidgetSurface
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,9 +18,10 @@ import org.robolectric.annotation.Config
  * widget is orphaned in the system and the user has to add it again; if it invents one, the
  * launcher asks the system to draw something that does not exist.
  *
- * There is no surface on a slot: one add puts a widget on every surface that shows widgets, and
- * order is the only placement a widget has. Stacks add a second promise: the order and the widget
- * showing have to survive a restart, and a widget has to be able to leave a stack again.
+ * A slot also belongs to a surface now: the home screen and the lock screen each hold their own,
+ * and a slot written before the lock screen existed has to read back as a home slot rather than
+ * appearing on the lock screen or disappearing. Stacks add a further promise: the order and the
+ * widget showing have to survive a restart, and a widget has to be able to leave a stack again.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -168,4 +170,50 @@ class WidgetStoreTest {
         provider = ComponentName("app.uncomplace.test", label),
         label = label,
     )
+
+    @Test
+    fun aLockSlotAndAHomeSlotAreSeparateSurfaces() {
+        val store = WidgetStore(context)
+        store.add(widget(21, "Lock clock"), WidgetSurface.LOCK)
+        store.add(widget(22, "Home clock"), WidgetSurface.HOME)
+
+        val reloaded = WidgetStore(context)
+        assertEquals(
+            listOf(21),
+            reloaded.slotsOn(WidgetSurface.LOCK).map { it.active!!.appWidgetId },
+        )
+        assertEquals(
+            listOf(22),
+            reloaded.slotsOn(WidgetSurface.HOME).map { it.active!!.appWidgetId },
+        )
+    }
+
+    @Test
+    fun aSlotWrittenBeforeTheLockScreenExistedReadsBackAsHome() {
+        context.getSharedPreferences("uncomplace.settings", Context.MODE_PRIVATE)
+            .edit()
+            .putString(
+                "widgetSlots",
+                """[{"id":"abcd1234","active":0,"widgets":[{"id":31,"provider":"com.example/.Clock","label":"Clock"}]}]""",
+            )
+            .commit()
+
+        val store = WidgetStore(context)
+        assertEquals(1, store.slotsOn(WidgetSurface.HOME).size)
+        assertEquals(0, store.slotsOn(WidgetSurface.LOCK).size)
+    }
+
+    @Test
+    fun aSlotCanMoveToTheOtherSurface() {
+        val store = WidgetStore(context)
+        store.add(widget(41, "Clock"))
+        val slotId = store.slots.single().id
+
+        store.moveToSurface(slotId, WidgetSurface.LOCK)
+
+        val reloaded = WidgetStore(context)
+        assertEquals(1, reloaded.slotsOn(WidgetSurface.LOCK).size)
+        assertEquals(0, reloaded.slotsOn(WidgetSurface.HOME).size)
+    }
+
 }

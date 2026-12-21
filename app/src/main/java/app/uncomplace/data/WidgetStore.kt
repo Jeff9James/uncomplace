@@ -17,6 +17,15 @@ data class PlacedWidget(
 )
 
 /**
+ * Where a widget lives. A launcher has more than one surface that can hold one, and a widget
+ * belongs to exactly one of them: the lock screen is not a second copy of the home screen.
+ */
+enum class WidgetSurface {
+    HOME,
+    LOCK,
+}
+
+/**
  * A place that holds one widget or a stack of them.
  *
  * A stack is several widgets in one slot: one showing, the rest behind it, swiped through. The
@@ -31,6 +40,7 @@ data class WidgetSlot(
     val id: String,
     val widgets: List<PlacedWidget>,
     val activeIndex: Int,
+    val surface: WidgetSurface = WidgetSurface.HOME,
 ) {
     val isStack: Boolean get() = widgets.size > 1
     val active: PlacedWidget? get() = widgets.getOrNull(activeIndex.coerceIn(0, widgets.lastIndex))
@@ -51,10 +61,19 @@ class WidgetStore(context: Context) {
     var slots by mutableStateOf(read())
         private set
 
-    /** A new slot holding one widget. It shows on every surface that shows widgets. */
-    fun add(widget: PlacedWidget) {
+    /** The slots of one surface, in the order they are shown on it. */
+    fun slotsOn(surface: WidgetSurface): List<WidgetSlot> =
+        slots.filter { slot -> slot.surface == surface }
+
+    /** A new slot holding one widget, on the surface it was added to. */
+    fun add(widget: PlacedWidget, surface: WidgetSurface = WidgetSurface.HOME) {
         if (slots.any { slot -> slot.widgets.any { it.appWidgetId == widget.appWidgetId } }) return
-        slots = slots + WidgetSlot(id = newId(), widgets = listOf(widget), activeIndex = 0)
+        slots = slots + WidgetSlot(
+            id = newId(),
+            widgets = listOf(widget),
+            activeIndex = 0,
+            surface = surface,
+        )
         write()
     }
 
@@ -115,6 +134,12 @@ class WidgetStore(context: Context) {
         write()
     }
 
+    /** Move a slot to the other surface, keeping its widgets and its order among them. */
+    fun moveToSurface(slotId: String, surface: WidgetSurface) {
+        slots = slots.map { slot -> if (slot.id == slotId) slot.copy(surface = surface) else slot }
+        write()
+    }
+
     /** Take a widget out of its stack and give it a slot of its own, on the same surface. */
     fun pullOut(appWidgetId: Int) {
         val source = slots.firstOrNull { slot -> slot.widgets.any { it.appWidgetId == appWidgetId } }
@@ -126,7 +151,7 @@ class WidgetStore(context: Context) {
             activeIndex = 0,
         )
         slots = slots.map { if (it.id == source.id) trimmed else it } +
-            WidgetSlot(newId(), listOf(widget), 0)
+            WidgetSlot(newId(), listOf(widget), 0, source.surface)
         write()
     }
 
@@ -152,7 +177,7 @@ class WidgetStore(context: Context) {
             val widgetsArray = entry.optJSONArray("widgets")
             if (widgetsArray == null) {
                 val widget = parseWidget(entry) ?: continue
-                slots += WidgetSlot(newId(), listOf(widget), 0)
+                slots += WidgetSlot(newId(), listOf(widget), 0, surfaceOf(entry.optString("surface")))
                 continue
             }
             val widgets = (0 until widgetsArray.length()).mapNotNull { position ->
@@ -163,6 +188,8 @@ class WidgetStore(context: Context) {
                 id = entry.optString("id").ifBlank { newId() },
                 widgets = widgets,
                 activeIndex = entry.optInt("active").coerceIn(0, widgets.lastIndex),
+                // Every slot written before the lock screen existed is a home-screen slot.
+                surface = surfaceOf(entry.optString("surface")),
             )
         }
         return slots
@@ -194,11 +221,16 @@ class WidgetStore(context: Context) {
                 JSONObject()
                     .put("id", slot.id)
                     .put("active", slot.activeIndex)
+                    .put("surface", slot.surface.name.lowercase())
                     .put("widgets", widgets),
             )
         }
         prefs.edit().putString(KEY_SLOTS, array.toString()).apply()
     }
+
+    private fun surfaceOf(raw: String): WidgetSurface =
+        WidgetSurface.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+            ?: WidgetSurface.HOME
 
     private companion object {
         const val PREFS = "uncomplace.settings"

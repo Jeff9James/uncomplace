@@ -194,6 +194,21 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Uncomplace.Drawer" />
+        <activity
+            android:name=".lock.LockPanelActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Uncomplace"
+            android:turnScreenOn="true" />
+
+        <activity
+            android:name=".lock.LockHistoryActivity"
+            android:exported="false"
+            android:label="@string/lock_panel_title"
+            android:theme="@style/Theme.Uncomplace" />
+
     </application>
 
 </manifest>

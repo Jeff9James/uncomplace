@@ -71,7 +71,14 @@ class SettingsEntryTest {
             .performClick()
         composeRule.mainClock.advanceTimeBy(1_000)
 
-        composeRule.onNodeWithText("Grid columns").assertIsDisplayed()
+        // The page's first section heading and its own back affordance: the two things that say
+        // the settings page is the screen in front of the user, whatever the page has grown to.
+        // The row this test used to look for ("Grid columns") now sits below the fold on a 780dp
+        // screen because the lock screen section was added above it, and a lazy list does not
+        // compose what is off screen, so asserting on it would assert on the page's length.
+        composeRule.onNodeWithText("APPEARANCE").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Back", useUnmergedTree = true)
+            .assertIsDisplayed()
     }
 }
 

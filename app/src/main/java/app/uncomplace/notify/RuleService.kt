@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import app.uncomplace.lock.toLockNotification
 import app.uncomplace.rules.Clock
 import app.uncomplace.rules.DeviceState
 import app.uncomplace.rules.Engine
@@ -44,6 +45,16 @@ class RuleService : NotificationListenerService() {
         var connected: Boolean = false
             private set
 
+        /**
+         * The bound listener, if the system has bound one. The lock panel's cards are cancelled
+         * and opened through this, because only the listener that owns a notification may act on
+         * it. It is also the app's only notification listener: a second one would mean a second
+         * notification-access grant.
+         */
+        @Volatile
+        var instance: RuleService? = null
+            private set
+
         fun isEnabled(context: Context): Boolean {
             val flat = android.provider.Settings.Secure.getString(
                 context.contentResolver,
@@ -55,6 +66,7 @@ class RuleService : NotificationListenerService() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         store = RuleStore(this)
         executor = RuleExecutor(this, store)
         runtime = store.loadRuntime()
@@ -66,6 +78,17 @@ class RuleService : NotificationListenerService() {
         super.onListenerConnected()
         connected = true
         runtime = store.loadRuntime()
+        // The lock panel's history is fed from here now: one listener sees every notification and
+        // hands it to both the rules and the lock screen.
+        val lockSettings = app.uncomplace.lock.LockSettingsStore(this)
+        app.uncomplace.lock.LockNotifications.attach(this, lockSettings.retentionDays)
+        app.uncomplace.lock.LockNotifications.replaceAll(
+            runCatching {
+                activeNotifications?.mapNotNull {
+                    it.toLockNotification(this)
+                }
+            }.getOrNull().orEmpty(),
+        )
     }
 
     override fun onListenerDisconnected() {
@@ -74,6 +97,7 @@ class RuleService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        recordForLockPanel(sbn)
         if (sbn.packageName == packageName) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val event = toEvent(sbn)
@@ -91,8 +115,20 @@ class RuleService : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        runCatching { app.uncomplace.lock.LockNotifications.remove(sbn.key) }
         executor.onRemoved(sbn)
         seen.remove(keyOf(sbn))
+    }
+
+    /** The lock panel's history, recorded from the same notifications the rules see. */
+    private fun recordForLockPanel(sbn: StatusBarNotification) {
+        runCatching {
+            val settings = app.uncomplace.lock.LockSettingsStore(this)
+            app.uncomplace.lock.LockNotifications.attach(this, settings.retentionDays)
+            val entry = sbn.toLockNotification(this) ?: return
+            if (entry.packageName in settings.excludedApps) return
+            app.uncomplace.lock.LockNotifications.record(this, entry)
+        }
     }
 
     /** Releases batch holds whose window has ended, once a minute. */
