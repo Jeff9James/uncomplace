@@ -262,6 +262,16 @@
             </intent-filter>
         </receiver>
 
+
+        <!--
+          The card creator. Not exported and with no launcher entry: the capsule opens it, and the
+          capsule is the only place a card is used.
+        -->
+        <activity
+            android:name=".capsule.cards.CardsActivity"
+            android:exported="false"
+            android:label="Cards"
+            android:theme="@style/Theme.Uncomplace" />
     </application>
 
 </manifest>

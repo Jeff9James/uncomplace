@@ -58,6 +58,8 @@ object CardKinds {
 
     init {
         register(ShortcutKind)
+        register(ContactKind)
+        register(WidgetKind)
     }
 
     fun register(kind: CardKind) {
@@ -79,6 +81,8 @@ object ShortcutKind : CardKind {
     override val blurb: String = "Opens one app, or one website, in a single tap."
     override val needsTarget: Boolean = true
     override val targetEntry: CardTargetEntry = CardTargetEntry.AppOrWeb
+    override val face: (@Composable (CapsuleCard, Modifier) -> Unit)? =
+        { card, modifier -> ShortcutFace(card, modifier) }
     override val run: ((Context, CapsuleCard) -> Boolean)? =
         { context, card -> CardRunner.openShortcut(context, card) }
 
@@ -91,4 +95,58 @@ object ShortcutKind : CardKind {
             else -> null
         }
     }
+}
+
+/**
+ * The contact card: one person, one tap, and the dialler opens with their number already in it.
+ *
+ * It dials rather than calls. Placing the call itself needs the call permission and takes the
+ * phone away from the person; the dialler puts the number in front of them and lets them decide,
+ * which is what a card on a home screen should do.
+ */
+object ContactKind : CardKind {
+
+    override val id: String = "contact"
+    override val label: String = "Contact"
+    override val blurb: String = "One person: the dialler opens with their number in it."
+    override val needsTarget: Boolean = true
+    override val targetEntry: CardTargetEntry = CardTargetEntry.Contact
+    override val face: (@Composable (CapsuleCard, Modifier) -> Unit)? =
+        { card, modifier -> ContactFace(card, modifier) }
+    override val run: ((Context, CapsuleCard) -> Boolean)? =
+        { context, card -> CardRunner.dial(context, card.target) }
+
+    override fun targetProblem(draft: CardDraft): CardProblem? = when {
+        draft.target.isBlank() -> CardProblem.Custom("Pick a contact, or type a number.")
+        ContactNumbers.telUri(draft.target) == null ->
+            CardProblem.Custom("That is not a number a phone can dial.")
+        else -> null
+    }
+}
+
+/**
+ * The widget card: a real home-screen widget, drawn inside the capsule.
+ *
+ * It is the capsule's own widget, bound to the capsule's own host (see [CapsuleWidgets]), not a
+ * second view of one on the home screen. Tapping is the widget's own business, so the card has no
+ * run of its own; whether a provider will draw inside a window that is not an activity's is the
+ * provider's answer, and the ones that refuse draw their own error.
+ */
+object WidgetKind : CardKind {
+
+    override val id: String = "widget"
+    override val label: String = "Widget"
+    override val blurb: String = "A real home-screen widget, drawn inside the capsule."
+    override val needsTarget: Boolean = true
+    override val targetEntry: CardTargetEntry = CardTargetEntry.Widget
+    override val cardHeightDp: Int = 140
+    override val face: (@Composable (CapsuleCard, Modifier) -> Unit)? =
+        { card, modifier -> WidgetFace(card, modifier) }
+
+    override fun targetProblem(draft: CardDraft): CardProblem? =
+        if (draft.target.toIntOrNull() == null) {
+            CardProblem.Custom("Pick a widget to show.")
+        } else {
+            null
+        }
 }

@@ -94,6 +94,27 @@ sealed interface CardTargetEntry {
 
     /** The shortcut kind's own: the app picker, or a website address. */
     data object AppOrWeb : CardTargetEntry
+
+    /** A contact card's own: pick someone from the phone's contacts, or type the number. */
+    data object Contact : CardTargetEntry
+
+    /** A widget card's own: the system's list of widgets, bound to the capsule's own host. */
+    data object Widget : CardTargetEntry
+}
+
+/**
+ * What a phone can actually dial. A contact picked from the address book arrives with spaces,
+ * brackets and dashes in it; a card that stored those would still work, but a card whose number
+ * came from a hand would not, so the number is reduced to what a dialler accepts.
+ */
+object ContactNumbers {
+
+    /** The tel: URI for a number a phone can dial, or null when it is not one. */
+    fun telUri(raw: String): String? {
+        val kept = raw.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+        if (kept.count { it.isDigit() } < 3) return null
+        return "tel:$kept"
+    }
 }
 
 /** What a target field is asking for, in words the model can use without naming a UI toolkit. */

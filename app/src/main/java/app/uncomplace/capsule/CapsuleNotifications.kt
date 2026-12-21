@@ -10,6 +10,7 @@ import android.media.session.PlaybackState
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import app.uncomplace.capsule.general.GeneralNotifications
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -169,12 +170,49 @@ object CapsuleRuntime {
             controller.publish(
                 CapsuleActivity.Message(label, title, text, sbn.packageName).withKey(key),
             )
+            return
         }
+
+        // Everything the rules above had no card for still reaches the capsule, as a flash, and
+        // only as far as the notification's own visibility allows.
+        if (!GeneralNotifications.qualifies(
+                packageName = sbn.packageName,
+                ownPackage = context.packageName,
+                category = notification.category,
+                flags = notification.flags,
+                hasTitle = title.isNotBlank(),
+                hasText = text.isNotBlank(),
+            )
+        ) {
+            return
+        }
+        val public = notification.publicVersion?.extras
+        val content = GeneralNotifications.contentFor(
+            appLabel = label,
+            title = title,
+            text = text,
+            visibility = notification.visibility,
+            publicTitle = public?.let { NotificationReading.text(it, Notification.EXTRA_TITLE) },
+            publicText = public?.let { NotificationReading.text(it, Notification.EXTRA_TEXT) },
+            locked = GeneralNotifications.lockedWithSecureKeyguard(context),
+        ) ?: return
+        GeneralNotifications.show(
+            controller = controller,
+            activity = CapsuleActivity.Notification(
+                appLabel = content.appLabel,
+                title = content.title,
+                text = content.text,
+                packageName = sbn.packageName,
+                keyOverride = key,
+            ),
+            contentIntent = notification.contentIntent,
+        )
     }
 
     fun onNotificationRemoved(sbn: StatusBarNotification) {
         val key = sbn.key
         CapsuleReplies.forget(key)
+        GeneralNotifications.forget(key)
         controller.withdrawWhere { activity -> activity.key.endsWith(key) }
     }
 
@@ -202,5 +240,6 @@ object CapsuleRuntime {
         is CapsuleActivity.Message -> copy(keyOverride = key)
         is CapsuleActivity.Music -> this
         is CapsuleActivity.Charging -> this
+        is CapsuleActivity.Notification -> copy(keyOverride = key)
     }
 }

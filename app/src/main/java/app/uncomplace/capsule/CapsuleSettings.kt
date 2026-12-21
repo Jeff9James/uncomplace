@@ -80,6 +80,9 @@ class CapsuleSettings(context: Context) {
         is CapsuleActivity.Download -> showDownloads
         is CapsuleActivity.Message -> showMessages
         is CapsuleActivity.Charging -> showCharging
+        // Every notification reaches the capsule. There is no switch for this one: a general
+        // notification is the one card the person cannot make for themselves.
+        is CapsuleActivity.Notification -> true
     }
 
     fun updateEnabled(value: Boolean) {

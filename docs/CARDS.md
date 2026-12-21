@@ -125,3 +125,59 @@ on the pushed branch. What that leaves unknown:
 4. A template: two taps to a saved card, and its width and style are the template's.
 5. Move a card up, restart the app: the order held.
 6. Delete the last card: the strip says what cards are for instead of showing an empty row.
+
+## The three kinds this block adds
+
+- **Shortcut** (C5) draws the app's own icon on the card, because that is how an app is recognised
+  at a glance. It opens the app or the website it was pointed at.
+- **Contact** (C6) puts one person one tap away: the phone's own contact picker, or a number typed
+  into the field under it, and `ACTION_DIAL` so the dialler opens with the number in it. It dials
+  rather than calls - placing the call needs the call permission and takes the phone out of the
+  person's hands. `READ_CONTACTS` is asked for the first time the button is pressed, and only then;
+  refused, the card still works with a typed number.
+- **Widget** (C10) draws a real home-screen widget inside the capsule, on the capsule's own
+  `AppWidgetHost` (host id `0xCA95`, separate from the home screen's and the lock screen's, because
+  a widget id belongs to the host that allocated it). The picker is in the creator because binding
+  a widget needs an activity for the system's answer; a launcher usually binds straight away and
+  the flow falls through to the system's confirmation when it may not.
+
+## The general notification card
+
+Every notification the capsule has no card of its own for still reaches it: the app's icon, the
+app's name, the title and the text, published at the end of `onNotificationPosted` and withdrawn
+when the notification leaves the shade.
+
+It is a **flash, not a resident**. Fifteen seconds, then it goes by itself, because a capsule that
+held the last bank notification forever would hide the cards the person made and the music they
+are playing. That is also why its rank is 5, below charging.
+
+### What it may say
+
+A capsule draws over every app and over the lock screen, so it obeys the same rule a lock screen
+does. The rule is one pure function, `GeneralNotifications.contentFor`, so every case is a test:
+
+| The notification's visibility | What the card draws |
+|---|---|
+| `VISIBILITY_SECRET` | nothing at all; the card is never published |
+| `VISIBILITY_PUBLIC` | the title and the text as they are |
+| `VISIBILITY_PRIVATE`, with a public version | the public version's title and text, which exist for exactly this |
+| `VISIBILITY_PRIVATE`, no public version, phone locked behind a secure keyguard | the app's icon and name, and nothing else |
+| `VISIBILITY_PRIVATE`, no public version, phone unlocked | the title and the text; the person is holding the phone |
+
+"Locked behind a secure keyguard" is `KeyguardManager.isKeyguardLocked && isDeviceSecure`, so a
+swipe-only keyguard hides nothing, because it keeps nobody out.
+
+The lock state is read when the notification arrives. A card published while the phone was locked
+keeps its reduced content until it expires, even if the phone is unlocked a second later: it lives
+for fifteen seconds, and rebuilding it on every keyguard change would be a second source of truth
+for what is on screen.
+
+## What is not checked, in this block
+
+- Everything on a phone. Nothing here has run on a device.
+- The widget card most of all: whether a provider draws inside a window that is not an activity's,
+  whether the capsule's host binds without the system's confirmation on One UI, and whether a
+  widget's own taps reach it through a non-focusable overlay.
+- The notification card's visibility rule is proven as a function, not on a phone: the cases above
+  are unit tests, and the lock state comes from `KeyguardManager`, which no test here can drive.
+- A notification that updates every second keeps re-arming its fifteen-second flash.

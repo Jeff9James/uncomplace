@@ -13,6 +13,8 @@ import app.uncomplace.capsule.cards.CardTargetType
 import app.uncomplace.capsule.cards.CardTargets
 import app.uncomplace.capsule.cards.CardTemplates
 import app.uncomplace.capsule.cards.CardWidth
+import app.uncomplace.capsule.cards.ContactNumbers
+import app.uncomplace.capsule.cards.CardKinds as Kinds
 import app.uncomplace.capsule.cards.ShortcutKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -164,6 +166,67 @@ class CardCreatorTest {
         assertEquals(64, plain.cardHeightDp)
         assertNull(plain.face)
         assertNull(plain.run)
+    }
+
+    @Test
+    fun `a contact card dials what a phone can dial`() {
+        assertEquals("tel:+919819552985", ContactNumbers.telUri("+91 98195 52985"))
+        assertEquals("tel:1234", ContactNumbers.telUri("(1234)"))
+        assertEquals("tel:112", ContactNumbers.telUri("112"))
+        assertNull(ContactNumbers.telUri(""))
+        assertNull(ContactNumbers.telUri("Sam"))
+        assertNull(ContactNumbers.telUri("12"))
+    }
+
+    @Test
+    fun `a contact card refuses a target that is not a number`() {
+        val draft = CardDraft(kind = "contact", title = "Sam", target = "Sam")
+        assertEquals(
+            CardProblem.Custom("That is not a number a phone can dial."),
+            draft.problem(),
+        )
+        assertNull(draft.copy(target = "+91 98195 52985").problem())
+    }
+
+    @Test
+    fun `a contact card with nothing picked says what to do`() {
+        val draft = CardDraft(kind = "contact", title = "Sam")
+        assertEquals(
+            CardProblem.Custom("Pick a contact, or type a number."),
+            draft.problem(),
+        )
+    }
+
+    @Test
+    fun `a widget card needs a widget picked`() {
+        assertEquals(
+            CardProblem.Custom("Pick a widget to show."),
+            CardDraft(kind = "widget", title = "Weather").problem(),
+        )
+        assertNull(CardDraft(kind = "widget", title = "Weather", target = "42").problem())
+    }
+
+    @Test
+    fun `the creator offers a shortcut, a contact and a widget`() {
+        val ids = Kinds.all().map { it.id }
+        assertTrue(ids.contains("shortcut"))
+        assertTrue(ids.contains("contact"))
+        assertTrue(ids.contains("widget"))
+    }
+
+    @Test
+    fun `a widget card asks for its own height and draws itself`() {
+        val widget = Kinds.find("widget")
+        assertEquals(140, widget?.cardHeightDp)
+        assertNotNull(widget?.face)
+        assertNull(widget?.run)
+    }
+
+    @Test
+    fun `a shortcut card draws the app it opens`() {
+        val shortcut = Kinds.find("shortcut")
+        assertNotNull(shortcut?.face)
+        assertNotNull(shortcut?.run)
     }
 
     @Test

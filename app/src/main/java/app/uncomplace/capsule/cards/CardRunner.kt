@@ -35,6 +35,17 @@ class CardRunner(private val context: Context) {
             return runCatching { context.startActivity(intent) }.isSuccess
         }
 
+        /**
+         * The dialler, with the number already in it. Not the call itself: that needs the call
+         * permission and takes the phone away from the person, and a card should not.
+         */
+        fun dial(context: Context, number: String): Boolean {
+            val uri = ContactNumbers.telUri(number) ?: return false
+            val intent = Intent(Intent.ACTION_DIAL, Uri.parse(uri))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            return runCatching { context.startActivity(intent) }.isSuccess
+        }
+
         private fun openWebsite(context: Context, url: String): Boolean {
             val address = CardTargets.normaliseUrl(url) ?: return false
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(address))

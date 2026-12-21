@@ -84,6 +84,24 @@ sealed interface CapsuleActivity {
         override val rank: Int get() = 10
         override val key: String get() = "charging"
     }
+
+    /**
+     * A notification the capsule has no card of its own for: its app, its title and its text.
+     *
+     * It ranks below everything, including charging, because it is the one activity that arrives
+     * without anyone asking for it. It is a flash rather than a resident, and what it may say is
+     * the notification's own visibility, not this app's choice: see GeneralNotifications.
+     */
+    data class Notification(
+        val appLabel: String,
+        val title: String,
+        val text: String,
+        val packageName: String,
+        val keyOverride: String? = null,
+    ) : CapsuleActivity {
+        override val rank: Int get() = 5
+        override val key: String get() = keyOverride ?: "notification:$packageName"
+    }
 }
 
 object CapsuleActivities {

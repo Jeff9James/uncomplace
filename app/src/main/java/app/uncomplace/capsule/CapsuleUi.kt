@@ -472,6 +472,7 @@ private fun summaryOf(activity: CapsuleActivity?, now: Long): String = when (act
     is CapsuleActivity.Message -> activity.title.ifBlank { activity.appLabel }
     is CapsuleActivity.Call -> activity.title.ifBlank { activity.appLabel }
     is CapsuleActivity.Charging -> "${activity.percent}%"
+    is CapsuleActivity.Notification -> activity.title.ifBlank { activity.appLabel }
 }
 
 /** A clock that only ticks while something on screen needs the time. */
