@@ -19,4 +19,16 @@
         <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
     </style>
+
+    <!--
+      The drawer is an overlay: the app underneath stays visible, and the scrim is drawn by Compose
+      so it can animate in with the panel instead of appearing with the window.
+    -->
+    <style name="Theme.Uncomplace.Drawer" parent="Theme.Uncomplace">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>
