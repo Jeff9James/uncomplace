@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 31
-        versionName = "0.9.2"
+        versionName = "0.9.2-raw"
     }
 
     signingConfigs {
@@ -36,8 +36,10 @@ android {
             signingConfig = signingConfigs.getByName("test")
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Diagnostic build: R8 off, so a release-only start-up crash can be pinned on the
+            // code rather than on the shrinker in one install.
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("test")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
