@@ -851,8 +851,16 @@ private fun SliceEditor(
             onDismissRequest = { pickingApp = false },
             title = { Text(stringResource(R.string.pie_add_app)) },
             text = {
-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)) {
-                    items(apps, key = { it.componentName.flattenToString() }) { app ->
+                // A bounded scrolling Column, the same shape the action picker uses. A LazyColumn
+                // whose height is set by its content, inside a dialog, measures against its own
+                // viewport and never settles: it recomposes forever, which hangs the dialog.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    apps.forEach { app ->
                         ListItem(
                             modifier = Modifier.clickable {
                                 write(
