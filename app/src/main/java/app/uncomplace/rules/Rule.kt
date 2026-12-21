@@ -262,10 +262,18 @@ data class Rule(
     val priority: Int = 0,
     val conditions: Conditions = Conditions(),
     val actions: List<Action> = emptyList(),
-    /** A rule switched off until this time, in epoch millis. */
+    /** A rule paused until this time, in epoch millis: "off for an hour". */
     val disabledUntil: Long? = null,
+    /**
+     * A rule that switches itself off at this time, in epoch millis. This is what a quick rule
+     * uses: mute this app for ten minutes, then stop, without anyone having to remember.
+     */
+    val expiresAt: Long? = null,
 ) {
-    fun isOn(now: Long): Boolean = enabled && (disabledUntil == null || disabledUntil <= now)
+    fun isOn(now: Long): Boolean =
+        enabled &&
+            (disabledUntil == null || disabledUntil <= now) &&
+            (expiresAt == null || now < expiresAt)
 }
 
 /** A notification as the rules see it: no Android types, so it can be built in a test. */

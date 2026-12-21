@@ -120,4 +120,5 @@
     <string name="rules_mute_mode">How hard a mute tries</string>
     <string name="rules_mute_default">Quiet copy</string>
     <string name="rules_mute_high">Quiet copy and Do Not Disturb for 30s</string>
-</resources>
+    <string name="rules_quick_mute">Mute an app for 10 minutes</string>
+    <string name="rules_quick_mute_note">One rule, that app only, switched off by itself when the ten minutes are up.</string></resources>

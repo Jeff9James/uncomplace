@@ -124,7 +124,27 @@ class RuleExecutor(private val context: Context, private val store: RuleStore) {
         // The copy is what keeps the notification visible while it stops making noise. Low
         // importance means no sound, no vibration and no heads-up, and it stays in the shade.
         postCopy(event, event.title, event.text, quiet = true)
+        if (store.muteMode == RuleStore.MUTE_HIGH) {
+            return if (quietPhone()) {
+                "muted, and the phone quietened for 30s"
+            } else {
+                "muted; Do Not Disturb access is off, so the phone stayed as it was"
+            }
+        }
         return "muted, kept in the shade"
+    }
+
+    /**
+     * The "high" mute: Do Not Disturb for 30 seconds, then back to whatever it was. It is the only
+     * lever that stops an alert already on its way from the app itself, and it needs its own
+     * permission; without it the mute still runs and the history says so.
+     */
+    private fun quietPhone(): Boolean {
+        if (!manager.isNotificationPolicyAccessGranted) return false
+        val before = manager.currentInterruptionFilter
+        manager.setInterruptionFilter(android.app.NotificationManager.INTERRUPTION_FILTER_NONE)
+        handler.postDelayed({ manager.setInterruptionFilter(before) }, 30_000L)
+        return true
     }
 
     private fun dismiss(event: NotificationEvent): String {

@@ -43,6 +43,7 @@ object RuleJson {
             }
         }.orEmpty(),
         disabledUntil = if (json.has("disabledUntil")) json.optLong("disabledUntil") else null,
+        expiresAt = if (json.has("expiresAt")) json.optLong("expiresAt") else null,
     )
 
     fun ruleTo(rule: Rule): JSONObject = JSONObject()
@@ -54,6 +55,7 @@ object RuleJson {
         .put("conditions", conditionsTo(rule.conditions))
         .put("actions", JSONArray().apply { rule.actions.forEach { put(actionTo(it)) } })
         .apply { rule.disabledUntil?.let { put("disabledUntil", it) } }
+        .apply { rule.expiresAt?.let { put("expiresAt", it) } }
 
     fun filterFrom(json: JSONObject): Filter? {
         val children = json.optJSONArray("children")

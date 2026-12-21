@@ -100,6 +100,46 @@ The cost of a copy, said plainly: the app's own buttons are gone unless the copy
 tapping the copy opens the app rather than that conversation. Notifications that are group
 summaries are skipped, because cancelling a summary can take its children with it.
 
+### The mute path, step by step
+
+1. The listener is handed the notification, after the app has posted it.
+2. The engine decides `mute`.
+3. `NotificationManager.cancel` removes the app's notification.
+4. A copy is posted on `uncomplace.quiet`, importance low: no sound, no vibration, no heads-up.
+5. On `high`, Do Not Disturb is switched on for 30 seconds and then put back.
+
+### Mute modes
+
+| Mode | What it adds | Needs |
+| --- | --- | --- |
+| `default` | The quiet copy | Post notifications |
+| `high` | Do Not Disturb for 30 seconds around the mute | Post notifications + Do Not Disturb access |
+
+BuzzKill lists three modes (`low`, `default`, `high`). `low` there means "ask the system to mute
+it"; Android has no such call, so here `low` and `default` do the same thing and the setting offers
+the two that differ. Saying otherwise would be inventing a difference.
+
+### What to check on the first device pass
+
+Expectations, not results: none of this has run on a phone.
+
+- **The sound may already have played.** The listener is handed the notification after it is
+  posted, so on a fast device the alert can land before the cancel. If it does, the honest fix is
+  the `high` mode, which quietens the phone around the mute.
+- **Some OEMs re-alert on a repost.** If the copy buzzes, the channel's importance is being
+  overridden by the skin. Check Settings → Apps → uncomplace → Notifications → Quiet rules.
+- **Group summaries.** Summaries are skipped on purpose (cancelling one can take its children), so
+  muting a child may not stop the summary's own alert.
+- **Conversations.** On Android 11+ a messaging app's conversation notification may be re-posted
+  by the app when cancelled; the rule will mute the repost too, but it can flicker.
+- **Do Not Disturb.** `high` needs Do Not Disturb access; on MIUI and One UI the restore to the
+  previous filter is the part to watch, since a skin can keep DND on.
+- **Clear all.** A quiet copy is swipeable and goes with "Clear all", which is intended: the rule
+  mutes, it does not keep.
+
+The first rule to try is the built-in one: Settings → Notification rules → Mute an app for 10
+minutes. It is one app, one mute, and it switches itself off, so a wrong result is easy to undo.
+
 ## What is not tested
 
 Nothing here has run on a phone. The engine, the matcher, the JSON and the store are covered by 33

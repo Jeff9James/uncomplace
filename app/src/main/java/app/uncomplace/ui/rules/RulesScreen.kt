@@ -1,6 +1,7 @@
 package app.uncomplace.ui.rules
 
 import android.content.Intent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,13 +44,18 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.uncomplace.R
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.LauncherRepository
 import app.uncomplace.notify.RuleService
 import app.uncomplace.rules.Action
 import app.uncomplace.rules.ActionType
 import app.uncomplace.rules.Conditions
 import app.uncomplace.rules.Filter
 import app.uncomplace.rules.MatchOp
+import app.uncomplace.rules.QuickRules
 import app.uncomplace.rules.Rule
 import app.uncomplace.rules.RuleJson
 import app.uncomplace.rules.RuleStore
@@ -71,6 +78,7 @@ fun RulesScreen(onBack: () -> Unit) {
     var editing by remember { mutableStateOf<Rule?>(null) }
     var showJson by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showAppPicker by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -174,6 +182,20 @@ fun RulesScreen(onBack: () -> Unit) {
                 )
             }
 
+            item {
+                // The first rule anyone wants, in one tap: this app, ten minutes, then off.
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.rules_quick_mute)) },
+                    supportingContent = {
+                        Text(
+                            stringResource(R.string.rules_quick_mute_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().clickable { showAppPicker = true },
+                )
+            }
+
             item { HorizontalDivider() }
 
             if (store.rules.isEmpty()) {
@@ -231,6 +253,40 @@ fun RulesScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showAppPicker) {
+        var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
+        LaunchedEffect(Unit) {
+            apps = withContext(Dispatchers.IO) { LauncherRepository(context).loadApps() }
+        }
+        AlertDialog(
+            onDismissRequest = { showAppPicker = false },
+            confirmButton = {
+                TextButton(onClick = { showAppPicker = false }) {
+                    Text(stringResource(R.string.rules_cancel))
+                }
+            },
+            title = { Text(stringResource(R.string.rules_quick_mute)) },
+            text = {
+                Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    apps.forEach { app ->
+                        ListItem(
+                            headlineContent = { Text(app.label) },
+                            supportingContent = {
+                                Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+                            },
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                val now = System.currentTimeMillis()
+                                val rule = QuickRules.muteApp(app.packageName, app.label, QuickRules.TEN_MINUTES, now)
+                                if (store.rule(rule.id) == null) store.add(rule) else store.update(rule)
+                                showAppPicker = false
+                            },
+                        )
+                    }
+                }
+            },
+        )
     }
 
     editing?.let { rule ->
