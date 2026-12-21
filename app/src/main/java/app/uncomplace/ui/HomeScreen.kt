@@ -136,6 +136,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.LocalThemeset
+import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.ui.theme.Motion
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -152,13 +153,13 @@ fun HomeScreen(
     state: HomeUiState,
     settings: SettingsStore,
     widgets: WidgetStore,
-    json: JsonStore,
     frameStats: FrameStats,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onSetAsDefault: () -> Unit,
     onOpenAppInfo: (InstalledApp) -> Unit,
     onUninstall: (InstalledApp) -> Unit,
     onBindWidget: (Int, AppWidgetProviderInfo) -> Unit = { _, _ -> },
+    json: JsonStore? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -222,7 +223,10 @@ fun HomeScreen(
     // What the enabled modifications change, read once per change to the library. A mod is an
     // overlay over this install, so nothing below is written anywhere: turning it off is all
     // there is to undoing it.
-    val overlay = remember(json.items) { ModOverlay.of(json.of(JsonKind.MOD)) }
+    // A caller that does not pass a library (a preview, a test) still gets a working home screen:
+    // the store is this app's own storage, and an empty one changes nothing.
+    val jsonStore = json ?: remember(context) { JsonStore(context) }
+    val overlay = remember(jsonStore.items) { ModOverlay.of(jsonStore.of(JsonKind.MOD)) }
     val columns = overlay.gridColumns
         ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
     val wallpaperBlur = overlay.wallpaperBlur ?: themeset.wallpaper.blur
@@ -240,8 +244,10 @@ fun HomeScreen(
     }
 
     // The JSON documents that are on: features and apps as tiles, widgets above the app grid.
-    val jsonTiles = remember(json.items) { json.enabled(JsonKind.APP) + json.enabled(JsonKind.FEATURE) }
-    val jsonWidgets = remember(json.items) { json.enabled(JsonKind.WIDGET) }
+    val jsonTiles = remember(jsonStore.items) {
+        jsonStore.enabled(JsonKind.APP) + jsonStore.enabled(JsonKind.FEATURE)
+    }
+    val jsonWidgets = remember(jsonStore.items) { jsonStore.enabled(JsonKind.WIDGET) }
     val jsonFacts = rememberJsonFacts(state.apps.size)
     val jsonThemes = LocalThemesetStore.current
     var openJsonApp by remember { mutableStateOf<app.uncomplace.json.JsonItem?>(null) }
@@ -574,7 +580,7 @@ fun HomeScreen(
                 SettingsScreen(
                     settings = settings,
                     frameStats = frameStats,
-                    json = json,
+                    json = jsonStore,
                     appsCount = state.apps.size,
                     onBack = { showSettings = false },
                     // The theme picker previews the home screen with the icons already in hand,
@@ -594,7 +600,7 @@ fun HomeScreen(
             JsonAppScreen(
                 item = item,
                 appsCount = state.apps.size,
-                store = json,
+                store = jsonStore,
                 settings = settings,
                 themes = jsonThemes,
                 onClose = { openJsonApp = null },

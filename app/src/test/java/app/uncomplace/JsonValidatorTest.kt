@@ -1,0 +1,240 @@
+package app.uncomplace
+
+import app.uncomplace.json.Bindings
+import app.uncomplace.json.Facts
+import app.uncomplace.json.JsonDocs
+import app.uncomplace.json.JsonModel
+import app.uncomplace.json.JsonResult
+import app.uncomplace.json.Severity
+import app.uncomplace.json.UiNode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * The validator is the whole promise of a paste-in runtime: a document that was written by a model
+ * has to be checked before it can change anything, and the check has to name the field that is
+ * wrong. These tests are the check's own contract, one per way a document can be wrong.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class JsonValidatorTest {
+
+    private fun validate(json: String): JsonResult = JsonDocs.validate(json)
+
+    private fun errors(json: String): List<String> =
+        validate(json).errors.map { it.render() }
+
+    private val goodWidget = """
+        {"schemaVersion":1,"kind":"widget","id":"status","name":"Status","content":
+          {"type":"column","gap":6,"children":[
+            {"type":"text","text":"{clock.time}","size":34,"bold":true},
+            {"type":"progress","bind":"battery.level","height":6},
+            {"type":"text","text":"{battery.level}% · {battery.charging}","size":11,"color":"muted"}
+          ]}}
+    """.trimIndent()
+
+    @Test
+    fun aGoodWidgetValidatesAndKeepsItsNodes() {
+        val result = validate(goodWidget)
+        assertTrue(result.errors.map { it.render() }.toString(), result.ok)
+        val model = result.model as JsonModel.Widget
+        assertEquals("status", model.id)
+        val column = model.content as UiNode.Column
+        assertEquals(3, column.children.size)
+        assertEquals(34, (column.children[0] as UiNode.Text).size)
+    }
+
+    @Test
+    fun aBindingThatIsNotReadByThisPhoneIsAnErrorAtTheTextThatUsedIt() {
+        val json = """
+            {"kind":"widget","id":"bad","content":
+              {"type":"text","text":"{weather.temperature}"}}
+        """.trimIndent()
+        val result = validate(json)
+        assertFalse(result.ok)
+        assertTrue(
+            result.errors.toString(),
+            result.errors.any { it.path == "content.text" && it.message.contains("weather.temperature") },
+        )
+    }
+
+    @Test
+    fun aNodeTypeOutsideTheVocabularyIsRefused() {
+        val json = """{"kind":"widget","id":"bad","content":{"type":"canvas"}}"""
+        val result = validate(json)
+        assertFalse(result.ok)
+        assertTrue(result.errors.toString(), result.errors.any { it.path == "content.type" })
+    }
+
+    @Test
+    fun anActionOutsideTheVocabularyIsRefused() {
+        val json = """
+            {"kind":"feature","id":"f","actions":[{"type":"reboot"}]}
+        """.trimIndent()
+        val result = validate(json)
+        assertFalse(result.ok)
+        assertTrue(result.errors.toString(), result.errors.any { it.path == "actions[0].type" })
+    }
+
+    @Test
+    fun aFeatureNeedsAtLeastOneAction() {
+        val json = """{"kind":"feature","id":"f","name":"F"}"""
+        assertTrue(errors(json).toString(), errors(json).any { it.startsWith("actions") })
+    }
+
+    @Test
+    fun aDocumentThatIsNotJsonSaysSoInsteadOfCrashing() {
+        val result = validate("not json at all")
+        assertFalse(result.ok)
+        assertEquals(1, result.errors.size)
+        assertTrue(result.errors.first().message.contains("not a JSON object"))
+    }
+
+    @Test
+    fun aKindOutsideTheFiveIsRefused() {
+        val result = validate("""{"kind":"screensaver","id":"x"}""")
+        assertFalse(result.ok)
+        assertEquals("kind", result.errors.first().path)
+    }
+
+    @Test
+    fun anIdIsRequiredAndIsChecked() {
+        assertTrue(errors("""{"kind":"widget","id":"","content":{"type":"spacer"}}""").any { it.startsWith("id") })
+        assertTrue(errors("""{"kind":"widget","id":"a b","content":{"type":"spacer"}}""").any { it.startsWith("id") })
+    }
+
+    @Test
+    fun aWidgetDeeperThanTheLimitIsRefused() {
+        // Nine nested columns is one more than the renderer will accept.
+        var node = """{"type":"spacer"}"""
+        repeat(9) { node = """{"type":"column","children":[$node]}""" }
+        val result = validate("""{"kind":"widget","id":"deep","content":$node}""")
+        assertFalse(result.ok)
+        assertTrue(result.errors.toString(), result.errors.any { it.message.contains("deeper") })
+    }
+
+    @Test
+    fun aWidgetWithMoreNodesThanTheLimitIsRefused() {
+        val children = (0 until 121).joinToString(",") { """{"type":"spacer"}""" }
+        val json = """{"kind":"widget","id":"big","content":{"type":"column","children":[$children]}}"""
+        val result = validate(json)
+        assertFalse(result.ok)
+        assertTrue(result.errors.toString(), result.errors.any { it.message.contains("120") })
+    }
+
+    @Test
+    fun aModificationOfTheInstalledCopyIsAccepted() {
+        val json = """
+            {"kind":"mod","id":"tidy","name":"Tidy","ops":[
+              {"op":"hide","package":"com.example.news"},
+              {"op":"rename","package":"com.example.bank","label":"Bank"},
+              {"op":"setting","key":"wallpaperBlur","value":"false"}
+            ]}
+        """.trimIndent()
+        val result = validate(json)
+        assertTrue(result.errors.toString(), result.ok)
+        assertEquals(3, (result.model as JsonModel.Mod).ops.size)
+    }
+
+    @Test
+    fun aModificationOperationOutsideTheVocabularyIsRefused() {
+        val json = """{"kind":"mod","id":"m","ops":[{"op":"delete","package":"com.x"}]}"""
+        assertTrue(errors(json).toString(), errors(json).any { it.contains("hide, rename or setting") })
+    }
+
+    @Test
+    fun aThemeWithoutAPaletteIsRefused() {
+        val json = """{"kind":"theme","id":"t","name":"T"}"""
+        assertTrue(errors(json).toString(), errors(json).any { it.startsWith("palette") })
+    }
+
+    @Test
+    fun aThemeWithAMalformedColourIsRefused() {
+        val json = """
+            {"kind":"theme","id":"t","palette":{"background":"blue","onSurface":"#FFF","primary":"#123456"}}
+        """.trimIndent()
+        assertTrue(errors(json).toString(), errors(json).any { it.startsWith("palette.background") })
+    }
+
+    @Test
+    fun anAppWhoseNavigationNamesAScreenThatDoesNotExistIsRefused() {
+        val json = """
+            {"kind":"app","id":"a","name":"A","capabilities":["app.state"],"start":"main",
+             "screens":[{"id":"main","content":{"type":"column","tap":[
+               {"type":"nav","screen":"nowhere"}],"children":[{"type":"text","text":"hi"}]}}]}
+        """.trimIndent()
+        val result = validate(json)
+        assertFalse(result.ok)
+        assertTrue(result.errors.toString(), result.errors.any { it.message.contains("nowhere") })
+    }
+
+    @Test
+    fun anAppWhoseActionNeedsACapabilityItDidNotDeclareIsRefused() {
+        val json = """
+            {"kind":"app","id":"a","name":"A","capabilities":[],"start":"main",
+             "screens":[{"id":"main","content":{"type":"column","tap":[
+               {"type":"launch","package":"com.example"}],"children":[{"type":"text","text":"hi"}]}}]}
+        """.trimIndent()
+        val result = validate(json)
+        assertFalse(result.ok)
+        assertTrue(result.errors.toString(), result.errors.any { it.message.contains("apps.launch") })
+    }
+
+    @Test
+    fun anAppThatDeclaresItsCapabilityIsAcceptedAndKeepsItsScreens() {
+        val json = """
+            {"kind":"app","id":"a","name":"A","capabilities":["apps.launch"],"start":"main",
+             "state":{"count":"0"},
+             "screens":[
+               {"id":"main","title":"Main","content":{"type":"column","tap":[
+                 {"type":"launch","package":"com.example"}],
+                 "children":[{"type":"text","text":"{state.count}"}]}}
+             ]}
+        """.trimIndent()
+        val result = validate(json)
+        assertTrue(result.errors.toString(), result.ok)
+        val model = result.model as JsonModel.App
+        assertEquals("main", model.start)
+        assertEquals("0", model.state["count"])
+        assertEquals(1, model.capabilities.size)
+    }
+
+    @Test
+    fun anUnknownCapabilityIsRefusedRatherThanIgnored() {
+        val json = """
+            {"kind":"app","id":"a","capabilities":["camera.raw"],"start":"main",
+             "screens":[{"id":"main","content":{"type":"spacer"}}]}
+        """.trimIndent()
+        assertTrue(errors(json).toString(), errors(json).any { it.contains("camera.raw") })
+    }
+
+    @Test
+    fun stateOnlyExistsInsideAnApp() {
+        val json = """
+            {"kind":"widget","id":"w","content":{"type":"column","tap":[
+              {"type":"state","key":"k","value":"v"}],"children":[{"type":"text","text":"hi"}]}}
+        """.trimIndent()
+        assertTrue(errors(json).toString(), errors(json).any { it.contains("only exists inside an app") })
+    }
+
+    @Test
+    fun aMissingFieldIsANoteNotAFailure() {
+        val result = validate("""{"kind":"widget","id":"w","content":{"type":"spacer"}}""")
+        assertTrue(result.errors.toString(), result.ok)
+        assertTrue(result.warnings.any { it.path == "name" && it.severity == Severity.WARNING })
+    }
+
+    @Test
+    fun everyBindingTheSchemaAdvertisesResolvesOnAFreshSnapshot() {
+        val facts = Facts()
+        Bindings.ALL.forEach { binding ->
+            assertNotNull("$binding did not resolve", facts.resolve(binding))
+        }
+    }
+}

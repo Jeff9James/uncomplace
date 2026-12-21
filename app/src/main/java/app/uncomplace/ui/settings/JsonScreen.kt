@@ -97,7 +97,7 @@ fun JsonScreen(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("JSON") },
+                title = { Text(stringResource(R.string.json_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -115,8 +115,7 @@ fun JsonScreen(
         ) {
             item {
                 Text(
-                    text = "Everything here is a document. A model writes it, you paste it, and " +
-                        "it changes this install of uncomplace and nothing else.",
+                    text = stringResource(R.string.json_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -124,15 +123,15 @@ fun JsonScreen(
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    TextButton(onClick = { pasting = true }) { Text("Paste JSON") }
-                    TextButton(onClick = { prompting = true }) { Text("Get a prompt") }
+                    TextButton(onClick = { pasting = true }) { Text(stringResource(R.string.json_paste)) }
+                    TextButton(onClick = { prompting = true }) { Text(stringResource(R.string.json_get_prompt)) }
                 }
             }
             if (store.canUndo()) {
                 item {
                     ListItem(
                         modifier = Modifier.clickable {
-                            if (store.undo()) message = "Undone: " + (store.undoLabel ?: "last change")
+                            if (store.undo()) message = context.getString(R.string.json_undo_done, store.undoLabel ?: "")
                         },
                         supportingContent = {
                             Text(
@@ -140,9 +139,9 @@ fun JsonScreen(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         },
-                        trailingContent = { Text("Undo", color = MaterialTheme.colorScheme.primary) },
+                        trailingContent = { Text(stringResource(R.string.json_undo), color = MaterialTheme.colorScheme.primary) },
                     ) {
-                        Text("Undo the last change", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.json_undo_row), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -177,9 +176,7 @@ fun JsonScreen(
             item { HorizontalDivider(modifier = Modifier.padding(top = 16.dp)) }
             item {
                 Text(
-                    text = "A document can only draw what this launcher can read, and can only do " +
-                        "what the vocabulary allows. An app asks for capabilities, and you grant " +
-                        "them one app at a time; the Android permission stays with uncomplace.",
+                    text = stringResource(R.string.json_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -199,8 +196,8 @@ fun JsonScreen(
                     // one theme pipeline and not two.
                     val imported = themes?.import(item.json)
                     message = imported?.fold(
-                        onSuccess = { "Applied " + it.name },
-                        onFailure = { "Kept, but the theme was refused: " + it.message },
+                        onSuccess = { context.getString(R.string.json_applied, it.name) },
+                        onFailure = { context.getString(R.string.json_kept_theme_refused, it.message) },
                     ) ?: "Kept " + item.name
                 } else {
                     message = "Applied " + item.name
@@ -215,7 +212,7 @@ fun JsonScreen(
             onDismiss = { prompting = false },
             onCopy = { text ->
                 clipboard.setText(AnnotatedString(text))
-                message = "Prompt copied. Paste it into any model."
+                message = context.getString(R.string.json_prompt_copied)
                 prompting = false
             },
         )
@@ -249,31 +246,31 @@ fun JsonScreen(
                             item = item,
                             facts = facts,
                             onAction = { actions ->
-                                message = "This preview does not run actions: " + actions.size + " here"
+                                message = context.getString(R.string.json_preview_no_actions, actions.size)
                             },
                         )
                         is JsonModel.Feature -> Text(
-                            "Actions: " + model.actions.joinToString(", ") { it.javaClass.simpleName },
+                            stringResource(R.string.json_actions, model.actions.joinToString(", ") { it.javaClass.simpleName }),
                             style = MaterialTheme.typography.bodySmall,
                         )
                         is JsonModel.Mod -> Text(
-                            "Operations: " + model.ops.size,
+                            stringResource(R.string.json_operations, model.ops.size),
                             style = MaterialTheme.typography.bodySmall,
                         )
                         is JsonModel.Theme -> Text(
-                            "A theme. Applied through the theme picker, so its preview is there.",
+                            stringResource(R.string.json_theme_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                         is JsonModel.App -> Text(
-                            "Screens: " + model.screens.joinToString(", ") { it.id },
+                            stringResource(R.string.json_screens, model.screens.joinToString(", ") { it.id }),
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        null -> Text("This document no longer reads.")
+                        null -> Text(stringResource(R.string.json_no_longer_reads))
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { previewItem = null }) { Text("Close") }
+                TextButton(onClick = { previewItem = null }) { Text(stringResource(R.string.json_close)) }
             },
         )
     }
@@ -281,7 +278,7 @@ fun JsonScreen(
     message?.let { text ->
         AlertDialog(
             onDismissRequest = { message = null },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(R.string.json_ok)) } },
             text = { Text(text) },
         )
     }
@@ -297,13 +294,16 @@ private fun SectionTitle(title: String, count: Int) {
     )
 }
 
-private fun emptyNote(kind: JsonKind): String = when (kind) {
-    JsonKind.FEATURE -> "No features yet. Get a prompt, ask a model for one, paste it back."
-    JsonKind.WIDGET -> "No JSON widgets yet. A widget here can only show what this phone reads."
-    JsonKind.THEME -> "No pasted themes. Built-in themes are in Appearance, Theme."
-    JsonKind.MOD -> "No modifications. A mod changes this install, and turning it off restores it."
-    JsonKind.APP -> "No JSON apps yet. An app is screens, actions and the capabilities it asks for."
-}
+@Composable
+private fun emptyNote(kind: JsonKind): String = stringResource(
+    when (kind) {
+        JsonKind.FEATURE -> R.string.json_empty_feature
+        JsonKind.WIDGET -> R.string.json_empty_widget
+        JsonKind.THEME -> R.string.json_empty_theme
+        JsonKind.MOD -> R.string.json_empty_mod
+        JsonKind.APP -> R.string.json_empty_app
+    },
+)
 
 @Composable
 private fun JsonItemRow(
@@ -330,9 +330,9 @@ private fun JsonItemRow(
         trailingContent = {
             Row {
                 if (item.kind == JsonKind.APP) {
-                    TextButton(onClick = onCapabilities) { Text("Access") }
+                    TextButton(onClick = onCapabilities) { Text(stringResource(R.string.json_access)) }
                 }
-                TextButton(onClick = onRemove) { Text("Delete") }
+                TextButton(onClick = onRemove) { Text(stringResource(R.string.json_delete)) }
             }
         },
     ) {
@@ -357,7 +357,7 @@ private fun PasteDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Paste a document") },
+        title = { Text(stringResource(R.string.json_paste_title)) },
         text = {
             Column(
                 modifier = Modifier
@@ -379,7 +379,7 @@ private fun PasteDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = { result = JsonDocs.validate(text) }) {
-                    Text("Check")
+                    Text(stringResource(R.string.json_check))
                 }
                 result?.let { checked ->
                     Text(checked.summary, style = MaterialTheme.typography.titleSmall)
@@ -413,7 +413,7 @@ private fun PasteDialog(
                         }
                         if (model is JsonModel.App) {
                             Text(
-                                "· capabilities: " + model.capabilities.joinToString(", ") { it.id },
+                                stringResource(R.string.json_capabilities, model.capabilities.joinToString(", ") { it.id }),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -432,25 +432,32 @@ private fun PasteDialog(
                         checked,
                     )
                 },
-            ) { Text("Apply") }
+            ) { Text(stringResource(R.string.json_apply)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.json_cancel)) }
         },
     )
 }
 
+@Composable
 private fun describe(action: app.uncomplace.json.JsonAction): String = when (action) {
-    is app.uncomplace.json.JsonAction.Launch -> "opens " + action.packageName
-    is app.uncomplace.json.JsonAction.Open -> "opens " + action.url
-    is app.uncomplace.json.JsonAction.OpenSettings -> "opens Android's " + action.screen + " settings"
-    is app.uncomplace.json.JsonAction.ApplyTheme -> "applies the theme " + action.id
-    is app.uncomplace.json.JsonAction.SetSetting -> "sets " + action.key + " to " + action.value
-    is app.uncomplace.json.JsonAction.Toast -> "says: " + action.text
-    is app.uncomplace.json.JsonAction.Notify -> "notifies: " + action.title
-    is app.uncomplace.json.JsonAction.SetState -> "stores " + action.key
-    is app.uncomplace.json.JsonAction.Navigate -> "goes to " + action.screen
-    app.uncomplace.json.JsonAction.Close -> "closes"
+    is app.uncomplace.json.JsonAction.Launch ->
+        stringResource(R.string.json_action_launch, action.packageName)
+    is app.uncomplace.json.JsonAction.Open -> stringResource(R.string.json_action_open, action.url)
+    is app.uncomplace.json.JsonAction.OpenSettings ->
+        stringResource(R.string.json_action_settings, action.screen)
+    is app.uncomplace.json.JsonAction.ApplyTheme ->
+        stringResource(R.string.json_action_theme, action.id)
+    is app.uncomplace.json.JsonAction.SetSetting ->
+        stringResource(R.string.json_action_setting, action.key, action.value)
+    is app.uncomplace.json.JsonAction.Toast -> stringResource(R.string.json_action_toast, action.text)
+    is app.uncomplace.json.JsonAction.Notify ->
+        stringResource(R.string.json_action_notify, action.title)
+    is app.uncomplace.json.JsonAction.SetState -> stringResource(R.string.json_action_state, action.key)
+    is app.uncomplace.json.JsonAction.Navigate ->
+        stringResource(R.string.json_action_nav, action.screen)
+    app.uncomplace.json.JsonAction.Close -> stringResource(R.string.json_action_close)
 }
 
 /** The prompt side: pick the case, say what you want, copy what comes out. */
@@ -465,7 +472,7 @@ private fun PromptDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Get a prompt") },
+        title = { Text(stringResource(R.string.json_get_prompt)) },
         text = {
             Column(
                 modifier = Modifier
@@ -489,7 +496,7 @@ private fun PromptDialog(
                     value = wish,
                     onValueChange = { wish = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("What I want") },
+                    label = { Text(stringResource(R.string.json_what_i_want)) },
                     minLines = 2,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -508,10 +515,10 @@ private fun PromptDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCopy(prompt) }) { Text("Copy the prompt") }
+            TextButton(onClick = { onCopy(prompt) }) { Text(stringResource(R.string.json_copy_prompt)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.json_cancel)) }
         },
     )
 }
@@ -537,9 +544,9 @@ private fun CapabilityDialog(
     ) { allowed ->
         if (allowed) {
             store.grant(model.id, Capability.NOTIFY)
-            onMessage("Android allowed notifications, and " + model.name + " may use them.")
+            onMessage(context.getString(R.string.json_notifications_allowed, model.name))
         } else {
-            onMessage("Android refused notifications, so this capability stays off.")
+            onMessage(context.getString(R.string.json_notifications_refused))
         }
     }
 
@@ -554,8 +561,10 @@ private fun CapabilityDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Text(
-                    text = "Declared by the document: " +
+                    text = stringResource(
+                        R.string.json_declared,
                         model.capabilities.joinToString(", ") { it.id },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -595,12 +604,12 @@ private fun CapabilityDialog(
                     onClick = {
                         store.revokeAll(model.id)
                         store.clearState(model.id)
-                        onMessage("Access cleared for " + model.name)
+                        onMessage(context.getString(R.string.json_access_cleared, model.name))
                     },
-                ) { Text("Clear access and data") }
+                ) { Text(stringResource(R.string.json_clear_access)) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.json_done)) } },
     )
 }
 

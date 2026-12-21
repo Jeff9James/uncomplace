@@ -1,0 +1,84 @@
+package app.uncomplace
+
+import app.uncomplace.json.Bindings
+import app.uncomplace.json.JsonDocs
+import app.uncomplace.json.JsonKind
+import app.uncomplace.json.PromptBook
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * The prompt is the half of the feature that lives outside the app, so it has to carry the same
+ * vocabulary the validator enforces. A prompt that tells a model about a node the renderer does
+ * not have is a prompt that produces documents this app refuses, which is the failure mode worth
+ * testing: the schema and the check drifting apart.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class JsonPromptTest {
+
+    @Test
+    fun everyPromptNamesItsKindAndAsksForOneJsonObject() {
+        PromptBook.kinds.forEach { kind ->
+            val prompt = PromptBook.prompt(kind, "a thing")
+            assertTrue("$kind missing kind id", prompt.contains("\"kind\": \"${kind.id}\""))
+            assertTrue("$kind missing the one-object rule", prompt.contains("Reply with one JSON object"))
+        }
+    }
+
+    @Test
+    fun theWidgetPromptCarriesEveryBindingTheValidatorAccepts() {
+        val prompt = PromptBook.prompt(JsonKind.WIDGET, "")
+        Bindings.ALL.forEach { binding ->
+            assertTrue("$binding missing from the widget prompt", prompt.contains(binding))
+        }
+    }
+
+    @Test
+    fun theFeaturePromptCarriesEverySettingScreenAndKey() {
+        val prompt = PromptBook.prompt(JsonKind.FEATURE, "")
+        JsonDocs.SETTINGS_SCREENS.forEach { assertTrue("$it missing", prompt.contains(it)) }
+        JsonDocs.SETTING_KEYS.forEach { assertTrue("$it missing", prompt.contains(it)) }
+    }
+
+    @Test
+    fun theAppPromptCarriesEveryCapabilityId() {
+        val prompt = PromptBook.prompt(JsonKind.APP, "")
+        app.uncomplace.json.Capability.ALL_IDS.forEach {
+            assertTrue("$it missing from the app prompt", prompt.contains(it))
+        }
+    }
+
+    @Test
+    fun theUsersOwnWordsArriveLastUnderTheirOwnHeading() {
+        val prompt = PromptBook.prompt(JsonKind.FEATURE, "a tile that opens my bank")
+        assertTrue(prompt.contains("WHAT I WANT"))
+        assertTrue(prompt.contains("a tile that opens my bank"))
+        assertTrue(
+            prompt.indexOf("WHAT I WANT") > prompt.indexOf("VOCABULARY"),
+        )
+    }
+
+    @Test
+    fun anEmptyWishStillProducesAPromptWithASlot() {
+        val prompt = PromptBook.prompt(JsonKind.THEME, "   ")
+        assertTrue(prompt.contains("write what you want here"))
+        assertFalse(prompt.isBlank())
+    }
+
+    @Test
+    fun everyExampleInTheBookIsADocumentTheValidatorAccepts() {
+        PromptBook.kinds.forEach { kind ->
+            val example = PromptBook.example(kind)
+            val result = JsonDocs.validate(example)
+            assertTrue(
+                "$kind example was refused: " + result.errors.joinToString { it.render() },
+                result.ok,
+            )
+        }
+    }
+}

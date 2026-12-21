@@ -62,12 +62,14 @@ import java.util.Locale
 fun SettingsScreen(
     settings: SettingsStore,
     frameStats: FrameStats,
-    json: JsonStore,
-    appsCount: Int,
     onBack: () -> Unit,
     previewApps: List<InstalledApp> = emptyList(),
+    json: JsonStore? = null,
+    appsCount: Int = 0,
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val jsonStore = json ?: remember(context) { JsonStore(context) }
     var showThemes by remember { mutableStateOf(false) }
     var showJson by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
@@ -77,7 +79,7 @@ fun SettingsScreen(
 
     if (showJson) {
         JsonScreen(
-            store = json,
+            store = jsonStore,
             settings = settings,
             themes = themesetStore,
             appsCount = appsCount,
@@ -241,26 +243,26 @@ fun SettingsScreen(
                 )
             }
 
-            item { SectionHeader("JSON") }
+            item { SectionHeader(stringResource(R.string.json_title)) }
             item {
                 ListItem(
                     modifier = Modifier.clickable { showJson = true },
                     supportingContent = {
                         Text(
-                            text = "Widgets, features, themes, modifications and apps, as documents a model writes.",
+                            text = stringResource(R.string.json_section_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
                     trailingContent = {
                         Text(
-                            text = json.items.size.toString(),
+                            text = jsonStore.items.size.toString(),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
                 ) {
                     Text(
-                        text = "JSON",
+                        text = stringResource(R.string.json_row),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

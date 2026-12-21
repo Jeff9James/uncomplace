@@ -554,7 +554,7 @@ object JsonDocs {
         val iconApp = root.optString("iconApp").trim().takeIf { it.isNotBlank() }
         // Actions may only reach a screen that exists, and may only use what the app declared.
         walk(screens) { node ->
-            node.tap.forEach { action ->
+            node.tapActions().forEach { action ->
                 if (action is JsonAction.Navigate && screens.none { it.id == action.screen }) {
                     errors += JsonIssue("screens", "a tap navigates to \"${action.screen}\", which is not a screen")
                 }
@@ -576,6 +576,14 @@ object JsonDocs {
             childrenOf(node).forEach(::visitNode)
         }
         screens.forEach { visitNode(it.content) }
+    }
+
+    /** The actions a node runs when it is tapped; only containers carry them. */
+    fun UiNode.tapActions(): List<JsonAction> = when (this) {
+        is UiNode.Box -> tap
+        is UiNode.Row -> tap
+        is UiNode.Column -> tap
+        else -> emptyList()
     }
 
     fun childrenOf(node: UiNode): List<UiNode> = when (node) {
@@ -603,7 +611,13 @@ object JsonDocs {
             return UiNode.Spacer()
         }
         val weight = json.optDouble("weight", 0.0).toFloat().coerceIn(0f, 4f)
-        return when (val type = json.optString("type")) {
+        val type = json.optString("type")
+        // A tap on something that cannot be tapped is a document that looks alive and does
+        // nothing when pressed. Say so at the field rather than drawing a dead button.
+        if (json.has("tap") && type !in setOf("box", "row", "column")) {
+            errors += JsonIssue("$path.tap", "$type cannot be tapped; put the tap on a column or a box")
+        }
+        return when (type) {
             "text" -> {
                 val text = json.optString("text")
                 if (text.isBlank()) errors += JsonIssue("$path.text", "a text node needs text")

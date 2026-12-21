@@ -99,13 +99,15 @@ object PromptBook {
                 "- \"icon\" is the package whose icon the tile shows; leave it out to use the launcher's mark."
         JsonKind.WIDGET ->
             "- A widget's root is one node. Put the clock and the reading in one column.\n" +
-                "- Text may hold tokens like {battery.level}; every token must be a binding below."
+                "- Text may hold tokens like {battery.level}; every token must be a binding below.\n" +
+                "- A tap goes on a column, a row or a box, never on text."
         JsonKind.THEME ->
             "- A theme is the same object the app exports: palette is required, everything else falls back."
         JsonKind.MOD ->
             "- A modification never edits the APK, the store listing or the repository: only this install."
         JsonKind.APP ->
-            "- Every action a screen uses must have its capability declared in \"capabilities\".\n" +
+            "- A tap goes on a column, a row or a box, never on text.\n" +
+                "- Every action a screen uses must have its capability declared in \"capabilities\".\n" +
                 "- \"start\" must name a screen. \"nav\" may only name a screen that exists.\n" +
                 "- State keys are read in text as {state.key} and written with a state action."
     }
@@ -244,16 +246,15 @@ object PromptBook {
         """.trimIndent()
 
         JsonKind.APP -> """
-            {"schemaVersion":1,"kind":"app","id":"countdown","name":"Countdown",
-             "capabilities":["app.state"],
-             "state":{"days":"0"},
+            {"schemaVersion":1,"kind":"app","id":"power","name":"Power",
+             "capabilities":["launcher.settings"],
              "start":"main",
-             "screens":[{"id":"main","title":"Countdown","content":
-               {"type":"column","gap":12,"children":[
-                 {"type":"text","text":"{state.days} days","size":40,"bold":true},
-                 {"type":"row","gap":8,"children":[
-                   {"type":"text","text":"-1","size":20,"tap":[
-                     {"type":"state","key":"days","value":"todo"}]}
+             "screens":[{"id":"main","title":"Power","content":
+               {"type":"column","gap":10,"children":[
+                 {"type":"text","text":"{battery.level}% · {battery.charging}","size":28,"bold":true},
+                 {"type":"progress","bind":"battery.level","height":6},
+                 {"type":"column","tap":[{"type":"settings","screen":"battery"}],"children":[
+                   {"type":"text","text":"Battery settings","size":16,"color":"primary"}
                  ]}
                ]}}]}
         """.trimIndent()
