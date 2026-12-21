@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -78,6 +79,7 @@ import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlinx.coroutines.withContext
 
 /**
@@ -218,6 +220,24 @@ fun CapsuleScreen(
                 granted = CapsuleSystem.hasService(),
                 action = "Grant",
                 onAction = { CapsuleSystem.openAccessibilitySettings(context) },
+            )
+
+            // What the display actually reports, in dp, so a screenshot answers "why is it there"
+            // without a cable. This is the number the capsule is drawn from.
+            val cutout = CapsuleRuntime.cutout
+            val cutoutDensity = LocalDensity.current.density
+            Text(
+                text = if (cutout.isEmpty) {
+                    "This display reports no camera cutout, so the capsule sits below the status bar."
+                } else {
+                    "Camera cutout: ${(cutout.widthPx / cutoutDensity).roundToInt()} × " +
+                        "${(cutout.heightPx / cutoutDensity).roundToInt()} dp, top edge at " +
+                        "${(cutout.top / cutoutDensity).roundToInt()} dp. At Position 0 the " +
+                        "capsule's top edge is that same line."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
             Header("Shape")

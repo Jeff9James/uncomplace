@@ -82,7 +82,7 @@ class CapsuleLookTest {
     // ---- A8: the landscape layout ----------------------------------------------------------
 
     @Test
-    fun `a portrait phone keeps the pill under the cutout at the top centre`() {
+    fun `a portrait phone puts the pill's top edge on the cutout's top edge`() {
         val frame = CapsuleLandscape.frame(
             mode = CapsuleLandscapeMode.Edge,
             rotationDegrees = 0,
@@ -97,7 +97,26 @@ class CapsuleLookTest {
         )
         assertEquals(false, frame.fromStart)
         assertEquals(0, frame.xPx)
-        assertEquals(96, frame.yPx)
+        // The cutout's top edge, not its bottom: the 96 px gap he photographed is gone.
+        assertEquals(0, frame.yPx)
+    }
+
+    @Test
+    fun `a cutout that is not centred takes the pill with it`() {
+        val frame = CapsuleLandscape.frame(
+            mode = CapsuleLandscapeMode.Edge,
+            rotationDegrees = 0,
+            screenWidthPx = 1080,
+            screenHeightPx = 2400,
+            cutout = CapsuleCutout(100, 40, 220, 130),
+            density = 2f,
+            offsetXDp = 0,
+            offsetYDp = 0,
+            pillWidthPx = 319,
+            pillHeightPx = 82,
+        )
+        assertEquals(160 - 540, frame.xPx)
+        assertEquals(40, frame.yPx)
     }
 
     @Test

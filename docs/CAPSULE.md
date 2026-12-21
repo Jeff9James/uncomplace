@@ -73,7 +73,8 @@ and how it arrives, not which one is allowed to be open.
 
 ## Landscape (A8)
 
-In portrait the capsule hangs under the cutout at the top centre. On a phone on its side the same
+In portrait the capsule sits on the cutout: its top edge is the cutout's top edge, at the top
+centre. On a phone on its side the same
 cutout is on the left edge, halfway down, so the old build drew the pill where the camera was not
 and clamped a 344 dp portrait card into a 2400 px wide screen. `CapsuleLandscape` answers three
 questions as pure maths: which edge the cutout is on, where the pill goes (beside the camera, gap
@@ -165,9 +166,14 @@ about it, and what is still unknown:
   drawn over the keyguard on some OEM builds and not others, and One UI has its own rules. The code
   does not depend on it: if the window is hidden on the lock screen, the capsule is simply not
   there until the phone is unlocked. **Untested on his phone.**
-- **The camera cutout.** `display.cutout` is read on Android 10 and later; a device that reports no
-  cutout gets top 0 and the pill sits at the top edge. A punch-hole reports a cutout, so the pill
-  should clear the camera. **Untested on his phone.**
+- **The camera cutout is the floor.** The full cutout rect (left, top, right, bottom) is read from
+  the DisplayManager on every layout and again on every configuration change, so a rotation cannot
+  leave a stale rect behind. The capsule's top edge is the cutout's top edge, its centre is the
+  cutout's centre, and its width and height are the larger of the shape's own size and the cutout's.
+  At Position 0dp the two top edges are the same line, which is what "no gap, overlay them" means.
+  A device that reports no cutout falls back to the status bar's height and the capsule's own size,
+  and the Dynamic Island page prints the rect it read, in dp, so a screenshot says which case the
+  phone is in. **Untested on his phone.**
 - **Samsung killing the service.** One UI puts unused apps to sleep and can remove permissions from
   an app it thinks is unused. A foreground service survives that far better than a background one,
   but the person has to set uncomplace to **Unrestricted** battery usage (Settings → Battery →

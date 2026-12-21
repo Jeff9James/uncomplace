@@ -3,6 +3,7 @@ package app.uncomplace
 import app.uncomplace.capsule.CapsuleActivities
 import app.uncomplace.capsule.CapsuleActivity
 import app.uncomplace.capsule.CapsuleClock
+import app.uncomplace.capsule.CapsuleCutout
 import app.uncomplace.capsule.CapsuleGeometry
 import app.uncomplace.capsule.CapsuleGesture
 import app.uncomplace.capsule.CapsuleGestures
@@ -25,22 +26,88 @@ class CapsuleTest {
     }
 
     @Test
-    fun `collapsed capsule sits under the cutout and centred`() {
+    fun `the capsule's top edge is the cutout's top edge`() {
+        // A punch-hole 80 px wide and 66 px tall, 96 px from the top of the display.
+        val cutout = CapsuleCutout(left = 500, top = 96, right = 580, bottom = 162)
         val metrics = CapsuleGeometry.collapsed(
             density = 2.75f,
             shape = CapsuleShape.Pill,
             size = CapsuleSize.Medium,
             screenWidthPx = 1080,
-            cutoutTopPx = 96,
+            cutout = cutout,
             offsetXDp = 0,
-            offsetYDp = 6,
+            offsetYDp = 0,
         )
+        // Position 0: no gap. The top of the pill is the top of the cutout, not its bottom.
+        assertEquals(96, metrics.topPx)
         assertEquals(540, metrics.centerXPx)
-        assertEquals((96 + 6 * 2.75f).roundToInt(), metrics.topPx)
+        // A pill is wider and taller than a punch-hole, so it keeps its own size and covers it.
         assertEquals((116 * 2.75f).roundToInt(), metrics.widthPx)
         assertEquals((30 * 2.75f).roundToInt(), metrics.heightPx)
         // A pill's corner radius is half its height, so the ends are true semicircles.
         assertEquals(metrics.heightPx / 2, metrics.cornerPx)
+    }
+
+    @Test
+    fun `a shape smaller than the cutout grows to cover it`() {
+        val cutout = CapsuleCutout(left = 0, top = 40, right = 200, bottom = 160)
+        val metrics = CapsuleGeometry.collapsed(
+            density = 1f,
+            shape = CapsuleShape.Round,
+            size = CapsuleSize.Small,
+            screenWidthPx = 1080,
+            cutout = cutout,
+            offsetXDp = 0,
+            offsetYDp = 0,
+        )
+        assertTrue(metrics.widthPx >= 200)
+        assertTrue(metrics.heightPx >= 120)
+    }
+
+    @Test
+    fun `the notch bar is the cutout's own width and its own top`() {
+        val cutout = CapsuleCutout(left = 440, top = 30, right = 640, bottom = 110)
+        val metrics = CapsuleGeometry.collapsed(
+            density = 1f,
+            shape = CapsuleShape.Notch,
+            size = CapsuleSize.Medium,
+            screenWidthPx = 1080,
+            cutout = cutout,
+            offsetXDp = 0,
+            offsetYDp = 0,
+        )
+        assertEquals(200, metrics.widthPx)
+        assertEquals(30, metrics.topPx)
+    }
+
+    @Test
+    fun `position moves the capsule from the cutout, not from zero`() {
+        val cutout = CapsuleCutout(left = 0, top = 100, right = 80, bottom = 160)
+        val metrics = CapsuleGeometry.collapsed(
+            density = 2f,
+            shape = CapsuleShape.Pill,
+            size = CapsuleSize.Medium,
+            screenWidthPx = 1080,
+            cutout = cutout,
+            offsetXDp = 0,
+            offsetYDp = 6,
+        )
+        assertEquals((100 + 6 * 2f).roundToInt(), metrics.topPx)
+    }
+
+    @Test
+    fun `with no cutout the capsule keeps its own size and is centred`() {
+        val metrics = CapsuleGeometry.collapsed(
+            density = 2f,
+            shape = CapsuleShape.Pill,
+            size = CapsuleSize.Medium,
+            screenWidthPx = 1080,
+            cutout = CapsuleCutout(),
+            offsetXDp = 0,
+            offsetYDp = 0,
+        )
+        assertEquals((30 * 2f).roundToInt(), metrics.heightPx)
+        assertEquals(540, metrics.centerXPx)
     }
 
     @Test
@@ -50,7 +117,7 @@ class CapsuleTest {
             shape = CapsuleShape.Pill,
             size = CapsuleSize.Small,
             screenWidthPx = 1080,
-            cutoutTopPx = 0,
+            cutout = CapsuleCutout(),
             offsetXDp = 0,
             offsetYDp = -40,
         )
@@ -62,7 +129,7 @@ class CapsuleTest {
         val metrics = CapsuleGeometry.expanded(
             density = 3f,
             screenWidthPx = 720,
-            cutoutTopPx = 0,
+            cutout = CapsuleCutout(),
             offsetXDp = 0,
             offsetYDp = 0,
         )

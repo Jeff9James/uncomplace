@@ -66,27 +66,46 @@ object CapsuleGeometry {
     }
 
     /**
-     * The collapsed pill. [cutoutTopPx] is the bottom edge of the camera cutout when the system
-     * reports one, and 0 when it does not; the offsets are the user's own nudge, in dp.
+     * The collapsed pill, measured from the cutout. Its top edge is the cutout's top edge, its
+     * centre is the cutout's centre, and it is never smaller than the cutout, so at Position 0dp
+     * there is no gap between the two and the camera is covered. The offsets are the person's own
+     * nudge, in dp, applied from there. A display that reports no cutout keeps the shape's own
+     * size and the screen's centre, and sits at [CapsuleCutout.top], which the service sets to the
+     * status bar's height.
      */
     fun collapsed(
         density: Float,
         shape: CapsuleShape,
         size: CapsuleSize,
         screenWidthPx: Int,
-        cutoutTopPx: Int,
+        cutout: CapsuleCutout,
         offsetXDp: Int,
         offsetYDp: Int,
     ): CapsuleMetrics {
         val (baseWidthDp, baseHeightDp) = collapsedBase(shape)
         val widthDp = baseWidthDp * size.scale
         val heightDp = baseHeightDp * size.scale
+        val baseWidthPx = (widthDp * density).roundToInt()
+        val baseHeightPx = (heightDp * density).roundToInt()
+
+        // The cutout is the floor. A pill is wider than a punch-hole and keeps its own width; the
+        // notch bar is drawn to the cutout's width so it sits on it like a notch; every shape is
+        // at least as tall as the cutout, so the camera is never left uncovered beside the pill.
+        val widthPx = when {
+            cutout.isEmpty -> baseWidthPx
+            shape == CapsuleShape.Notch -> cutout.widthPx
+            else -> baseWidthPx.coerceAtLeast(cutout.widthPx)
+        }
+        val heightPx = baseHeightPx.coerceAtLeast(if (cutout.isEmpty) 0 else cutout.heightPx)
+        val cornerDp = collapsedCornerDp(shape, heightPx / density)
         return CapsuleMetrics(
-            widthPx = (widthDp * density).roundToInt(),
-            heightPx = (heightDp * density).roundToInt(),
-            cornerPx = (collapsedCornerDp(shape, heightDp) * density).roundToInt(),
-            centerXPx = screenWidthPx / 2 + (offsetXDp * density).roundToInt(),
-            topPx = (cutoutTopPx + (offsetYDp * density)).roundToInt().coerceAtLeast(0),
+            widthPx = widthPx,
+            heightPx = heightPx,
+            cornerPx = (cornerDp * density).roundToInt(),
+            centerXPx = (if (cutout.isEmpty) screenWidthPx / 2 else cutout.centerXPx) +
+                (offsetXDp * density).roundToInt(),
+            // Top edge on the cutout's top edge. Position only nudges it from there.
+            topPx = (cutout.top + offsetYDp * density).roundToInt().coerceAtLeast(0),
         )
     }
 
@@ -94,7 +113,7 @@ object CapsuleGeometry {
     fun expanded(
         density: Float,
         screenWidthPx: Int,
-        cutoutTopPx: Int,
+        cutout: CapsuleCutout,
         offsetXDp: Int,
         offsetYDp: Int,
     ): CapsuleMetrics {
@@ -104,8 +123,9 @@ object CapsuleGeometry {
             widthPx = wanted.coerceAtMost((screenWidthPx - 2 * margin).coerceAtLeast(margin)),
             heightPx = (EXPANDED_HEIGHT_DP * density).roundToInt(),
             cornerPx = (EXPANDED_CORNER_DP * density).roundToInt(),
-            centerXPx = screenWidthPx / 2 + (offsetXDp * density).roundToInt(),
-            topPx = (cutoutTopPx + (offsetYDp * density)).roundToInt().coerceAtLeast(0),
+            centerXPx = (if (cutout.isEmpty) screenWidthPx / 2 else cutout.centerXPx) +
+                (offsetXDp * density).roundToInt(),
+            topPx = (cutout.top + offsetYDp * density).roundToInt().coerceAtLeast(0),
         )
     }
 }

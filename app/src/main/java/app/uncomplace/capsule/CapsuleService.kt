@@ -118,9 +118,8 @@ class CapsuleService : Service() {
     }
 
     /**
-     * The charging ring is its own window, centred on the cutout and never touchable, so the pill
-     * can stay below the camera where it belongs and the ring can sit around the camera hole
-     * instead of pushing the pill down the screen.
+     * The charging ring is its own window, centred on the cutout and never touchable, so the ring
+     * can sit around the camera hole instead of moving the pill that is drawn on it.
      */
     private fun addHalo() {
         val cutout = cutoutRectPx() ?: return
@@ -176,6 +175,15 @@ class CapsuleService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /**
+     * A rotation or a display change does not restart a service, so a cutout rect read at start
+     * would still be the old one. This re-reads it and re-applies the window.
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyLayout()
+    }
+
     override fun onDestroy() {
         handler.removeCallbacks(foregroundPoll)
         runCatching {
@@ -204,17 +212,30 @@ class CapsuleService : Service() {
     private fun windowParams(): WindowManager.LayoutParams {
         val density = resources.displayMetrics.density
         val (screenWidthPx, screenHeightPx) = realSizePx()
+        // One rect, read once, used by the window and by the pill Compose draws inside it, so the
+        // two cannot disagree about where the camera is.
+        val cutout = cutoutRect()
+        CapsuleRuntime.cutout = cutout
+        val metrics = CapsuleGeometry.collapsed(
+            density = density,
+            shape = settings.shape,
+            size = settings.size,
+            screenWidthPx = screenWidthPx,
+            cutout = cutout,
+            offsetXDp = settings.offsetXDp,
+            offsetYDp = settings.offsetYDp,
+        )
         val frame = CapsuleLandscape.frame(
             mode = look.landscape,
             rotationDegrees = rotationDegrees(),
             screenWidthPx = screenWidthPx,
             screenHeightPx = screenHeightPx,
-            cutout = cutoutRect(),
+            cutout = cutout,
             density = density,
             offsetXDp = settings.offsetXDp,
             offsetYDp = settings.offsetYDp,
-            pillWidthPx = pillWidthPx(density),
-            pillHeightPx = pillHeightPx(density),
+            pillWidthPx = metrics.widthPx,
+            pillHeightPx = metrics.heightPx,
         )
         val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
@@ -243,16 +264,6 @@ class CapsuleService : Service() {
             x = frame.xPx
             y = frame.yPx
         }
-    }
-
-    private fun pillWidthPx(density: Float): Int {
-        val (widthDp, _) = CapsuleGeometry.collapsedBase(settings.shape)
-        return (widthDp * settings.size.scale * density).toInt()
-    }
-
-    private fun pillHeightPx(density: Float): Int {
-        val (_, heightDp) = CapsuleGeometry.collapsedBase(settings.shape)
-        return (heightDp * settings.size.scale * density).toInt()
     }
 
     /** The display's size in the orientation it is in now, which swaps on rotation. */
@@ -290,7 +301,7 @@ class CapsuleService : Service() {
      * phone on its side the cutout is on a short edge, `boundingRectTop` is null, and a ring is
      * rightly not drawn. The window still has to know where the camera is, so this reads the
      * cutout's real rect. A display that reports none falls back to [cutoutTopPx], which is the
-     * status bar's own height.
+     * status bar's own height, as the rect's top edge.
      */
     private fun cutoutRect(): CapsuleCutout {
         val reported = runCatching {
@@ -309,7 +320,10 @@ class CapsuleService : Service() {
             CapsuleCutout(rect.left, rect.top, rect.right, rect.bottom)
         }.getOrNull()
         if (reported != null) return reported
-        return CapsuleCutout(0, 0, 0, cutoutTopPx())
+        // No cutout reported. The capsule still has to clear the system UI, so its top edge is the
+        // status bar's height and its width is its own.
+        val statusBar = cutoutTopPx()
+        return CapsuleCutout(0, statusBar, 0, statusBar)
     }
 
     /**

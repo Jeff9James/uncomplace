@@ -89,6 +89,12 @@ object CapsuleRuntime {
      */
     var foreground by mutableStateOf<String?>(null)
 
+    /**
+     * The cutout the overlay was last laid out on. The window and the Compose content both measure
+     * themselves from it, so the drawn pill cannot drift from the window it sits in.
+     */
+    var cutout by mutableStateOf(CapsuleCutout())
+
     fun onNotificationAccess(service: NotificationListenerService, connected: Boolean) {
         val context = service.applicationContext
         appContext = context

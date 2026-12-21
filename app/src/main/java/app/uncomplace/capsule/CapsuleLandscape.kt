@@ -6,11 +6,19 @@ import kotlin.math.roundToInt
  * The camera cutout in screen pixels, as the display reports it. It is a plain data class rather
  * than an `android.graphics.Rect` so the geometry below can be tested on the JVM.
  */
-data class CapsuleCutout(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+data class CapsuleCutout(
+    val left: Int = 0,
+    val top: Int = 0,
+    val right: Int = 0,
+    val bottom: Int = 0,
+) {
     val widthPx: Int get() = (right - left).coerceAtLeast(0)
     val heightPx: Int get() = (bottom - top).coerceAtLeast(0)
     val centerXPx: Int get() = (left + right) / 2
     val centerYPx: Int get() = (top + bottom) / 2
+
+    /** The display reported no rect: nothing is known about where the camera is. */
+    val isEmpty: Boolean get() = widthPx <= 0 || heightPx <= 0
 }
 
 /** Which screen edge the cutout sits on. A portrait phone answers [Top]; a landscape one, Left. */
@@ -99,12 +107,23 @@ object CapsuleLandscape {
         val margin = (EDGE_GAP_DP * density).roundToInt().coerceAtLeast(0)
         val nudgeX = (offsetXDp * density).roundToInt()
         val nudgeY = (offsetYDp * density).roundToInt()
-        val cutoutBottom = cutout?.bottom ?: 0
-        val topY = (cutoutBottom + nudgeY).coerceAtLeast(0)
+        // The capsule's top edge is the cutout's top edge, so at Position 0 the two share a line
+        // and the pill covers the camera it is drawn around. Reading the cutout's bottom here is
+        // what left a whole cutout-height gap under the camera.
+        val topY = ((cutout?.top ?: 0) + nudgeY).coerceAtLeast(0)
+        val edge = edgeOf(cutout, screenWidthPx, screenHeightPx)
+        // Follow the camera sideways only when it is on the top edge. A cutout on a side edge is
+        // the landscape case below, and pulling the portrait arrangement towards it would put the
+        // pill off the screen.
+        val toCutoutX = if (cutout != null && edge == CapsuleEdge.Top) {
+            cutout.centerXPx - screenWidthPx / 2
+        } else {
+            0
+        }
         val centredWidth = (screenWidthPx - 2 * margin).coerceAtLeast(margin)
         val portraitish = CapsuleFrame(
             fromStart = false,
-            xPx = nudgeX,
+            xPx = toCutoutX + nudgeX,
             yPx = topY,
             maxCardWidthPx = minOf(centredWidth, (CARD_MAX_WIDTH_DP * density).roundToInt()),
             maxCardHeightPx = (screenHeightPx - topY - margin).coerceAtLeast(margin),
@@ -113,7 +132,6 @@ object CapsuleLandscape {
         if (!isLandscape(rotationDegrees)) return portraitish
         if (mode == CapsuleLandscapeMode.Off) return portraitish
 
-        val edge = edgeOf(cutout, screenWidthPx, screenHeightPx)
         if (mode == CapsuleLandscapeMode.Top || cutout == null ||
             edge == CapsuleEdge.Top || edge == CapsuleEdge.None
         ) {

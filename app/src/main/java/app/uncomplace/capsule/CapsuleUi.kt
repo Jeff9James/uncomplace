@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -368,9 +369,21 @@ private fun MiniCapsule(
     now: Long,
     modifier: Modifier,
 ) {
-    val (baseWidthDp, baseHeightDp) = CapsuleGeometry.collapsedBase(settings.shape)
-    val heightDp = baseHeightDp * settings.size.scale
-    val widthDp = baseWidthDp * settings.size.scale
+    // The same numbers the window was laid out with: the cutout is the floor, so the pill covers
+    // the camera and its top edge is the cutout's top edge. The corner still comes from the look
+    // layer, which owns how round the capsule is drawn.
+    val density = LocalDensity.current.density
+    val metrics = CapsuleGeometry.collapsed(
+        density = density,
+        shape = settings.shape,
+        size = settings.size,
+        screenWidthPx = (LocalConfiguration.current.screenWidthDp * density).toInt(),
+        cutout = CapsuleRuntime.cutout,
+        offsetXDp = settings.offsetXDp,
+        offsetYDp = settings.offsetYDp,
+    )
+    val heightDp = metrics.heightPx / density
+    val widthDp = metrics.widthPx / density
     val cornerDp = CapsulePaint.pillCornerDp(look.corners, settings.shape, heightDp)
     val shape = RoundedCornerShape(cornerDp.dp)
 
