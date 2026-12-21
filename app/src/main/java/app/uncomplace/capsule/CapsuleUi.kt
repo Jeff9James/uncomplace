@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -166,19 +165,12 @@ fun CapsuleOverlay(
         ExitTransition.None
     }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = if (look.animationsOn) {
-            Modifier.animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-            )
-        } else {
-            Modifier
-        },
-    ) {
+    // No animateContentSize here. It animated the column's size and the content reflowed into it
+    // on every frame, so mid-open the card's content was laid out for a box the shape had not
+    // reached yet: that is the hard horizontal edge inside the card and the half-drawn Close
+    // button he photographed. The card is laid out once at its final size and the look layer's own
+    // entry animation reveals it.
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // The menu is a mode: while it is open the pill's tap closes it and the other gestures
         // wait, so a swipe cannot run an action behind a panel the finger cannot see through.
         val gestureModifier = Modifier.capsuleGestures { gesture ->

@@ -118,6 +118,17 @@ if [ -n "$LINE" ]; then
     if [ "$CR" -le "$CL" ] || [ "$CB" -le "$CT" ]; then
       echo "the display reported no cutout, so these deltas are against nothing"
     fi
+    # The card, mid-open and settled. A frame is the only thing that can say whether the card
+    # grows out of the pill or appears beside it, and whether its content clips on the way.
+    adb shell input tap $(( (WL + WR) / 2 )) $(( (WT + WB) / 2 )) || true
+    sleep 0.25
+    adb exec-out screencap -p > shots/card-mid.png || true
+    sleep 0.35
+    adb exec-out screencap -p > shots/card-late.png || true
+    sleep 2
+    adb exec-out screencap -p > shots/card-settled.png || true
+    echo "captured the card mid-open, late and settled"
+    adb logcat -d -s CapsulePlacement | tail -n 2 >> shots/placement.txt || true
   fi
 fi
 if [ ! -s shots/placement.txt ]; then

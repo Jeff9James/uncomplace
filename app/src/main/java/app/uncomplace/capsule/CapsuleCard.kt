@@ -491,8 +491,6 @@ private fun MirrorBody(mirror: CapsuleMirror, look: CapsuleLookSettings, onClose
     }
 }
 
-/** The card's fill for each ground, with the chosen opacity applied to the see-through ones. */
-@Composable
 /**
  * The card's fill, which is opaque whatever the pill's opacity setting is.
  *
