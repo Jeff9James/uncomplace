@@ -171,9 +171,16 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: |
             set -euo pipefail
-            APK="$(ls apk/*.apk | head -n 1)"
+            # download-artifact keeps the path the upload used, so the APK can sit several
+            # directories down. Find it rather than assuming where it landed.
+            APK="$(find apk -name '*.apk' -type f | head -n 1)"
+            if [ -z "$APK" ]; then
+              echo "::error::the release artifact did not arrive, so nothing could be installed"
+              exit 1
+            fi
             echo "installing $APK"
-            adb install -r "$APK"
+            adb install -r "$APK" | tee install.txt
+            grep -q "Success" install.txt
             adb shell am force-stop app.uncomplace
             adb logcat -c
             adb shell am start -W -n app.uncomplace/.MainActivity
