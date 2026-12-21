@@ -212,7 +212,10 @@ fun PieLayer(
         val marginPx = with(density) { 12.dp.toPx() }
         val topPx = with(density) { bars.calculateTopPadding().toPx() } + marginPx
         val bottomPx = with(density) { bars.calculateBottomPadding().toPx() } + marginPx
-        val edgePx = with(density) { 8.dp.toPx() + gestureEnd.toPx() }
+        // The handle belongs to the edge, not floating inward over the content: its outer edge
+        // sits against the screen, far enough in to stay out of the system's back-gesture strip
+        // and no further.
+        val edgePx = with(density) { gestureEnd.toPx() }.coerceAtLeast(with(density) { 2.dp.toPx() })
 
         val bandPx = (heightPx - topPx - bottomPx - handleLengthPx).coerceAtLeast(0f)
         val handleTop = topPx + bandPx * setup.handlePosition.coerceIn(0f, 1f)
@@ -291,8 +294,14 @@ fun PieLayer(
                                 if (!change.pressed) released = true
                             }
                             val choice = selected
-                            if (choice >= 0) run(choice, liveHold)
-                            open = liveItems.getOrNull(choice) is PieItem.Ring
+                            if (choice >= 0) {
+                                run(choice, liveHold)
+                                open = liveItems.getOrNull(choice) is PieItem.Ring
+                            } else {
+                                // A tap that is not on a slice closes the ring: the hole in the
+                                // middle and the space around it are both "away".
+                                open = false
+                            }
                         }
                     },
             )
@@ -367,9 +376,10 @@ fun PieLayer(
                                 haptic(2)
                             }
                             if (!change.pressed) {
-                                val choice = selected
-                                if (choice >= 0) run(choice, liveHold)
-                                open = liveItems.getOrNull(choice) is PieItem.Ring
+                                // The ring latches open when the drag passes the threshold. It
+                                // used to close the moment the finger came up, which made it
+                                // unusable: a ring you have to hold open is a ring you cannot
+                                // read. A slice is tapped from the open ring instead.
                                 break
                             }
                         } else if (!change.pressed) {
@@ -536,17 +546,22 @@ private fun PieHandle(
             // theme's ink, so it reads on a light wallpaper and on a dark one, and the opacity
             // setting can only make it quieter down to a floor that still reads.
             val alpha = setup.handleOpacity.coerceAtLeast(HANDLE_MIN_OPACITY)
-            drawHandle(setup.shape, colors.handle.copy(alpha = alpha * 0.45f), thicknessDp = 10f)
-            drawHandle(setup.shape, colors.accent.copy(alpha = alpha), thicknessDp = 6f)
+            drawHandle(setup.shape, colors.handle.copy(alpha = alpha * 0.45f), thicknessDp = 10f, outerRight = setup.side == PieSide.RIGHT)
+            drawHandle(setup.shape, colors.accent.copy(alpha = alpha), thicknessDp = 6f, outerRight = setup.side == PieSide.RIGHT)
         }
     }
 }
 
-private fun DrawScope.drawHandle(shape: PieShape, color: Color, thicknessDp: Float = 6f) {
+private fun DrawScope.drawHandle(
+    shape: PieShape,
+    color: Color,
+    thicknessDp: Float = 6f,
+    outerRight: Boolean = true,
+) {
     val w = size.width
     val h = size.height
     val thickness = thicknessDp.dp.toPx()
-    val left = (w - thickness) / 2f
+    val left = if (outerRight) w - thickness else 0f
     when (shape) {
         PieShape.CAPSULE -> drawRoundRect(
             color = color,

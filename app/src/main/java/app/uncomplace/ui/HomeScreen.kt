@@ -240,7 +240,10 @@ fun HomeScreen(
     val overlay = remember(jsonStore.items) { ModOverlay.of(jsonStore.of(JsonKind.MOD)) }
     val columns = overlay.gridColumns
         ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
-    val wallpaperBlur = overlay.wallpaperBlur ?: themeset.wallpaper.blur
+    // The switch writes SettingsStore.wallpaperBlur and nothing used to read it, so the toggle
+    // flipped a preference no code consumed. The user's switch is the first word on this, then a
+    // JSON mod's override, then the theme's own default.
+    val wallpaperBlur = settings.wallpaperBlur && (overlay.wallpaperBlur ?: true)
     val iconSizeDp = themeset.grid.iconSizeDp
     val labelLines = themeset.grid.labelLines
 

@@ -146,27 +146,73 @@ class IconGeometryTest {
         }
 
     /**
-     * The adaptive artwork lands at the platform's scale.
+     * The adaptive artwork is drawn at the icon box, not blown up inside it.
      *
-     * An adaptive icon is a 108dp canvas masked to its central 72dp, so its content comes out 1.5
-     * times larger than its own bitmap. Drawn at 1.0 - which is what the phone was doing - the
-     * app's background layer shows as a margin around its foreground and every icon reads as a
-     * plate with a picture shrunk inside it. The mark is small enough that the mask cannot clip
-     * it, so the number measured is the scale and nothing else.
+     * The first version of this test asserted a 24px mark came out 36px, which was the bug written
+     * down as a rule: 108/72 is the ratio between the canvas and its safe zone, not a zoom. On his
+     * phone it cut Gmail's M, Discord's face and Google's G. A mark is drawn at its own size in
+     * the icon box and the mask leaves it alone.
      */
     @Test
-    fun adaptiveArtworkIsDrawnAtThePlatformScale() {
+    fun adaptiveArtworkIsDrawnAtTheIconBox() {
         val size = 144
         val markSide = 24
         val flattened = mark(size, markSide, 0xFF1B3A6B.toInt(), AndroidColor.WHITE).asImageBitmap()
-        val glyph = flattened
-        val drawn = compose(flattened, glyph, size).asAndroidBitmap()
+        val drawn = compose(flattened, flattened, size).asAndroidBitmap()
         val measured = opaqueWidth(drawn, 0xFF1B3A6B.toInt())
-        val expected = markSide * IconGeometry.ADAPTIVE_ZOOM
         assertTrue(
-            "the mark came out ${measured}px wide, the platform's scale puts it at ${expected}px",
-            abs(measured - expected) <= 2f,
+            "the mark came out ${measured}px wide, it should be its own ${markSide}px",
+            abs(measured - markSide) <= 2f,
         )
+    }
+
+    /**
+     * A mark that fills the safe zone is fully inside the mask, with the margin the platform
+     * guarantees.
+     *
+     * An adaptive icon's artwork is designed inside 72 of its 108, which leaves 18 on every side:
+     * 16.7% of the icon box. That is the margin his icons lost. This fixture is the worst case
+     * that is still legal - a mark that reaches every edge of the safe zone - and it has to come
+     * out whole, with at least that margin on all four sides.
+     */
+    @Test
+    fun aMarkThatFillsTheSafeZoneIsNotClipped() {
+        sizes.forEach { size ->
+            val safeZone = (size * IconGeometry.SAFE_ZONE_FRACTION).toInt()
+            val artwork = mark(size, safeZone, 0xFF1B3A6B.toInt(), AndroidColor.WHITE).asImageBitmap()
+            val drawn = compose(artwork, artwork, size).asAndroidBitmap()
+
+            var left = size
+            var right = -1
+            var top = size
+            var bottom = -1
+            for (y in 0 until size) {
+                for (x in 0 until size) {
+                    val pixel = drawn.getPixel(x, y)
+                    // The mark is white; the plate behind it is the icon's own background.
+                    val red = ((pixel shr 16) and 0xFF) / 255f
+                    val green = ((pixel shr 8) and 0xFF) / 255f
+                    val blue = (pixel and 0xFF) / 255f
+                    if (red < 0.9f || green < 0.9f || blue < 0.9f) continue
+                    if (x < left) left = x
+                    if (x > right) right = x
+                    if (y < top) top = y
+                    if (y > bottom) bottom = y
+                }
+            }
+            val margin = (size * IconGeometry.SAFE_ZONE_MARGIN_FRACTION).toInt()
+            assertTrue("at ${size}px the mark did not draw", right > left && bottom > top)
+            assertTrue(
+                "at ${size}px the mark starts ${left}px from the left edge, the safe-zone " +
+                    "margin is ${margin}px",
+                left >= margin - 1 && top >= margin - 1,
+            )
+            assertTrue(
+                "at ${size}px the mark ends ${size - 1 - right}px from the right edge, the " +
+                    "safe-zone margin is ${margin}px",
+                size - 1 - right >= margin - 1 && size - 1 - bottom >= margin - 1,
+            )
+        }
     }
 
     /** A legacy icon has no parallax margin, so it is drawn at the cell's own size. */

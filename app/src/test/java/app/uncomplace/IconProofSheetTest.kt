@@ -153,4 +153,61 @@ class IconProofSheetTest {
         composeRule.waitForIdle()
         composeRule.onRoot().captureRoboImage("../docs/screenshots/icon-proof-sheet.png")
     }
+
+    /**
+     * The shape classes his own icons fall into, at the size the grid draws them.
+     *
+     * I cannot read Gmail's or Discord's icon files from here, so each of these is the geometry
+     * those icons have: a full-bleed background layer with a mark that reaches the edge of the 72
+     * safe zone, which is the case that was being clipped. Brave's is the other class - a mark
+     * that reaches the canvas edge itself, which the mask is allowed to cut.
+     */
+    @Test
+    fun theShapeClassesHisOwnIconsFallInto() {
+        val size = 144
+        val safeZone = (size * IconGeometry.SAFE_ZONE_FRACTION).toInt()
+        val marks = listOf(
+            Triple("Gmail, mark to the safe zone", safeZone, AndroidColor.WHITE),
+            Triple("Discord, face to the safe zone", safeZone, 0xFFFFFFFF.toInt()),
+            Triple("Camera, lens to the safe zone", safeZone, 0xFF000000.toInt()),
+            Triple("Documents, stack to the safe zone", safeZone, 0xFF4CAF50.toInt()),
+            Triple("Google, G to the safe zone", safeZone, 0xFF4285F4.toInt()),
+            Triple("Gallery, flower to the safe zone", safeZone, 0xFFFF4081.toInt()),
+            Triple("Brave, mark to the canvas edge", size, 0xFFFB542B.toInt()),
+        )
+        composeRule.setContent {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(12.dp)) {
+                marks.forEach { (name, markSide, colour) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        // The flattened adaptive icon: a dark plate with the mark drawn where the
+                        // app draws it, inside the 72 safe zone.
+                        val background = mark(size, markSide, 0xFF202020.toInt(), colour)
+                        val glyph = mark(size, markSide, AndroidColor.TRANSPARENT, colour)
+                        listOf(72, 96).forEach { cell ->
+                            val drawn = IconComposition.render(
+                                source = background.asImageBitmap(),
+                                glyph = glyph.asImageBitmap(),
+                                componentKey = name + cell,
+                                icon = plain,
+                                palette = palette,
+                                plateColor = palette.surface,
+                                sizePx = cell,
+                            )
+                            Image(
+                                bitmap = drawn,
+                                contentDescription = null,
+                                modifier = Modifier.size(cell.dp),
+                            )
+                        }
+                        Text(text = name, color = Color(0xFF808080), fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/icon-his-icons.png")
+    }
 }

@@ -30,8 +30,19 @@ object IconGeometry {
     /** The platform's corner: 22.5% of the icon's side. */
     const val CORNER_FRACTION = 0.225f
 
-    /** 108dp canvas masked to its central 72dp. */
-    const val ADAPTIVE_ZOOM = 108f / 72f
+    /**
+     * An adaptive icon's 108dp canvas IS the icon box: the mask is applied to the whole canvas and
+     * the inner 72dp is the design safe zone, not a smaller box to be blown up. Drawing it at
+     * 108/72 pushed every mark that reaches its own edge past the mask, which is what cut Gmail's
+     * M, Discord's face and Google's G on his screen.
+     */
+    const val ADAPTIVE_ZOOM = 1f
+
+    /** The design safe zone inside an adaptive icon's canvas: 72 of 108. */
+    const val SAFE_ZONE_FRACTION = 72f / 108f
+
+    /** The margin the safe zone leaves at each edge of the icon box: 18 of 108, 16.7%. */
+    const val SAFE_ZONE_MARGIN_FRACTION = (1f - SAFE_ZONE_FRACTION) / 2f
 
     /** Legacy artwork fills the cell: it has no parallax margin to allow for. */
     const val LEGACY_SCALE = 1f
