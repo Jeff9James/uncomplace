@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What the service asks to see, and nothing more: which window changed, and that text was selected
+  (the moment a copy probably happened). canRetrieveWindowContent stays false, because no rule
+  needs to read another app's screen.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeViewTextSelectionChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/flow_accessibility_description"
+    android:notificationTimeout="100"
+    android:settingsActivity="app.uncomplace.MainActivity" />

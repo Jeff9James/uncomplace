@@ -1,0 +1,453 @@
+package app.uncomplace.ui.flow
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import app.uncomplace.R
+import app.uncomplace.flow.ClipboardHistory
+import app.uncomplace.flow.FlowAccessibilityService
+import app.uncomplace.flow.FlowRule
+import app.uncomplace.flow.FlowTrigger
+import app.uncomplace.flow.FlowOverlayService
+import app.uncomplace.flow.FlowRuntime
+import app.uncomplace.flow.FlowStore
+import app.uncomplace.ui.systemBarsInsets
+
+/**
+ * The Flow page: whether it runs, what the edge handle looks like, and every rule.
+ *
+ * The rules are the same JSON the store keeps. A model can write one, it is pasted here, and it
+ * is live the moment it parses; the same list comes back out as JSON. The switches and the
+ * delete buttons are the parts that do not need JSON to be usable.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FlowScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val store = remember(context) { FlowStore(context) }
+    val history = remember(context) { ClipboardHistory(context) }
+    val bars = systemBarsInsets()
+    val barsPadding = bars.asPaddingValues()
+
+    var pasting by remember { mutableStateOf(false) }
+    var pasted by remember { mutableStateOf("") }
+    var showingSchema by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var recording by remember { mutableStateOf(false) }
+    var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    var accessibilityOn by remember { mutableStateOf(accessibilityEnabled(context)) }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.flow_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(bottom = barsPadding.calculateBottomPadding() + 24.dp),
+        ) {
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.flow_master_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = store.enabled,
+                            onCheckedChange = { on ->
+                                store.updateEnabled(on)
+                                if (on && overlayGranted) {
+                                    FlowOverlayService.start(context)
+                                } else {
+                                    FlowOverlayService.stop(context)
+                                }
+                            },
+                        )
+                    },
+                ) {
+                    Text(stringResource(R.string.flow_master), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+
+            // Permission state is read from the system every time this page opens, so it is the
+            // phone's answer rather than a flag this app set for itself.
+            item {
+                StatusRow(
+                    label = stringResource(R.string.flow_overlay),
+                    granted = overlayGranted,
+                    grantedText = stringResource(R.string.flow_granted),
+                    missingText = stringResource(R.string.flow_not_granted),
+                    onClick = {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}"),
+                        )
+                        runCatching { context.startActivity(intent) }
+                    },
+                )
+            }
+            item {
+                StatusRow(
+                    label = stringResource(R.string.flow_accessibility),
+                    granted = accessibilityOn,
+                    grantedText = stringResource(R.string.flow_granted),
+                    missingText = stringResource(R.string.flow_not_granted),
+                    onClick = {
+                        runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                    },
+                )
+            }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.flow_clipboard_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = history.enabled,
+                            onCheckedChange = history::updateEnabled,
+                        )
+                    },
+                ) {
+                    Text(stringResource(R.string.flow_clipboard), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+
+            item { FlowSectionHeader(stringResource(R.string.flow_handle)) }
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    Text(stringResource(R.string.flow_edge), style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = store.edge == "left",
+                            onClick = { store.updateEdge("left") },
+                            label = { Text(stringResource(R.string.flow_edge_left)) },
+                        )
+                        FilterChip(
+                            selected = store.edge == "right",
+                            onClick = { store.updateEdge("right") },
+                            label = { Text(stringResource(R.string.flow_edge_right)) },
+                        )
+                    }
+                }
+            }
+            item {
+                FlowSlider(
+                    label = stringResource(R.string.flow_handle_height),
+                    value = store.handleHeightDp,
+                    range = FlowStore.MIN_HANDLE_HEIGHT..FlowStore.MAX_HANDLE_HEIGHT,
+                    onChange = store::updateHandleHeightDp,
+                )
+            }
+            item {
+                FlowSlider(
+                    label = stringResource(R.string.flow_handle_width),
+                    value = store.handleWidthDp,
+                    range = FlowStore.MIN_HANDLE_WIDTH..FlowStore.MAX_HANDLE_WIDTH,
+                    onChange = store::updateHandleWidthDp,
+                )
+            }
+            item {
+                FlowSlider(
+                    label = stringResource(R.string.flow_handle_position),
+                    value = store.offsetPercent,
+                    range = 0..100,
+                    suffix = "%",
+                    onChange = store::updateOffsetPercent,
+                )
+            }
+
+            item { FlowSectionHeader(stringResource(R.string.flow_rules)) }
+            item {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    TextButton(onClick = { recording = true }) {
+                        Text(stringResource(R.string.flow_record_gesture))
+                    }
+                    TextButton(onClick = { pasting = true }) {
+                        Text(stringResource(R.string.flow_paste))
+                    }
+                    TextButton(onClick = {
+                        clipboard.setText(AnnotatedString(store.export()))
+                        message = context.getString(R.string.flow_copied)
+                    }) {
+                        Text(stringResource(R.string.flow_copy))
+                    }
+                    TextButton(onClick = { showingSchema = true }) {
+                        Text(stringResource(R.string.flow_schema))
+                    }
+                }
+            }
+            items(store.rules, key = { it.id }) { rule ->
+                ListItem(
+                    modifier = Modifier.clickable {
+                        FlowRuntime.runNow(context, rule)
+                        message = context.getString(R.string.flow_ran, rule.name)
+                    },
+                    supportingContent = {
+                        Text(
+                            text = rule.summary(),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Switch(
+                                checked = rule.enabled,
+                                onCheckedChange = { on -> store.setEnabled(rule.id, on) },
+                            )
+                            IconButton(onClick = { store.remove(rule.id) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_delete),
+                                    contentDescription = stringResource(R.string.flow_delete),
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    Text(rule.name, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            if (store.rules.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(R.string.flow_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+            }
+
+            message?.let { text ->
+                item {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+
+            item { HorizontalDivider(modifier = Modifier.padding(top = 16.dp)) }
+            item {
+                Text(
+                    text = stringResource(R.string.flow_permissions_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
+    }
+
+    if (recording) {
+        GestureRecorderDialog(
+            onDismiss = { recording = false },
+            onSave = { name, points, action ->
+                store.put(
+                    FlowRule(
+                        id = "gesture-" + System.currentTimeMillis(),
+                        name = name,
+                        trigger = FlowTrigger.Stroke(points),
+                        actions = listOf(action),
+                    ),
+                )
+                message = context.getString(R.string.flow_gesture_saved, name)
+                recording = false
+            },
+        )
+    }
+
+    if (pasting) {
+        AlertDialog(
+            onDismissRequest = { pasting = false },
+            title = { Text(stringResource(R.string.flow_paste)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.flow_paste_note),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = pasted,
+                        onValueChange = { pasted = it },
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        modifier = Modifier.fillMaxWidth().height(220.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    store.import(pasted).fold(
+                        onSuccess = { rules ->
+                            message = context.getString(R.string.flow_imported, rules.size)
+                            pasting = false
+                            pasted = ""
+                        },
+                        onFailure = { error -> message = error.message },
+                    )
+                }) { Text(stringResource(R.string.flow_import)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pasting = false }) { Text(stringResource(R.string.flow_cancel)) }
+            },
+        )
+    }
+
+    if (showingSchema) {
+        AlertDialog(
+            onDismissRequest = { showingSchema = false },
+            title = { Text(stringResource(R.string.flow_schema)) },
+            text = {
+                OutlinedTextField(
+                    value = store.schema(),
+                    onValueChange = {},
+                    readOnly = true,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    modifier = Modifier.fillMaxWidth().height(320.dp),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    clipboard.setText(AnnotatedString(store.schema()))
+                    showingSchema = false
+                }) { Text(stringResource(R.string.flow_copy)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun StatusRow(
+    label: String,
+    granted: Boolean,
+    grantedText: String,
+    missingText: String,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        supportingContent = {
+            Text(
+                text = if (granted) grantedText else missingText,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (granted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                },
+            )
+        },
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun FlowSlider(
+    label: String,
+    value: Int,
+    range: IntRange,
+    suffix: String = " dp",
+    onChange: (Int) -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = "$value$suffix",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(it.toInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+        )
+    }
+}
+
+@Composable
+private fun FlowSectionHeader(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+/** Whether this app's accessibility service is the one the system has enabled. */
+private fun accessibilityEnabled(context: Context): Boolean {
+    val enabled = Settings.Secure.getString(
+        context.contentResolver,
+        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+    ).orEmpty()
+    val expected = "${context.packageName}/${FlowAccessibilityService::class.java.name}"
+    return enabled.split(':').any { it.equals(expected, ignoreCase = true) }
+}

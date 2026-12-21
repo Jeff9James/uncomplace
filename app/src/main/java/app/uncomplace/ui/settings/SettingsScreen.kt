@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
@@ -44,7 +45,9 @@ import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
+import app.uncomplace.flow.FlowStore
 import app.uncomplace.perf.FrameStats
+import app.uncomplace.ui.flow.FlowScreen
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
@@ -65,8 +68,10 @@ fun SettingsScreen(
     previewApps: List<InstalledApp> = emptyList(),
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     var showThemes by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
+    var showFlow by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
@@ -74,6 +79,11 @@ fun SettingsScreen(
 
     if (showFilter) {
         FilterScreen(onBack = { showFilter = false })
+        return
+    }
+
+    if (showFlow) {
+        FlowScreen(onBack = { showFlow = false })
         return
     }
 
@@ -246,6 +256,35 @@ fun SettingsScreen(
                     selected = settings.labelLines,
                     onSelect = settings::updateLabelLines,
                 )
+            }
+
+            item { SectionHeader(stringResource(R.string.section_flow)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showFlow = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.flow_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = if (FlowStore(context).enabled) {
+                                stringResource(R.string.flow_on)
+                            } else {
+                                stringResource(R.string.flow_off)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.flow_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
 
             item { SectionHeader(stringResource(R.string.section_behaviour)) }
