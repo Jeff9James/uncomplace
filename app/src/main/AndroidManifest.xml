@@ -14,6 +14,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- The mini events name the network the phone is on, and the Bluetooth device it is
+         connected to. Neither is needed to compile or to run: without them the notice says
+         "Wi-Fi" and "A Bluetooth device" instead of the names. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!--
       A launcher has to see every launchable app. This is the narrow, Play-policy-safe form:
