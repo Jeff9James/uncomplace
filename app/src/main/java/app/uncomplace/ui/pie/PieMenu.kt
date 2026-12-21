@@ -44,6 +44,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -548,6 +549,12 @@ private fun PieHandle(
         modifier = modifier
             .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
             .size(with(density) { widthPx.toDp() }, with(density) { heightPx.toDp() })
+            // The handle sits close to the edge, inside the strip the system keeps for its own
+            // back gesture, and a horizontal drag that starts there belongs to the system before
+            // the app ever sees it. This claims the handle's own box back, and it follows the box
+            // through every placement and rotation because it is the node's bounds, not a rect
+            // copied somewhere and left to go stale. A tap is delivered either way.
+            .systemGestureExclusion()
             // After the size, so the touch area is the box that is drawn and not the parent's.
             .then(gesture)
             // A name in the tree, so the handle can be found and touched by something other than
