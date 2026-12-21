@@ -49,20 +49,35 @@ line this page draws.
 | Now playing, calendar and current app in the ring (Pro in Pie) | Not built | Each needs a service or a permission that is its own project: a notification listener, READ_MEDIA/READ_CALENDAR, and the accessibility service respectively |
 | Flashlight strength as a slider | Not built | `FLASH_INFO_STRENGTH_MAXIMUM_LEVEL` exists, but almost no phone exposes a usable level range; the torch is a switch |
 
+## Reproduced through the accessibility service
+
+Back, home, recents, the notification shade, quick settings, the power menu, lock and screenshot
+are global actions: only an accessibility service can perform them. uncomplace has exactly one,
+serial 13's `FlowAccessibilityService`, and the pie does not bring a second. A slice with one of
+those actions goes through `FlowRuntime.runner(context)` / `FlowRunner.globalAction()`, so the
+action, its label and its failure reporting are the same code Flow uses.
+
+With the service off, the slice still shows, and pressing it says what it needs and opens the
+accessibility page. Nothing else in the ring depends on it: apps, the launcher's own actions and
+the sliders all work with the service off, and the app stays fully usable.
+
+The system ring (`rings[].id = "system"`) is the eight of them. It is a ring, not a separate
+feature, so it can be edited, renamed, or deleted like any other.
+
 ## Not built, and why
 
-These are accessibility-service operations. They are most of Pie's 70-80 actions, and a home
-screen cannot do them:
+- Page up / page down, scroll to top / bottom, act on the current app: these need the service to
+  read or drive the screen's content, which `canRetrieveWindowContent=false` deliberately does not
+  do.
+- Steps aside in games, full-screen video, landscape and the lock screen: a launcher is not on
+  screen there to step aside.
+- The Shizuku/adb actions: Night Light, grayscale, animation speed, show taps.
 
-- Back, home, recents overlay, notification shade, quick settings panel
-- Lock the phone, take a screenshot
-- Page up / page down, scroll to top / bottom, act on the current app
-- Steps aside in games, full-screen video, landscape and the lock screen (a launcher is not on
-  screen there to step aside)
-- The Shizuku/adb actions: Night Light, grayscale, animation speed, show taps
+## Two handles, two edges
 
-Shipping an accessibility service in uncomplace is a product decision and a Play-policy one, not an
-implementation detail. Until that decision is made and made explicitly, none of the above is in.
+The flow handle and the pie's handle are different interactions and they do not merge: the pie
+keeps the right edge by default, the flow handle takes the left, and both sides are configurable
+in their own settings.
 
 ## What is real, and what is not
 

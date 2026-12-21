@@ -346,4 +346,15 @@
     <string name="pie_add_ring">Another ring</string>
     <string name="pie_enabled">On</string>
     <string name="pie_disabled">Off</string>
+    <string name="pie_action_back">Back</string>
+    <string name="pie_action_home">Home</string>
+    <string name="pie_action_recents">Recents</string>
+    <string name="pie_action_notifications">Notifications</string>
+    <string name="pie_action_quick_settings">Quick settings</string>
+    <string name="pie_action_power_menu">Power menu</string>
+    <string name="pie_action_lock_screen">Lock screen</string>
+    <string name="pie_action_screenshot">Screenshot</string>
+    <string name="pie_action_missing">That action did not run on this phone.</string>
+    <string name="pie_needs_accessibility">This action needs uncomplace\'s accessibility service. Turn it on in Flow, and only the slices that need it use it.</string>
+    <string name="pie_ring_system">System</string>
 </resources>

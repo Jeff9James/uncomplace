@@ -18,12 +18,34 @@ import org.json.JSONObject
  * setup that says `{}` still opens a working ring, an unknown field is reported rather than
  * rejected, and a number out of range is clamped. That is what lets a model write one.
  */
-enum class PieAction(val id: String, @StringRes val labelRes: Int) {
+enum class PieAction(
+    val id: String,
+    @StringRes val labelRes: Int,
+    /**
+     * The name the flow runner knows this action by, for the actions only an accessibility
+     * service can perform. Null means the launcher does it itself.
+     *
+     * Serial 13's FlowAccessibilityService is the app's only accessibility service; the pie does
+     * not bring its own. See [app.uncomplace.pie.PieRuntime.run].
+     */
+    val global: String? = null,
+) {
     FLASHLIGHT("flashlight", R.string.pie_action_flashlight),
     AUTO_ROTATE("auto-rotate", R.string.pie_action_auto_rotate),
     DO_NOT_DISTURB("do-not-disturb", R.string.pie_action_do_not_disturb),
     WIFI("wifi", R.string.pie_action_wifi),
-    SETTINGS("settings", R.string.pie_action_settings);
+    SETTINGS("settings", R.string.pie_action_settings),
+
+    // The eight the accessibility service performs, in the order a thumb expects them.
+    BACK("back", R.string.pie_action_back, "back"),
+    HOME("home", R.string.pie_action_home, "home"),
+    RECENTS("recents", R.string.pie_action_recents, "recents"),
+    NOTIFICATIONS("notifications", R.string.pie_action_notifications, "notifications"),
+    QUICK_SETTINGS("quick-settings", R.string.pie_action_quick_settings, "quickSettings"),
+    POWER_MENU("power-menu", R.string.pie_action_power_menu, "powerDialog"),
+    LOCK_SCREEN("lock-screen", R.string.pie_action_lock_screen, "lockScreen"),
+    SCREENSHOT("screenshot", R.string.pie_action_screenshot, "screenshot"),
+    ;
 
     companion object {
         fun of(id: String): PieAction? = entries.firstOrNull { it.id == id }
@@ -207,6 +229,7 @@ data class PieSetup(
         const val RECENT_RING_ID = "recent"
         const val TOGGLES_RING_ID = "toggles"
         const val SOUND_RING_ID = "sound"
+        const val SYSTEM_RING_ID = "system"
 
         /** The most slices a ring can hold: past this the tiles overlap at the smallest size. */
         const val MAX_SLICES = 12
@@ -258,6 +281,7 @@ data class PieSetup(
                     PieSlice(PieSliceKind.ACTION, PieAction.WIFI.id),
                     PieSlice(PieSliceKind.ACTION, PieAction.SETTINGS.id),
                     PieSlice(PieSliceKind.RING, RECENT_RING_ID),
+                    PieSlice(PieSliceKind.RING, SYSTEM_RING_ID),
                     PieSlice(PieSliceKind.SLIDER, PieSlider.BRIGHTNESS.id),
                 ),
             ),
@@ -279,6 +303,20 @@ data class PieSetup(
                     PieSlice(PieSliceKind.SLIDER, PieSlider.RING_VOLUME.id),
                     PieSlice(PieSliceKind.SLIDER, PieSlider.ALARM_VOLUME.id),
                     PieSlice(PieSliceKind.SLIDER, PieSlider.BRIGHTNESS.id),
+                ),
+            ),
+            PieRing(
+                id = SYSTEM_RING_ID,
+                nameRes = R.string.pie_ring_system,
+                slices = listOf(
+                    PieSlice(PieSliceKind.ACTION, PieAction.BACK.id),
+                    PieSlice(PieSliceKind.ACTION, PieAction.RECENTS.id),
+                    PieSlice(PieSliceKind.ACTION, PieAction.NOTIFICATIONS.id),
+                    PieSlice(PieSliceKind.ACTION, PieAction.QUICK_SETTINGS.id),
+                    PieSlice(PieSliceKind.ACTION, PieAction.POWER_MENU.id),
+                    PieSlice(PieSliceKind.ACTION, PieAction.LOCK_SCREEN.id),
+                    PieSlice(PieSliceKind.ACTION, PieAction.SCREENSHOT.id),
+                    PieSlice(PieSliceKind.ACTION, PieAction.HOME.id),
                 ),
             ),
             PieRing(
@@ -371,6 +409,7 @@ data class PieSetup(
             PRIMARY_RING_ID -> R.string.pie_ring_primary
             RECENT_RING_ID -> R.string.pie_ring_recent
             TOGGLES_RING_ID -> R.string.pie_ring_toggles
+            SYSTEM_RING_ID -> R.string.pie_ring_system
             SOUND_RING_ID -> R.string.pie_ring_sound
             else -> 0
         }

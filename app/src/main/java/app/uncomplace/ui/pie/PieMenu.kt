@@ -784,6 +784,142 @@ private fun DrawScope.drawActionGlyph(action: PieAction, color: Color, on: Boole
             )
             drawCircle(color = color, radius = w * 0.1f, center = Offset(w / 2f, h / 2f))
         }
+
+        PieAction.BACK -> {
+            val path = Path().apply {
+                moveTo(w * 0.6f, h * 0.2f)
+                lineTo(w * 0.3f, h * 0.5f)
+                lineTo(w * 0.6f, h * 0.8f)
+            }
+            drawPath(path, color = color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+            drawLine(
+                color = color,
+                start = Offset(w * 0.32f, h * 0.5f),
+                end = Offset(w * 0.8f, h * 0.5f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        PieAction.HOME -> {
+            val path = Path().apply {
+                moveTo(w * 0.5f, h * 0.18f)
+                lineTo(w * 0.86f, h * 0.5f)
+                lineTo(w * 0.76f, h * 0.5f)
+                lineTo(w * 0.76f, h * 0.82f)
+                lineTo(w * 0.24f, h * 0.82f)
+                lineTo(w * 0.24f, h * 0.5f)
+                lineTo(w * 0.14f, h * 0.5f)
+                close()
+            }
+            drawPath(path, color = color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+        }
+
+        PieAction.RECENTS -> {
+            val barWidth = w * 0.2f
+            listOf(0.16f, 0.4f, 0.64f).forEach { top ->
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(0f, h * top),
+                    size = Size(barWidth, h * 0.2f),
+                    cornerRadius = CornerRadius(stroke),
+                    style = Stroke(width = stroke),
+                )
+            }
+            drawLine(
+                color = color,
+                start = Offset(w * 0.3f, h * 0.5f),
+                end = Offset(w, h * 0.5f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        PieAction.NOTIFICATIONS -> {
+            // The shade: a short bar at the top and three lines under it.
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(w * 0.2f, h * 0.12f),
+                size = Size(w * 0.6f, h * 0.12f),
+                cornerRadius = CornerRadius(stroke),
+            )
+            listOf(0.42f, 0.6f, 0.78f).forEach { y ->
+                drawLine(
+                    color = color,
+                    start = Offset(w * 0.14f, h * y),
+                    end = Offset(w * 0.86f, h * y),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+
+        PieAction.QUICK_SETTINGS -> {
+            listOf(0.3f to 0.62f, 0.7f to 0.38f).forEach { (y, knob) ->
+                drawLine(
+                    color = color,
+                    start = Offset(w * 0.1f, h * y),
+                    end = Offset(w * 0.9f, h * y),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+                drawCircle(color = color, radius = stroke * 1.5f, center = Offset(w * knob, h * y))
+            }
+        }
+
+        PieAction.POWER_MENU -> {
+            drawArc(
+                color = color,
+                startAngle = 120f,
+                sweepAngle = 300f,
+                useCenter = false,
+                topLeft = Offset(w * 0.16f, h * 0.2f),
+                size = Size(w * 0.68f, w * 0.68f),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+            drawLine(
+                color = color,
+                start = Offset(w * 0.5f, h * 0.1f),
+                end = Offset(w * 0.5f, h * 0.46f),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        PieAction.LOCK_SCREEN -> {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(w * 0.22f, h * 0.46f),
+                size = Size(w * 0.56f, h * 0.4f),
+                cornerRadius = CornerRadius(stroke * 1.5f),
+                style = Stroke(width = stroke),
+            )
+            drawArc(
+                color = color,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(w * 0.3f, h * 0.16f),
+                size = Size(w * 0.4f, w * 0.4f),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+        }
+
+        PieAction.SCREENSHOT -> {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(w * 0.12f, h * 0.2f),
+                size = Size(w * 0.76f, h * 0.6f),
+                cornerRadius = CornerRadius(stroke * 1.5f),
+                style = Stroke(width = stroke),
+            )
+            drawCircle(
+                color = color,
+                radius = w * 0.14f,
+                center = Offset(w * 0.5f, h * 0.5f),
+                style = Stroke(width = stroke),
+            )
+        }
     }
 }
 

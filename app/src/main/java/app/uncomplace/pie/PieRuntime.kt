@@ -13,6 +13,10 @@ import androidx.annotation.StringRes
 import app.uncomplace.R
 import app.uncomplace.data.PieAction
 import app.uncomplace.data.PieSlider
+import app.uncomplace.flow.FlowAction
+import app.uncomplace.flow.FlowRule
+import app.uncomplace.flow.FlowRun
+import app.uncomplace.flow.FlowRuntime
 
 /** What running a slice did, so the ring can say why something did not happen. */
 sealed interface PieResult {
@@ -67,16 +71,62 @@ object PieRuntime {
 
         // The torch has no readable state: the camera service does not hand it back.
         PieAction.FLASHLIGHT -> if (torchCamera == null) null else torchOn
-        PieAction.WIFI -> null
-        PieAction.SETTINGS -> null
+        // A global action is a press, not a state.
+        PieAction.WIFI,
+        PieAction.SETTINGS,
+        PieAction.BACK,
+        PieAction.HOME,
+        PieAction.RECENTS,
+        PieAction.NOTIFICATIONS,
+        PieAction.QUICK_SETTINGS,
+        PieAction.POWER_MENU,
+        PieAction.LOCK_SCREEN,
+        PieAction.SCREENSHOT,
+        -> null
     }
 
-    fun run(context: Context, action: PieAction): PieResult = when (action) {
-        PieAction.FLASHLIGHT -> toggleTorch(context)
-        PieAction.AUTO_ROTATE -> toggleAutoRotate(context)
-        PieAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context)
-        PieAction.WIFI -> openWifi(context)
-        PieAction.SETTINGS -> openSettings(context)
+    fun run(context: Context, action: PieAction): PieResult {
+        val global = action.global
+        if (global != null) return runGlobal(context, global)
+        return when (action) {
+            PieAction.FLASHLIGHT -> toggleTorch(context)
+            PieAction.AUTO_ROTATE -> toggleAutoRotate(context)
+            PieAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context)
+            PieAction.WIFI -> openWifi(context)
+            PieAction.SETTINGS -> openSettings(context)
+            else -> PieResult.Unavailable(R.string.pie_action_missing)
+        }
+    }
+
+    /**
+     * Back, home, recents, the shade, quick settings, the power menu, lock and screenshot.
+     *
+     * None of them is a launcher API: they are global actions, which only an accessibility
+     * service can perform. Serial 13's FlowAccessibilityService is that service, so the slice
+     * goes through the flow runner rather than through a second service of the pie's own. With
+     * accessibility off the slice says so and opens the page that turns it on; nothing else in
+     * the ring depends on it.
+     */
+    fun runGlobal(context: Context, name: String): PieResult {
+        if (!FlowRuntime.hasAccessibility()) {
+            return PieResult.NeedsPermission(
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                R.string.pie_needs_accessibility,
+            )
+        }
+        val rule = FlowRule(id = PIE_RULE_ID, name = PIE_RULE_NAME)
+        val step = FlowAction(FlowAction.TYPE_GLOBAL, target = name)
+        val results = runCatching {
+            FlowRuntime.runner(context).execute(FlowRun(rule, listOf(step)))
+        }.getOrElse {
+            return PieResult.Unavailable(R.string.pie_action_missing)
+        }
+        return if (results.all { it.ok }) {
+            PieResult.Done
+        } else {
+            PieResult.Unavailable(R.string.pie_action_missing)
+        }
     }
 
     fun runHold(context: Context, actionId: String): PieResult? =
@@ -234,4 +284,8 @@ object PieRuntime {
 
     /** The 0-255 range `Settings.System.SCREEN_BRIGHTNESS` uses on every phone that has it. */
     private const val MAX_BRIGHTNESS = 255
+
+    /** A rule that exists only for the length of one slice press; the runner wants one. */
+    private const val PIE_RULE_ID = "pie"
+    private const val PIE_RULE_NAME = "Pie"
 }

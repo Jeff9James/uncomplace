@@ -37,7 +37,7 @@ class PieSetupTest {
         assertEquals(PieSetup.PRIMARY_RING_ID, setup.primaryRingId)
         val primary = setup.ring(setup.primaryRingId)
         assertNotNull(primary)
-        assertEquals(8, primary!!.slices.size)
+        assertEquals(9, primary!!.slices.size)
         // The ring that ships opens with real slices, not with placeholders to fill in.
         assertTrue(primary.slices.any { it.kind == PieSliceKind.SLIDER })
         assertTrue(primary.slices.any { it.kind == PieSliceKind.RING })
@@ -115,7 +115,7 @@ class PieSetupTest {
     fun unreadableJsonFallsBackToTheDefaultRingWithTheReason() {
         val setup = PieSetup.fromJson("not json at all")
         assertEquals(listOf("unreadable json"), setup.ignoredFields)
-        assertEquals(8, setup.ring(setup.primaryRingId)!!.slices.size)
+        assertEquals(9, setup.ring(setup.primaryRingId)!!.slices.size)
     }
 
     @Test
