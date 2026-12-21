@@ -297,7 +297,14 @@ class CapsuleService : Service() {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@runCatching null
             val display =
                 getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
-            val rect: Rect = display?.cutout?.boundingRect ?: return@runCatching null
+            // DisplayCutout has no single boundingRect: it reports the rects it knows about, one
+            // per cutout, and the axis each is on changes with the screen's rotation. The union is
+            // the region the camera actually occupies, whichever edge it is on.
+            val cutout = display?.cutout ?: return@runCatching null
+            val rects = cutout.boundingRects
+            if (rects.isEmpty()) return@runCatching null
+            val rect = Rect(rects.first())
+            rects.drop(1).forEach { rect.union(it) }
             if (rect.width() <= 0 || rect.height() <= 0) return@runCatching null
             CapsuleCutout(rect.left, rect.top, rect.right, rect.bottom)
         }.getOrNull()
