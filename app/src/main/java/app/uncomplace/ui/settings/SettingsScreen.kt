@@ -379,27 +379,6 @@ fun SettingsScreen(
             }
             }
 
-            if (page == SettingsPage.APPS) {
-            item { SectionHeader(stringResource(R.string.section_behaviour)) }
-            item {
-                ListItem(
-                    supportingContent = {
-                        Text(
-                            text = stringResource(R.string.setting_search_note),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    trailingContent = {
-                        Switch(checked = false, onCheckedChange = null, enabled = false)
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.setting_search),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-            }
 
             // The version rides on the section header, so a screenshot of this page answers
             // "which build is this" without scrolling to About.
@@ -461,7 +440,6 @@ enum class SettingsPage(
     LOCK_SCREEN(R.string.section_lock_screen, R.string.page_lock_desc),
     ACTION_CENTER(R.string.section_flow, R.string.page_action_center_desc),
     NOTIFICATIONS(R.string.page_notifications, R.string.page_notifications_desc),
-    APPS(R.string.page_apps, R.string.page_apps_desc),
     PERFORMANCE(R.string.section_performance, R.string.page_performance_desc),
 }
 
