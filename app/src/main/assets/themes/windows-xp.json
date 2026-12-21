@@ -23,7 +23,7 @@
   "grid": {
     "columns": 5,
     "iconSizeDp": 40,
-    "labelLines": 1,
+    "labelLines": 2,
     "tileCornerRadiusDp": 2,
     "spacingDp": 0,
     "rowSpacingDp": 6

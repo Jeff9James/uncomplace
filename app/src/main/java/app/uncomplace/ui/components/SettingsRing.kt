@@ -41,7 +41,7 @@ fun SettingsRing(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val alpha by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0.7f,
+        targetValue = if (pressed) 1f else 0.92f,
         animationSpec = tween(Motion.PRESS_MS, easing = Motion.EaseOut),
         label = "ringAlpha",
     )
@@ -64,7 +64,7 @@ fun SettingsRing(
             painter = painterResource(R.drawable.ic_settings_cog),
             contentDescription = null,
             tint = foreground.copy(alpha = alpha),
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }

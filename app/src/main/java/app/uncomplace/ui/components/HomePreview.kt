@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.WallpaperScrim
@@ -77,6 +78,12 @@ fun HomePreview(
         }
     }
 }
+
+/** Lattice ink: 0.09 measured 1.31 against the canon floor of 1.6, so the ground read as a flat fill. */
+internal const val LATTICE_ALPHA = 0.16f
+
+/** 6dp pitch: the printed-grid look at normal viewing distance without turning into moire. */
+internal val LATTICE_SPACING = 6.dp
 
 /**
  * The lattice of dots a panel is printed on: one dot every [spacing], in the ink colour at a
@@ -125,7 +132,10 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
             WallpaperScrim(themeset.wallpaper.scrim)
         }
         if (themeset.grid.dots) {
-            DotLattice(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f))
+            DotLattice(
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = LATTICE_ALPHA),
+                spacing = LATTICE_SPACING,
+            )
         }
         Column(modifier = Modifier.fillMaxSize().padding(start = 14.dp, end = 10.dp)) {
             Spacer(Modifier.height(STATUS_BAND_DP.dp))
@@ -194,12 +204,23 @@ private fun PreviewClock(themeset: Themeset) {
         return
     }
     if (style == "compact") {
-        Text(
-            text = if (themeset.clock.showDate) "$time · Sat 19 Dec" else time,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = time,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            if (themeset.clock.showDate) {
+                Text(
+                    text = "SAT 19 DEC",
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
+                )
+            }
+        }
         return
     }
     val timeStyle = MaterialTheme.typography.displayMedium
@@ -211,10 +232,11 @@ private fun PreviewClock(themeset: Themeset) {
             maxLines = 1,
         )
         if (themeset.clock.showDate) {
+            // Micro label, so the page reads giant / tiny with nothing in between.
             Text(
-                text = date,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = date.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
         }

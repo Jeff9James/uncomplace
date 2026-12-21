@@ -239,6 +239,20 @@ private val SampleApps: List<InstalledApp> = listOf(
     "Photos" to 0xFF4285F4,
     "Settings" to 0xFF9AA0A6,
     "WhatsApp" to 0xFF25D366,
+    // Twenty-four, because that is what his own home screen holds. A twelve-app render reads as
+    // an empty screen and hides both the density fault and the truncation fault.
+    "Calendar" to 0xFF4285F4,
+    "Camera" to 0xFF9AA0A6,
+    "Clock" to 0xFF4285F4,
+    "Contacts" to 0xFFEA4335,
+    "Discord" to 0xFF5865F2,
+    "Documents" to 0xFF34A853,
+    "FamApp" to 0xFFFF9900,
+    "Gallery" to 0xFFE1306C,
+    "Gmail" to 0xFFEA4335,
+    "My Files" to 0xFFFBBC04,
+    "Notion" to 0xFF1F1F1F,
+    "Phone" to 0xFF34A853,
 ).mapIndexed { index, (label, color) ->
     InstalledApp(
         componentName = ComponentName("app.uncomplace.sample", label.replace(" ", "")),

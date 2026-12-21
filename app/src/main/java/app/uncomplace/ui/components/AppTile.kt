@@ -105,13 +105,17 @@ fun AppTile(
     }
 
     // Allocated once per typography, not on every recomposition of every tile.
-    val baseLabel = MaterialTheme.typography.labelLarge
+    // Five and six column grids get 12sp: 13sp at six columns pushes names past the cell and
+    // the label truncates, which is the fault the audit measured.
+    val gridColumns = LocalThemeset.current.grid.columns
+    val labelSize = if (gridColumns >= 5) 12.sp else 13.sp
+    val baseLabel = MaterialTheme.typography.labelLarge.copy(fontSize = labelSize)
     val labelStyle = remember(baseLabel, labelTreatment) {
         val treated = when (labelTreatment) {
             // No second family: a theme that asks for mono gets the theme's own face, which for
             // the pixel theme is already monospaced, with tabular figures and wider tracking.
-            "mono" -> baseLabel.copy(letterSpacing = 0.06.em)
-            "wide" -> baseLabel.copy(letterSpacing = 0.12.em)
+            "mono" -> baseLabel.copy(letterSpacing = 0.05.em)
+            "wide" -> baseLabel.copy(letterSpacing = 0.04.em)
             else -> baseLabel
         }
         treated.copy(

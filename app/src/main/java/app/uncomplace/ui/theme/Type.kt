@@ -102,7 +102,9 @@ object AlloType {
             // Icon label: 12 / 500.
             // 1.45, not 1.2: Allo's natural line box is taller than a tight ratio, and a
             // two-line label that does not fit its reserved height ellipsises on line one.
-            labelLarge = role(500, 12f, rond, trackingEm = 0.01f, lineHeightRatio = 1.45f),
+            // Icon label: 13 / 550. The canon floor for a name is 14px at 500, which is this
+            // size at 2px/dp, and 500 read thin in every render he looked at.
+            labelLarge = role(550, 13f, rond, trackingEm = 0.01f, lineHeightRatio = 1.4f),
             // Section header: 12 / 700, uppercase, case feature.
             labelMedium = role(
                 weight = 700,
@@ -175,7 +177,7 @@ object PixelType {
         bodyMedium = role(13f, 0.05f),
         bodySmall = role(11f, 0.05f),
         // App names: letterspaced caps, and a line box tall enough for two lines to clear.
-        labelLarge = role(11f, 0.16f, lineHeightRatio = 1.5f),
+        labelLarge = role(11f, 0.10f, lineHeightRatio = 1.5f),
         labelMedium = role(10f, 0.18f),
         labelSmall = role(9f, 0.14f),
     )

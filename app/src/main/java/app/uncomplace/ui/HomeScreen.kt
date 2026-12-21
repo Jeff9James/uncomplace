@@ -80,6 +80,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
@@ -91,6 +92,8 @@ import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.DotLattice
+import app.uncomplace.ui.components.LATTICE_ALPHA
+import app.uncomplace.ui.components.LATTICE_SPACING
 import app.uncomplace.ui.panel.PanelFooter
 import app.uncomplace.ui.panel.PanelHeader
 import app.uncomplace.ui.panel.PanelLabel
@@ -246,7 +249,10 @@ fun HomeScreen(
             WallpaperScrim(themeset.wallpaper.scrim)
         }
         if (themeset.grid.dots) {
-            DotLattice(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f))
+            DotLattice(
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = LATTICE_ALPHA),
+                spacing = LATTICE_SPACING,
+            )
         }
 
         Scaffold(
@@ -289,19 +295,31 @@ fun HomeScreen(
                     } else if (themeset.clock.style == "compact") {
                         TopAppBar(
                             title = {
-                                Text(
-                                    text = if (themeset.clock.showDate) {
-                                        "$timeText · $shortDateText"
-                                    } else {
-                                        timeText
-                                    },
-                                    style = timeStyle,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                // The date is a micro label beside the time, not the same size
+                                // as it: two sizes on one line read as one flat block.
+                                Row(
+                                    verticalAlignment = Alignment.Bottom,
                                     // Clear of the settings mark, which sits at the end of the
                                     // band above this row.
                                     modifier = Modifier.padding(end = 56.dp),
-                                )
+                                ) {
+                                    Text(
+                                        text = timeText,
+                                        style = timeStyle,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (themeset.clock.showDate) {
+                                        Text(
+                                            text = shortDateText.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                letterSpacing = 0.08.em,
+                                            ),
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
+                                        )
+                                    }
+                                }
                             },
                             windowInsets = bars.only(
                                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
@@ -318,7 +336,17 @@ fun HomeScreen(
                         LargeFlexibleTopAppBar(
                             title = { Text(timeText, style = timeStyle) },
                             subtitle = {
-                                if (themeset.clock.showDate) Text(dateText)
+                                // The date is a micro label, not a middle-sized line: the page
+                                // reads 96 / 11 / 13 instead of 96 / 18 / 12 with nothing in
+                                // between.
+                                if (themeset.clock.showDate) {
+                                    Text(
+                                        text = dateText.uppercase(),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            letterSpacing = 0.08.em,
+                                        ),
+                                    )
+                                }
                             },
                             windowInsets = bars.only(
                                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal,

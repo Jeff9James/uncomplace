@@ -31,7 +31,7 @@
   "grid": {
     "columns": 4,
     "iconSizeDp": 52,
-    "labelLines": 1,
+    "labelLines": 2,
     "tileCornerRadiusDp": 0,
     "spacingDp": 8,
     "rowSpacingDp": 16,
