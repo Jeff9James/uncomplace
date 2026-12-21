@@ -1,5 +1,7 @@
 package app.uncomplace.data
 
+import app.uncomplace.patterns.Patterns
+
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -60,7 +62,7 @@ data class ThemePaste(val block: ThemeBlock?, val report: ThemeReport) {
 object ThemeBlocks {
 
     /** The id rule, so a model can write one that will be accepted the first time. */
-    val ID_PATTERN = Regex("[a-z0-9][a-z0-9._-]{0,63}")
+    val ID_PATTERN = Patterns.THEME_BLOCK_ID
 
     /** The action a block can carry instead of being a themeset. */
     const val ACTION_DELETE = "delete"

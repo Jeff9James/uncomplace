@@ -1,5 +1,7 @@
 package app.uncomplace.json
 
+import app.uncomplace.patterns.Patterns
+
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -119,7 +121,7 @@ data class Facts(
         }
 
     private companion object {
-        val TOKEN = Regex("\\{([A-Za-z0-9_.]+)}")
+        val TOKEN = Patterns.TOKEN
     }
 }
 
@@ -864,8 +866,8 @@ object JsonDocs {
         "grid" to setOf("type", "children", "columns", "gap", "weight"),
     )
 
-    private val ID = Regex("[A-Za-z0-9._-]{1,64}")
-    private val HEX = Regex("#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
-    private val URL = Regex("[A-Za-z][A-Za-z0-9+.-]*://.*")
-    private val TOKEN = Regex("\\{([A-Za-z0-9_.]+)}")
+    private val ID = Patterns.ID
+    private val HEX = Patterns.HEX
+    private val URL = Patterns.URL
+    private val TOKEN = Patterns.TOKEN
 }

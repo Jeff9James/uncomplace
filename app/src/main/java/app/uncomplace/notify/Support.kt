@@ -1,5 +1,7 @@
 package app.uncomplace.notify
 
+import app.uncomplace.patterns.Patterns
+
 import android.app.Activity
 import android.app.NotificationManager
 import android.content.Context
@@ -64,9 +66,9 @@ object Flash {
 object CodeFinder {
 
     private val patterns = listOf(
-        Regex("""\b(\d{4,8})\b"""),
-        Regex("""\b([A-Z0-9]{4}-[A-Z0-9]{4})\b"""),
-        Regex("""\b(\d{3}[ -]\d{3})\b"""),
+        Patterns.CODE_DIGITS,
+        Patterns.CODE_DASHED,
+        Patterns.CODE_SPACED,
     )
 
     fun find(vararg fields: String): String? {
