@@ -55,6 +55,11 @@ import app.uncomplace.data.ThemeBlock
 import app.uncomplace.data.ThemePaste
 import app.uncomplace.data.Themeset
 import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.components.ControlDialog
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlSnackbar
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.ui.components.HomePreview
 import androidx.compose.foundation.layout.asPaddingValues
 import app.uncomplace.ui.systemBarsInsets
@@ -87,32 +92,29 @@ fun ThemePickerScreen(
     var pasted by remember { mutableStateOf("") }
     var review by remember { mutableStateOf<ThemePaste?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    // What was just done, said briefly at the bottom. Separate from [message], which is a dialog
+    // with a button on it: the two were one variable and every dialog text also became a toast.
+    var notice by remember { mutableStateOf<String?>(null) }
 
     fun announce(text: String) {
-        scope.launch {
-            val outcome = snackbar.showSnackbar(
-                message = text,
-                actionLabel = context.getString(R.string.theme_undo),
-                duration = SnackbarDuration.Long,
-            )
-            if (outcome == SnackbarResult.ActionPerformed) store.undo()
-        }
+        notice = text
     }
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            ControlSnackbar(
+                message = notice,
+                actionLabel = stringResource(R.string.theme_undo),
+                onAction = { store.undo() },
+                onDismiss = { notice = null },
+            )
+        },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.theme_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            ControlTopBar(
+                title = stringResource(R.string.theme_title),
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
             )
         },
     ) { padding ->
@@ -233,55 +235,72 @@ fun ThemePickerScreen(
     }
 
     if (pasting) {
-        AlertDialog(
-            onDismissRequest = { pasting = false },
-            title = { Text(stringResource(R.string.theme_paste)) },
-            text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
+        ControlDialogFrame(
+            title = stringResource(R.string.theme_paste),
+            onDismiss = { pasting = false },
+            confirm = DialogAction(stringResource(R.string.theme_validate)) {
+                review = store.preview(pasted)
+                pasting = false
+            },
+            dismiss = DialogAction(stringResource(R.string.back)) { pasting = false },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.theme_paste_note),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = pasted,
-                        onValueChange = { pasted = it },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp),
-                        textStyle = MaterialTheme.typography.bodySmall,
-                        placeholder = { Text("{ \"id\": \"mine\", \"name\": \"Mine\" }") },
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        review = store.preview(pasted)
-                        pasting = false
-                    },
-                ) { Text(stringResource(R.string.theme_validate)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pasting = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+                OutlinedTextField(
+                    value = pasted,
+                    onValueChange = { pasted = it },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp),
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    placeholder = { Text("{ \"id\": \"mine\", \"name\": \"Mine\" }") },
+                )
+            }
+        }
     }
 
     // Nothing is applied until it has been read, shown as a home screen, and accepted here.
     review?.let { paste ->
         val theme = (paste.block as? ThemeBlock.Upsert)?.themeset
         val deletion = paste.block as? ThemeBlock.Delete
-        AlertDialog(
-            onDismissRequest = { review = null },
-            title = {
-                Text(
-                    stringResource(
-                        if (paste.ok) R.string.theme_review_title else R.string.theme_review_refused,
-                    ),
-                )
+        ControlDialogFrame(
+            title = stringResource(
+                if (paste.ok) R.string.theme_review_title else R.string.theme_review_refused,
+            ),
+            onDismiss = { review = null },
+            confirm = DialogAction(
+                stringResource(
+                    if (deletion != null) R.string.theme_delete else R.string.theme_apply_plain,
+                ),
+            ) {
+                if (paste.ok) {
+                    store.commit(paste)
+                        .onSuccess { applied ->
+                            announce(
+                                context.getString(
+                                    if (deletion != null) {
+                                        R.string.theme_deleted
+                                    } else {
+                                        R.string.theme_imported
+                                    },
+                                    applied.name,
+                                ),
+                            )
+                        }
+                        .onFailure { message = it.message }
+                    review = null
+                    pasted = ""
+                }
             },
-            text = {
+            dismiss = DialogAction(
+                stringResource(if (theme != null) R.string.theme_edit else R.string.back),
+            ) {
+                review = null
+                if (theme != null) pasting = true
+            },
+        ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -327,91 +346,41 @@ fun ThemePickerScreen(
                         )
                     }
                 }
-            },
-            confirmButton = {
-                if (paste.ok) {
-                    TextButton(
-                        onClick = {
-                            store.commit(paste)
-                                .onSuccess { applied ->
-                                    announce(
-                                        context.getString(
-                                            if (deletion != null) {
-                                                R.string.theme_deleted
-                                            } else {
-                                                R.string.theme_imported
-                                            },
-                                            applied.name,
-                                        ),
-                                    )
-                                }
-                                .onFailure { message = it.message }
-                            review = null
-                            pasted = ""
-                        },
-                    ) {
-                        Text(
-                            stringResource(
-                                if (deletion != null) R.string.theme_delete else R.string.theme_apply_plain,
-                            ),
-                        )
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    review = null
-                    if (theme != null) pasting = true
-                }) {
-                    Text(
-                        stringResource(
-                            if (theme != null) R.string.theme_edit else R.string.back,
-                        ),
-                    )
-                }
-            },
-        )
+        }
     }
 
     if (showingSchema) {
-        AlertDialog(
-            onDismissRequest = { showingSchema = false },
-            title = { Text(stringResource(R.string.theme_schema)) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    Text(
-                        text = store.schema(),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+        ControlDialogFrame(
+            title = stringResource(R.string.theme_schema),
+            onDismiss = { showingSchema = false },
+            confirm = DialogAction(stringResource(R.string.theme_copy_schema)) {
+                clipboard.setText(AnnotatedString(store.schema()))
+                showingSchema = false
+                message = context.getString(R.string.theme_schema_copied)
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    clipboard.setText(AnnotatedString(store.schema()))
-                    showingSchema = false
-                    message = context.getString(R.string.theme_schema_copied)
-                }) { Text(stringResource(R.string.theme_copy_schema)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showingSchema = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+            dismiss = DialogAction(stringResource(R.string.back)) { showingSchema = false },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = store.schema(),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 
-    message?.let { text ->
-        AlertDialog(
-            onDismissRequest = { message = null },
-            confirmButton = {
-                TextButton(onClick = { message = null }) { Text("OK") }
-            },
-            text = { Text(text) },
+    if (message != null) {
+        ControlDialog(
+            title = null,
+            body = message.orEmpty(),
+            confirm = stringResource(R.string.json_ok),
+            onConfirm = { message = null },
+            onDismiss = { message = null },
         )
     }
 }

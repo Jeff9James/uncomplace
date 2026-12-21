@@ -53,6 +53,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.flow.ClipboardHistory
 import app.uncomplace.flow.FlowAccessibilityService
 import app.uncomplace.flow.FlowRule
@@ -119,7 +120,7 @@ fun FlowScreen(onBack: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = store.enabled,
                             onCheckedChange = { on ->
                                 store.updateEnabled(on)
@@ -173,7 +174,7 @@ fun FlowScreen(onBack: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = history.enabled,
                             onCheckedChange = history::updateEnabled,
                         )
@@ -269,7 +270,7 @@ fun FlowScreen(onBack: () -> Unit) {
                     },
                     trailingContent = {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Switch(
+                            ControlSwitch(
                                 checked = rule.enabled,
                                 onCheckedChange = { on -> store.setEnabled(rule.id, on) },
                             )

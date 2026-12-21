@@ -29,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.FilterConfig
 import app.uncomplace.filter.FilterSchedule
 import app.uncomplace.filter.FilterService
@@ -92,7 +93,7 @@ internal fun FilterSchedulesSection(
                 },
                 trailingContent = {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Switch(
+                        ControlSwitch(
                             checked = schedule.enabled,
                             onCheckedChange = { on ->
                                 store.update { config ->

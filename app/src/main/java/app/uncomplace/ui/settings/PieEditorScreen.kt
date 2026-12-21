@@ -55,6 +55,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.PieAction
 import app.uncomplace.data.PieRing
@@ -157,7 +158,7 @@ fun PieEditorScreen(
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = setup.enabled,
                             onCheckedChange = { on -> store.edit { it.copy(enabled = on) } },
                         )
@@ -288,7 +289,7 @@ fun PieEditorScreen(
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = setup.sound,
                             onCheckedChange = { on -> store.edit { it.copy(sound = on) } },
                         )

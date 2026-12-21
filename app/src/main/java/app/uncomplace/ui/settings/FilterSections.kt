@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.FilterConfig
 import app.uncomplace.filter.FilterPermissions
 import app.uncomplace.filter.FilterRuntimeState
@@ -119,7 +120,7 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
         ListItem(
             headlineContent = { Text(stringResource(R.string.filter_veil_clock)) },
             trailingContent = {
-                Switch(
+                ControlSwitch(
                     checked = veil.showClock,
                     onCheckedChange = { on ->
                         store.update { it.copy(veil = it.veil.copy(showClock = on)) }
@@ -136,7 +137,7 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
                 )
             },
             trailingContent = {
-                Switch(
+                ControlSwitch(
                     checked = veil.requireUnlock,
                     onCheckedChange = { on ->
                         store.update { it.copy(veil = it.veil.copy(requireUnlock = on)) }
@@ -153,7 +154,7 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
                 )
             },
             trailingContent = {
-                Switch(
+                ControlSwitch(
                     checked = veil.floatingButton,
                     onCheckedChange = { on ->
                         store.update { it.copy(veil = it.veil.copy(floatingButton = on)) }

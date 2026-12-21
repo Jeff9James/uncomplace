@@ -40,6 +40,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.ColorTemperature
 import app.uncomplace.filter.FilterConfig
 import app.uncomplace.filter.FilterPermissions
@@ -114,7 +115,7 @@ fun FilterScreen(onBack: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = config.enabled,
                             onCheckedChange = { on ->
                                 store.update { it.copy(enabled = on, manualOverride = false) }
@@ -181,7 +182,7 @@ fun FilterScreen(onBack: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = config.redLight,
                             onCheckedChange = { on -> store.update { it.copy(redLight = on) } },
                         )
@@ -220,7 +221,7 @@ fun FilterScreen(onBack: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = config.applyBrightness,
                             onCheckedChange = { on -> store.update { it.copy(applyBrightness = on) } },
                         )
@@ -262,7 +263,7 @@ fun FilterScreen(onBack: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = config.shakeToDisable,
                             onCheckedChange = { on -> store.update { it.copy(shakeToDisable = on) } },
                         )
@@ -279,7 +280,7 @@ fun FilterScreen(onBack: () -> Unit) {
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = config.pocketMode,
                             onCheckedChange = { on -> store.update { it.copy(pocketMode = on) } },
                         )

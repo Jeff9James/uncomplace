@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -45,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
@@ -56,6 +58,7 @@ import app.uncomplace.ui.rules.RulesScreen
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
+import app.uncomplace.ui.components.ControlTopBar
 import app.uncomplace.ui.systemBarsInsets
 import java.util.Locale
 
@@ -121,23 +124,15 @@ fun SettingsScreen(
         // nothing on this page may sit under the status bar or the gesture bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(page?.labelRes ?: R.string.settings_title),
-                    )
-                },
-                windowInsets = bars.only(
-                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            // The theme's own top bar, not Material's in a different colour: a glass slab, a
+            // terminal header or a printed band, whichever this theme says a top bar is.
+            ControlTopBar(
+                title = stringResource(page?.labelRes ?: R.string.settings_title),
+                backLabel = stringResource(R.string.back),
+                onBack = { if (page != null) page = null else onBack() },
+                modifier = Modifier.windowInsetsPadding(
+                    bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
-                navigationIcon = {
-                    IconButton(onClick = { if (page != null) page = null else onBack() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
             )
         },
     ) { padding ->
@@ -185,7 +180,7 @@ fun SettingsScreen(
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = settings.wallpaperBlur,
                             onCheckedChange = settings::updateWallpaperBlur,
                         )
@@ -250,7 +245,7 @@ fun SettingsScreen(
                         )
                     },
                     trailingContent = {
-                        Switch(
+                        ControlSwitch(
                             checked = settings.widgetsOnHome,
                             onCheckedChange = settings::updateWidgetsOnHome,
                         )
@@ -388,7 +383,7 @@ fun SettingsScreen(
                         )
                     },
                     trailingContent = {
-                        Switch(checked = false, onCheckedChange = null, enabled = false)
+                        ControlSwitch(checked = false, onCheckedChange = null, enabled = false)
                     },
                 ) {
                     Text(

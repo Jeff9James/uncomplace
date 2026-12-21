@@ -1,0 +1,483 @@
+package app.uncomplace.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.uncomplace.data.Control
+import app.uncomplace.data.ControlRule
+import app.uncomplace.data.Modal
+import app.uncomplace.ui.theme.LocalThemeset
+import kotlinx.coroutines.delay
+
+/**
+ * The app's controls, drawn from the theme's control language.
+ *
+ * A theme is a material, a type and a control language for the whole app, not a home screen with a
+ * palette. Every component here asks its theme what it is made of through [ControlSurface] and what
+ * its label is set in through [controlTextStyle], so the same settings page is a stack of glass
+ * pods, a terminal session or a printed sheet depending on the theme - and a new control that
+ * nobody gave a rule still draws, from the theme's own default.
+ *
+ * Nothing here is a Material control with a colour swapped. That is the whole point: a Material
+ * top bar in three palettes is one top bar, and the theme would stop where the launcher does.
+ */
+
+/** A top bar in the theme's own language: a glass slab, a terminal header, a printed band. */
+@Composable
+fun ControlTopBar(
+    title: String,
+    backLabel: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val rule = controlRule(Control.TOP_BAR)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val terminal = rule.surface == ControlRule.SURFACE_TERMINAL
+    ControlSurface(
+        control = Control.TOP_BAR,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier),
+        contentPadding = rule.insetDp.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BackChevron(terminal = terminal, ink = ink, label = backLabel, onBack = onBack)
+            Spacer(Modifier.width(rule.insetDp.dp * 0.75f))
+            Text(
+                text = if (terminal) title.uppercase() else title,
+                style = controlTextStyle(Control.TOP_BAR),
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            actions()
+        }
+    }
+}
+
+/**
+ * The back control. Drawn rather than set in type: a theme's face may not have the character, and
+ * a box in the corner of a top bar is worse than no chevron at all.
+ */
+@Composable
+private fun BackChevron(
+    terminal: Boolean,
+    ink: Color,
+    label: String,
+    onBack: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(if (terminal) androidx.compose.foundation.shape.RoundedCornerShape(0.dp) else androidx.compose.foundation.shape.CircleShape)
+            .semantics { contentDescription = label }
+            .clickable(onClick = onBack),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(18.dp)) {
+            val stroke = if (terminal) 1.5.dp.toPx() else 2.dp.toPx()
+            val left = size.width * 0.34f
+            val right = size.width * 0.66f
+            drawLine(ink, Offset(right, size.height * 0.16f), Offset(left, size.height * 0.5f),
+                strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(ink, Offset(left, size.height * 0.5f), Offset(right, size.height * 0.84f),
+                strokeWidth = stroke, cap = StrokeCap.Round)
+        }
+    }
+}
+
+/**
+ * What a theme does to the page behind a modal.
+ *
+ * One grey scrim shared by three themes would make every dialog the same dialog. Glass takes the
+ * light away, a terminal goes darker, a poster takes a second impression - the rule is in the
+ * theme, and this is the only place it is read.
+ */
+@Composable
+fun ControlScrim(modifier: Modifier = Modifier) {
+    val modal = LocalThemeset.current.controls.modal
+    val ink = MaterialTheme.colorScheme.onSurface
+    val ground = MaterialTheme.colorScheme.surface
+    when (modal.scrim) {
+        Modal.SCRIM_HATCH -> Box(
+            modifier = modifier
+                .background(ground.copy(alpha = modal.amount))
+                .drawBehind {
+                    val step = 5.dp.toPx()
+                    val dot = 1.5.dp.toPx()
+                    val colour = ink.copy(alpha = 0.41f)
+                    var y = step / 2f
+                    var row = 0
+                    while (y < size.height) {
+                        var x = if (row % 2 == 0) step / 2f else step
+                        while (x < size.width) {
+                            drawRect(colour, topLeft = Offset(x, y), size = androidx.compose.ui.geometry.Size(dot, dot))
+                            x += step
+                        }
+                        y += step
+                        row += 1
+                    }
+                },
+        )
+        else -> Box(modifier.background(Color.Black.copy(alpha = modal.amount)))
+    }
+}
+
+/**
+ * A dialog in the theme's language, on the theme's scrim.
+ *
+ * Material's dialog is the same dialog in every app; this one is a glass sheet, a boxed terminal
+ * panel or a printed card, and the page behind it steps back the way that theme steps back.
+ */
+@Composable
+fun ControlDialog(
+    title: String? = null,
+    body: String,
+    confirm: String,
+    cancel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            ControlScrim(Modifier.fillMaxSize().clickable(onClick = onDismiss))
+            ControlSurface(
+                control = Control.DIALOG,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 28.dp)
+                    .fillMaxWidth(),
+            ) {
+                Column {
+                    Text(
+                        text = title,
+                        style = controlTextStyle(Control.DIALOG),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = body,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        ControlButton(label = cancel, primary = false, onClick = onDismiss)
+                        Spacer(Modifier.width(10.dp))
+                        ControlButton(label = confirm, primary = true, onClick = onConfirm)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A button whose ground, edge and corner come from the theme's primary or secondary rule. */
+@Composable
+fun ControlButton(
+    label: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val control = if (primary) Control.PRIMARY_BUTTON else Control.SECONDARY_BUTTON
+    val rule = controlRule(control)
+    val tint = if (primary) rule.tintColor() else Color.Transparent
+    val ink = if (primary && rule.tint == ControlRule.TINT_ACCENT) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    ControlSurface(
+        control = control,
+        modifier = modifier
+            .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
+            .clickable(onClick = onClick),
+        contentPadding = rule.insetDp.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (tint != Color.Transparent) Modifier.drawBehind { drawRect(tint) } else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = controlTextStyle(control),
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** A switch: the theme's track with a solid knob sitting in it, not a dot on the right. */
+@Composable
+fun ControlSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rule = controlRule(Control.TOGGLE)
+    val accent = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val track = if (rule.heightDp > 0f) rule.heightDp.dp else 32.dp
+    val width = track * 1.9f
+    val terminal = rule.surface == ControlRule.SURFACE_TERMINAL
+    ControlSurface(
+        control = Control.TOGGLE,
+        modifier = modifier
+            .size(width, track)
+            .clickable { onCheckedChange(!checked) },
+        contentPadding = 0.dp,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val pad = rule.insetDp.dp.toPx()
+            if (terminal) {
+                // A terminal has no round things: the state is a pair of brackets and a cell.
+                val cell = size.height - 2 * pad
+                val x = if (checked) size.width - pad - cell else pad
+                val stroke = 1.5.dp.toPx()
+                drawRect(ink, topLeft = Offset(pad, pad),
+                    size = androidx.compose.ui.geometry.Size(cell, cell),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                drawRect(ink, topLeft = Offset(size.width - pad - cell, pad),
+                    size = androidx.compose.ui.geometry.Size(cell, cell),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                if (checked) {
+                    drawRect(ink, topLeft = Offset(x, pad), size = androidx.compose.ui.geometry.Size(cell, cell))
+                }
+            } else {
+                val d = size.height - 2 * pad
+                val cx = if (checked) size.width - pad - d / 2f else pad + d / 2f
+                drawCircle(accent, radius = d / 2f, center = Offset(cx, size.height / 2f))
+                // the lit edge the rest of the material has, so the knob is the same stuff
+                drawArc(
+                    color = Color.White.copy(alpha = 0.5f),
+                    startAngle = 190f,
+                    sweepAngle = 160f,
+                    useCenter = false,
+                    topLeft = Offset(cx - d / 2f, pad),
+                    size = androidx.compose.ui.geometry.Size(d, d),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+                )
+            }
+        }
+    }
+}
+
+/** A slider: the theme's rail and the theme's knob, dragged rather than reimplemented. */
+@Composable
+fun ControlSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rail = controlRule(Control.SLIDER_RAIL)
+    val knobRule = controlRule(Control.SLIDER_KNOB)
+    val accent = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val ground = MaterialTheme.colorScheme.surface
+    val terminal = rail.surface == ControlRule.SURFACE_TERMINAL
+    val height = maxOf(knobRule.heightDp, rail.heightDp, 24f).dp
+    var width by remember { mutableStateOf(1) }
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .onSizeChanged { width = maxOf(1, it.width) }
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    onValueChange((offset.x / width).coerceIn(0f, 1f))
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures { change, _ ->
+                    onValueChange((change.position.x / width).coerceIn(0f, 1f))
+                }
+            },
+    ) {
+        val mid = size.height / 2f
+        val fraction = value.coerceIn(0f, 1f)
+        if (terminal) {
+            // a row of cells, the way a terminal draws a level
+            val cells = 20
+            val cellW = size.width / cells
+            val filled = (fraction * cells).toInt()
+            val h = rail.heightDp.dp.toPx()
+            for (i in 0 until cells) {
+                drawRect(
+                    color = if (i < filled) ink else ink.copy(alpha = 0.35f),
+                    topLeft = Offset(i * cellW + cellW * 0.15f, mid - h / 2f),
+                    size = androidx.compose.ui.geometry.Size(cellW * 0.7f, h),
+                )
+            }
+            return@Canvas
+        }
+        val railH = rail.heightDp.dp.toPx()
+        val radius = if (rail.shape == ControlRule.SHAPE_CAPSULE) railH / 2f else 0f
+        drawRoundRect(
+            color = ground,
+            topLeft = Offset(0f, mid - railH / 2f),
+            size = androidx.compose.ui.geometry.Size(size.width, railH),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+        )
+        drawRoundRect(
+            color = accent.copy(alpha = 0.9f),
+            topLeft = Offset(0f, mid - railH / 2f),
+            size = androidx.compose.ui.geometry.Size(size.width * fraction, railH),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
+        )
+        val kd = knobRule.heightDp.dp.toPx()
+        val kx = (size.width * fraction).coerceIn(kd / 2f, size.width - kd / 2f)
+        drawCircle(ground, radius = kd / 2f, center = Offset(kx, mid))
+        drawCircle(ink.copy(alpha = 0.6f), radius = kd / 2f, center = Offset(kx, mid),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+    }
+}
+
+/** A segmented chip in the theme's language: a capsule, a terminal cell or a printed block. */
+@Composable
+fun ControlChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rule = controlRule(Control.SEGMENTED_CHIPS)
+    val accent = MaterialTheme.colorScheme.primary
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+    val ink = MaterialTheme.colorScheme.onSurface
+    val terminal = rule.surface == ControlRule.SURFACE_TERMINAL
+    ControlSurface(
+        control = Control.SEGMENTED_CHIPS,
+        modifier = modifier
+            .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
+            .clickable(onClick = onClick),
+        contentPadding = rule.insetDp.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    when {
+                        !selected -> Modifier
+                        terminal -> Modifier.drawBehind { drawRect(ink) }
+                        else -> Modifier.drawBehind { drawRect(accent) }
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = if (terminal) label.uppercase() else label,
+                style = controlTextStyle(Control.SEGMENTED_CHIPS),
+                color = when {
+                    !selected -> ink
+                    terminal -> MaterialTheme.colorScheme.background
+                    else -> onAccent
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A transient message in the theme's language.
+ *
+ * The app used the platform Toast for these, which is a window the theme cannot reach: a theme
+ * that covers 18 of 19 controls is the same failure as one that covers the home screen.
+ */
+@Composable
+fun ControlSnackbar(
+    message: String?,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+    durationMillis: Long = 4000L,
+) {
+    if (message == null) return
+    LaunchedEffect(message) {
+        delay(durationMillis)
+        onDismiss()
+    }
+    Box(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        ControlSurface(control = Control.TOAST, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = message,
+                    style = controlTextStyle(Control.TOAST),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                if (actionLabel != null && onAction != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = actionLabel.uppercase(),
+                        style = controlTextStyle(Control.TOAST),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            onAction()
+                            onDismiss()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}

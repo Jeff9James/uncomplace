@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.lock.HiddenPart
 import app.uncomplace.lock.LockNotifications
 import app.uncomplace.lock.LockPage
@@ -74,7 +75,7 @@ fun LockScreenSettings() {
                 )
             },
             trailingContent = {
-                Switch(
+                ControlSwitch(
                     checked = settings.tabEnabled,
                     onCheckedChange = settings::updateTabEnabled,
                 )
@@ -194,7 +195,7 @@ fun LockScreenSettings() {
                 )
             },
             trailingContent = {
-                Switch(
+                ControlSwitch(
                     checked = settings.groupByPerson,
                     onCheckedChange = settings::updateGroupByPerson,
                 )

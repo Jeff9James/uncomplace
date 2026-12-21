@@ -52,6 +52,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.withContext
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
 import app.uncomplace.notify.RuleService
@@ -219,7 +220,7 @@ fun RulesScreen(onBack: () -> Unit) {
                             TextButton(onClick = { editing = rule }) {
                                 Text(stringResource(R.string.rules_json))
                             }
-                            Switch(
+                            ControlSwitch(
                                 checked = rule.isOn(System.currentTimeMillis()),
                                 onCheckedChange = { on -> store.setEnabled(rule.id, on) },
                             )
