@@ -77,6 +77,12 @@ class RuleService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         connected = true
+        // One listener, several readers: the capsule gets the same stream the rules and the lock
+        // panel get, from here, so there is one answer to "what was posted".
+        runCatching {
+            app.uncomplace.capsule.CapsuleRuntime.onNotificationAccess(this, connected = true)
+            activeNotifications?.forEach(app.uncomplace.capsule.CapsuleRuntime::onNotificationPosted)
+        }
         runtime = store.loadRuntime()
         // The lock panel's history is fed from here now: one listener sees every notification and
         // hands it to both the rules and the lock screen.
@@ -93,10 +99,14 @@ class RuleService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         connected = false
+        runCatching {
+            app.uncomplace.capsule.CapsuleRuntime.onNotificationAccess(this, connected = false)
+        }
         super.onListenerDisconnected()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        runCatching { app.uncomplace.capsule.CapsuleRuntime.onNotificationPosted(sbn) }
         recordForLockPanel(sbn)
         if (sbn.packageName == packageName) return
         if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
@@ -115,6 +125,7 @@ class RuleService : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        runCatching { app.uncomplace.capsule.CapsuleRuntime.onNotificationRemoved(sbn) }
         runCatching { app.uncomplace.lock.LockNotifications.remove(sbn.key) }
         executor.onRemoved(sbn)
         seen.remove(keyOf(sbn))

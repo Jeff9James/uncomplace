@@ -231,15 +231,6 @@
                 android:value="A camera-cutout capsule that stays on screen over other apps" />
         </service>
 
-        <service
-            android:name=".capsule.CapsuleNotificationListener"
-            android:exported="false"
-            android:label="@string/capsule_listener_label"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
     </application>
 
 </manifest>

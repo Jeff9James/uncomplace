@@ -17,7 +17,7 @@ class CapsuleMediaWatcher(
 ) {
 
     private val manager = context.getSystemService(MediaSessionManager::class.java)
-    private val component = ComponentName(context, CapsuleNotificationListener::class.java)
+    private val component = ComponentName(context, app.uncomplace.notify.RuleService::class.java)
 
     private var controller: MediaController? = null
 

@@ -15,35 +15,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * Notification access is what makes the capsule possible: it is how an app learns that a download
- * is running, a timer is counting, a call is ringing, and what the media session is playing.
+ * The capsule does not have a notification listener of its own.
+ *
+ * Android grants notification access per app, not per listener, so a second listener buys
+ * nothing and creates two places that read the same stream and can disagree about what was
+ * posted. RuleService is the app's one listener; it hands the capsule what the capsule needs.
+ * This file keeps the reading rules, which are pure and tested on their own.
  */
-class CapsuleNotificationListener : NotificationListenerService() {
-
-    override fun onListenerConnected() {
-        super.onListenerConnected()
-        CapsuleRuntime.onNotificationAccess(this, connected = true)
-        activeNotifications?.forEach(CapsuleRuntime::onNotificationPosted)
-    }
-
-    override fun onListenerDisconnected() {
-        CapsuleRuntime.onNotificationAccess(this, connected = false)
-        super.onListenerDisconnected()
-    }
-
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
-        CapsuleRuntime.onNotificationPosted(sbn)
-    }
-
-    override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        CapsuleRuntime.onNotificationRemoved(sbn)
-    }
-
-    companion object {
-        fun component(context: Context) = ComponentName(context, CapsuleNotificationListener::class.java)
-    }
-}
-
 /** Reading one notification into a capsule activity. Pure, so the rules are testable. */
 object NotificationReading {
 
