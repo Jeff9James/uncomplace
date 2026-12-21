@@ -51,6 +51,8 @@ class CapsuleActions(private val context: Context) {
         CapsuleAction.Screenshot,
         CapsuleAction.LockScreen,
         CapsuleAction.Dialer,
+        // The mirror is the overlay's own card, not an action a service can run from here.
+        CapsuleAction.Mirror,
         -> false
     }
 

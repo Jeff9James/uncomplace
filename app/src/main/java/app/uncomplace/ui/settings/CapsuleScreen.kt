@@ -265,6 +265,10 @@ fun CapsuleScreen(
                 }
             }
 
+            // Layout, animation, vibration and the mirror: four sections in their own file, so
+            // this page gained one line rather than a second copy of itself.
+            CapsuleLookSections(settings)
+
             Header("In other apps")
             PermissionRow(
                 label = "See which app is in front",

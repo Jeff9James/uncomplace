@@ -9,14 +9,18 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Point
+import android.graphics.Rect
 import android.os.BatteryManager
 import android.os.Build
 import android.hardware.display.DisplayManager
 import android.view.Display
 import android.os.IBinder
 import android.view.Gravity
+import android.view.Surface
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -42,6 +46,7 @@ class CapsuleService : Service() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var settings: CapsuleSettings
+    private lateinit var look: CapsuleLookSettings
     private val owner = OverlayOwner()
     private var view: ComposeView? = null
     private var actions: CapsuleActions? = null
@@ -50,9 +55,18 @@ class CapsuleService : Service() {
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private var haloView: ComposeView? = null
 
+    /**
+     * Whether the screen is on its side, as Compose state so the card can lay itself out for the
+     * wide screen without a restart. Kept here rather than in [CapsuleRuntime] because the display
+     * is the service's own to watch.
+     */
+    private val landscapeState = mutableStateOf(false)
+
     override fun onCreate() {
         super.onCreate()
         settings = CapsuleRuntime.settings(this)
+        look = CapsuleLookSettings(this)
+        landscapeState.value = CapsuleLandscape.isLandscape(rotationDegrees())
         actions = CapsuleActions(this).also { CapsuleRuntime.actions = it }
         startInForeground()
         windowManager = getSystemService(WindowManager::class.java)
@@ -79,6 +93,7 @@ class CapsuleService : Service() {
         }
         registerBattery()
         handler.post(foregroundPoll)
+        registerRotation()
         running = true
     }
 
@@ -88,6 +103,8 @@ class CapsuleService : Service() {
             CapsuleOverlay(
                 controller = CapsuleRuntime.controller,
                 settings = settings,
+                look = look,
+                landscape = landscapeState.value,
                 menu = menu,
                 notes = notes,
                 onAction = { action -> actions?.run(action) },
@@ -161,6 +178,9 @@ class CapsuleService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(foregroundPoll)
+        runCatching {
+            getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
+        }
         running = false
         CapsuleRuntime.layoutRefresh = null
         CapsuleRuntime.requestWindowFocus = null
@@ -183,15 +203,18 @@ class CapsuleService : Service() {
 
     private fun windowParams(): WindowManager.LayoutParams {
         val density = resources.displayMetrics.density
-        val cutoutTop = cutoutTopPx()
-        val metrics = CapsuleGeometry.collapsed(
+        val (screenWidthPx, screenHeightPx) = realSizePx()
+        val frame = CapsuleLandscape.frame(
+            mode = look.landscape,
+            rotationDegrees = rotationDegrees(),
+            screenWidthPx = screenWidthPx,
+            screenHeightPx = screenHeightPx,
+            cutout = cutoutRect(),
             density = density,
-            shape = settings.shape,
-            size = settings.size,
-            screenWidthPx = resources.displayMetrics.widthPixels,
-            cutoutTopPx = cutoutTop,
             offsetXDp = settings.offsetXDp,
             offsetYDp = settings.offsetYDp,
+            pillWidthPx = pillWidthPx(density),
+            pillHeightPx = pillHeightPx(density),
         )
         val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
@@ -210,9 +233,101 @@ class CapsuleService : Service() {
             } else {
                 WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
             }
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = (settings.offsetXDp * density).toInt()
-            y = metrics.topPx
+            // In landscape beside a side cutout the pill is placed from the left edge, so the
+            // window is anchored to START; everywhere else it is centred, as it has always been.
+            gravity = if (frame.fromStart) {
+                Gravity.TOP or Gravity.START
+            } else {
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            }
+            x = frame.xPx
+            y = frame.yPx
+        }
+    }
+
+    private fun pillWidthPx(density: Float): Int {
+        val (widthDp, _) = CapsuleGeometry.collapsedBase(settings.shape)
+        return (widthDp * settings.size.scale * density).toInt()
+    }
+
+    private fun pillHeightPx(density: Float): Int {
+        val (_, heightDp) = CapsuleGeometry.collapsedBase(settings.shape)
+        return (heightDp * settings.size.scale * density).toInt()
+    }
+
+    /** The display's size in the orientation it is in now, which swaps on rotation. */
+    private fun realSizePx(): Pair<Int, Int> {
+        val display = runCatching {
+            getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+        }.getOrNull()
+        val point = Point()
+        runCatching {
+            @Suppress("DEPRECATION")
+            display?.getRealSize(point)
+        }
+        return if (point.x > 0 && point.y > 0) {
+            point.x to point.y
+        } else {
+            resources.displayMetrics.widthPixels to resources.displayMetrics.heightPixels
+        }
+    }
+
+    private fun rotationDegrees(): Int = runCatching {
+        val display = getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+        when (display?.rotation) {
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> 0
+        }
+    }.getOrDefault(0)
+
+    /**
+     * The cutout as a plain rectangle for the geometry, in the orientation the screen is in now.
+     *
+     * This is not [cutoutRectPx], and the difference is the point: that one reads
+     * `boundingRectTop` because the charging ring is drawn around a cutout on the top edge. On a
+     * phone on its side the cutout is on a short edge, `boundingRectTop` is null, and a ring is
+     * rightly not drawn. The window still has to know where the camera is, so this reads the
+     * cutout's real rect. A display that reports none falls back to [cutoutTopPx], which is the
+     * status bar's own height.
+     */
+    private fun cutoutRect(): CapsuleCutout {
+        val reported = runCatching {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@runCatching null
+            val display =
+                getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)
+            val rect: Rect = display?.cutout?.boundingRect ?: return@runCatching null
+            if (rect.width() <= 0 || rect.height() <= 0) return@runCatching null
+            CapsuleCutout(rect.left, rect.top, rect.right, rect.bottom)
+        }.getOrNull()
+        if (reported != null) return reported
+        return CapsuleCutout(0, 0, 0, cutoutTopPx())
+    }
+
+    /**
+     * The screen turns, the window is placed again. Without this the pill stays where portrait put
+     * it while the camera it is drawn around has moved to the side of the screen. It runs beside
+     * the foreground poll rather than replacing it: one watches which app is in front, the other
+     * watches which way the screen is.
+     */
+    private fun registerRotation() {
+        runCatching {
+            getSystemService(DisplayManager::class.java)?.registerDisplayListener(
+                displayListener,
+                handler,
+            )
+        }
+    }
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            val landscape = CapsuleLandscape.isLandscape(rotationDegrees())
+            if (landscape != landscapeState.value) landscapeState.value = landscape
+            applyLayout()
         }
     }
 

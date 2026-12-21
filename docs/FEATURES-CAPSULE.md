@@ -29,8 +29,13 @@ Tier column says which tier of the other app the feature sits behind, not what w
 - `blocked` — the platform does not give a third-party app this, and the row says what it would
   take. These are the rows where parity is not achievable by work alone.
 
-Counts: 88 rows. 46 built, 2 partial, 33 not built, 6 blocked,
+Counts: 88 rows. 53 built, 0 partial, 28 not built, 6 blocked,
 and one row that is part built and part blocked (D13: home is buildable, back and recents are not).
+
+The two rows that were partial (A8 landscape, H2 customise layouts) are built now: the serial 10
+look block is what they were waiting for, so there is no partial left. Five rows came off the
+not-built list with them (A10, H3, H5, H6, I3). That code was written and self-checked but not
+compiled where it was written; the branch push is what compiles it.
 
 ## A. The capsule itself
 
@@ -43,9 +48,9 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 | A5 | Collapsed pill opens into an expanded card on tap | press | free | built |
 | A6 | Material You colours taken from the wallpaper | listing | free | built |
 | A7 | Capsule invisible when nothing is live (a 6dp dot, no label) | press | free | built |
-| A8 | Landscape layout | notes | free | partial: the expanded card clamps to the screen width, but nothing was designed for landscape and it is untested |
+| A8 | Landscape layout | notes | free | built: the pill moves to the cutout's new edge, the card opens wide there with its content beside itself, and the window is placed again on rotation (three modes; uncompiled here) |
 | A9 | Hiding the capsule in selected apps | notes | pro | built |
-| A10 | Entry and exit animation styles, "50+ animations" | listing ("animations"), notes | pro | not built: the card uses one spring for open and close |
+| A10 | Entry and exit animation styles, "50+ animations" | listing ("animations"), notes | pro | built: 59 named animations in six families, each usable as an entry, an exit or a new-event style, on four timing styles (uncompiled here) |
 
 ## B. Live activities
 
@@ -149,11 +154,11 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 | # | Feature | Source | Tier | Status |
 |---|---|---|---|---|
 | H1 | Material 3 Expressive styling | listing, press | free | built |
-| H2 | Customise layouts | listing | free | partial: shape, size and position only |
-| H3 | Customise animations | listing | pro | not built |
+| H2 | Customise layouts | listing | free | built: four built-in layouts, corners, card width, density, background and opacity, room inside the pill, landscape mode, and saved layouts (uncompiled here) |
+| H3 | Customise animations | listing | pro | built: entry, exit and new-event animations, a timing style, a speed control, an on/off switch, reduced-motion support and a live preview (uncompiled here) |
 | H4 | Customise behaviour per activity type | listing | free | built: six on/off switches, one per activity |
-| H5 | Vibration settings | notes | pro | not built |
-| H6 | Quick Notch Mirror (2.2.0) | notes | pro | not built |
+| H5 | Vibration settings | notes | pro | built: on/off, three strengths that really change the amplitude and duration, and separate switches for a tap, an opening and an action (uncompiled here) |
+| H6 | Quick Notch Mirror (2.2.0) | notes | pro | built as a front-camera mirror opened from the capsule, marked inferred: the vendor's release note names the feature and does not describe it (uncompiled here) |
 
 ## I. Reliability, and the things that decide whether it survives his phone
 
@@ -161,7 +166,7 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 |---|---|---|---|---|
 | I1 | A foreground service that survives aggressive battery savers | listing (both) | free | built: special-use foreground service, START_STICKY |
 | I2 | Survives One UI on a Samsung SM-M076B | his phone | free | not verified: see docs/CAPSULE.md, which lists exactly what to check |
-| I3 | Survives reboot | listing (implied) | free | not built |
+| I3 | Survives reboot | listing (implied) | free | built: a boot receiver starts the capsule again when it was left on and the overlay grant is still held (uncompiled here) |
 | I4 | No ads, no data collected | listing (both) | free | built: nothing leaves the device |
 | I5 | Works without an accessibility service | our choice | n/a | built: uncomplace is a launcher and uses notification access plus an overlay instead |
 
@@ -178,4 +183,4 @@ capture consent dialog on every use plus an on-device text-recognition model, an
 shortcuts) needs other apps to publish their shortcuts.
 
 Everything else on this list is buildable and unbuilt, and that is the honest state: the capsule
-works, and about half of the two apps' surface is here.
+works, and 53 of the 88 rows are here, which is a little under two thirds.

@@ -35,6 +35,8 @@ enum class CapsuleAction(
     Next("next", "Next track", CapsuleActionNeed.Nothing),
     Previous("previous", "Previous track", CapsuleActionNeed.Nothing),
     Flashlight("torch", "Flashlight", CapsuleActionNeed.Nothing),
+    /** Row H6: the front camera, shown mirrored, opened from the capsule. */
+    Mirror("mirror", "Quick mirror", CapsuleActionNeed.Camera),
     VolumeUp("volup", "Volume up", CapsuleActionNeed.Nothing),
     VolumeDown("voldown", "Volume down", CapsuleActionNeed.Nothing),
     BrightnessUp("brup", "Brightness up", CapsuleActionNeed.WriteSettings),
@@ -65,6 +67,7 @@ enum class CapsuleAction(
 
 enum class CapsuleActionNeed(val label: String) {
     Nothing(""),
+    Camera("Needs the camera permission"),
     WriteSettings("Needs the modify system settings permission"),
     Accessibility("Needs an accessibility service"),
     DeviceAdmin("Needs device admin"),

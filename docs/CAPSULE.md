@@ -18,7 +18,14 @@ its status live in [FEATURES-CAPSULE.md](FEATURES-CAPSULE.md); this file is the 
 | `capsule/CapsuleGesture.kt` | gestures, the actions they can run, and what each action needs |
 | `capsule/CapsuleActions.kt` | running an action |
 | `capsule/CapsuleSettings.kt` | everything a person can change, one store read by the overlay and the settings page |
-| `capsule/CapsuleUi.kt` | the pill, the card, and which surface is open |
+| `capsule/CapsuleUi.kt` | the pill, which surface is open, and the dialer |
+| `capsule/CapsuleCard.kt` | the expanded card, including its landscape arrangement |
+| `capsule/CapsuleLook.kt` | the look store: layout, motion, vibration and mirror settings, and the layout presets |
+| `capsule/CapsuleMotion.kt` | the 59 named animations and the four timing styles |
+| `capsule/CapsuleLandscape.kt` | where the window goes on its side, as pure maths |
+| `capsule/CapsuleHaptics.kt` | the vibration settings, actually played |
+| `capsule/CapsuleMirror.kt` | Quick Notch Mirror: the front camera, previewed and mirrored |
+| `capsule/CapsuleBootReceiver.kt` | the capsule coming back after a reboot |
 | `capsule/CapsuleMenu.kt` | the notch menu's contents: favourites, folders, and how they are written down |
 | `capsule/CapsuleMenuStore.kt` | that list, in the capsule's own preferences |
 | `capsule/CapsuleMenuPanel.kt` | the panel: the grid, the folders, the scratch note |
@@ -26,10 +33,67 @@ its status live in [FEATURES-CAPSULE.md](FEATURES-CAPSULE.md); this file is the 
 | `capsule/QuickNotes.kt` | the scratch notes and their store |
 | `capsule/CapsuleHalo.kt` | the charging ring: where it sits, and the ring itself |
 | `ui/settings/CapsuleScreen.kt` | the settings page |
+| `ui/settings/CapsuleLookSections.kt` | the four look sections on that page |
 
 The rules that decide what the capsule does are pure objects with no Android in them
 (`CapsuleGeometry`, `CapsuleGestures`, `CapsuleActivities`, `NotificationReading`, `CapsuleClock`),
 which is why they are tested on the JVM in `CapsuleTest`.
+
+## The look layer (serial 10)
+
+Four rows of the parity matrix are one layer a person tunes after the capsule works: layout (H2),
+animation (A10 and H3), vibration (H5) and the mirror (H6). They are a second store,
+`CapsuleLookSettings`, kept apart from `CapsuleSettings` so the look and the wiring do not edit the
+same lines, and read by the overlay and the settings page alike.
+
+- **Layout.** Four built-in layouts (Notch, Island, Bare, Glass), corners that can follow the shape
+  or override it, card width (300, 344 or 400 dp), density, background (surface, tinted,
+  translucent, outline), opacity for the see-through grounds, the room inside the pill, the
+  landscape mode, and named layouts a person saves and puts back in one tap. A saved layout is the
+  same numbers the controls write, so it cannot drift from them.
+- **Animation.** 59 named animations in six families (fades, slides, scales, pops, wipes, drifts),
+  each a distinct combination of fade, scale, slide and expand with its own numbers. One is chosen
+  for opening, one for closing, and one for a new event taking over the card. Four timing styles
+  (Material, Snappy, Gentle, Playful) and a speed control multiply the durations, and a still style
+  or the phone's own reduced-motion setting drops everything to a fade. `CapsuleLookTest` proves the
+  count and proves no two presets share a signature, which is what stops 59 names being one fade.
+  The notch menu keeps its own sheet curve: it is a sheet, not the card, and the settings say so.
+- **Vibration.** On or off, three strengths that change the amplitude (70, 140, 255) and the
+  duration, and separate switches for a tap, an opening and an action. The rules are in the store
+  so they can be tested without a device; `CapsuleHaptics` only talks to the vibrator.
+- **Quick mirror.** The front camera, mirrored, opened from the card's own button or from a gesture,
+  and closed by itself after 5 to 60 seconds so a camera is never left running. **The feature's
+  meaning is inferred**: the vendor's 2.2.0 release note says only "Added Quick Notch Mirror", on
+  the Play listing and on quarkstudios.si, and no page, review or developer post describes it. The
+  plain reading of the name, a mirror at the notch, is what is built.
+
+The composition is still one place. The card, the dialer, the notch menu and the mirror are four
+surfaces of one capsule and only one is open at a time; the look layer changes what each looks like
+and how it arrives, not which one is allowed to be open.
+
+## Landscape (A8)
+
+In portrait the capsule hangs under the cutout at the top centre. On a phone on its side the same
+cutout is on the left edge, halfway down, so the old build drew the pill where the camera was not
+and clamped a 344 dp portrait card into a 2400 px wide screen. `CapsuleLandscape` answers three
+questions as pure maths: which edge the cutout is on, where the pill goes (beside the camera, gap
+8 dp, centred on it, never off the screen), and how much room the card has (up to 480 dp wide, at
+most 72% of the screen's height). The service registers a display listener beside the foreground
+poll, so a rotation places the window again instead of leaving it where portrait put it. The card
+lays its content beside itself on a wide screen: the track on the left and its transport on the
+right, a download's name and percentage on one line with the bar under both.
+
+The cutout is read twice, on purpose: `cutoutRectPx` reads `boundingRectTop` because the charging
+ring belongs on a cutout on the top edge, and `cutoutRect` reads the real rect because the window
+has to know where the camera is when that edge is the side of the screen.
+
+## Surviving a reboot (I3)
+
+`CapsuleBootReceiver` starts the service again on `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`, but
+only when the person left the capsule on and `SYSTEM_ALERT_WINDOW` is still held: a reboot that
+turns a setting back on is worse than one that leaves it off. The notification access behind it is
+rebound by the system on its own, which is why the old behaviour was the confusing kind of broken:
+every grant looked right and the pill was simply gone.
 
 ## What it asks the person to grant
 
@@ -131,4 +195,17 @@ The order to check it in, once it builds:
 3. Send a message from another phone and reply from the capsule.
 4. Leave an app in front for ten minutes: does the capsule stay?
 5. Lock and unlock: does the capsule come back?
-6. Reboot: the service does not restart itself yet (row I3).
+6. Reboot: the capsule should come back by itself (row I3). If it does not, the boot
+   receiver or the OEM's auto-start list is the thing to look at.
+7. Turn the phone on its side with the landscape setting on "Beside the cutout": the pill should
+   be beside the camera, not at the top of the screen, and the card should open wide with the
+   track on the left and its transport on the right.
+8. In the capsule's Animation section, play ten animations and pick a different entry and exit:
+   the card should move differently each time, and the speed control should be felt.
+9. Set vibration to Strong, then to Light: the difference should be felt, and each of the three
+   switches should silence its own moment.
+10. Turn the mirror on, grant the camera, open it from the card: the image should be mirrored, and
+    the card should close it by itself after the time set.
+
+Rows A8, A10, H2, H3, H5, H6 and I3 are written and self-checked but not compiled where they were
+written, so the first thing CI answers is whether they build at all.
