@@ -29,7 +29,8 @@ Tier column says which tier of the other app the feature sits behind, not what w
 - `blocked` — the platform does not give a third-party app this, and the row says what it would
   take. These are the rows where parity is not achievable by work alone.
 
-Counts: 71 rows. 22 built, 3 partial, 36 not built, 10 blocked.
+Counts: 88 rows. 37 built, 2 partial, 42 not built, 6 blocked,
+and one row that is part built and part blocked (D13: home is buildable, back and recents are not).
 
 ## A. The capsule itself
 
@@ -103,7 +104,7 @@ Counts: 71 rows. 22 built, 3 partial, 36 not built, 10 blocked.
 | D11 | Brightness up and down | listing | free | built (asks for the system-settings grant the first time) |
 | D12 | Take a screenshot | listing | free | blocked: needs an accessibility service or a MediaProjection consent dialog. Not faked. |
 | D13 | Back, home, recents | listing ("navigation") | free | home is not built; back and recents are blocked: both need an accessibility service |
-| D14 | Lock the screen | listing | free | blocked: needs device admin or an accessibility service |
+| D14 | Lock the screen | listing | free | not built: device admin is a public API and the app has no admin receiver yet |
 | D15 | Pull down the notification shade | listing | free | blocked: StatusBarManager is hidden API; needs an accessibility service |
 | D16 | Open an app | listing | free | not built |
 | D17 | Call a contact | listing | free | not built |
@@ -164,9 +165,9 @@ Counts: 71 rows. 22 built, 3 partial, 36 not built, 10 blocked.
 | I4 | No ads, no data collected | listing (both) | free | built: nothing leaves the device |
 | I5 | Works without an accessibility service | our choice | n/a | built: uncomplace is a launcher and uses notification access plus an overlay instead |
 
-## The ten blocked rows, and what each would cost
+## The blocked rows, and what each would cost
 
-Five of the ten are one decision: an accessibility service. It would buy D12 (screenshot), D13
+Six of the seven are one decision: an accessibility service. It would buy D12 (screenshot), D13
 (back, recents), D14 (lock), D15 (the shade), D19 (scroll to top) and G3 (foreground app), and it
 is exactly what both of these apps do, which is why they ask for it and say so in their listings.
 
