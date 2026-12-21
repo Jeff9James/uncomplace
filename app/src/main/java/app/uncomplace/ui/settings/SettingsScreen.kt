@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.perf.FrameStats
@@ -66,10 +68,16 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     var showThemes by remember { mutableStateOf(false) }
+    var showCapsule by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
+
+    if (showCapsule) {
+        CapsuleScreen(settings = CapsuleRuntime.settings(LocalContext.current), onBack = { showCapsule = false })
+        return
+    }
 
     if (showThemes && themesetStore != null) {
         ThemePickerScreen(
@@ -175,6 +183,33 @@ fun SettingsScreen(
                         valueRange = SettingsStore.MIN_ICON_SIZE.toFloat()..SettingsStore.MAX_ICON_SIZE.toFloat(),
                         steps = 7,
                     )
+                }
+            }
+
+            item { SectionHeader("Capsule") }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showCapsule = true },
+                    supportingContent = {
+                        Text(
+                            text = "A pill around the camera cutout: music, timers, calls, " +
+                                "downloads, messages and charging, over any app.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = if (CapsuleRuntime.settings(LocalContext.current).enabled) {
+                                "On"
+                            } else {
+                                "Off"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(text = "Capsule", style = MaterialTheme.typography.bodyLarge)
                 }
             }
 

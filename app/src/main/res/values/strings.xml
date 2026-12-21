@@ -75,4 +75,7 @@
     <string name="theme_imported">%1$s is applied.</string>
     <string name="theme_copy_schema">Copy the schema</string>
     <string name="theme_paste_note">Paste a themeset as JSON. Missing fields take their defaults, unknown fields are ignored, and it applies straight away.</string>
+    <string name="capsule_listener_label">uncomplace capsule</string>
+    <string name="capsule_running_title">Capsule running</string>
+    <string name="capsule_running_body">Showing music, timers, calls, downloads and charging over your apps.</string>
 </resources>
