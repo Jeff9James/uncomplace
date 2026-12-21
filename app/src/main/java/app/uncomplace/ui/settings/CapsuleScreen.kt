@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import app.uncomplace.R
 import app.uncomplace.capsule.CapsuleAction
+import app.uncomplace.capsule.CapsuleAppRules
+import app.uncomplace.capsule.CapsuleForeground
 import app.uncomplace.capsule.CapsuleGesture
 import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.capsule.CapsuleService
@@ -81,7 +83,7 @@ fun CapsuleScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Capsule") },
+                title = { Text("Dynamic Island") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -126,7 +128,7 @@ fun CapsuleScreen(
                     )
                 },
             ) {
-                Text("Capsule", style = MaterialTheme.typography.bodyLarge)
+                Text("Dynamic Island", style = MaterialTheme.typography.bodyLarge)
             }
 
             Header("Permissions")
@@ -232,6 +234,26 @@ fun CapsuleScreen(
                 }
             }
 
+            Header("In other apps")
+            PermissionRow(
+                label = "See which app is in front",
+                note = "Android calls this usage access. It is how the capsule knows which app you " +
+                    "are in, so it can hide itself in the ones you choose.",
+                granted = CapsuleForeground.canRead(context),
+                action = "Grant",
+                onAction = { context.startActivity(CapsuleForeground.grantIntent()) },
+            )
+            if (CapsuleForeground.canRead(context)) {
+                val rules = remember { CapsuleAppRules(context) }
+                launchableApps(context).forEach { app ->
+                    ToggleRow(
+                        app.second,
+                        rules.ruleFor(app.first)?.hidden == true,
+                        { hidden -> rules.setHidden(app.first, hidden) },
+                    )
+                }
+            }
+
             HorizontalDivider()
             Spacer(Modifier.height(12.dp))
             Text(
@@ -282,6 +304,20 @@ fun CapsuleScreen(
             },
         )
     }
+}
+
+/** The apps a person can switch to, by label. The capsule itself is not one of them. */
+private fun launchableApps(context: Context): List<Pair<String, String>> {
+    val manager = context.packageManager
+    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    @Suppress("DEPRECATION")
+    val resolved = manager.queryIntentActivities(intent, 0)
+    return resolved
+        .mapNotNull { it.activityInfo?.applicationInfo }
+        .filter { it.packageName != context.packageName }
+        .distinctBy { it.packageName }
+        .map { it.loadLabel(manager).toString() to it.packageName }
+        .sortedBy { it.first.lowercase() }
 }
 
 private fun openOverlayGrant(context: Context) {

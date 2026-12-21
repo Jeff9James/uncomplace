@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
+import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
@@ -78,6 +79,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showThemes by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
+    var showIsland by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
     var showPie by remember { mutableStateOf(false) }
@@ -94,6 +96,14 @@ fun SettingsScreen(
 
     if (showFlow) {
         FlowScreen(onBack = { showFlow = false })
+        return
+    }
+
+    if (showIsland) {
+        CapsuleScreen(
+            settings = CapsuleRuntime.settings(context),
+            onBack = { showIsland = false },
+        )
         return
     }
 
@@ -148,7 +158,9 @@ fun SettingsScreen(
             contentPadding = PaddingValues(bottom = navBarBottom + 24.dp),
         ) {
             if (page == null) {
-                settingsHub(uriHandler) { page = it }
+                settingsHub(uriHandler) { opened ->
+                    if (opened == SettingsPage.DYNAMIC_ISLAND) showIsland = true else page = opened
+                }
             } else {
             if (page == SettingsPage.APPEARANCE) {
             item { SectionHeader(stringResource(R.string.section_appearance)) }
@@ -457,6 +469,7 @@ enum class SettingsPage(
     WIDGETS(R.string.section_widgets, R.string.page_widgets_desc),
     ONE_HAND(R.string.pie_title, R.string.page_one_hand_desc),
     LOCK_SCREEN(R.string.section_lock_screen, R.string.page_lock_desc),
+    DYNAMIC_ISLAND(R.string.page_dynamic_island, R.string.page_dynamic_island_desc),
     ACTION_CENTER(R.string.section_flow, R.string.page_action_center_desc),
     NOTIFICATIONS(R.string.page_notifications, R.string.page_notifications_desc),
     APPS(R.string.page_apps, R.string.page_apps_desc),

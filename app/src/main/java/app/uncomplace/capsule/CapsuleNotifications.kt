@@ -10,6 +10,9 @@ import android.media.session.PlaybackState
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * Notification access is what makes the capsule possible: it is how an app learns that a download
@@ -92,6 +95,21 @@ object CapsuleRuntime {
         appContext = context.applicationContext
         return settingsRef ?: CapsuleSettings(context).also { settingsRef = it }
     }
+
+    /** The per-app rules, created on first use from the context the overlay already has. */
+    val appRules: CapsuleAppRules?
+        get() = appContext?.let { context ->
+            appRulesRef ?: CapsuleAppRules(context).also { appRulesRef = it }
+        }
+
+    @Volatile
+    private var appRulesRef: CapsuleAppRules? = null
+
+    /**
+     * The package in front, as the last poll saw it. Compose state, so the capsule redraws the
+     * moment the person switches app rather than on the next unrelated change.
+     */
+    var foreground by mutableStateOf<String?>(null)
 
     fun onNotificationAccess(service: NotificationListenerService, connected: Boolean) {
         val context = service.applicationContext

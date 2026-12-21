@@ -470,4 +470,6 @@
     <string name="capsule_listener_label">uncomplace capsule</string>
     <string name="capsule_running_title">Capsule running</string>
     <string name="capsule_running_body">Showing music, timers, calls, downloads and charging over your apps.</string>
+    <string name="page_dynamic_island">Dynamic Island</string>
+    <string name="page_dynamic_island_desc">A capsule around the camera that shows what is running</string>
 </resources>

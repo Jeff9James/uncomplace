@@ -85,7 +85,13 @@ fun CapsuleOverlay(
     onReplyFocus: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val visible = controller.activities.filter(settings::shows)
+    val foreground = CapsuleRuntime.foreground
+    val rule = remember(foreground) { CapsuleRuntime.appRules?.ruleFor(foreground) }
+    val visible = if (CapsuleRules.visible(rule)) {
+        controller.activities.filter(settings::shows)
+    } else {
+        emptyList()
+    }
     val top = CapsuleActivities.top(visible)
     val now = rememberClock(ticking = top is CapsuleActivity.Timer || expanded)
 
@@ -99,7 +105,7 @@ fun CapsuleOverlay(
         ),
     ) {
         val gestureModifier = Modifier.capsuleGestures { gesture ->
-            val action = settings.actionFor(gesture)
+            val action = CapsuleRules.actionFor(gesture, rule, settings.actionFor(gesture))
             if (action == CapsuleAction.Expand) {
                 expanded = !expanded
             } else {

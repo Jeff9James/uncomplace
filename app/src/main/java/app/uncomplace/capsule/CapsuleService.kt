@@ -47,6 +47,7 @@ class CapsuleService : Service() {
     private var actions: CapsuleActions? = null
     private var batteryReceiver: BroadcastReceiver? = null
     private var focusable = false
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
@@ -73,6 +74,7 @@ class CapsuleService : Service() {
             }
         }
         registerBattery()
+        handler.post(foregroundPoll)
         running = true
     }
 
@@ -96,6 +98,7 @@ class CapsuleService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        handler.removeCallbacks(foregroundPoll)
         running = false
         CapsuleRuntime.layoutRefresh = null
         CapsuleRuntime.requestWindowFocus = null
@@ -146,6 +149,18 @@ class CapsuleService : Service() {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             x = (settings.offsetXDp * density).toInt()
             y = metrics.topPx
+        }
+    }
+
+    /**
+     * Which app is in front, polled rather than pushed: usage events have no listener, and the
+     * question only matters while the capsule is on screen. Four seconds is slower than a person
+     * switching app and far cheaper than a listener that does not exist.
+     */
+    private val foregroundPoll = object : Runnable {
+        override fun run() {
+            CapsuleRuntime.foreground = CapsuleForeground.current(this@CapsuleService)
+            handler.postDelayed(this, FOREGROUND_POLL_MS)
         }
     }
 
@@ -250,6 +265,7 @@ class CapsuleService : Service() {
     companion object {
         private const val CHANNEL = "capsule"
         private const val NOTIFICATION_ID = 41
+        private const val FOREGROUND_POLL_MS = 4_000L
 
         @Volatile
         var running: Boolean = false
