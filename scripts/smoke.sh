@@ -339,15 +339,26 @@ else
         adb pull /sdcard/ui.xml shots/ui-onehanded-editor.xml > /dev/null 2>&1 || true
       fi
     fi
-    # The row can be below the fold, so scroll the editor before giving up on it.
+    # The row is below the fold. The swipe has to stay inside the scrolling list and
+    # inside the screen: this emulator reports 320x640 px, so a swipe written against a
+    # phone-sized screen lands off the display and scrolls nothing.
+    SCROLLER="$(tr '<' '\n' < shots/ui-onehanded-editor.xml 2>/dev/null | grep 'scrollable="true"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+    if [ -z "$SCROLLER" ]; then
+      SCROLLER="0 88 $WIDTH $HEIGHT"
+    fi
+    set -- $SCROLLER
+    SX=$(( ($1 + $3) / 2 ))
+    S_FROM=$(( $4 - 40 ))
+    S_TO=$(( $2 + 40 ))
     n=0
-    while [ "$n" -lt 3 ] && ! grep -q 'Apps it stays out of' shots/ui-onehanded-editor.xml 2>/dev/null; do
-      adb shell input swipe 540 1600 540 700 300 || true
+    while [ "$n" -lt 8 ] && ! grep -q 'Apps it stays out of' shots/ui-onehanded-editor.xml 2>/dev/null; do
+      adb shell input swipe "$SX" "$S_FROM" "$SX" "$S_TO" 400 || true
       sleep 1
       adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
       adb pull /sdcard/ui.xml shots/ui-onehanded-editor.xml > /dev/null 2>&1 || true
       n=$(( n + 1 ))
     done
+    echo "scrolled the editor $n times looking for the step-aside row"
     ASIDE="$(tr '<' '\n' < shots/ui-onehanded-editor.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
     if [ -z "$ASIDE" ]; then
       echo "could not reach the Apps it stays out of row; the dumps say where the walk stopped"
