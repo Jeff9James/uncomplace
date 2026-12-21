@@ -175,6 +175,14 @@ jobs:
           # The action runs each line through sh -c, so the work lives in a file.
           script: sh scripts/smoke.sh
 
+      - name: The screenshots the verdict is about
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncomplace-smoke-shots
+          path: shots/
+          if-no-files-found: warn
+
       - name: Verdict
         run: |
           set -euo pipefail
