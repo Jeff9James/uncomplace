@@ -82,6 +82,7 @@ fun SettingsScreen(
     var showRules by remember { mutableStateOf(false) }
     var showPie by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf<SettingsPage?>(null) }
+    var showNumbers by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
@@ -389,6 +390,26 @@ fun SettingsScreen(
             item { ValueRow(stringResource(R.string.perf_p95), msText(frameStats.p95FrameMs)) }
             item { ValueRow(stringResource(R.string.perf_jank), percentText(frameStats.jankPercent)) }
             item { ValueRow(stringResource(R.string.perf_refresh), "${frameStats.refreshHz} Hz") }
+            // The raw numbers are for a bug report, not for the person reading the page, so they
+            // sit behind one row instead of five.
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showNumbers = !showNumbers },
+                    trailingContent = {
+                        Text(
+                            text = if (showNumbers) "-" else "+",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.perf_numbers),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            if (showNumbers) {
             // The insets the window actually reports, so a screenshot from a phone answers the
             // question "what did the app see" without a cable.
             item {
@@ -414,6 +435,7 @@ fun SettingsScreen(
                     stringResource(R.string.perf_inset_bottom),
                     "${barsPadding.calculateBottomPadding().value.toInt()} dp",
                 )
+            }
             }
             }
 
