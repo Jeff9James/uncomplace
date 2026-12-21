@@ -16,10 +16,12 @@ import android.os.UserHandle
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.uncomplace.data.LauncherRepository
+import app.uncomplace.data.PieStore
 import app.uncomplace.data.PlacedWidget
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WallpaperBackdrop
+import app.uncomplace.json.JsonStore
 import app.uncomplace.perf.AppIconCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +36,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LauncherRepository(application)
     val settings = SettingsStore(application)
     val widgets = WidgetStore(application)
+    val json = JsonStore(application)
+    val pie = PieStore(application)
     private val launcherApps: LauncherApps? = application.getSystemService(LauncherApps::class.java)
 
     private val _uiState = MutableStateFlow(HomeUiState())

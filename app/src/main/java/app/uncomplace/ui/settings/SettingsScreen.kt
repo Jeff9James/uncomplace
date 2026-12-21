@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
@@ -42,9 +43,14 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
+import app.uncomplace.flow.FlowStore
+import app.uncomplace.json.JsonStore
 import app.uncomplace.perf.FrameStats
+import app.uncomplace.ui.flow.FlowScreen
+import app.uncomplace.ui.rules.RulesScreen
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
@@ -63,13 +69,50 @@ fun SettingsScreen(
     frameStats: FrameStats,
     onBack: () -> Unit,
     previewApps: List<InstalledApp> = emptyList(),
+    json: JsonStore? = null,
+    appsCount: Int = 0,
+    apps: List<InstalledApp> = emptyList(),
+    pie: PieStore? = null,
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val jsonStore = json ?: remember(context) { JsonStore(context) }
     var showThemes by remember { mutableStateOf(false) }
+    var showFilter by remember { mutableStateOf(false) }
+    var showFlow by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
+    var showJson by remember { mutableStateOf(false) }
+    var showPie by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
+
+    if (showFilter) {
+        FilterScreen(onBack = { showFilter = false })
+        return
+    }
+
+    if (showFlow) {
+        FlowScreen(onBack = { showFlow = false })
+        return
+    }
+
+    if (showRules) {
+        RulesScreen(onBack = { showRules = false })
+        return
+    }
+
+    if (showJson) {
+        JsonScreen(
+            store = jsonStore,
+            settings = settings,
+            themes = themesetStore,
+            appsCount = appsCount,
+            onBack = { showJson = false },
+        )
+        return
+    }
 
     if (showThemes && themesetStore != null) {
         ThemePickerScreen(
@@ -77,6 +120,11 @@ fun SettingsScreen(
             apps = previewApps,
             onBack = { showThemes = false },
         )
+        return
+    }
+
+    if (showPie && pie != null) {
+        PieEditorScreen(store = pie, apps = apps, onBack = { showPie = false })
         return
     }
 
@@ -200,6 +248,50 @@ fun SettingsScreen(
                     )
                 }
             }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showFilter = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.filter_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.filter_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item { SectionHeader(stringResource(R.string.pie_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showPie = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.pie_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = if (pie?.setup?.enabled == true) {
+                                stringResource(R.string.pie_enabled)
+                            } else {
+                                stringResource(R.string.pie_disabled)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.pie_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
             item { SectionHeader(stringResource(R.string.section_layout)) }
             item {
                 ChoiceRow(
@@ -224,6 +316,78 @@ fun SettingsScreen(
                     selected = settings.labelLines,
                     onSelect = settings::updateLabelLines,
                 )
+            }
+
+            item { SectionHeader(stringResource(R.string.section_flow)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showFlow = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.flow_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = if (FlowStore(context).enabled) {
+                                stringResource(R.string.flow_on)
+                            } else {
+                                stringResource(R.string.flow_off)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.flow_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.rules_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showRules = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.rules_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.rules_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+
+            item { SectionHeader(stringResource(R.string.json_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showJson = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.json_section_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Text(
+                            text = jsonStore.items.size.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.json_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
 
             item { SectionHeader(stringResource(R.string.section_behaviour)) }

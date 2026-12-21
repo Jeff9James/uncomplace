@@ -87,9 +87,21 @@ import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.PieStore
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WidgetSlot
 import app.uncomplace.data.WidgetStore
+import app.uncomplace.json.Capability
+import app.uncomplace.json.JsonDocs
+import app.uncomplace.json.JsonKind
+import app.uncomplace.json.JsonModel
+import app.uncomplace.json.JsonRunner
+import app.uncomplace.json.JsonStore
+import app.uncomplace.json.JsonTileRow
+import app.uncomplace.json.JsonWidgetView
+import app.uncomplace.json.JsonAppScreen
+import app.uncomplace.json.ModOverlay
+import app.uncomplace.json.rememberJsonFacts
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppTile
@@ -107,6 +119,7 @@ import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
+import app.uncomplace.ui.pie.PieLayer
 import app.uncomplace.ui.widgets.StackEditorDialog
 import app.uncomplace.ui.widgets.WidgetOffer
 import app.uncomplace.ui.widgets.appIcon
@@ -132,6 +145,7 @@ import app.uncomplace.ui.theme.LocalMotionTokens
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.LocalResolvedPalette
 import app.uncomplace.ui.theme.LocalThemeset
+import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.ui.theme.Motion
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -148,12 +162,14 @@ fun HomeScreen(
     state: HomeUiState,
     settings: SettingsStore,
     widgets: WidgetStore,
+    pie: PieStore? = null,
     frameStats: FrameStats,
     onLaunch: (InstalledApp, AndroidRect) -> Unit,
     onSetAsDefault: () -> Unit,
     onOpenAppInfo: (InstalledApp) -> Unit,
     onUninstall: (InstalledApp) -> Unit,
     onBindWidget: (Int, AppWidgetProviderInfo) -> Unit = { _, _ -> },
+    json: JsonStore? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -214,19 +230,46 @@ fun HomeScreen(
     } else {
         remember { mutableStateOf(PanelReadings()) }
     }
-    val columns = if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
+    // What the enabled modifications change, read once per change to the library. A mod is an
+    // overlay over this install, so nothing below is written anywhere: turning it off is all
+    // there is to undoing it.
+    // A caller that does not pass a library (a preview, a test) still gets a working home screen:
+    // the store is this app's own storage, and an empty one changes nothing.
+    val jsonStore = json ?: remember(context) { JsonStore(context) }
+    val overlay = remember(jsonStore.items) { ModOverlay.of(jsonStore.of(JsonKind.MOD)) }
+    val columns = overlay.gridColumns
+        ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
+    val wallpaperBlur = overlay.wallpaperBlur ?: themeset.wallpaper.blur
     val iconSizeDp = themeset.grid.iconSizeDp
     val labelLines = themeset.grid.labelLines
 
     // Pinned apps first, in the order they were already in; sortedBy is stable, so nothing else
     // moves when one is pinned.
-    val orderedApps = remember(state.apps, settings.pinnedApps) {
+    val orderedApps = remember(state.apps, settings.pinnedApps, overlay) {
         val pinned = settings.pinnedApps
-        if (pinned.isEmpty()) {
-            state.apps
-        } else {
-            state.apps.sortedBy { app -> if (app.componentName.packageName in pinned) 0 else 1 }
-        }
+        val visible = state.apps
+            .filterNot { it.packageName in overlay.hidden }
+            .map { app -> overlay.renamed[app.packageName]?.let { app.copy(label = it) } ?: app }
+        if (pinned.isEmpty()) visible else visible.sortedBy { app -> if (app.componentName.packageName in pinned) 0 else 1 }
+    }
+
+    // The JSON documents that are on: features and apps as tiles, widgets above the app grid.
+    val jsonTiles = remember(jsonStore.items) {
+        jsonStore.enabled(JsonKind.APP) + jsonStore.enabled(JsonKind.FEATURE)
+    }
+    val jsonWidgets = remember(jsonStore.items) { jsonStore.enabled(JsonKind.WIDGET) }
+    val jsonFacts = rememberJsonFacts(state.apps.size)
+    val jsonThemes = LocalThemesetStore.current
+    var openJsonApp by remember { mutableStateOf<app.uncomplace.json.JsonItem?>(null) }
+    // A feature or a widget is the user's own document, so every action in the vocabulary is
+    // allowed; the capability gate exists for apps, which are a different promise.
+    val jsonRunner = remember(jsonThemes, settings) {
+        JsonRunner(
+            context = context,
+            settings = settings,
+            themes = jsonThemes,
+            capabilities = Capability.entries.map { it.id }.toSet(),
+        )
     }
 
     val now by rememberNow()
@@ -250,7 +293,7 @@ fun HomeScreen(
             // photograph with things on it, so the wallpaper is not behind it at all.
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         } else {
-            if (themeset.wallpaper.blur) {
+            if (wallpaperBlur) {
                 BlurredWallpaper()
             }
             WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
@@ -413,6 +456,38 @@ fun HomeScreen(
                             SetAsHomeCard(onSetAsDefault = onSetAsDefault)
                         }
                     }
+                    if (jsonWidgets.isNotEmpty()) {
+                        item(key = "json-widgets", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                jsonWidgets.forEach { widget ->
+                                    JsonWidgetView(
+                                        item = widget,
+                                        facts = jsonFacts,
+                                        onAction = jsonRunner::run,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (jsonTiles.isNotEmpty()) {
+                        item(key = "json-tiles", span = { GridItemSpan(maxLineSpan) }) {
+                            JsonTileRow(
+                                items = jsonTiles,
+                                appsCount = state.apps.size,
+                                onOpen = { item ->
+                                    if (item.kind == JsonKind.APP) {
+                                        openJsonApp = item
+                                    } else {
+                                        val model = JsonDocs.validate(item.json).model
+                                        if (model is JsonModel.Feature) jsonRunner.run(model.actions)
+                                    }
+                                },
+                            )
+                        }
+                    }
                     if (homeSlots.isNotEmpty()) {
                         item(key = "widgets", span = { GridItemSpan(maxLineSpan) }) {
                             WidgetArea(
@@ -483,6 +558,18 @@ fun HomeScreen(
             }
 
 
+        // The pie: a handle on the edge and the ring it opens. It sits above the grid and below
+        // the settings page, so the ring draws over icons but never over a sheet.
+        if (pie != null) {
+            PieLayer(
+                setup = pie.setup,
+                apps = state.apps,
+                recent = pie.recent,
+                onLaunch = onLaunch,
+                onRecordLaunch = pie::recordLaunch,
+            )
+        }
+
         // The mark that names the app is the door into its settings. It sits in the launcher's
         // own top band, under the status bar inset rather than inside the system's status bar,
         // because the system owns that band and eats touches there. It is a sibling of the
@@ -526,12 +613,33 @@ fun HomeScreen(
                 SettingsScreen(
                     settings = settings,
                     frameStats = frameStats,
+                    json = jsonStore,
+                    appsCount = state.apps.size,
                     onBack = { showSettings = false },
                     // The theme picker previews the home screen with the icons already in hand,
                     // so a theme can be judged without applying it first.
                     previewApps = state.apps.take(PREVIEW_APP_COUNT),
+                    apps = state.apps,
+                    pie = pie,
                 )
             }
+        }
+    }
+
+    openJsonApp?.let { item ->
+        BackHandler { openJsonApp = null }
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+        ) {
+            JsonAppScreen(
+                item = item,
+                appsCount = state.apps.size,
+                store = jsonStore,
+                settings = settings,
+                themes = jsonThemes,
+                onClose = { openJsonApp = null },
+            )
         }
     }
 

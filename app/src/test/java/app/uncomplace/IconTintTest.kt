@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.test.core.app.ApplicationProvider
+import app.uncomplace.fixtures.IconFixtures
 import app.uncomplace.data.ClockStyle
 import app.uncomplace.data.GridStyle
 import app.uncomplace.data.IconArtwork
@@ -79,7 +80,7 @@ class IconTintTest {
 
     @Test
     fun aTintThemeKeepsTheGlyphOfARealAdaptiveIcon() {
-        val artwork = adaptiveIconBitmap()
+        val artwork = IconFixtures.adaptiveIconBitmap()
         composeRule.setContent {
             ThemeSurface(themeset = tintTheme()) {
                 AppTile(
@@ -128,7 +129,7 @@ class IconTintTest {
     /** The image he can look at: the same tile, tint on, drawn through the real tile. */
     @Test
     fun theTintTileRenders() {
-        val artwork = adaptiveIconBitmap()
+        val artwork = IconFixtures.adaptiveIconBitmap()
         composeRule.setContent {
             ThemeSurface(themeset = tintTheme()) {
                 Box(
@@ -154,7 +155,7 @@ class IconTintTest {
                             labelLines = 1,
                         )
                         AppTile(
-                            app = app("Calendar", glyphBitmap().asImageBitmap()),
+                            app = app("Calendar", IconFixtures.legacyGlyphBitmap().asImageBitmap()),
                             onClick = {},
                             onLongClick = {},
                             iconSizeDp = 96,

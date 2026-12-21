@@ -1,0 +1,268 @@
+package app.uncomplace.json
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.uncomplace.data.SettingsStore
+import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.theme.LocalThemeset
+import app.uncomplace.ui.systemBarsInsets
+import kotlinx.coroutines.delay
+
+/**
+ * The readings a document draws from, refreshed while it is on screen.
+ *
+ * Thirty seconds is the cadence because the fastest thing any document can show is the minute on
+ * a clock, and a reading that is half a minute old is still the truth about the phone.
+ */
+@Composable
+fun rememberJsonFacts(appsCount: Int, state: Map<String, String> = emptyMap()): Facts {
+    val context = LocalContext.current
+    val reader = remember(context) { FactsReader(context) }
+    val facts by produceState(
+        initialValue = reader.read(appsCount, state),
+        appsCount,
+        state,
+    ) {
+        while (true) {
+            value = reader.read(appsCount, state)
+            delay(30_000L)
+        }
+    }
+    return facts
+}
+
+/** One JSON widget, drawn at the width it is given. */
+@Composable
+fun JsonWidgetView(
+    item: JsonItem,
+    facts: Facts,
+    onAction: (List<JsonAction>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val model = remember(item.json) { JsonDocs.validate(item.json).model as? JsonModel.Widget }
+        ?: return
+    val themeset = LocalThemeset.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(themeset.widgets.cornerRadiusDp.dp),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Box(modifier = Modifier.padding(14.dp)) {
+            JsonContent(model.content, facts, onAction)
+        }
+    }
+}
+
+/**
+ * The JSON apps and features, as tiles.
+ *
+ * A feature is a tile that does something; an app is a tile that opens. They sit in one row
+ * because to the person using them they are the same thing: a thing they added that is now part
+ * of the home screen.
+ */
+@Composable
+fun JsonTileRow(
+    items: List<JsonItem>,
+    appsCount: Int,
+    onOpen: (JsonItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (items.isEmpty()) return
+    val facts = rememberJsonFacts(appsCount)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(TILES_PER_ROW).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { item ->
+                    JsonTile(item = item, facts = facts, onClick = { onOpen(item) }, modifier = Modifier.weight(1f))
+                }
+                repeat(TILES_PER_ROW - row.size) {
+                    Box(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JsonTile(
+    item: JsonItem,
+    facts: Facts,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val model = remember(item.json) { JsonDocs.validate(item.json).model }
+    val label = when (model) {
+        is JsonModel.Feature -> model.label
+        is JsonModel.App -> model.name
+        else -> item.name
+    }
+    val iconPackage = when (model) {
+        is JsonModel.Feature -> model.icon
+        is JsonModel.App -> model.iconApp
+        else -> null
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            JsonTileMark(label = label, packageName = iconPackage)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (model is JsonModel.App) "JSON app" else "JSON feature",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+    // The facts are read so the tile row recomposes with the rest of the screen; nothing in the
+    // tile itself is a reading.
+    facts.hashCode()
+}
+
+/** A tile's mark: the app's own icon when it named one, otherwise its first letter. */
+@Composable
+private fun JsonTileMark(label: String, packageName: String?) {
+    val context = LocalContext.current
+    val bitmap = remember(packageName) {
+        packageName?.takeIf { it.isNotBlank() }?.let { pkg ->
+            runCatching { app.uncomplace.ui.widgets.appIcon(context, pkg) }.getOrNull()
+        }
+    }
+    if (bitmap != null) {
+        androidx.compose.foundation.Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            modifier = Modifier.size(28.dp),
+        )
+    } else {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(28.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = label.take(1).uppercase(),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A JSON app, full screen.
+ *
+ * The app is a document with screens, so the whole of it is: which screen is showing, its own
+ * stored values, and the runner that carries out what a tap asked for. Everything it can reach
+ * comes through the capabilities the user granted it in the library.
+ */
+@Composable
+fun JsonAppScreen(
+    item: JsonItem,
+    appsCount: Int,
+    store: JsonStore,
+    settings: SettingsStore,
+    themes: ThemesetStore?,
+    onClose: () -> Unit,
+) {
+    val model = remember(item.json) { JsonDocs.validate(item.json).model as? JsonModel.App }
+    if (model == null) {
+        Text("This app no longer reads as an app. Remove it in Settings, JSON.")
+        return
+    }
+    val context = LocalContext.current
+    var screenId by remember(item.id) { mutableStateOf(model.start) }
+    val state = store.state(model.id)
+    val facts = rememberJsonFacts(appsCount, state)
+    val granted = store.granted(model.id).mapNotNull { Capability.of(it) }.toSet()
+    val runner = remember(item.id, granted, model) {
+        JsonRunner(
+            context = context,
+            settings = settings,
+            themes = themes,
+            capabilities = granted.map { it.id }.toSet(),
+            onState = { key, value -> store.setState(model.id, key, value) },
+            onNavigate = { screen -> screenId = screen },
+            onClose = onClose,
+        )
+    }
+    val screen = model.screens.firstOrNull { it.id == screenId } ?: model.screens.first()
+    // The app covers the home screen, so it owns the system bars: without this its title sits
+    // under the status bar and its Close button under the gesture strip.
+    val bars = systemBarsInsets()
+    Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(bars)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = screen.title,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TextButton(onClick = onClose) { Text("Close") }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            JsonContent(screen.content, facts, runner::run)
+        }
+    }
+}
+
+private const val TILES_PER_ROW = 2
