@@ -37,7 +37,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.runtime.remember
+import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -308,7 +312,7 @@ class InsetScreenshotTest {
                     CompositionLocalProvider(LocalReducedMotion provides true) {
                         HomeScreen(
                             state = HomeUiState(
-                                apps = SampleApps,
+                                apps = PanelApps,
                                 isLoading = false,
                                 isDefaultLauncher = true,
                             ),
@@ -591,13 +595,21 @@ private fun SimulatedDevice(content: @Composable () -> Unit) {
 
 @Composable
 private fun SimulatedStatusBar(modifier: Modifier = Modifier) {
+    // The phone's own clock and the panel header must agree: a render where one says 9:08 and
+    // the other says 9:18 reads as broken even though both are drawn by the harness. Both now
+    // format the same instant the same way.
+    val context = LocalContext.current
+    val clock = remember {
+        val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
+        LocalDateTime.now().format(DateTimeFormatter.ofPattern(pattern))
+    }
     Box(modifier = modifier.background(Color.Black.copy(alpha = 0.34f))) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "9:08",
+                text = clock,
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFFEDEBF1),
             )
@@ -785,3 +797,22 @@ private fun sampleIcon(color: Long) = Bitmap.createBitmap(144, 144, Bitmap.Confi
 
 /** A host id that belongs to no real launcher, used only to render the picker. */
 private const val WIDGET_HOST_ID_FOR_RENDER = 4242
+
+/**
+ * Twenty-four apps, which is what his own home screen holds. A twelve-app render leaves a third
+ * of the panel bare and makes the density look worse than it is.
+ */
+private val PanelApps: List<InstalledApp> = SampleApps + listOf(
+    SampleApp("Calendar", 0xFF4285F4),
+    SampleApp("Camera", 0xFF9AA0A6),
+    SampleApp("Clock", 0xFF4285F4),
+    SampleApp("Contacts", 0xFFEA4335),
+    SampleApp("Discord", 0xFF5865F2),
+    SampleApp("Documents", 0xFF34A853),
+    SampleApp("FamApp", 0xFFFF9900),
+    SampleApp("Gallery", 0xFFE1306C),
+    SampleApp("Gmail", 0xFFEA4335),
+    SampleApp("My Files", 0xFFFFB300),
+    SampleApp("Notion", 0xFF21201E),
+    SampleApp("Phone", 0xFF34A853),
+)

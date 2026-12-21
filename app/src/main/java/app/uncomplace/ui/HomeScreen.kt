@@ -276,7 +276,10 @@ fun HomeScreen(
                                 date = shortDateText.uppercase(),
                                 batteryPercent = readings.batteryPercent,
                                 charging = readings.charging,
-                                network = readings.network,
+                                // The network reading is in the footer: the end of this band is
+                                // where the settings mark floats, and two things in one place is
+                                // a collision, not density.
+                                network = null,
                             )
                             HorizontalDivider(
                                 thickness = 1.dp,
@@ -386,11 +389,21 @@ fun HomeScreen(
                         item(key = "panel-status", span = { GridItemSpan(maxLineSpan) }) {
                             PanelStatusLine(readings)
                         }
-                        item(key = "panel-readouts", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelReadoutBlock(readings, Modifier.padding(vertical = 4.dp))
+                        // A block with nothing to show is not added at all: an empty item still
+                        // costs the grid its row spacing, which is what left a gap under the
+                        // status line when there were no readings yet.
+                        val hasReadings = readings.batteryPercent != null ||
+                            readings.memoryFraction != null ||
+                            readings.storageFraction != null
+                        if (hasReadings) {
+                            item(key = "panel-readouts", span = { GridItemSpan(maxLineSpan) }) {
+                                PanelReadoutBlock(readings, Modifier.padding(vertical = 4.dp))
+                            }
                         }
-                        item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelPlotBlock(frameStats, Modifier.padding(bottom = 8.dp))
+                        if (frameStats.recentFrameMs.isNotEmpty()) {
+                            item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
+                                PanelPlotBlock(frameStats, Modifier.padding(bottom = 8.dp))
+                            }
                         }
                         item(key = "panel-apps", span = { GridItemSpan(maxLineSpan) }) {
                             PanelLabel("APPS", Modifier.padding(start = 2.dp, bottom = 4.dp))
@@ -421,6 +434,11 @@ fun HomeScreen(
                             labelLines = labelLines,
                             modifier = Modifier.animateItem(),
                         )
+                    }
+                    if (panel) {
+                        item(key = "panel-footer", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelFooter(readings, Modifier.padding(top = 12.dp))
+                        }
                     }
                 }
             }

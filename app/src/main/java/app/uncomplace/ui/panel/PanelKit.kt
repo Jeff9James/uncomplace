@@ -322,6 +322,9 @@ fun PanelReadoutBlock(readings: PanelReadings, modifier: Modifier = Modifier) {
 /** The plot block: the launcher's own frame times, plotted. */
 @Composable
 fun PanelPlotBlock(frames: FrameStats, modifier: Modifier = Modifier) {
+    // Not one frame measured yet, so there is no plot: an empty chart with 0.0 under it is a
+    // readout that says nothing and looks broken. It appears on the first measured frame.
+    if (frames.recentFrameMs.isEmpty()) return
     PanelBlock(modifier = modifier) {
         Column {
             PanelLabel("FRAME MS")
