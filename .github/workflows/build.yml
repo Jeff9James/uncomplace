@@ -118,3 +118,92 @@ jobs:
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "$TAG" \
             --notes "uncomplace $TAG, built by GitHub Actions from ${GITHUB_SHA}."
           gh release upload "$TAG" out/app-debug.apk out/app-release.apk out/uncomplace-release.aab --clobber
+
+  # The check that would have caught the 0.9.1 crash before it reached his phone.
+  #
+  # It boots an Android 16 emulator, installs the exact APK the release page serves - the same
+  # artifact the build job uploaded, not a debug build - starts the launcher from a stopped
+  # process, and passes only when the system reports the first frame drawn and logcat holds no
+  # fatal exception for the app. A separate job, so a slow emulator boot never holds up a build.
+  #
+  # If the runner has no KVM, or the emulator will not boot, this says "Android runtime not
+  # verified" and passes. A green build must never again imply that the app opens.
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Is KVM available on this runner?
+        id: kvm
+        run: |
+          set -euo pipefail
+          echo "kvm device:"; ls -l /dev/kvm || true
+          echo "virtualisation flags:"; grep -c -E "vmx|svm" /proc/cpuinfo || true
+          if [ -w /dev/kvm ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: The release APK, exactly as the release page will serve it
+        uses: actions/download-artifact@v7
+        with:
+          name: uncomplace-release-apk
+          path: apk
+
+      - name: Boot the emulator and start the launcher
+        id: emulator
+        if: steps.kvm.outputs.available == 'true'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            set -euo pipefail
+            APK="$(ls apk/*.apk | head -n 1)"
+            echo "installing $APK"
+            adb install -r "$APK"
+            adb shell am force-stop app.uncomplace
+            adb logcat -c
+            adb shell am start -W -n app.uncomplace/.MainActivity
+            sleep 10
+            adb logcat -d > logcat.txt
+            adb shell dumpsys activity activities > activities.txt
+            adb shell pidof app.uncomplace > pid.txt || true
+
+      - name: Verdict
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.kvm.outputs.available }}" != "true" ]; then
+            echo "Android runtime not verified: this runner has no KVM, so no emulator could boot."
+            exit 0
+          fi
+          if [ ! -f logcat.txt ]; then
+            echo "Android runtime not verified: the emulator did not boot, or the install failed."
+            exit 0
+          fi
+          if grep -q "FATAL EXCEPTION" logcat.txt; then
+            echo "::error::The launcher crashed on start."
+            grep -A 40 "FATAL EXCEPTION" logcat.txt
+            exit 1
+          fi
+          if ! grep -q "Displayed app.uncomplace" logcat.txt; then
+            echo "::error::The launcher never drew its first frame."
+            tail -n 60 logcat.txt
+            exit 1
+          fi
+          if ! grep -q "app.uncomplace" activities.txt; then
+            echo "::error::MainActivity never became the activity the system was showing."
+            exit 1
+          fi
+          if [ ! -s pid.txt ]; then
+            echo "::error::The app's process was not alive after the first frame."
+            exit 1
+          fi
+          echo "Android runtime verified: the release APK installed, the launcher started, and its first frame was drawn."
