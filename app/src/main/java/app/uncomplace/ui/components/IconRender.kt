@@ -99,7 +99,7 @@ object IconRender {
                 null,
                 dst,
                 Paint(Paint.FILTER_BITMAP_FLAG).apply {
-                    colorFilter = ColorMatrixColorFilter(duotone(ink, palette.primary))
+                    colorFilter = ColorMatrixColorFilter(duotone(palette.primary, palette.secondary))
                 },
             )
 

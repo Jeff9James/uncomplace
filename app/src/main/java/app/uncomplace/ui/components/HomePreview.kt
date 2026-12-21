@@ -169,8 +169,9 @@ private fun PreviewClock(themeset: Themeset) {
     // The preview shows the real clock. A theme is judged by looking at it, and a made-up time
     // is a number on screen that is not true.
     val now by rememberNow()
-    val time = remember(now) {
-        now.format(DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(LocalContext.current)) "HH:mm" else "h:mm"))
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    val time = remember(now, is24Hour) {
+        now.format(DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm"))
     }
     val date = remember(now) { now.format(DateTimeFormatter.ofPattern("EEEE d MMMM")) }
     val shortDate = remember(now) { now.format(DateTimeFormatter.ofPattern("EEE d MMM")) }
@@ -217,7 +218,7 @@ private fun PreviewClock(themeset: Themeset) {
     }
     if (style == "compact") {
         Text(
-            text = if (themeset.clock.showDate) "$time · Sat 19 Dec" else time,
+            text = if (themeset.clock.showDate) "$time · $shortDate" else time,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

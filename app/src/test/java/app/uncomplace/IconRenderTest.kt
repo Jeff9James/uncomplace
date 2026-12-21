@@ -33,13 +33,14 @@ class IconRenderTest {
 
     private val ink = Color(0xFF39FF6A)
     private val accent = Color(0xFFFF2E88)
+    private val second = Color(0xFF00E5FF)
     private val palette = Palette(
         background = Color(0xFF000000),
         surface = Color(0xFF111111),
         onSurface = ink,
         primary = accent,
         onPrimary = Color(0xFF20000C),
-        secondary = accent,
+        secondary = second,
         tertiary = accent,
     )
 
@@ -69,7 +70,9 @@ class IconRenderTest {
     private fun render(icon: IconStyle, source: ImageBitmap = solid(AndroidColor.RED)): ImageBitmap =
         IconRender.render(
             source = source,
-            componentKey = "test-${icon.style}-${icon.pixelCells}",
+            // The cache key includes the component, as it does on the phone: two different
+            // artworks must not share a cached redraw, or this test would measure the first one.
+            componentKey = "test-${icon.style}-${icon.pixelCells}-${System.identityHashCode(source)}",
             icon = icon,
             palette = palette,
             plateColor = palette.background,
@@ -91,22 +94,23 @@ class IconRenderTest {
     fun duotoneMapsDarkToTheInkAndLightToTheAccent() {
         val dark = render(IconStyle(style = IconStyle.STYLE_DUOTONE), source = solid(AndroidColor.BLACK))
             .at(size / 2, size / 2)
-        assertEquals("a black pixel is the shadow colour", ink.red, dark.red, 0.05f)
+        assertEquals("a black pixel is the dark end, the accent", accent.red, dark.red, 0.05f)
 
         val bright = render(IconStyle(style = IconStyle.STYLE_DUOTONE), source = solid(AndroidColor.WHITE))
             .at(size / 2, size / 2)
-        assertEquals("a white pixel is the highlight colour", accent.red, bright.red, 0.05f)
+        assertEquals("a white pixel is the light end, the second accent", second.red, bright.red, 0.05f)
     }
 
     @Test
     fun pixelStyleIsDrawnAsFlatCellsRatherThanAsASmallPicture() {
         val out = render(IconStyle(style = IconStyle.STYLE_PIXEL, pixelCells = 8), source = split())
         val cell = size / 8
-        // Inside one cell the colour does not change; across the cell edge it does. That is what
+        // The artwork's own edge is at x = 32, which is the boundary between cell 3 and cell 4.
+        // Inside one cell the colour does not change; across the boundary it does. That is what
         // makes it a pixel icon and not a resized photograph.
-        assertEquals(out.at(1, 32), out.at(cell - 2, 32))
-        assertNotEquals(out.at(cell - 2, 32), out.at(cell + 1, 32))
-        assertEquals(out.at(cell + 1, 32), out.at(2 * cell - 1, 32))
+        assertEquals(out.at(1, 32), out.at(3 * cell - 1, 32))
+        assertNotEquals(out.at(3 * cell - 1, 32), out.at(4 * cell + 1, 32))
+        assertEquals(out.at(4 * cell + 1, 32), out.at(8 * cell - 1, 32))
     }
 
     @Test
