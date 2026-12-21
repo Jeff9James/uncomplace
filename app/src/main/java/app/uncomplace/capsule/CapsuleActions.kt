@@ -1,6 +1,7 @@
 package app.uncomplace.capsule
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -44,11 +45,28 @@ class CapsuleActions(private val context: Context) {
         CapsuleAction.VolumeDown -> adjustVolume(AudioManager.ADJUST_LOWER)
         CapsuleAction.BrightnessUp -> adjustBrightness(0.1f)
         CapsuleAction.BrightnessDown -> adjustBrightness(-0.1f)
+        // Opening the menu and expanding are the overlay's own business, not an action.
+        CapsuleAction.OpenMenu,
         CapsuleAction.OpenNotifications,
         CapsuleAction.Screenshot,
         CapsuleAction.LockScreen,
         CapsuleAction.Dialer,
         -> false
+    }
+
+    /**
+     * Opens an app from the notch menu. A launch from a service is allowed here because the
+     * capsule holds draw-over-other-apps, which is one of Android's exemptions from the
+     * background activity start limit.
+     */
+    fun launch(component: String): Boolean {
+        val name = ComponentName.unflattenFromString(component) ?: return false
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            this.component = name
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        }
+        return runCatching { context.startActivity(intent) }.isSuccess
     }
 
     private fun transport(block: (MediaController) -> Unit): Boolean {

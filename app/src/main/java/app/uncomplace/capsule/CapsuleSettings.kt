@@ -51,6 +51,10 @@ class CapsuleSettings(context: Context) {
     var showCharging by mutableStateOf(prefs.getBoolean(KEY_CHARGING, true))
         private set
 
+    /** The charging ring around the cutout. On by default: it only draws while charging. */
+    var showHalo by mutableStateOf(prefs.getBoolean(KEY_HALO, true))
+        private set
+
     private val gestureActions = mutableStateMapOf<String, String>().apply {
         CapsuleGesture.entries.forEach { gesture ->
             put(
@@ -109,6 +113,7 @@ class CapsuleSettings(context: Context) {
     fun updateShowDownloads(value: Boolean) = persist(KEY_DOWNLOADS, value) { showDownloads = value }
     fun updateShowMessages(value: Boolean) = persist(KEY_MESSAGES, value) { showMessages = value }
     fun updateShowCharging(value: Boolean) = persist(KEY_CHARGING, value) { showCharging = value }
+    fun updateShowHalo(value: Boolean) = persist(KEY_HALO, value) { showHalo = value }
 
     private fun persist(key: String, value: Boolean, apply: () -> Unit) {
         apply()
@@ -130,6 +135,7 @@ class CapsuleSettings(context: Context) {
         private const val KEY_DOWNLOADS = "showDownloads"
         private const val KEY_MESSAGES = "showMessages"
         private const val KEY_CHARGING = "showCharging"
+        private const val KEY_HALO = "showHalo"
 
         private fun actionKey(gesture: CapsuleGesture) = "action.${gesture.id}"
     }

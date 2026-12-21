@@ -18,7 +18,13 @@ its status live in [FEATURES-CAPSULE.md](FEATURES-CAPSULE.md); this file is the 
 | `capsule/CapsuleGesture.kt` | gestures, the actions they can run, and what each action needs |
 | `capsule/CapsuleActions.kt` | running an action |
 | `capsule/CapsuleSettings.kt` | everything a person can change, one store read by the overlay and the settings page |
-| `capsule/CapsuleUi.kt` | the pill and the card |
+| `capsule/CapsuleUi.kt` | the pill, the card, and which surface is open |
+| `capsule/CapsuleMenu.kt` | the notch menu's contents: favourites, folders, and how they are written down |
+| `capsule/CapsuleMenuStore.kt` | that list, in the capsule's own preferences |
+| `capsule/CapsuleMenuPanel.kt` | the panel: the grid, the folders, the scratch note |
+| `capsule/CapsuleMenuIcons.kt` | the menu's icons, read through `LauncherApps` |
+| `capsule/QuickNotes.kt` | the scratch notes and their store |
+| `capsule/CapsuleHalo.kt` | the charging ring: where it sits, and the ring itself |
 | `ui/settings/CapsuleScreen.kt` | the settings page |
 
 The rules that decide what the capsule does are pure objects with no Android in them
@@ -44,6 +50,39 @@ one that buys screenshot, back, recents, the notification shade and scroll to to
 
 Nothing is granted at install. Each is asked for where it is needed, and an action whose grant is
 missing sends the person to the grant instead of failing silently.
+
+## The notch menu, and the charging ring
+
+Serial item 10's E rows, from Smart Action Notch: a menu of favourite apps that drops from the
+notch, folders inside it, a scratch note, and a ring around the cutout while the phone charges.
+
+- **The panel is drawn inside the capsule's own window, under the pill.** One window means the
+  pill's position is untouched and the panel arrives attached to it. The cost, accepted: the
+  window is only as big as the panel, so a tap outside it goes to whatever app is underneath
+  instead of dismissing it. A tap on the pill closes the panel, and the panel has its own Done.
+- **The menu is a mode.** While it is open the pill's tap closes it and the other gestures wait,
+  so a swipe cannot run an action behind a panel.
+- **Swipe down now opens the menu by default**, not brightness down. That is what both notch apps
+  do with a downward swipe from the cutout, and brightness is still one entry in the action list.
+  This changes a default; the setting itself is per gesture, so anyone who set it keeps it.
+- **Favourites and folders are text, one row per entry, with every field URL-encoded.** A folder
+  name with a tab, a newline, a comma or a semicolon survives a round trip, and a line the reader
+  cannot parse is skipped rather than guessed at. Both rules are tested on the JVM.
+- **An app is never in two places.** Adding an app to a folder takes it out of the top level and
+  out of any other folder, and an app already in the menu is not added again.
+- **Launching from the menu** starts the app's launcher intent from the service. Android 10 limits
+  background activity starts, and holding draw-over-other-apps is one of the exemptions, which is
+  why this works from an overlay and not from an ordinary background service.
+- **The halo is a second window**, never touchable, square, centred on the cutout, with
+  `layoutInDisplayCutoutMode = ALWAYS` so it is allowed over the cutout area. Its inner radius is
+  the cutout's radius plus 2.5dp, so the ring is drawn around the camera hole and never over it. A
+  device that reports no cutout gets no ring, and the ring is only drawn while charging.
+- **Notes are kept on the device**, newest first, twenty of them, and editing one to nothing
+  deletes it.
+
+What is untested here, beyond the list below: the keyboard opening in the panel (the window only
+takes focus while the note page is open), whether One UI lets an overlay window draw over the
+cutout area at all, and whether the launch from the overlay is allowed on his phone.
 
 ## Android 16 and One UI (Samsung SM-M076B)
 

@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.isSystemInDarkTheme
+import app.uncomplace.ui.theme.Motion
 import kotlinx.coroutines.delay
 
 /**
@@ -85,12 +87,16 @@ fun CapsuleTheme(content: @Composable () -> Unit) {
 fun CapsuleOverlay(
     controller: CapsuleController,
     settings: CapsuleSettings,
+    menu: CapsuleMenuStore,
+    notes: QuickNotesStore,
     onAction: (CapsuleAction) -> Unit,
     onReply: (String, String) -> Unit,
     onReplyFocus: (Boolean) -> Unit,
+    onLaunch: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var dialing by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     val foreground = CapsuleRuntime.foreground
     val rule = remember(foreground) { CapsuleRuntime.appRules?.ruleFor(foreground) }
     val visible = if (CapsuleRules.visible(rule)) {
@@ -110,18 +116,32 @@ fun CapsuleOverlay(
             ),
         ),
     ) {
+        // The menu is a mode: while it is open the pill's tap closes it and the other gestures
+        // wait, so a swipe cannot run an action behind a panel the finger cannot see through.
         val gestureModifier = Modifier.capsuleGestures { gesture ->
             val action = CapsuleRules.actionFor(gesture, rule, settings.actionFor(gesture))
-            when (action) {
-                CapsuleAction.Expand -> {
+            when {
+                // The notch menu, the card and the dialer are three surfaces of one capsule: only
+                // one of them is open at a time.
+                action == CapsuleAction.OpenMenu -> {
+                    menuOpen = !menuOpen
+                    expanded = false
+                    dialing = false
+                }
+                // While the menu is open it is a mode: the pill's tap closes it and the other
+                // gestures wait, so a swipe cannot run an action behind the panel.
+                menuOpen -> if (gesture == CapsuleGesture.Tap) menuOpen = false
+                action == CapsuleAction.Expand -> {
                     dialing = false
                     expanded = !expanded
+                    menuOpen = false
                 }
                 // The dialer is a card of the capsule's own, not an action the service can run,
                 // and it needs the keyboard, so the window is told to take focus while it is open.
-                CapsuleAction.Dialer -> {
+                action == CapsuleAction.Dialer -> {
                     dialing = !dialing
                     expanded = false
+                    menuOpen = false
                     CapsuleRuntime.requestWindowFocus?.invoke(dialing)
                 }
                 else -> onAction(action)
@@ -154,6 +174,25 @@ fun CapsuleOverlay(
                 onCollapse = { expanded = false },
                 onReply = onReply,
                 onReplyFocus = onReplyFocus,
+            )
+        }
+        // The panel slides down from the pill on the sheet curve, the way the drawer does, and it
+        // is one surface: a folder opens inside it rather than replacing it.
+        AnimatedVisibility(
+            visible = menuOpen,
+            enter = fadeIn(tween(Motion.SMALL_MS)) + expandVertically(
+                animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
+            ),
+            exit = fadeOut(tween(Motion.SMALL_MS)) + shrinkVertically(
+                animationSpec = tween(Motion.SMALL_MS, easing = Motion.EaseSheet),
+            ),
+        ) {
+            NotchMenuPanel(
+                menu = menu,
+                notes = notes,
+                onLaunch = onLaunch,
+                onFocusChange = onReplyFocus,
+                onClose = { menuOpen = false },
             )
         }
     }

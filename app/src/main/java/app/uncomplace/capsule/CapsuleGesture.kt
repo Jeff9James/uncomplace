@@ -30,6 +30,7 @@ enum class CapsuleAction(
 ) {
     Nothing("nothing", "Nothing", CapsuleActionNeed.Nothing),
     Expand("expand", "Open the capsule", CapsuleActionNeed.Nothing),
+    OpenMenu("menu", "Open the notch menu", CapsuleActionNeed.Nothing),
     PlayPause("play", "Play or pause", CapsuleActionNeed.Nothing),
     Next("next", "Next track", CapsuleActionNeed.Nothing),
     Previous("previous", "Previous track", CapsuleActionNeed.Nothing),
@@ -55,7 +56,9 @@ enum class CapsuleAction(
             CapsuleGesture.SwipeLeft -> Next
             CapsuleGesture.SwipeRight -> Previous
             CapsuleGesture.SwipeUp -> BrightnessUp
-            CapsuleGesture.SwipeDown -> BrightnessDown
+            // Swiping down from the cutout pulls the menu down, which is what the notch apps do
+            // with that gesture; brightness down moves to the list for anyone who wants it back.
+            CapsuleGesture.SwipeDown -> OpenMenu
         }
     }
 }

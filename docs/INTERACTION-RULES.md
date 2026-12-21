@@ -73,6 +73,23 @@ strip; these rules own the timing.
 | Drawer scrolling | Nothing animates that is not transform or opacity; no snap, no custom fling | platform fling and Android 12+ stretch overscroll | `animation-performance/SKILL.md` Hard Rule 1 |
 | Sticky letter headers | A header that changes while the finger is scrolling does not animate; it swaps at the boundary | no transition | `animate/SKILL.md` §1 frequency gate (a surface scrolled many times a day) |
 | Flipping "Drawer is the home screen" | Two surfaces are replaced, not morphed: the drawer is already the thing on screen when it becomes home, so there is nothing to animate | none; the M3 switch carries its own motion | no skill cited; design decision |
+## The notch menu and the charging ring
+
+The panel is a surface that slides down from the pill, and the ring is a value that changes when
+the battery reports rather than per frame. Same split as everywhere else: Material owns the tiles,
+the field and the buttons; these rules own the timing.
+
+| Interaction | Rule applied | Value | Source |
+| --- | --- | --- | --- |
+| Panel opens from the pill | A surface that slides in from an edge keeps the sheet curve, and content arriving stays inside the UI duration cap | slide down `240 ms` `cubic-bezier(0.32, 0.72, 0, 1)` plus a `180 ms` fade | `gestures/SKILL.md` "Sheets without springs"; `animate/SKILL.md` §5 Duration |
+| Panel closes | Same surface, same curve, inside the cap; it is a tween on state, so it can be reversed mid-flight | shrink `180 ms` EaseSheet plus `180 ms` fade | `gestures/SKILL.md` "Never use a keyframe animation on anything a gesture can touch" |
+| The pill while the panel is open | The panel is a mode, and the thing that opened it closes it | tap closes; every other gesture waits | no skill cited; design decision |
+| A folder opens | One entrance per container: the panel redraws on the folder's contents instead of closing and reopening | the same panel, no second surface, no transition of its own | `choreograph/SKILL.md` Hard Rule 1 |
+| Tile press | Material owns the component; the ripple keeps the M3 colour token and is not re-timed | M3 default | split rule: Material wins on component structure |
+| The note field | The overlay only takes focus while the note page is open, so the rest of the panel never takes the keyboard | `requestWindowFocus(true)` on the note page, `false` on leaving it | the same rule the capsule's reply field already uses |
+| The ring's fill | A value that changes when the battery reports, not per frame; nothing but opacity moves | sweep `480 ms` strong ease-out; the glow pulses `1.44 s` each way, opacity only | `animate/SKILL.md` §4 Properties (transform and opacity only) |
+| The ring at 0% | A still ring at nothing is not animated | no arc drawn, no pulse on the fill | `animate/SKILL.md` §1 frequency gate |
+
 ## Insets and touch targets
 
 Not motion, but the same class of decision, and recorded because it shipped wrong once: the

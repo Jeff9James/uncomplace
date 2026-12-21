@@ -29,7 +29,7 @@ Tier column says which tier of the other app the feature sits behind, not what w
 - `blocked` — the platform does not give a third-party app this, and the row says what it would
   take. These are the rows where parity is not achievable by work alone.
 
-Counts: 88 rows. 42 built, 2 partial, 37 not built, 6 blocked,
+Counts: 88 rows. 46 built, 2 partial, 33 not built, 6 blocked,
 and one row that is part built and part blocked (D13: home is buildable, back and recents are not).
 
 ## A. The capsule itself
@@ -117,11 +117,11 @@ and one row that is part built and part blocked (D13: home is buildable, back an
 
 | # | Feature | Source | Tier | Status |
 |---|---|---|---|---|
-| E1 | Notch menu of favourite apps | listing, site, press | free | not built |
-| E2 | Folders inside that menu | notes | free | not built |
-| E3 | Quick notes: a scratch note from the notch | listing, site | free | not built |
+| E1 | Notch menu of favourite apps | listing, site, press | free | built: the panel drops from the pill, up to 8 favourites, picked in the capsule's settings |
+| E2 | Folders inside that menu | notes | free | built: a folder holds up to 12 apps and opens inside the same panel |
+| E3 | Quick notes: a scratch note from the notch | listing, site | free | built: written in the panel, kept on the device, newest first |
 | E4 | Smart OCR: text from the screen, on device | listing, site, press | free | blocked: needs a MediaProjection consent dialog and an on-device text-recognition model; neither is in this build |
-| E5 | Charging ring around the cutout ("Living Halo") | notes | free | not built |
+| E5 | Charging ring around the cutout ("Living Halo") | notes | free | built: its own window around the cutout, filled to the battery percentage while charging |
 
 ## F. Smart Capsules (the pro tier of Smart Action Notch)
 
