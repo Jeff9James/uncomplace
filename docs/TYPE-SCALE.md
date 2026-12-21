@@ -1,6 +1,7 @@
 # Type scale
 
-One font, one family, three axes. Every text style in uncomplace comes from Allo.
+One design family, three axes. Every text style in the interface comes from Allo. The single
+exception is the editor face, a monospace that appears only inside code and JSON blocks.
 
 ## The font
 
@@ -22,8 +23,13 @@ Axes, read out of the `fvar` table of the file itself, not from documentation:
 
 ## The rules
 
-1. **Only these three axes and tracking vary.** There is no second family anywhere, including
-   fallback: every Material slot is filled with Allo.
+1. **Only these three axes and tracking vary in the design type.** There is one design family, Allo,
+   and one alternate face, Silkscreen, which the instrument themes use for their whole scale. The
+   platform monospace is the **editor face** and appears only inside code and JSON text blocks: the
+   JSON library, the JSON prompt, the Flow editor, the Pie editor and the JSON renderer. It is never
+   used for labels, headings, buttons or data in the UI, and never above 16sp. In code, the editor
+   face is `FontFamily.Monospace` and nothing else is: every Material slot in the interface is still
+   filled with Allo or Silkscreen, so no component can fall back to Roboto.
 2. **`opsz` is the render size, clamped to 32.** Above 32sp it stays at 32 because that is the
    display master; the render size is never passed straight through. In code:
    `FontVariation.Setting("opsz", min(sizeSp, 32f))`.
@@ -35,7 +41,8 @@ Axes, read out of the `fvar` table of the file itself, not from documentation:
 6. **`case` on section headers only**, which is what makes an uppercase label look drawn rather
    than shifted.
 7. **One Font resource.** Roles differ by `FontVariation.Settings` on that single resource, never
-   by a second file or a second family.
+   by a second file or a second family. The editor face in rule 1 is the one exception, and it is
+   scoped to code and JSON blocks rather than to any role in the scale.
 
 ## Role scale
 
