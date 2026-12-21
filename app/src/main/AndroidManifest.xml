@@ -12,6 +12,17 @@
         </intent>
     </queries>
 
+
+    <!-- Notification access is granted by the user in system settings, not at install. The
+         listener service below is how Android hands an app other apps' notifications; without
+         the grant it is never bound and every rule stays quiet. -->
+    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FLASHLIGHT" />
+    <!-- Only for a rule that switches Do Not Disturb. Without it the rule still sets the ringer. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -34,6 +45,36 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The rules run on this: Android's only door to other apps' notifications. -->
+        <service
+            android:name=".notify.RuleService"
+            android:exported="true"
+            android:label="@string/rules_service_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- An alarm rule's full screen surface. -->
+        <activity
+            android:name=".notify.AlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.Uncomplace" />
+
+        <!-- Restore after reboot: puts back what a rule kept when the phone went down. -->
+        <receiver
+            android:name=".notify.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

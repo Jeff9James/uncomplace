@@ -45,6 +45,7 @@ import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.WallpaperBackdrop
 import app.uncomplace.perf.FrameStats
+import app.uncomplace.ui.rules.RulesScreen
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
@@ -66,10 +67,16 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     var showThemes by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
     val barsPadding = bars.asPaddingValues()
     val navBarBottom = barsPadding.calculateBottomPadding()
+
+    if (showRules) {
+        RulesScreen(onBack = { showRules = false })
+        return
+    }
 
     if (showThemes && themesetStore != null) {
         ThemePickerScreen(
@@ -224,6 +231,24 @@ fun SettingsScreen(
                     selected = settings.labelLines,
                     onSelect = settings::updateLabelLines,
                 )
+            }
+
+            item { SectionHeader(stringResource(R.string.rules_title)) }
+            item {
+                ListItem(
+                    modifier = Modifier.clickable { showRules = true },
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.rules_row_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.rules_row),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
             }
 
             item { SectionHeader(stringResource(R.string.section_behaviour)) }
