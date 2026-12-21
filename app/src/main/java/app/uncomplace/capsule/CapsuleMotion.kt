@@ -113,9 +113,11 @@ data class CapsuleAnimation(
     /** Set when the animation grows from an edge instead of travelling. */
     val expand: CapsuleAxis? = null,
     /**
-     * The edge a wipe opens from. Both `Alignment.Vertical` and `Alignment.Horizontal` are
-     * `Alignment`, so a preset names its anchor in the same words whichever axis it uses, and
-     * [verticalAnchor] / [horizontalAnchor] narrow it at the two call sites that need one type.
+     * The edge a wipe opens from. Compose's `Alignment.Vertical` and `Alignment.Horizontal` are
+     * separate interfaces with no common `Alignment` supertype, so a preset that names an anchor
+     * has to hand over something that can be either: this is typed `Any` for that reason alone,
+     * and [verticalAnchor] / [horizontalAnchor] narrow it at the two call sites that need one
+     * type. CapsuleLookTest fails any preset whose anchor is on the wrong axis.
      */
     val expandFrom: Any = Alignment.CenterVertically,
     /** True when the wipe clips its content instead of letting it overflow. */
