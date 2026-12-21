@@ -72,6 +72,7 @@ import app.uncomplace.pie.PieRuntime
 import app.uncomplace.ui.systemBarsInsets
 import app.uncomplace.ui.systemGestureInsets
 import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.LocalThemeset
 import app.uncomplace.ui.theme.Motion
 import kotlinx.coroutines.delay
 import kotlin.math.cos
@@ -123,6 +124,9 @@ fun PieLayer(
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val reducedMotion = LocalReducedMotion.current
+    // A theme that removes movement removes it here too: the ring is the biggest animation the
+    // launcher has, so a printed-panel theme that left it animated would not be still at all.
+    val themeStill = LocalThemeset.current.motion.profile == "still"
     val layoutDirection = LocalLayoutDirection.current
     val bars = systemBarsInsets().asPaddingValues()
     val gestureEnd = systemGestureInsets().asPaddingValues()
@@ -252,7 +256,10 @@ fun PieLayer(
         LaunchedEffect(open, ringId) {
             if (!open) {
                 progress.snapTo(0f)
-            } else if (setup.speedMs == 0 || reducedMotion) {
+            } else if (setup.speedMs == 0 || reducedMotion || themeStill) {
+                // The theme's motion reaches the ring. A theme whose whole language is a printed
+                // panel does not animate its pie open either; the ring is there, at once, which
+                // is what `motion.profile: "still"` means everywhere else on this screen.
                 progress.snapTo(1f)
             } else {
                 progress.animateTo(1f, tween(setup.speedMs, easing = Motion.EaseOut))
