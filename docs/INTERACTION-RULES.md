@@ -159,3 +159,27 @@ role a Material component draws from is still the Material baseline value.
 | Empty space does one thing | a long press on empty space reveals hidden widgets, and nothing else | It used to open the flat picker as well, which made empty space a second door to adding |
 | The flat picker is gone | `WidgetPickerSheet` is no longer reachable from empty space on either surface | One add path, as asked. The cost, accepted: a widget whose app has no launcher icon cannot be added at all |
 | Adding to an existing stack is the one picker left | the Stack button in a slot's header opens the same list, and the widget joins that stack | Recorded as a deviation: it is an edit of a widget already on the screen, not a second way to add one. Say the word and it goes |
+
+## The pie
+
+A handle on the edge, a ring of slices, and one gesture from the handle to the slice. The whole
+gesture belongs to the handle, because Compose gives a pointer to the node hit at touch-down: the
+ring can appear mid-gesture and still be driven by the finger that opened it. See
+[`PIE.md`](PIE.md) for what the ring holds.
+
+| Interaction | Rule applied | Value | Source |
+| --- | --- | --- | --- |
+| Handle touch-down | Nothing appears on touch-down; the gesture is a hold, and a hold is honest about its deliberate phase | no feedback, nothing drawn | `gestures/SKILL.md` "Hold gestures are asymmetric" |
+| Handle swipe inward | A gesture that does something irreversible needs a threshold before it commits | the ring opens after `24 dp` of inward travel | `gestures/SKILL.md` "Thresholds" |
+| Ring opening | Content arriving, at the speed the user chose | `look.speedMs`, default `180 ms`, strong ease-out; `0` is instant | `animate/SKILL.md` §5 Duration |
+| Reduced motion | Movement is dropped, comprehension stays | the ring is drawn at full size on the first frame, no fade, no growth | `animate/SKILL.md` §7 Reduced motion |
+| Slice change under the finger | Feedback lands when the thing changes, not on every frame of movement | one haptic per slice change, gated by `look.haptic` | `mobile-native/SKILL.md` §5 "Feedback on release instead of press" (the inverse: feedback on the change) |
+| A gap between two slices | A finger that stops between two apps has chosen neither; launching the nearest is a guess | selection is `-1` in a gap, and a release there runs nothing | `gestures/SKILL.md` Release phase rules |
+| Release on a slice | The action happens on release, never on touch-down | the slice runs once, then the ring closes | `gestures/SKILL.md` Release phase rules |
+| Hold on a slice | The deliberate phase is the point of a hold | `500 ms` on one slice runs its second action instead of its first | `gestures/SKILL.md` "Hold gestures are asymmetric" |
+| Slider drag | Track phase is the finger: 1:1, no easing, no duration | the value is written while the finger moves, not on release | `gestures/SKILL.md` Track phase rules |
+| A ring inside a ring | One entrance per container: the ring is not replaced by a second surface | the same ring redraws on the new ring's slices, no close and re-open | `choreograph/SKILL.md` Hard Rule 1 |
+| Ring closing | The ring is gone the moment the finger lifts; an exit animation would animate something already off screen | none | `animate/SKILL.md` §1 frequency gate |
+| Tap on the handle | Deviation: a tap opens the ring instead of passing through to what is underneath | `24 dp` threshold is bypassed; the ring opens | recorded in `PIE.md`; there is no app underneath on the home screen |
+| The ring never draws under the bars | Same rule as the rest of the launcher: the ring's centre is clamped inside the status bar and the gesture bar | `radius` + `12 dp` from each edge | `mobile-native/SKILL.md` §7 "Content stops at the notch" |
+| The handle clears the back strip | The right edge is the back gesture on gesture navigation | `8 dp` + the right `systemGestures` inset | `INTERACTION-RULES.md` insets table |

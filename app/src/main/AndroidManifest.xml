@@ -5,6 +5,14 @@
       A launcher has to see every launchable app. This is the narrow, Play-policy-safe form:
       it grants visibility of activities that answer MAIN/LAUNCHER and nothing else.
     -->
+    <!--
+      The pie's two write actions. WRITE_SETTINGS and notification-policy access are both
+      user-granted from Settings, asked for the first time a slice needs them, and neither is
+      granted by installing the app.
+    -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
