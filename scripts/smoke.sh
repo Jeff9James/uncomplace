@@ -49,6 +49,44 @@ sleep 10
 mkdir -p shots
 adb exec-out screencap -p > shots/home.png
 
+# The capsule is switched on from its own settings page: nothing starts the service at launch, so
+# a fresh install has the setting and no overlay. Walk there and turn it on, or there is no capsule
+# window to measure against the camera.
+adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+adb pull /sdcard/ui.xml shots/ui-home.xml > /dev/null 2>&1 || true
+GEAR="$(tr '<' '\n' < shots/ui-home.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+if [ -z "$GEAR" ]; then
+  echo "no settings gear on the home screen, so the capsule cannot be switched on"
+else
+  set -- $GEAR
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  sleep 3
+  adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/ui.xml shots/ui-settings.xml > /dev/null 2>&1 || true
+  ROW="$(tr '<' '\n' < shots/ui-settings.xml 2>/dev/null | grep 'text="Dynamic Island"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+  if [ -z "$ROW" ]; then
+    echo "no Dynamic Island row in settings, so the capsule cannot be switched on"
+  else
+    set -- $ROW
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+    sleep 3
+    adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/ui.xml shots/ui-capsule.xml > /dev/null 2>&1 || true
+    SWITCH="$(tr '<' '\n' < shots/ui-capsule.xml 2>/dev/null | grep 'checkable="true"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+    if [ -z "$SWITCH" ]; then
+      echo "no switch on the Dynamic Island page"
+    else
+      echo "switching the capsule on at: $SWITCH"
+      set -- $SWITCH
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+      sleep 4
+      echo "capsule switched on, going home"
+      adb shell input keyevent 3 > /dev/null 2>&1 || true
+      sleep 3
+    fi
+  fi
+fi
+
 # Where the capsule is, against where the camera is. The service prints the cutout rect and the
 # window it actually placed, both in pixels, so the distance between them is a number.
 adb logcat -d -s CapsulePlacement | tail -n 5 > shots/placement.txt || true
