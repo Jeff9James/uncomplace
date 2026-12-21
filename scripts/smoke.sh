@@ -53,6 +53,21 @@ adb exec-out screencap -p > shots/home.png
 # window it actually placed, both in pixels, so the distance between them is a number.
 adb logcat -d -s CapsulePlacement | tail -n 5 > shots/placement.txt || true
 cat shots/placement.txt || true
+if [ ! -s shots/placement.txt ]; then
+  # No line means no capsule window, and the reason is in one of these three.
+  echo "the capsule did not report a placement; collecting why"
+  adb shell dumpsys window windows > shots/windows.txt 2>/dev/null || true
+  grep -i "uncomplace" shots/windows.txt | head -n 20 > shots/uncomplace-windows.txt || true
+  adb shell dumpsys activity services app.uncomplace > shots/services.txt 2>/dev/null || true
+  adb logcat -d > shots/logcat-all.txt 2>/dev/null || true
+  grep -iE "capsule|uncomplace" shots/logcat-all.txt | tail -n 60 > shots/logcat-capsule.txt || true
+  echo "windows that mention uncomplace:"
+  cat shots/uncomplace-windows.txt || true
+  echo "the capsule service:"
+  head -n 20 shots/services.txt || true
+  echo "what logcat said about it:"
+  tail -n 25 shots/logcat-capsule.txt || true
+fi
 echo "captured the home screen"
 
 # The pie: the handle's bounds come from the app's own accessibility tree, so the swipe starts on
