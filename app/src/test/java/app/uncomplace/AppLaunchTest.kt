@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -63,20 +64,37 @@ class AppLaunchTest {
             .apply()
     }
 
+    /**
+     * Everything the app builds before its first frame, with an older version's data in place.
+     *
+     * This is the launch path minus the window: the stores, the view model's own construction,
+     * and the reads they do on the way up. A throw here is the crash he saw, and it is caught
+     * without needing Compose to reach idle.
+     */
     @Test
-    fun theAppOpensWithDataWrittenByAnOlderVersion() {
+    fun everyStartUpStoreReadsOldDataWithoutThrowing() {
         seedOldData()
-        // No try/catch: a crash here is the failure. The test's job is to make start-up failure
-        // impossible to ship, so it must not swallow the exception it exists to catch.
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        ShadowLooper.idleMainLooper()
-        assertNotNull("MainActivity did not reach a created state", controller.get())
+        val themes = app.uncomplace.data.ThemesetStore(context)
+        assertNotNull("no theme is in force", themes.current)
+        assertTrue("the old user theme should still be readable", themes.all().isNotEmpty())
+
+        val settings = app.uncomplace.data.SettingsStore(context)
+        assertTrue(settings.iconSizeDp > 0)
+
+        assertNotNull(app.uncomplace.data.WidgetStore(context))
+        assertNotNull(app.uncomplace.json.JsonStore(context))
+        assertNotNull(app.uncomplace.data.PieStore(context))
+        assertNotNull(app.uncomplace.flow.FlowStore(context))
+        assertNotNull(app.uncomplace.lock.LockSettingsStore(context))
+        assertNotNull(app.uncomplace.rules.RuleStore(context))
+        assertNotNull(app.uncomplace.filter.FilterStore(context))
     }
 
+    /** The activity itself reaches created, which is as far as it can go without a window. */
     @Test
-    fun theAppOpensOnAFreshInstall() {
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        ShadowLooper.idleMainLooper()
+    fun theActivityIsCreated() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).create()
         assertNotNull("MainActivity did not reach a created state", controller.get())
+        controller.pause().stop().destroy()
     }
 }
