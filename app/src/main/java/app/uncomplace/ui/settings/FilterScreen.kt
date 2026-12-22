@@ -1,5 +1,10 @@
 package app.uncomplace.ui.settings
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -424,6 +429,71 @@ fun FilterScreen(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
+                    var showAutoApps by remember { mutableStateOf(false) }
+                    val launchable = remember {
+                        val manager = context.packageManager
+                        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        manager.queryIntentActivities(intent, 0)
+                            .map { it.loadLabel(manager).toString() to it.activityInfo.packageName }
+                            .filter { it.second != context.packageName }
+                            .distinctBy { it.second }
+                            .sortedBy { it.first.lowercase() }
+                    }
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.privacy_auto_apps)) },
+                        supportingContent = {
+                            Text(
+                                text = if (veilConfig.autoApps.isEmpty()) {
+                                    stringResource(R.string.privacy_auto_apps_none)
+                                } else {
+                                    stringResource(R.string.privacy_auto_apps_count, veilConfig.autoApps.size)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            TextButton(onClick = { showAutoApps = true }) {
+                                Text(stringResource(R.string.privacy_auto_apps_pick))
+                            }
+                        },
+                    )
+                    if (showAutoApps) {
+                        AlertDialog(
+                            onDismissRequest = { showAutoApps = false },
+                            confirmButton = {
+                                TextButton(onClick = { showAutoApps = false }) {
+                                    Text(stringResource(R.string.privacy_auto_apps_done))
+                                }
+                            },
+                            text = {
+                                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                                    items(launchable) { entry ->
+                                        val picked = entry.second in veilConfig.autoApps
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    veilConfig = veil.update { current ->
+                                                        current.copy(
+                                                            autoApps = if (picked) {
+                                                                current.autoApps - entry.second
+                                                            } else {
+                                                                current.autoApps + entry.second
+                                                            },
+                                                        )
+                                                    }
+                                                }
+                                                .padding(vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(entry.first, modifier = Modifier.weight(1f))
+                                            Switch(checked = picked, onCheckedChange = null)
+                                        }
+                                    }
+                                }
+                            },
+                        )
+                    }
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.privacy_grant)) },
                         supportingContent = {
