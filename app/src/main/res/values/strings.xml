@@ -100,6 +100,8 @@
     <!-- Screen filter: dimming, colour temperature, schedules, per-app rules and the veil. -->
     <string name="filter_title">Screen filter</string>
     <string name="filter_row">Screen filter</string>
+    <string name="page_filter">Screen filter and veil</string>
+    <string name="page_filter_desc">Dim the screen, warm the colour, black it out, and dim the shade too.</string>
     <string name="filter_row_note">Dim the screen, warm the colour, or black it out entirely.</string>
     <string name="filter_more">More</string>
     <string name="filter_enabled">Screen filter on</string>

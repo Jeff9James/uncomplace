@@ -162,7 +162,11 @@ fun SettingsScreen(
         ) {
             if (page == null) {
                 settingsHub(uriHandler) { opened ->
-                    if (opened == SettingsPage.DYNAMIC_ISLAND) showIsland = true else page = opened
+                    when (opened) {
+                        SettingsPage.DYNAMIC_ISLAND -> showIsland = true
+                        SettingsPage.FILTER -> showFilter = true
+                        else -> page = opened
+                    }
                 }
             } else {
             if (page == SettingsPage.APPEARANCE) {
@@ -232,24 +236,6 @@ fun SettingsScreen(
                         onValueChange = { settings.updateIconSizeDp(it.toInt()) },
                         valueRange = SettingsStore.MIN_ICON_SIZE.toFloat()..SettingsStore.MAX_ICON_SIZE.toFloat(),
                         steps = 7,
-                    )
-                }
-            }
-            }
-            if (page == SettingsPage.APPEARANCE) {
-            item {
-                ListItem(
-                    modifier = Modifier.clickable { showFilter = true },
-                    supportingContent = {
-                        Text(
-                            text = stringResource(R.string.filter_row_note),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.filter_row),
-                        style = MaterialTheme.typography.bodyLarge,
                     )
                 }
             }
@@ -466,6 +452,7 @@ enum class SettingsPage(
     @StringRes val descRes: Int,
 ) {
     APPEARANCE(R.string.section_appearance, R.string.page_appearance_desc),
+    FILTER(R.string.page_filter, R.string.page_filter_desc),
     WIDGETS(R.string.section_widgets, R.string.page_widgets_desc),
     ONE_HAND(R.string.pie_title, R.string.page_one_hand_desc),
     LOCK_SCREEN(R.string.section_lock_screen, R.string.page_lock_desc),
