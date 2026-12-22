@@ -789,20 +789,18 @@ fun ControlChip(
             .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
             .clickable(onClick = onClick),
         contentPadding = rule.insetDp.dp,
+        // The chosen chip is the chip itself, filled, not a bar behind its word.
+        fill = when {
+            !selected -> null
+            terminal -> ink
+            else -> accent
+        },
     ) {
         Box(
             // The chip is as wide as its own label. It was fillMaxWidth, which inside a wrapping
             // row means every chip takes the whole row: four layouts became four stacked bars and
             // the page read as a form. A chip that fills the width is a button, not a chip.
-            modifier = Modifier
-                .wrapContentWidth()
-                .then(
-                    when {
-                        !selected -> Modifier
-                        terminal -> Modifier.drawBehind { drawRect(ink) }
-                        else -> Modifier.drawBehind { drawRect(accent) }
-                    },
-                ),
+            modifier = Modifier.wrapContentWidth(),
             contentAlignment = Alignment.Center,
         ) {
             Text(

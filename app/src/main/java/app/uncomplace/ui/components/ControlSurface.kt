@@ -68,6 +68,12 @@ fun ControlSurface(
     control: Control,
     modifier: Modifier = Modifier,
     contentPadding: Dp? = null,
+    /**
+     * A ground painted over the theme's own, inside the control's shape. A chosen chip is the
+     * surface filled with the accent, not a coloured rectangle behind its label: the label box is
+     * only as wide as the word, so a fill drawn there reads as a highlighter.
+     */
+    fill: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val rule = controlRule(control)
@@ -151,10 +157,12 @@ fun ControlSurface(
         },
     )
 
+    val painted = if (fill == null) framed else framed.background(fill, shape)
+
     if (rule.surface == ControlRule.SURFACE_GLASS && themeset.glass.draws()) {
         LiquidGlassSurface(
             material = themeset.glass,
-            modifier = framed,
+            modifier = painted,
             cornerRadius = rule.radiusDp.dp,
         ) {
             Box(
@@ -165,7 +173,7 @@ fun ControlSurface(
         return
     }
     Box(
-        modifier = framed.clip(shape).padding(horizontal = pad, vertical = pad * 0.5f),
+        modifier = painted.clip(shape).padding(horizontal = pad, vertical = pad * 0.5f),
         content = content,
     )
 }
