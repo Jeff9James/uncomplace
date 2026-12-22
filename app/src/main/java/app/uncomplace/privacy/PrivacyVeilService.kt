@@ -28,10 +28,19 @@ class PrivacyVeilService : Service() {
     private lateinit var windowManager: WindowManager
     private var view: PrivacyVeilView? = null
 
+    // Held in a field on purpose: SharedPreferences keeps its listeners weakly, and one that can be
+    // collected stops delivering changes without saying so.
+    private val configListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        view?.render(PrivacyVeilStore.read(this))
+    }
+
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WindowManager::class.java)
         startInForeground()
+        applicationContext
+            .getSharedPreferences(PrivacyVeilStore.PREFS, Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(configListener)
         show()
     }
 
@@ -71,6 +80,11 @@ class PrivacyVeilService : Service() {
     }
 
     override fun onDestroy() {
+        runCatching {
+            applicationContext
+                .getSharedPreferences(PrivacyVeilStore.PREFS, Context.MODE_PRIVATE)
+                .unregisterOnSharedPreferenceChangeListener(configListener)
+        }
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
         super.onDestroy()

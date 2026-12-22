@@ -35,6 +35,7 @@ enum class OneHandedAction(
     DO_NOT_DISTURB("do-not-disturb", R.string.pie_action_do_not_disturb),
     WIFI("wifi", R.string.pie_action_wifi),
     SETTINGS("settings", R.string.pie_action_settings),
+    PRIVACY_VEIL("privacy-veil", R.string.pie_action_privacy_veil),
 
     // The eight the accessibility service performs, in the order a thumb expects them.
     BACK("back", R.string.pie_action_back, "back"),

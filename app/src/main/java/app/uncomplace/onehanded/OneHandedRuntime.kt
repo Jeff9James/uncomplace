@@ -100,6 +100,7 @@ object OneHandedRuntime {
         val global = action.global
         if (global != null) return runGlobal(context, global)
         return when (action) {
+            OneHandedAction.PRIVACY_VEIL -> togglePrivacyVeil(context)
             OneHandedAction.FLASHLIGHT -> toggleTorch(context)
             OneHandedAction.AUTO_ROTATE -> toggleAutoRotate(context)
             OneHandedAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context)
@@ -120,6 +121,27 @@ object OneHandedRuntime {
      * accessibility off the slice says so and opens the page that turns it on; nothing else in
      * the ring depends on it.
      */
+    /** The privacy veil from the ring: on if it is off, off if it is on. */
+    fun togglePrivacyVeil(context: Context): OneHandedResult {
+        val store = app.uncomplace.privacy.PrivacyVeilStore(context)
+        val next = store.update { it.copy(enabled = !it.enabled) }
+        if (next.enabled) {
+            if (!android.provider.Settings.canDrawOverlays(context)) {
+                return OneHandedResult.NeedsPermission(
+                    android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:" + context.packageName),
+                    ),
+                    app.uncomplace.R.string.privacy_overlay_note,
+                )
+            }
+            app.uncomplace.privacy.PrivacyVeilService.start(context)
+        } else {
+            app.uncomplace.privacy.PrivacyVeilService.stop(context)
+        }
+        return OneHandedResult.Done
+    }
+
     fun runGlobal(context: Context, name: String): OneHandedResult =
         runFlow(context, FlowAction(FlowAction.TYPE_GLOBAL, target = name))
 
