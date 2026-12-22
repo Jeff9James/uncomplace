@@ -430,7 +430,7 @@ private fun AnimationChips(
             ControlChip(
                 selected = selected == animation.id,
                 onClick = { onSelect(animation) },
-                label = { Text(animation.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = animation.label,
             )
         }
     }
@@ -610,7 +610,7 @@ private fun LookChips(
                 ControlChip(
                     selected = selected == id,
                     onClick = { onSelect(id) },
-                    label = { Text(text) },
+                    label = text,
                 )
             }
         }
