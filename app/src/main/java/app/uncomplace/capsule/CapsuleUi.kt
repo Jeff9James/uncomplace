@@ -226,8 +226,14 @@ fun CapsuleOverlay(
     } else {
         0
     }
-    val closedTopDp = ((insetTopPx + (CapsuleGeometry.CLOSED_GAP_DP * insetDensity.density)) /
-        insetDensity.density).dp
+    // The stored vertical offset has to land on this path too: the window is pinned at the cutout
+    // here, so a slider that only moved the window's y never moved the pill. Floor it at the cutout
+    // bottom (insetTopPx), never at zero, so the capsule can be pulled up to the camera but not under it.
+    val closedTopPx = (insetTopPx +
+        (CapsuleGeometry.CLOSED_GAP_DP * insetDensity.density) +
+        settings.offsetYDp * insetDensity.density)
+        .coerceAtLeast(insetTopPx.toFloat())
+    val closedTopDp = (closedTopPx / insetDensity.density).dp
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
