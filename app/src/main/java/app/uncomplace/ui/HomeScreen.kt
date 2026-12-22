@@ -425,6 +425,11 @@ fun HomeScreen(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
                         .fillMaxSize()
+                        // The grid stops at the band rather than under it. Bottom content padding
+                        // only moves where the scroll ends, so with more rows than fit, the row at
+                        // the fold was still drawn half behind the band. This ends the viewport
+                        // where the band begins, so no row is ever under it.
+                        .padding(bottom = FooterBandHeight + navBarBottom)
                         .graphicsLayer { alpha = contentAlpha.value }
                         // Empty space: a long press brings hidden widgets back, or offers the
                         // picker when they are already showing.
@@ -453,8 +458,7 @@ fun HomeScreen(
                         start = themeset.grid.edgePaddingDp.dp + 8.dp,
                         end = themeset.grid.edgePaddingDp.dp,
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
-                        bottom = innerPadding.calculateBottomPadding() + navBarBottom +
-                            FooterBandHeight + 8.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 8.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
