@@ -57,7 +57,17 @@ fun ThemeSurface(
     val darkGround = isSystemInDarkTheme()
     val palette = if (!darkGround) themeset.paletteLight ?: themeset.palette else themeset.palette
     val colorScheme = if (palette.mode == "dynamic" && Build.VERSION.SDK_INT >= 31) {
-        dynamicDarkColorScheme(context)
+        // The phone's palette gives the accent and nothing else. Ground, ink and the container
+        // steps are this theme's own neutral, so the rule "ground, ink, one accent" holds and two
+        // phones with different wallpapers still read as the same app. Taking the whole dynamic
+        // scheme was the audit's A14: five container hues from the wallpaper, no accent discipline.
+        val system = dynamicDarkColorScheme(context)
+        schemeFrom(palette).copy(
+            primary = system.primary,
+            onPrimary = system.onPrimary,
+            primaryContainer = system.primaryContainer,
+            onPrimaryContainer = system.onPrimaryContainer,
+        )
     } else {
         schemeFrom(palette)
     }

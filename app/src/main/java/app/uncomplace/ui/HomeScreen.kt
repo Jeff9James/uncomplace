@@ -884,27 +884,45 @@ internal fun FooterBand(
         // The footer sits over a grid that scrolls under it, so it carries the ground with it.
         // Without that, the last row of icons and their names show through the text and the
         // footer reads as a bug rather than as a band.
-        FooterStyle.STYLE_STATUS -> Row(
+        FooterStyle.STYLE_STATUS -> Column(
             modifier = modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(bottom = bottomInset)
-                .padding(horizontal = themeset.grid.edgePaddingDp.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(bottom = bottomInset),
         ) {
-            Text(
-                text = stringResource(R.string.footer_app_count, appCount),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+            // A quiet register of real data, closed by a hairline: the bottom of the screen was
+            // dead space, and a rule plus the date and the count is the smallest thing that makes
+            // it a band rather than a hole. Nothing here is invented; both values already exist.
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
             )
-            Text(
-                text = themeset.name,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = themeset.grid.edgePaddingDp.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.footer_app_count, appCount),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = remember { formatShortDate(LocalDateTime.now()).uppercase() },
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = themeset.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
