@@ -218,6 +218,12 @@
     <string name="filter_notification_title">Screen filter</string>
     <string name="filter_action_dim_down">Dim -</string>
     <string name="filter_action_dim_up">Dim +</string>
+    <string name="filter_action_down_big">-10</string>
+    <string name="filter_action_down_small">-1</string>
+    <string name="filter_action_up_small">+1</string>
+    <string name="filter_action_up_big">+10</string>
+    <string name="filter_notification_level">%1$d%% darker</string>
+
     <string name="filter_action_toggle">On or off</string>
     <string name="filter_action_veil">Veil</string>
     <plurals name="filter_action_sleep_timer">

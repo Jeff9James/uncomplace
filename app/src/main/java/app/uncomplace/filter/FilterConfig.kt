@@ -165,6 +165,8 @@ data class FilterConfig(
 
         /** One press of a dim button moves this many percent, so the notification is fine-grained. */
         const val DIM_STEP = 1
+        /** The big step the notification's outer buttons take. The small one is [DIM_STEP]. */
+        const val DIM_STEP_BIG = 10
 
         /** The value that goes in the JSON when nothing has been saved yet. */
         val Default = FilterConfig()

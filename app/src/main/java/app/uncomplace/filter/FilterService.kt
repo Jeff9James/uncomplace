@@ -88,6 +88,8 @@ class FilterService : Service() {
             ACTION_TOGGLE -> toggleFilter()
             ACTION_DIM_UP -> nudgeDim(+STEP_DIM)
             ACTION_DIM_DOWN -> nudgeDim(-STEP_DIM)
+            ACTION_DIM_UP_BIG -> nudgeDim(+FilterConfig.DIM_STEP_BIG)
+            ACTION_DIM_DOWN_BIG -> nudgeDim(-FilterConfig.DIM_STEP_BIG)
             ACTION_VEIL -> if (veil.isShowing) veil.hide() else veil.show(store.config.veil, false)
             ACTION_UNVEIL -> veil.hide()
             ACTION_SLEEP_TIMER -> veil.startSleepTimer(store.config.veil.sleepTimerMinutes)
@@ -389,6 +391,10 @@ class FilterService : Service() {
                 serviceIntent(ACTION_TOGGLE, 3),
             )
             .addAction(0, getString(R.string.filter_action_veil), serviceIntent(ACTION_VEIL, 4))
+        // The system's action row stops at three buttons, and the reference layout has five in one
+        // row, so the controls are drawn by us. The actions above stay for anything that reads
+        // them without drawing them, such as a watch.
+        builder.setCustomContentView(notificationControls(config))
         if (config.veil.sleepTimerMinutes > 0) {
             builder.addAction(
                 0,
@@ -401,6 +407,22 @@ class FilterService : Service() {
             )
         }
         return builder.build()
+    }
+
+    /**
+     * The notification's own row: two step sizes on each side of the power switch, and the level
+     * bar above them. Big steps are ten points, small steps are one, so the number the bar shows
+     * is reachable exactly and quickly.
+     */
+    private fun notificationControls(config: FilterConfig): android.widget.RemoteViews {
+        val views = android.widget.RemoteViews(packageName, R.layout.filter_notification)
+        views.setProgressBar(R.id.filter_notification_level, 100, config.dimPercent.coerceIn(0, 100), false)
+        views.setOnClickPendingIntent(R.id.filter_notification_down_big, serviceIntent(ACTION_DIM_DOWN_BIG, 11))
+        views.setOnClickPendingIntent(R.id.filter_notification_down_small, serviceIntent(ACTION_DIM_DOWN, 12))
+        views.setOnClickPendingIntent(R.id.filter_notification_power, serviceIntent(ACTION_TOGGLE, 13))
+        views.setOnClickPendingIntent(R.id.filter_notification_up_small, serviceIntent(ACTION_DIM_UP, 14))
+        views.setOnClickPendingIntent(R.id.filter_notification_up_big, serviceIntent(ACTION_DIM_UP_BIG, 15))
+        return views
     }
 
     private fun serviceIntent(action: String, requestCode: Int): PendingIntent =
@@ -454,6 +476,8 @@ class FilterService : Service() {
         const val ACTION_TOGGLE = "app.uncomplace.filter.TOGGLE"
         const val ACTION_DIM_UP = "app.uncomplace.filter.DIM_UP"
         const val ACTION_DIM_DOWN = "app.uncomplace.filter.DIM_DOWN"
+        const val ACTION_DIM_UP_BIG = "app.uncomplace.filter.DIM_UP_BIG"
+        const val ACTION_DIM_DOWN_BIG = "app.uncomplace.filter.DIM_DOWN_BIG"
         const val ACTION_VEIL = "app.uncomplace.filter.VEIL"
         const val ACTION_UNVEIL = "app.uncomplace.filter.UNVEIL"
         const val ACTION_SLEEP_TIMER = "app.uncomplace.filter.SLEEP_TIMER"
