@@ -154,7 +154,8 @@ fun FilterScreen(onBack: () -> Unit) {
                 }
             } else {
             if (page == FilterPage.FILTER) {
-            item { PermissionBanner(access = Access.OVERLAY, feature = "The screen filter") }
+            // The overlay grant is a row further down this same page, with its own explanation.
+            // It was also a banner here, so the same permission was offered twice.
             item {
                 ControlRow(
                     supporting = {

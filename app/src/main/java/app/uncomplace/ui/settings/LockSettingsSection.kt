@@ -68,8 +68,9 @@ fun LockScreenSettings() {
     val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        PermissionBanner(access = Access.NOTIFICATIONS, feature = "The lock panel's notifications")
-        PermissionBanner(access = Access.ACCESSIBILITY, feature = "The lock panel's screen reading")
+        // The two grants are offered once, as the rows below with their own explanations. They
+        // were also offered as banners at the top of the same page, so the same permission was on
+        // screen twice with two Allow buttons, and only one of them explained anything.
         ControlRow(
             supporting = {
                 Text(

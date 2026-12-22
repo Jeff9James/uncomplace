@@ -110,7 +110,8 @@ fun FlowScreen(onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = barsPadding.calculateBottomPadding() + 24.dp),
         ) {
-            item { PermissionBanner(access = Access.OVERLAY, feature = "Action Center drawing over apps") }
+            // The overlay grant is a status row further down this page; a banner here offered the
+            // same permission a second time.
             item {
                 ControlRow(
                     supporting = {
