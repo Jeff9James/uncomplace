@@ -664,6 +664,18 @@ fun OneHandedLayer(
                                     haptic(2)
                                 }
 
+                                // The centre names the ring, and on the ring the handle opened
+                                // there is no level above it to go back to, so this tap used to
+                                // close the ring and do nothing else. The label reads as a target
+                                // and it is one now: the centre opens recents, which is what the
+                                // reference ring's centre does. With the accessibility grant
+                                // missing the report says so and opens the page that grants it,
+                                // instead of a tap that looks broken.
+                                hole -> {
+                                    report(context, OneHandedRuntime.run(context, OneHandedAction.RECENTS))
+                                    open = false
+                                }
+
                                 else -> open = false
                             }
                         }
