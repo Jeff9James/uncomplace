@@ -31,22 +31,26 @@ H="$(echo "$SIZE" | cut -dx -f2)"
 [ -n "$H" ] || H=2400
 say "screen ${W}x${H}"
 
+# Frames rendered over the gesture, and how many of them were late. The share is what matters:
+# this image draws in software, so its raw count is a property of the emulator, not of the app.
 frames() {
     adb shell dumpsys gfxinfo "$PKG" 2>/dev/null \
         | grep -E 'Total frames rendered|Janky frames' | tr '\n' ' '
 }
 
 # --- cold start and first frame ---------------------------------------------------------------
+#
+# The app is the home app, so force-stopping it makes Android relaunch it at once: an `am start`
+# after a force-stop reports 0ms because it is already up. The cold start is therefore read from
+# the system's own "Displayed" line for the relaunch it performs.
 
 i=0
 while [ "$i" -lt 3 ]; do
+    adb shell am force-stop "$PKG" > /dev/null 2>&1 || true
     adb logcat -c > /dev/null 2>&1 || true
-    START="$(adb shell am start -W -S -n "$PKG/.MainActivity" 2>/dev/null)"
-    TOTAL="$(echo "$START" | sed -n 's/.*TotalTime: *\([0-9]*\).*/\1/p' | head -n 1)"
-    WAIT="$(echo "$START" | sed -n 's/.*WaitTime: *\([0-9]*\).*/\1/p' | head -n 1)"
-    sleep 2
-    DISPLAYED="$(adb logcat -d 2>/dev/null | sed -n 's/.*Displayed '"$PKG"'\/.MainActivity: +\([0-9]*\)ms.*/\1/p' | head -n 1)"
-    say "cold-start run $i: total=${TOTAL:-?}ms wait=${WAIT:-?}ms displayed=${DISPLAYED:-?}ms"
+    sleep 7
+    DISPLAYED="$(adb logcat -d 2>/dev/null | sed -n 's/.*Displayed '"$PKG"'\/\([A-Za-z.]*\): +\([0-9]*\)ms.*/ /p' | head -n 1)"
+    say "cold-start run $i: displayed=${DISPLAYED:-?} (activity then ms)"
     i=$((i + 1))
 done
 
