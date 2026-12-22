@@ -259,8 +259,22 @@ object OneHandedRuntime {
         val camera = torchCamera ?: findTorchCamera(manager)
             ?: return OneHandedResult.Unavailable(R.string.pie_flashlight_missing)
         torchCamera = camera
+        // Turning it on uses the strength the capsule already stores, so the ring and the capsule
+        // are one torch with one level rather than two switches that disagree. A flash with a
+        // single level, or an Android older than 13, has nothing to set and takes the plain call.
+        val capsuleLevel = runCatching {
+            app.uncomplace.capsule.CapsuleControlsStore(context).torchLevel
+        }.getOrNull()
+        val max = torchMaxLevel(context)
         return runCatching {
-            manager.setTorchMode(camera, !torchOn)
+            if (!torchOn && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                max > 1 && capsuleLevel != null
+            ) {
+                manager.turnOnTorchWithStrengthLevel(camera, capsuleLevel.coerceIn(1, max))
+                torchStrength = capsuleLevel.coerceIn(1, max)
+            } else {
+                manager.setTorchMode(camera, !torchOn)
+            }
             torchOn = !torchOn
             OneHandedResult.Done
         }.getOrElse { OneHandedResult.Unavailable(R.string.pie_flashlight_missing) }
