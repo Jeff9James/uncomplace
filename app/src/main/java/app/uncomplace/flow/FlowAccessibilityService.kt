@@ -35,6 +35,9 @@ class FlowAccessibilityService : AccessibilityService() {
     private val shadeDim by lazy { app.uncomplace.filter.ShadeDimOverlay(this) }
     private var clipboardPoll: Runnable? = null
 
+    /** The pending re-placement of the one handed handle, once the keyboard has stopped moving. */
+    private var windowsPoll: Runnable? = null
+
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -95,6 +98,15 @@ class FlowAccessibilityService : AccessibilityService() {
                 lockTab.refresh()
                 oneHanded.surroundings(packageName, keyguardUp(), fullScreenVideo())
             }
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
+                // A keyboard sliding up sends a run of these. One placement after the run settles
+                // is what the handle needs, so the last event wins and the ones behind it are
+                // dropped.
+                windowsPoll?.let { handler.removeCallbacks(it) }
+                val place = Runnable { oneHanded.onWindowsChanged() }
+                windowsPoll = place
+                handler.postDelayed(place, WINDOWS_SETTLE_MS)
+            }
             AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
                 // A selection changing is the moment before a copy. Waiting a beat and reading the
                 // clipboard once is cheaper than polling it all day.
@@ -132,6 +144,8 @@ class FlowAccessibilityService : AccessibilityService() {
         shadeDim.detach()
         clipboardPoll?.let { handler.removeCallbacks(it) }
         clipboardPoll = null
+        windowsPoll?.let { handler.removeCallbacks(it) }
+        windowsPoll = null
         runCatching { unregisterReceiver(screenReceiver) }
         FlowRuntime.detach(this)
     }
@@ -206,6 +220,9 @@ class FlowAccessibilityService : AccessibilityService() {
         }
 
         private const val CLIPBOARD_DELAY_MS = 400L
+
+        /** How long the window list has to be quiet before the handle is placed against it. */
+        private const val WINDOWS_SETTLE_MS = 120L
     }
 }
 

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   What the service asks to see, and nothing more: which window changed, and that text was selected
-  (the moment a copy probably happened). canRetrieveWindowContent stays false, because no rule
-  needs to read another app's screen.
+  (the moment a copy probably happened). canRetrieveInteractiveWindows is what lets the one handed
+  handle know where the keyboard's top edge is; it is window geometry, not window content, so
+  canRetrieveWindowContent stays false, because no rule needs to read another app's screen.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeViewTextSelectionChanged"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeViewTextSelectionChanged|typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagDefault"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="false"
     android:isAccessibilityTool="true"
     android:description="@string/flow_accessibility_description"

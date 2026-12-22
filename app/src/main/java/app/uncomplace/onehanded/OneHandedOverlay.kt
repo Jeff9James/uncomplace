@@ -254,6 +254,24 @@ class OneHandedOverlay(private val service: AccessibilityService) {
     }
 
     /**
+     * The window list changed, which is how a keyboard opening or closing reaches us: re-place the
+     * handle so it stops where the keyboard starts instead of waiting for the next restart.
+     *
+     * This is the whole reason the service asks for [android.accessibilityservice.AccessibilityService]
+     * windows at all: [keyboardTop] reads the input method's own window, and without this call the
+     * handle would keep the position it had when the keyboard was closed.
+     */
+    fun onWindowsChanged() {
+        val params = handleParams ?: return
+        val view = handleView ?: return
+        placeHandle(params)
+        runCatching { windowManager.updateViewLayout(view, params) }
+        view.getLocationOnScreen(location)
+        handleLeft = location[0]
+        handleTop = location[1]
+    }
+
+    /**
      * Where the handle sits: along the edge, at the setup's position in the band between the bars,
      * and above the keyboard when one is up. Android tells an accessibility service where the
      * input method window is, which is the only way to know without watching the app.
