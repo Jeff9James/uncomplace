@@ -555,25 +555,29 @@ walk_theme_applied() {
   # Kept, because the badge and the row it belongs to are the whole question when a tap does not
   # take: with this dump the next run can read the picker instead of guessing at it.
   cp shots/walk.xml "shots/ui-picker-after-$(echo "$1" | tr ' ' '-').xml" 2>/dev/null || true
-  NB="$(walk_bounds "$1")"
-  if [ -z "$NB" ]; then
-    echo "the chosen theme is not on screen: $1"
-    return 1
-  fi
   AB="$(walk_bounds_small "APPLIED")"
   if [ -z "$AB" ]; then
     echo "no APPLIED badge on the picker, so the choice is unproven: $1"
     return 1
   fi
-  set -- $NB
-  NAME_MID=$(( ($2 + $4) / 2 ))
   set -- $AB
   BADGE_MID=$(( ($2 + $4) / 2 ))
-  if [ $(( BADGE_MID - NAME_MID )) -le 40 ] && [ $(( NAME_MID - BADGE_MID )) -le 40 ]; then
-    echo "the picker says APPLIED on $1 (badge centre $BADGE_MID, name centre $NAME_MID)"
-    return 0
-  fi
-  echo "the APPLIED badge is not on the $1 row: badge centre $BADGE_MID, name centre $NAME_MID"
+  # The picker carries the theme's name twice: on the row, and again in the preview above the list.
+  # Taking the largest of them picked the preview and compared it with a badge two thirds of the
+  # screen away, so a theme that had applied correctly was reported as not applied. The badge is on
+  # the row when ANY node with that name sits within a row's height of it.
+  for B in $(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1,\2,\3,\4/p'); do
+    NX1=$(echo "$B" | cut -d, -f1)
+    NY1=$(echo "$B" | cut -d, -f2)
+    NX2=$(echo "$B" | cut -d, -f3)
+    NY2=$(echo "$B" | cut -d, -f4)
+    NAME_MID=$(( (NY1 + NY2) / 2 ))
+    if [ $(( BADGE_MID - NAME_MID )) -le 60 ] && [ $(( NAME_MID - BADGE_MID )) -le 60 ]; then
+      echo "the picker says APPLIED on $1 (badge centre $BADGE_MID, name centre $NAME_MID)"
+      return 0
+    fi
+  done
+  echo "the APPLIED badge is not beside the $1 row: badge centre $BADGE_MID"
   return 1
 }
 # Hacker terminal first, from a picker that has never been scrolled: if that row takes the tap
