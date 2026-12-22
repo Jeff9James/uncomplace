@@ -179,6 +179,31 @@ fun FilterScreen(onBack: () -> Unit) {
 
             item { FilterSectionHeader(stringResource(R.string.filter_dim)) }
             item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.filter_dim_shade)) },
+                    supportingContent = {
+                        Text(
+                            text = if (permissions.accessibility) {
+                                stringResource(R.string.filter_dim_shade_note)
+                            } else {
+                                stringResource(R.string.filter_dim_shade_off)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.dimShade,
+                            enabled = permissions.accessibility,
+                            onCheckedChange = { on ->
+                                store.update { it.copy(dimShade = on) }
+                                if (on) FilterService.start(context)
+                            },
+                        )
+                    },
+                )
+            }
+            item {
                 ValueSlider(
                     label = stringResource(R.string.filter_dim),
                     value = config.dimPercent.toFloat(),
@@ -318,31 +343,6 @@ fun FilterScreen(onBack: () -> Unit) {
             }
 
             item { FilterSectionHeader(stringResource(R.string.section_behaviour)) }
-            item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_dim_shade)) },
-                    supportingContent = {
-                        Text(
-                            text = if (permissions.accessibility) {
-                                stringResource(R.string.filter_dim_shade_note)
-                            } else {
-                                stringResource(R.string.filter_dim_shade_off)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    trailingContent = {
-                        Switch(
-                            checked = config.dimShade,
-                            enabled = permissions.accessibility,
-                            onCheckedChange = { on ->
-                                store.update { it.copy(dimShade = on) }
-                                if (on) FilterService.start(context)
-                            },
-                        )
-                    },
-                )
-            }
             item {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.filter_shake)) },
