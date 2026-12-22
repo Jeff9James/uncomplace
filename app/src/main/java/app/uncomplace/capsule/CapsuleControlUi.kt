@@ -467,11 +467,9 @@ private fun TogglesControl() {
             label = "Bluetooth",
             value = "Open",
             onClick = {
-                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    Intent(android.provider.Settings.Panel.ACTION_BLUETOOTH)
-                } else {
-                    Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
-                }
+                // There is no Bluetooth panel: Settings.Panel has internet, wifi and volume and
+                // nothing else, so the Bluetooth page is the only target on every version.
+                val intent = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
                 runCatching {
                     context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
