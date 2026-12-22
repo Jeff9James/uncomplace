@@ -53,6 +53,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -482,8 +483,9 @@ fun OneHandedEditorScreen(
                                 if (setup.stepAside.isEmpty()) {
                                     stringResource(R.string.onehanded_step_aside_none)
                                 } else {
-                                    stringResource(
-                                        R.string.onehanded_step_aside_count,
+                                    pluralStringResource(
+                                        R.plurals.onehanded_step_aside_count,
+                                        setup.stepAside.size,
                                         setup.stepAside.size,
                                     )
                                 },
@@ -516,7 +518,7 @@ fun OneHandedEditorScreen(
                 val slices = if (item.id == OneHandedSetup.RECENT_RING_ID) {
                     stringResource(R.string.pie_ring_recent_note)
                 } else {
-                    stringResource(R.string.pie_ring_slice_count, item.slices.size)
+                    pluralStringResource(R.plurals.pie_ring_slice_count, item.slices.size, item.slices.size)
                 }
                 ListItem(
                     modifier = Modifier.clickable { editingRing = item.id },
