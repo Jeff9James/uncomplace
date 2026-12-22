@@ -22,7 +22,10 @@ import app.uncomplace.ui.onehanded.OneHandedRing
 import app.uncomplace.ui.onehanded.pieColors
 import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,6 +86,102 @@ class OneHandedRenderTest {
         assertNotEquals(topWhenSelected, topWhenNotSelected)
     }
 
+    /**
+     * The centre label belongs on the ring's centre point. It used to be given the whole hole as
+     * its own size, and a Text laid out at that size draws its lines from the top of it, so the
+     * label sat against the top edge of the disc with the middle empty. Two hole sizes, because a
+     * fixed offset shows at one size and hides at another.
+     */
+    @Test
+    fun theCentreLabelSitsOnTheRingsCentreNotAtTheTopOfTheHole() {
+        val hole = mutableStateOf(64f)
+        composeRule.setContent {
+            UncomplaceTheme {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black).testTag("pie")) {
+                    OneHandedRing(
+                        center = CENTRE,
+                        radiusPx = 116f * DENSITY,
+                        holePx = hole.value * DENSITY,
+                        gapDeg = 3f,
+                        items = items,
+                        selected = -1,
+                        progress = 1f,
+                        colors = pieColors(OneHandedSetup.Default),
+                        ringName = "Your ring",
+                    )
+                }
+            }
+        }
+
+        listOf(64f, 96f).forEach { holeDp ->
+            hole.value = holeDp
+            composeRule.waitForIdle()
+            val ink = textRowsInHole(holeDp * DENSITY / 2f)
+            assertNotNull("nothing is drawn in a $holeDp dp hole", ink)
+            val (top, bottom) = ink!!
+            assertTrue(
+                "the label is not on the ring's centre: its ink runs from $top to $bottom " +
+                    "around a centre at ${CENTRE.y}, in a $holeDp dp hole",
+                top < CENTRE.y && bottom > CENTRE.y,
+            )
+        }
+    }
+
+    /** Nothing to say draws nothing: no empty text where the label would have been. */
+    @Test
+    fun aRingWithNothingToSayDrawsNoTextInTheHole() {
+        composeRule.setContent {
+            UncomplaceTheme {
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black).testTag("pie")) {
+                    OneHandedRing(
+                        center = CENTRE,
+                        radiusPx = 116f * DENSITY,
+                        holePx = 64f * DENSITY,
+                        gapDeg = 3f,
+                        items = items,
+                        selected = -1,
+                        progress = 1f,
+                        colors = pieColors(OneHandedSetup.Default),
+                        ringName = "",
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        assertNull("an empty ring name still draws something in the hole", textRowsInHole(32f * DENSITY))
+    }
+
+    /**
+     * The rows the text occupies inside the hole: the topmost and bottommost pixel that differs
+     * from the colour of the hole itself, taken from a point well inside it and off the text.
+     */
+    private fun textRowsInHole(holeRadiusPx: Float): Pair<Int, Int>? {
+        val pixels = pixels()
+        val quiet = pixels.at(Offset(CENTRE.x - holeRadiusPx * 0.82f, CENTRE.y))
+        var top = Int.MAX_VALUE
+        var bottom = Int.MIN_VALUE
+        val limit = (holeRadiusPx * 0.9f).let { it * it }
+        val from = (CENTRE.y - holeRadiusPx).toInt().coerceAtLeast(0)
+        val to = (CENTRE.y + holeRadiusPx).toInt().coerceAtMost(pixels.height - 1)
+        for (y in from..to) {
+            for (x in (CENTRE.x - holeRadiusPx).toInt()..(CENTRE.x + holeRadiusPx).toInt()) {
+                if (x < 0 || x >= pixels.width) continue
+                val dx = x - CENTRE.x
+                val dy = y - CENTRE.y
+                if (dx * dx + dy * dy > limit) continue
+                val pixel = pixels[x, y]
+                val differs = kotlin.math.abs(pixel.red - quiet.red) > 0.22f ||
+                    kotlin.math.abs(pixel.green - quiet.green) > 0.22f ||
+                    kotlin.math.abs(pixel.blue - quiet.blue) > 0.22f
+                if (differs) {
+                    if (y < top) top = y
+                    if (y > bottom) bottom = y
+                }
+            }
+        }
+        return if (bottom < top) null else top to bottom
+    }
+
     /** One composition, and the ring's selection handed in as state so it can be moved. */
     private fun render(selected: MutableState<Int>) {
         composeRule.setContent {
@@ -116,5 +215,8 @@ class OneHandedRenderTest {
     private companion object {
         /** xhdpi. */
         const val DENSITY = 2f
+
+        /** Where every ring in these tests is drawn, in px. */
+        val CENTRE = Offset(180f * DENSITY, 300f * DENSITY)
     }
 }

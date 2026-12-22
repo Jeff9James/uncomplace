@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1268,6 +1269,13 @@ internal fun OneHandedRing(
                 ?: ringName
             if (arc == null) {
                 val filled = form.hole == OneHandedHole.FILLED
+                val shown = form.label(chosen)
+                // The hole is a disc on the ring's own centre, and the label is centred in it. The
+                // text used to be given the whole hole as its own size, and a Text laid out at
+                // that size draws its lines from the top of it, so the label sat against the top
+                // edge of the disc with the middle empty. It takes the width and not the height
+                // now, which leaves the box's own centring to do the work, and a ring with
+                // nothing to say draws the disc and no text at all.
                 Box(
                     modifier = Modifier
                         .offset {
@@ -1286,18 +1294,20 @@ internal fun OneHandedRing(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = form.label(chosen),
-                        color = colors.ink,
-                        fontSize = form.labelSizeSp.sp,
-                        lineHeight = (form.labelSizeSp + 2f).sp,
-                        fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
-                        letterSpacing = form.labelTrackingSp.sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxSize(0.82f),
-                    )
+                    if (shown.isNotBlank()) {
+                        Text(
+                            text = shown,
+                            color = colors.ink,
+                            fontSize = form.labelSizeSp.sp,
+                            lineHeight = (form.labelSizeSp + 2f).sp,
+                            fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
+                            letterSpacing = form.labelTrackingSp.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(0.82f),
+                        )
+                    }
                 }
             } else {
                 // A bow has no hole, so its label sits on the apex: the one point on the arc that
@@ -1305,6 +1315,8 @@ internal fun OneHandedRing(
                 val apex = OneHandedLayouts.edgeApex(arc, layout.bandPx)
                 val labelWidth = 96.dp
                 val labelHeight = 26.dp
+                val shown = form.label(chosen)
+                // Nothing to say draws nothing, the same as the circle's label.
                 Box(
                     modifier = Modifier
                         .offset {
@@ -1316,16 +1328,18 @@ internal fun OneHandedRing(
                         .size(labelWidth, labelHeight),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = form.label(chosen),
-                        color = colors.ink,
-                        fontSize = form.labelSizeSp.sp,
-                        fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
-                        letterSpacing = form.labelTrackingSp.sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (shown.isNotBlank()) {
+                        Text(
+                            text = shown,
+                            color = colors.ink,
+                            fontSize = form.labelSizeSp.sp,
+                            fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
+                            letterSpacing = form.labelTrackingSp.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

@@ -218,10 +218,10 @@ class OneHandedOverlay(private val service: AccessibilityService) {
             setViewTreeViewModelStoreOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
+                // Read from the store inside composition, so a change in settings recomposes
+                // the handle instead of waiting for the next restart.
+                val current = store?.setup ?: return@setContent
                 UncomplaceTheme {
-                    // Read from the store inside composition, so a change in settings recomposes
-                    // the handle instead of waiting for the next restart.
-                    val current = store.setup
                     OneHandedOverlayHandle(
                         setup = current,
                         colors = pieColors(current),
@@ -439,8 +439,8 @@ class OneHandedOverlay(private val service: AccessibilityService) {
             setViewTreeViewModelStoreOwner(owner)
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
+                val current = store?.setup ?: return@setContent
                 UncomplaceTheme {
-                    val current = store.setup
                     OneHandedOverlayRing(
                         setup = current,
                         items = state.items,
