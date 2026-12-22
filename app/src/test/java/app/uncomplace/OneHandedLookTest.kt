@@ -72,6 +72,29 @@ class OneHandedLookTest {
         assertTrue(form.outlineWidthDp > 0f)
     }
 
+    /**
+     * The middle disc's radius. The shipped ring floats its middle inside the band; a theme that
+     * says its middle is one piece with its band takes the whole of the band's inner radius.
+     */
+    @Test
+    fun `a theme whose middle is one piece with its band takes the whole inner radius`() {
+        assertEquals(0.5f, OneHandedForms.expressive.holeDiscScale, 0.0001f)
+        listOf(
+            OneHandedRingTheme.MONOLITH,
+            OneHandedRingTheme.GLASS,
+            OneHandedRingTheme.RETRO,
+            OneHandedRingTheme.NOIR,
+            OneHandedRingTheme.DOT,
+        ).forEach { theme ->
+            assertEquals(
+                "${theme.label} floats its middle inside its band",
+                1f,
+                OneHandedForms.of(theme).holeDiscScale,
+                0.0001f,
+            )
+        }
+    }
+
     @Test
     fun `a label is set in the case its theme asks for`() {
         assertEquals("media volume", OneHandedForms.expressive.label("media volume"))

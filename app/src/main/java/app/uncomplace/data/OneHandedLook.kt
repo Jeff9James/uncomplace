@@ -74,6 +74,13 @@ data class OneHandedRingForm(
     /** A tile's diameter as a fraction of the band, when there is one. */
     val tileScale: Float = 0.62f,
     val hole: OneHandedHole = OneHandedHole.FILLED,
+    /**
+     * How much of the band's inner radius the middle disc takes, as a radius. The shipped ring's
+     * middle is a disc floating inside the band with a sliver of wallpaper between them, which is
+     * 0.5. A theme that says its middle is one piece with its band, a stone or a sheet or a pane,
+     * sets 1 and the disc meets the band's inner rim.
+     */
+    val holeDiscScale: Float = 0.5f,
     val edge: OneHandedEdge = OneHandedEdge.NONE,
     val outline: OneHandedOutline = OneHandedOutline.NONE,
     val outlineWidthDp: Float = 1.5f,
@@ -95,6 +102,7 @@ data class OneHandedRingForm(
         if (tile != other.tile) add("tile")
         if (tile != OneHandedTile.NONE && tileScale != other.tileScale) add("tile size")
         if (hole != other.hole) add("hole")
+        if (holeDiscScale != other.holeDiscScale) add("hole disc")
         if (edge != other.edge) add("edge")
         if (outline != other.outline) add("outline")
         if (labelBold != other.labelBold) add("label weight")
@@ -121,6 +129,7 @@ object OneHandedForms {
      */
     val glass = OneHandedRingForm(
         cap = OneHandedCap.ROUND,
+        holeDiscScale = 1f,
         tile = OneHandedTile.NONE,
         edge = OneHandedEdge.HAIRLINE,
         labelTrackingSp = 0.02f,
@@ -141,6 +150,7 @@ object OneHandedForms {
     val monolith = OneHandedRingForm(
         gapScale = 0f,
         tile = OneHandedTile.NONE,
+        holeDiscScale = 1f,
         edge = OneHandedEdge.HAIRLINE,
         labelBold = true,
         labelCaps = true,
@@ -157,6 +167,7 @@ object OneHandedForms {
     val retro = OneHandedRingForm(
         gapScale = 1.3f,
         holeScale = 0.92f,
+        holeDiscScale = 1f,
         tile = OneHandedTile.NONE,
         outline = OneHandedOutline.INK,
         outlineWidthDp = 1.6f,
@@ -175,6 +186,7 @@ object OneHandedForms {
     val noir = OneHandedRingForm(
         gapScale = 0.55f,
         holeScale = 0.9f,
+        holeDiscScale = 1f,
         tile = OneHandedTile.NONE,
         edge = OneHandedEdge.HAIRLINE,
         labelBold = true,
@@ -190,10 +202,11 @@ object OneHandedForms {
      * is set in caps with room between the letters.
      */
     val dot = OneHandedRingForm(
-        gapScale = 1.12f,
+        gapScale = 1.6f,
         cap = OneHandedCap.ROUND,
         tile = OneHandedTile.CIRCLE,
         tileScale = 0.8f,
+        holeDiscScale = 1f,
         labelBold = true,
         labelCaps = true,
         labelTrackingSp = 0.1f,

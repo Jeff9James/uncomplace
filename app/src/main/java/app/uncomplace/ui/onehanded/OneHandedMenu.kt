@@ -1288,15 +1288,20 @@ internal fun OneHandedRing(
                 // edge of the disc with the middle empty. It takes the width and not the height
                 // now, which leaves the box's own centring to do the work, and a ring with
                 // nothing to say draws the disc and no text at all.
+                // The disc's radius, not its diameter: the shipped middle floats inside the band
+                // at half the band's inner radius, and a theme whose middle is one piece with its
+                // band takes the whole of it. Drawn as a diameter before, so every theme that
+                // filled its middle still showed a ring of wallpaper between the two.
+                val disc = middle * form.holeDiscScale
                 Box(
                     modifier = Modifier
                         .offset {
                             IntOffset(
-                                (ringCentre.x - middle / 2f).roundToInt(),
-                                (ringCentre.y - middle / 2f).roundToInt(),
+                                (ringCentre.x - disc).roundToInt(),
+                                (ringCentre.y - disc).roundToInt(),
                             )
                         }
-                        .size(with(LocalDensity.current) { middle.toDp() })
+                        .size(with(LocalDensity.current) { (disc * 2f).toDp() })
                         .then(
                             if (filled) {
                                 Modifier.clip(CircleShape).background(colors.hole)
