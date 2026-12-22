@@ -89,7 +89,9 @@ class OneHandedHandleShapeTest {
                     shapes.forEach { shape ->
                         Box(
                             modifier = Modifier
-                                .size(120.dp, 400.dp)
+                                // Four shapes have to fit the 360 dp window the test configures,
+                                // or the last box is laid out off-screen and its capture throws.
+                                .size(90.dp, 400.dp)
                                 .testTag("shape-" + shape.id),
                         ) {
                             OneHandedLayer(
