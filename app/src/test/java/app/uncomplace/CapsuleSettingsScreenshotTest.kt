@@ -16,6 +16,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.capsule.CapsuleSettings
 import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.flow.FlowScreen
+import app.uncomplace.ui.settings.FilterScreen
 import app.uncomplace.ui.settings.LockScreenSettings
 import app.uncomplace.ui.settings.OneHandedEditorScreen
 import app.uncomplace.ui.settings.ThemePickerScreen
@@ -159,5 +161,57 @@ class CapsuleSettingsScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-lock-screen.png")
+    }
+
+    /** The screen filter page: the overlay grant must appear once, and its choices as chips. */
+    @Test
+    fun theScreenFilterPage() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    CompositionLocalProvider(
+                        LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
+                        LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                        ) {
+                            FilterScreen(onBack = {})
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-screen-filter.png")
+    }
+
+    /** The Action Center page, for the same two checks. */
+    @Test
+    fun theActionCenterPage() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    CompositionLocalProvider(
+                        LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
+                        LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                        ) {
+                            FlowScreen(onBack = {})
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-action-center.png")
     }
 }
