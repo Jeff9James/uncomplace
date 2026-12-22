@@ -587,7 +587,13 @@ fun HomeScreen(
 
         // The pie: a handle on the edge and the ring it opens. It sits above the grid and below
         // the settings page, so the ring draws over icons but never over a sheet.
-        if (pie != null) {
+        // One handle, not two. When the overlay is drawing, it is the one that draws, here as
+        // well as over other apps: it is the only one of the two that can be over an app, and two
+        // overlapping handles on the home screen is the defect that makes that obvious.
+        val overlayDraws = pie != null &&
+            pie.setup.overAnyApp &&
+            app.uncomplace.onehanded.OneHandedOverlay.running
+        if (pie != null && !overlayDraws) {
             OneHandedLayer(
                 setup = pie.setup,
                 apps = state.apps,

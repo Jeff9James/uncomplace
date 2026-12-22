@@ -77,7 +77,12 @@ class OneHandedHandleShapeTest {
 
     @Test
     fun everyShapeDrawsItsOwnHandle() {
-        val shapes = listOf(OneHandedShape.CAPSULE, OneHandedShape.LINE, OneHandedShape.DOT)
+        val shapes = listOf(
+            OneHandedShape.SEMICIRCLE,
+            OneHandedShape.CAPSULE,
+            OneHandedShape.LINE,
+            OneHandedShape.DOT,
+        )
         composeRule.setContent {
             ThemeSurface(themeset = Themeset.Default) {
                 Row {
@@ -105,7 +110,7 @@ class OneHandedHandleShapeTest {
         composeRule.waitForIdle()
 
         val capsule = stripOf(OneHandedShape.CAPSULE)
-        listOf(OneHandedShape.LINE, OneHandedShape.DOT).forEach { shape ->
+        listOf(OneHandedShape.SEMICIRCLE, OneHandedShape.LINE, OneHandedShape.DOT).forEach { shape ->
             val other = stripOf(shape)
             val different = other.indices.count { other[it] != capsule[it] }
             assertTrue(

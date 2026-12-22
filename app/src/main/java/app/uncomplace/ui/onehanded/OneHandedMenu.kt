@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -971,6 +972,28 @@ internal fun DrawScope.drawHandle(
     val thickness = thicknessDp.dp.toPx()
     val left = if (outerRight) w - thickness else 0f
     when (shape) {
+        OneHandedShape.SEMICIRCLE -> {
+            // A half disc against the edge: the flat side on the screen edge, the curve into the
+            // screen, so the curve is the part a thumb lands on. The rim sets the outer size, as
+            // wide as the strip it is given, and a thinner strip draws a smaller disc inside it,
+            // which is what leaves the rim visible as an edge rather than a shadow of the accent.
+            val cap = minOf(h * 0.5f, w * 0.98f)
+            val radius = cap * (thickness / HANDLE_RIM_DP.dp.toPx()).coerceAtMost(1f)
+            val cx = if (outerRight) w else 0f
+            val cy = h / 2f
+            val path = Path().apply {
+                moveTo(cx, cy - radius)
+                arcTo(
+                    Rect(cx - radius, cy - radius, cx + radius, cy + radius),
+                    -90f,
+                    if (outerRight) -180f else 180f,
+                    false,
+                )
+                close()
+            }
+            drawPath(path, color = color)
+        }
+
         OneHandedShape.CAPSULE -> drawRoundRect(
             color = color,
             topLeft = Offset(left, 0f),

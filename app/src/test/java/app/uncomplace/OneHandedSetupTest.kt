@@ -32,7 +32,7 @@ class OneHandedSetupTest {
         val setup = OneHandedSetup.fromJson("{}")
         assertTrue(setup.enabled)
         assertEquals(OneHandedSide.RIGHT, setup.side)
-        assertEquals(OneHandedShape.CAPSULE, setup.shape)
+        assertEquals(OneHandedShape.SEMICIRCLE, setup.shape)
         assertEquals(OneHandedTheme.TONAL, setup.theme)
         assertEquals(OneHandedSetup.PRIMARY_RING_ID, setup.primaryRingId)
         val primary = setup.ring(setup.primaryRingId)
@@ -61,6 +61,25 @@ class OneHandedSetupTest {
         assertEquals(3, setup.haptic)
         // The hole can never eat the band the slices are drawn in.
         assertTrue(setup.holeDp <= setup.sizeDp / 2 - 16)
+    }
+
+    @Test
+    fun aShapeWrittenBeforeTheSemicircleExistedBecomesTheSemicircle() {
+        // Capsule was the default until there was a choice, so a setup from then saying capsule
+        // never chose it. A setup written after does choose, and keeps what it says.
+        assertEquals(
+            OneHandedShape.SEMICIRCLE,
+            OneHandedSetup.fromJson("""{"schemaVersion":1,"handle":{"shape":"capsule"}}""").shape,
+        )
+        assertEquals(
+            OneHandedShape.CAPSULE,
+            OneHandedSetup.fromJson("""{"schemaVersion":2,"handle":{"shape":"capsule"}}""").shape,
+        )
+        // A shape that was chosen on purpose is not touched by the migration.
+        assertEquals(
+            OneHandedShape.WEDGE,
+            OneHandedSetup.fromJson("""{"schemaVersion":1,"handle":{"shape":"wedge"}}""").shape,
+        )
     }
 
     @Test

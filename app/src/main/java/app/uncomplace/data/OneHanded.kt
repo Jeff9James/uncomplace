@@ -302,6 +302,13 @@ enum class OneHandedSide(val id: String, @StringRes val labelRes: Int) {
  * so all eight are available and the ring's own handle can be any of them.
  */
 enum class OneHandedShape(val id: String, @StringRes val labelRes: Int) {
+    /**
+     * A half disc against the edge. It is the default because it is the shape a thumb finds
+     * without looking: the curve is the target and the edge is the line it sits on. Capsule was
+     * the default before this existed, and a setup written then is moved to this one - see
+     * [OneHandedSetup.fromJson].
+     */
+    SEMICIRCLE("semicircle", R.string.pie_shape_semicircle),
     CAPSULE("capsule", R.string.pie_shape_capsule),
     LINE("line", R.string.pie_shape_line),
     DOT("dot", R.string.pie_shape_dot),
@@ -350,7 +357,7 @@ enum class OneHandedTheme(val id: String, @StringRes val labelRes: Int) {
 data class OneHandedSetup(
     val enabled: Boolean = true,
     val side: OneHandedSide = OneHandedSide.RIGHT,
-    val shape: OneHandedShape = OneHandedShape.CAPSULE,
+    val shape: OneHandedShape = OneHandedShape.SEMICIRCLE,
     /** Handle length along the edge, in dp. */
     val handleLengthDp: Int = 132,
     /** Where along the edge the handle sits, 0 is the top of the usable band, 1 the bottom. */
@@ -453,7 +460,7 @@ data class OneHandedSetup(
     }
 
     companion object {
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
         const val PRIMARY_RING_ID = "primary"
         const val RECENT_RING_ID = "recent"
         const val TOGGLES_RING_ID = "toggles"
@@ -473,7 +480,7 @@ data class OneHandedSetup(
               "enabled": true,
               "handle": {
                 "side": "left | right",
-                "shape": "capsule | line | dot | notch | tab | chevron | wedge | pill",
+                "shape": "semicircle | capsule | line | dot | notch | tab | chevron | wedge | pill",
                 "lengthDp": "64-240", "position": "0.0-1.0 along the edge",
                 "opacity": "0.15-1.0"
               },
@@ -600,8 +607,7 @@ data class OneHandedSetup(
                 enabled = json.optBoolean("enabled", fallback.enabled),
                 side = OneHandedSide.entries.firstOrNull { it.id == handle?.optString("side") }
                     ?: fallback.side,
-                shape = OneHandedShape.entries.firstOrNull { it.id == handle?.optString("shape") }
-                    ?: fallback.shape,
+                shape = readShape(handle?.optString("shape"), json.optInt("schemaVersion", 1), fallback.shape),
                 handleLengthDp = (handle?.optInt("lengthDp") ?: fallback.handleLengthDp)
                     .coerceIn(64, 240),
                 handlePosition = (handle?.optDouble("position")?.toFloat()
@@ -646,6 +652,23 @@ data class OneHandedSetup(
             return (0 until array.length())
                 .mapNotNull { index -> array.optString(index).trim().ifEmpty { null } }
                 .distinct()
+        }
+
+        /**
+         * The handle shape, with the one migration this schema has had.
+         *
+         * Capsule was the default until the semicircle existed. A setup written before version 2
+         * and still saying capsule never chose it, so it gets the semicircle; a setup written
+         * after does, and keeps whatever it says.
+         */
+        private fun readShape(
+            id: String?,
+            version: Int,
+            fallback: OneHandedShape,
+        ): OneHandedShape {
+            val written = OneHandedShape.entries.firstOrNull { it.id == id } ?: fallback
+            if (version < 2 && written == OneHandedShape.CAPSULE) return OneHandedShape.SEMICIRCLE
+            return written
         }
 
         /**

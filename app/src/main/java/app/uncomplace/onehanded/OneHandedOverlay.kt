@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -61,6 +62,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -119,12 +121,24 @@ class OneHandedOverlay(private val service: AccessibilityService) {
     val showing: Boolean get() = handleView != null
 
     fun attach() {
-        store = OneHandedStore(service)
+        running = true
+        val store = OneHandedStore(service)
+        this.store = store
         owner.create()
+        // The settings page writes the store; these windows read it. Observing it here is what
+        // keeps a changed shape, size or side in step with what is drawn: without this the
+        // overlay drew whatever the setup said when the service started and never again, which
+        // is exactly "I changed the shape and the handle stayed a pill".
+        scope.launch {
+            snapshotFlow { store.setup }
+                .distinctUntilChanged()
+                .collect { reload() }
+        }
         refresh()
     }
 
     fun detach() {
+        running = false
         closeRing()
         removeHandle()
         scope.cancel()
@@ -205,9 +219,12 @@ class OneHandedOverlay(private val service: AccessibilityService) {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 UncomplaceTheme {
+                    // Read from the store inside composition, so a change in settings recomposes
+                    // the handle instead of waiting for the next restart.
+                    val current = store.setup
                     OneHandedOverlayHandle(
-                        setup = setup,
-                        colors = pieColors(setup),
+                        setup = current,
+                        colors = pieColors(current),
                         onOpen = { open() },
                         onDrag = { x, y -> drag(x, y) },
                         onRelease = { x, y, opened -> release(x, y, opened) },
@@ -309,8 +326,8 @@ class OneHandedOverlay(private val service: AccessibilityService) {
         state.ringId = setup.primaryRingId
         state.selected = -1
         state.outerSelected = -1
-        loadAppsIfNeeded()
         state.items = itemsOf()
+        loadAppsIfNeeded()
         state.outerItems = outerItemsOf()
 
         val metrics = screenBounds()
@@ -423,8 +440,9 @@ class OneHandedOverlay(private val service: AccessibilityService) {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
                 UncomplaceTheme {
+                    val current = store.setup
                     OneHandedOverlayRing(
-                        setup = setup,
+                        setup = current,
                         items = state.items,
                         outerItems = state.outerItems,
                         selected = state.selected,
@@ -435,7 +453,7 @@ class OneHandedOverlay(private val service: AccessibilityService) {
                         ),
                         edgeBandPx = edgeBandPx,
                         progress = 1f,
-                        colors = oneHandedRingColors(setup),
+                        colors = oneHandedRingColors(current),
                         ringName = ringNameOf(setup),
                         live = live,
                         form = form,
@@ -780,7 +798,18 @@ class OneHandedOverlay(private val service: AccessibilityService) {
         }
     }
 
-    private companion object {
-        const val HOLD_MS = 500L
+    companion object {
+        /**
+         * Whether the service is drawing the handle right now.
+         *
+         * The home screen asks this before drawing its own layer: two handles over one screen is
+         * a defect, and the overlay is the one that wins, because it is the one that can also
+         * draw over other apps.
+         */
+        @Volatile
+        var running: Boolean = false
+            private set
+
+        private const val HOLD_MS = 500L
     }
 }
