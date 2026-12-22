@@ -83,6 +83,44 @@ internal fun oneHandedRingColors(setup: OneHandedSetup): OneHandedColors =
                 accent = coral,
             )
         }
+
+        OneHandedRingTheme.NOIR -> {
+            // Black and white on any phone, like a film print: a light phone does not turn a noir
+            // frame grey. The band is near-black and the ink is near-white, and the selected wedge
+            // inverts, which is the one hard cut the form has room for.
+            val band = Color(0xFF121214)
+            val light = Color(0xFFF4F4F2)
+            OneHandedColors(
+                slice = band,
+                selected = light,
+                tile = Color.Transparent,
+                selectedTile = Color.Transparent,
+                hole = band,
+                ink = light,
+                selectedInk = band,
+                handle = light,
+                accent = light,
+            )
+        }
+
+        OneHandedRingTheme.DOT -> {
+            // Paper and one ink, the way a halftone print is two tones. The dot behind each glyph
+            // is the paper's own grey, so the screen reads without a second colour, and the
+            // selected wedge is the ink with the glyph knocked out of it.
+            val paper = Color(0xFFF7F7F4)
+            val ink = Color(0xFF141414)
+            OneHandedColors(
+                slice = paper,
+                selected = ink,
+                tile = Color(0xFFDCDCD6),
+                selectedTile = Color.Transparent,
+                hole = paper,
+                ink = ink,
+                selectedInk = paper,
+                handle = ink,
+                accent = ink,
+            )
+        }
     }
 
 /** [over] laid on [under] at [alpha], as one opaque colour, so it does not depend on the wallpaper. */

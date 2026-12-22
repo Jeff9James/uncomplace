@@ -40,14 +40,17 @@ enum class OneHandedOutline(val id: String) { NONE("none"), INK("ink") }
  *
  * Expressive is the ring as it has always been drawn. Monolith, Glass and Retro were built from
  * the vendor's own listing screenshots, as our own versions of the same ideas rather than pixel
- * matches. Noir and Dot are named by the vendor's copy and appear in none of the eight screenshots,
- * so they are not here: a value that drew the default ring would be a setting that does nothing.
+ * matches. Noir and Dot appear in none of the eight screenshots, only in the vendor's copy, so their
+ * forms come from what those words name and from the modal each one already paints in
+ * [app.uncomplace.ui.components.ControlLanguage]: Noir's hard bands, Dot's halftone screen.
  */
 enum class OneHandedRingTheme(val id: String, val label: String) {
     EXPRESSIVE("expressive", "Expressive"),
     GLASS("glass", "Glass"),
     MONOLITH("monolith", "Monolith"),
     RETRO("retro", "Retro"),
+    NOIR("noir", "Noir"),
+    DOT("dot", "Dot"),
     ;
 
     companion object {
@@ -163,10 +166,46 @@ object OneHandedForms {
         labelSizeSp = 10.5f,
     )
 
+    /**
+     * Noir. Black and white, hard edges, one line of light: the band is heavy, the gaps between
+     * wedges are a thin shadow rather than a space, the glyphs sit on the band with no tile behind
+     * them, and a hairline along the rims is the only light in the picture. The label is set wide
+     * and in caps, the way a title card is set.
+     */
+    val noir = OneHandedRingForm(
+        gapScale = 0.55f,
+        holeScale = 0.9f,
+        tile = OneHandedTile.NONE,
+        edge = OneHandedEdge.HAIRLINE,
+        labelBold = true,
+        labelCaps = true,
+        labelTrackingSp = 0.18f,
+        labelSizeSp = 10.5f,
+    )
+
+    /**
+     * Dot. Print: every glyph sits on a dot, which is the halftone screen the modal paints, so the
+     * tile is kept and grown until it reads as a dot rather than as a button. The ends are round
+     * because a dot has no corner, the gap opens a little so the dots stay separate, and the label
+     * is set in caps with room between the letters.
+     */
+    val dot = OneHandedRingForm(
+        gapScale = 1.12f,
+        cap = OneHandedCap.ROUND,
+        tile = OneHandedTile.CIRCLE,
+        tileScale = 0.8f,
+        labelBold = true,
+        labelCaps = true,
+        labelTrackingSp = 0.1f,
+        labelSizeSp = 9.5f,
+    )
+
     fun of(theme: OneHandedRingTheme): OneHandedRingForm = when (theme) {
         OneHandedRingTheme.EXPRESSIVE -> expressive
         OneHandedRingTheme.GLASS -> glass
         OneHandedRingTheme.MONOLITH -> monolith
         OneHandedRingTheme.RETRO -> retro
+        OneHandedRingTheme.NOIR -> noir
+        OneHandedRingTheme.DOT -> dot
     }
 }

@@ -82,8 +82,10 @@ class OneHandedLookTest {
     fun `theme ids are unique and an unknown id is the shipped theme`() {
         val ids = OneHandedRingTheme.entries.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
-        assertEquals(OneHandedRingTheme.EXPRESSIVE, OneHandedRingTheme.fromId("noir"))
+        assertEquals(OneHandedRingTheme.EXPRESSIVE, OneHandedRingTheme.fromId("not-a-theme"))
         assertEquals(OneHandedRingTheme.EXPRESSIVE, OneHandedRingTheme.fromId(null))
         assertEquals(OneHandedRingTheme.RETRO, OneHandedRingTheme.fromId("retro"))
+        assertEquals(OneHandedRingTheme.NOIR, OneHandedRingTheme.fromId("noir"))
+        assertEquals(OneHandedRingTheme.DOT, OneHandedRingTheme.fromId("dot"))
     }
 }
