@@ -622,14 +622,7 @@ fun HomeScreen(
                 animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
             ) { fullWidth -> fullWidth } + fadeOut(tween(Motion.SMALL_MS)),
         ) {
-            // The settings page is the theme to the edges of the screen, so the surface it is hosted
-            // in fills the screen and carries the theme's ground. Without fillMaxSize this Surface
-            // wraps its content, so the page's own ground stops where its content stops and the
-            // launcher behind it shows through below the last row and behind the top band.
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.surface,
-            ) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
                 SettingsScreen(
                     settings = settings,
                     frameStats = frameStats,
