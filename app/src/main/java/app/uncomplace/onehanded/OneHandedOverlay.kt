@@ -53,6 +53,9 @@ import app.uncomplace.ui.onehanded.OVERLAY_HANDLE_HIT_DP
 import app.uncomplace.ui.onehanded.oneHandedRingColors
 import app.uncomplace.ui.onehanded.pieColors
 import app.uncomplace.ui.onehanded.resolve
+import app.uncomplace.ui.onehanded.or
+import app.uncomplace.ui.onehanded.needsOf
+import app.uncomplace.ui.onehanded.ringItems
 import app.uncomplace.ui.theme.UncomplaceTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
