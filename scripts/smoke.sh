@@ -447,6 +447,8 @@ else
   sleep 3
   walk_tap_text "Appearance" || true
   sleep 3
+  walk_tap_text "Theme" || true
+  sleep 3
   if walk_tap_text "Liquid glass"; then
     sleep 3
     adb shell input keyevent 4 > /dev/null 2>&1 || true
@@ -457,6 +459,8 @@ else
     echo "liquid glass settings captured"
   fi
   walk_tap_text "Appearance" || true
+  sleep 3
+  walk_tap_text "Theme" || true
   sleep 3
   if walk_tap_text "Hacker terminal"; then
     sleep 3
