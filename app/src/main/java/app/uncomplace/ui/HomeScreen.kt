@@ -769,7 +769,10 @@ fun HomeScreen(
 
     // The dock is one sheet of the material, not a row of separate pills: one refraction across
     // the whole width, with the apps inside it at the concentric radius.
-    if (glass.draws() && glass.dock && state.apps.isNotEmpty()) {
+    // Not while the settings page is open: the page is opaque and covers the screen, and the dock
+    // is drawn after it, so a glass theme's dock would sit on top of the page's own rows. Only a
+    // glass theme has a dock, which is why this showed on liquid glass and nowhere else.
+    if (!showSettings && glass.draws() && glass.dock && state.apps.isNotEmpty()) {
         Box(Modifier.fillMaxSize()) {
         GlassDock(
             apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
