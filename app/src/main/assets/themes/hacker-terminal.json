@@ -48,7 +48,8 @@
     "columnSpacingDp": 8,
     "rowSpacingDp": 16,
     "edgePaddingDp": 16,
-    "labelGapDp": 6
+    "labelGapDp": 6,
+    "flow": "list"
   },
   "clock": {
     "style": "mono",

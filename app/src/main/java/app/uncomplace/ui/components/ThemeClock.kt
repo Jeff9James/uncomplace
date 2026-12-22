@@ -340,19 +340,21 @@ private fun SegmentClock(
                         segment(Offset(left + inset, 0f), Offset(right - inset, 0f))
                     }
                     if (SegmentDigits.isLit(char, 1)) {
-                        segment(Offset(right, inset), Offset(right, h / 2f))
+                        // Full height: the ink of a one has to occupy the same box as the ink
+                        // of an eight, or the clock changes baseline with the time.
+                        segment(Offset(right, 0f), Offset(right, h / 2f))
                     }
                     if (SegmentDigits.isLit(char, 2)) {
-                        segment(Offset(right, h / 2f), Offset(right, h - inset))
+                        segment(Offset(right, h / 2f), Offset(right, h))
                     }
                     if (SegmentDigits.isLit(char, 3)) {
                         segment(Offset(left + inset, h), Offset(right - inset, h))
                     }
                     if (SegmentDigits.isLit(char, 4)) {
-                        segment(Offset(left, h / 2f), Offset(left, h - inset))
+                        segment(Offset(left, h / 2f), Offset(left, h))
                     }
                     if (SegmentDigits.isLit(char, 5)) {
-                        segment(Offset(left, inset), Offset(left, h / 2f))
+                        segment(Offset(left, 0f), Offset(left, h / 2f))
                     }
                     if (SegmentDigits.isLit(char, 6)) {
                         segment(Offset(left + inset, h / 2f), Offset(right - inset, h / 2f))

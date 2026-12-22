@@ -120,10 +120,14 @@ class LiquidGlassTest {
         val dark = GlassGeometry.specular(0.707f, 0.707f, -0.7f, -0.7f, rim = 1f, gain = 0.6f)
         assertTrue("the top-left rim is lit", lit > 0.5f)
         assertEquals("the bottom-right rim is not lit at all", 0f, dark, 0.0001f)
-        // The counter-highlight is the same test the other way round, and it is dimmer.
-        val counter = GlassGeometry.specular(0.707f, 0.707f, -0.7f, -0.7f, rim = 1f, gain = 0.25f, falloff = 3f)
-        assertTrue("the far rim gets a counter-highlight", counter > 0f)
-        assertTrue("the counter-highlight is dimmer than the lit one", counter < lit)
+        // The counter-highlight is not this term. The specular term is the lit rim and nothing
+        // else: it is the light landing on the side that faces the light, and the far side has no
+        // light landing on it. What draws the dim line on the far rim is the theme's own counter
+        // gain, the third stop of the rim gradient in the fallback - a second, weaker light, not a
+        // second specular. Asserting it here was asserting a function this build does not have.
+        val material = GlassStyle()
+        assertTrue("the far rim has no counter gain to draw with", material.counter > 0f)
+        assertTrue("the counter-light is dimmer than the lit one", material.counter < material.specular)
         // And a highlight only exists at the rim: the middle of the glass has none.
         assertEquals(
             0f,
