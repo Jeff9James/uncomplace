@@ -146,7 +146,7 @@ fun edgeArc(
     // The circle through both ends of the chord and the apex: r = (half^2 + s^2) / 2s.
     val radius = (half * half + sagitta * sagitta) / (2f * sagitta)
     val halfSweepDeg = Math.toDegrees(
-        kotlin.math.asin((half / radius).coerceIn(0.0, 1.0).toDouble()),
+        kotlin.math.asin((half / radius).coerceIn(0f, 1f).toDouble()),
     ).toFloat()
     val centreX = if (rightSide) widthPx - sagitta + radius else sagitta - radius
     val centreY = topPx + half

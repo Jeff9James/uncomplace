@@ -266,7 +266,7 @@ object OneHandedLive {
                 }
                 found
             }
-        }.getOrDefault(emptyList())
+        }.getOrNull().orEmpty()
     }
 
     /** The next event, which is the first of [events]. */
