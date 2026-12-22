@@ -538,6 +538,14 @@ walk_to_top() {
 }
 # The picker's own APPLIED badge is the only proof that the tap chose anything. Without this a
 # frame can be a photograph of the theme that was already in force, which is what happened once.
+# The badge is the smallest node carrying the word, and the row is the largest carrying the name:
+# the badge sits beside its row's name, so the two are on the same line and the test is whether
+# their vertical centres agree. The old test read the largest APPLIED node, which on this picker is
+# the list itself, and compared its bottom against a name near the top of the screen; it failed on a
+# theme that had applied correctly and threw away a good frame.
+walk_bounds_small() {
+  tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | awk '{ area = ($3 - $1) * ($4 - $2); if (area > 0 && (best == "" || area < best)) { best = area; line = $0 } } END { if (line != "") print line }'
+}
 walk_theme_applied() {
   walk_dump
   NB="$(walk_bounds "$1")"
@@ -545,20 +553,20 @@ walk_theme_applied() {
     echo "the chosen theme is not on screen: $1"
     return 1
   fi
-  AB="$(walk_bounds "APPLIED")"
+  AB="$(walk_bounds_small "APPLIED")"
   if [ -z "$AB" ]; then
     echo "no APPLIED badge on the picker, so the choice is unproven: $1"
     return 1
   fi
   set -- $NB
-  NAME_TOP=$2
+  NAME_MID=$(( ($2 + $4) / 2 ))
   set -- $AB
-  BADGE_BOTTOM=$4
-  if [ "$BADGE_BOTTOM" -le "$NAME_TOP" ] && [ $(( NAME_TOP - BADGE_BOTTOM )) -lt 90 ]; then
-    echo "the picker says APPLIED on $1"
+  BADGE_MID=$(( ($2 + $4) / 2 ))
+  if [ $(( BADGE_MID - NAME_MID )) -le 40 ] && [ $(( NAME_MID - BADGE_MID )) -le 40 ]; then
+    echo "the picker says APPLIED on $1 (badge centre $BADGE_MID, name centre $NAME_MID)"
     return 0
   fi
-  echo "the APPLIED badge is not on the $1 row: badge bottom $BADGE_BOTTOM, name top $NAME_TOP"
+  echo "the APPLIED badge is not on the $1 row: badge centre $BADGE_MID, name centre $NAME_MID"
   return 1
 }
 # Hacker terminal first, from a picker that has never been scrolled: if that row takes the tap
