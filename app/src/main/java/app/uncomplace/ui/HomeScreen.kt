@@ -622,7 +622,16 @@ fun HomeScreen(
                 animationSpec = tween(Motion.MEDIUM_MS, easing = Motion.EaseSheet),
             ) { fullWidth -> fullWidth } + fadeOut(tween(Motion.SMALL_MS)),
         ) {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+            // The page draws its own ground, but only where the page is: the theme's top bar and
+            // the strip past the last row are outside it, and with nothing behind them the
+            // launcher's own screen showed through there. So the screen's ground is painted here,
+            // once, under everything the page draws: the theme's surface and its texture, edge to
+            // edge, on the same plane the page paints.
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
                 SettingsScreen(
                     settings = settings,
                     frameStats = frameStats,
