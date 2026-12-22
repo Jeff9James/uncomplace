@@ -169,6 +169,10 @@
     <string name="filter_unlock_title">Lift the veil</string>
     <string name="filter_unlock_body">Confirm your screen lock to see the screen again.</string>
     <string name="filter_tile_label">Screen filter</string>
+    <string name="one_handed_tile_label">One Handed Mode</string>
+    <string name="one_handed_tile_on">Over any app</string>
+    <string name="one_handed_tile_off">Home screen only</string>
+    <string name="one_handed_tile_needs_service">Needs the accessibility service</string>
     <string name="filter_tile_subtitle_on">%1$d%% dim</string>
     <string name="filter_tile_subtitle_off">Off</string>
     <string name="filter_channel_name">Screen filter</string>

@@ -103,6 +103,14 @@ class FlowAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
+    /**
+     * Re-reads the one handed setup and redraws or removes the handle, without waiting for the
+     * next window change. The tile calls this; the settings page relies on the window change.
+     */
+    fun redrawOneHanded() {
+        oneHanded.reload()
+    }
+
     private fun cleanup() {
         lockTab.detach()
         oneHanded.detach()
@@ -150,8 +158,38 @@ class FlowAccessibilityService : AccessibilityService() {
         FlowRuntime.dispatch(this, event)
     }
 
-    private companion object {
-        const val CLIPBOARD_DELAY_MS = 400L
+    companion object {
+
+        /**
+         * Whether the person has turned this service on, read from the setting Android keeps.
+         *
+         * The settings page asks the same question through [app.uncomplace.lock.LockTab], which
+         * is drawn by this service; the quick settings tile asks it here because what it needs to
+         * know is about the service, not the lock tab.
+         */
+        fun isEnabled(context: Context): Boolean {
+            val enabled = android.provider.Settings.Secure.getString(
+                context.contentResolver,
+                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+            ) ?: return false
+            val component = android.content.ComponentName(context, FlowAccessibilityService::class.java)
+            return enabled.split(':').any { entry ->
+                android.content.ComponentName.unflattenFromString(entry) == component
+            }
+        }
+
+        /**
+         * Tells the live overlay to re-read the setup, for a caller that changed it without the
+         * ring: the quick settings tile. Nothing happens when the service is not connected,
+         * because then there is no overlay to reload and the home screen's own layer is what is
+         * drawing.
+         */
+        fun reloadOneHanded() {
+            val service = FlowRuntime.accessibility() as? FlowAccessibilityService ?: return
+            service.redrawOneHanded()
+        }
+
+        private const val CLIPBOARD_DELAY_MS = 400L
     }
 }
 
