@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -317,6 +318,11 @@ private fun SegmentClock(
                 start = Offset(from.x + o, from.y + o),
                 end = Offset(to.x + o, to.y + o),
                 strokeWidth = strokePx,
+                // Square ends, so a bar's ink reaches half a stroke past its endpoint in every
+                // direction. With butt ends a horizontal bar's ink starts half a stroke above its
+                // centre line while a vertical bar's starts on it, and a time of ones then sits
+                // four pixels below a time of eights in the same slot.
+                cap = StrokeCap.Square,
             )
         }
 
