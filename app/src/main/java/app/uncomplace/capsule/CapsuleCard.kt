@@ -149,6 +149,12 @@ fun CapsuleCard(
             if (second != null) {
                 SecondActivityLine(second = second, now = now)
             }
+            // The live app's own shortcuts, when it publishes any. Nothing is drawn for an app
+            // that publishes none, so this cannot look like a broken section.
+            val shortcutPackage = activity?.packageNameOrNull()
+            if (shortcutPackage != null) {
+                ShortcutStrip(packageName = shortcutPackage)
+            }
             miniEvents()
             // The controls ride in the card too: seek, brightness, volume, the torch and the
             // network speed are the things a person reaches for while something is playing.
@@ -609,5 +615,31 @@ private fun SecondActivityLine(second: CapsuleActivity, now: Long) {
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * Up to four shortcuts the live app publishes, as buttons. An app that publishes none draws
+ * nothing at all: no header, no spinner, no empty row.
+ */
+@Composable
+private fun ShortcutStrip(packageName: String) {
+    val context = LocalContext.current
+    val source = remember { CapsuleShortcuts(context) }
+    val shortcuts = remember(packageName) { source.forPackage(packageName) }
+    if (shortcuts.isEmpty()) return
+    Column(modifier = Modifier.padding(top = 8.dp)) {
+        shortcuts.take(4).forEach { shortcut ->
+            TextButton(
+                onClick = { source.start(shortcut) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = shortcut.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

@@ -16,6 +16,7 @@ import android.os.UserHandle
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.uncomplace.data.LauncherRole
 import app.uncomplace.data.LauncherRepository
 import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.PlacedWidget
@@ -123,17 +124,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshDefaultLauncher() {
         val app = getApplication<Application>()
-        val isDefault = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            app.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
-        } else {
-            // Before Android 10 there is no home role to query: ask the package manager
-            // which activity currently answers the home intent instead.
-            val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val resolved = app.packageManager
-                .resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            resolved?.activityInfo?.packageName == app.packageName
-        }
-        _uiState.update { it.copy(isDefaultLauncher = isDefault) }
+        // One answer to "are we the launcher": LauncherRole owns the check, and the capsule's
+        // shortcut list uses the same one rather than asking a second way.
+        _uiState.update { it.copy(isDefaultLauncher = LauncherRole.held(app)) }
     }
 
     override fun onCleared() {
