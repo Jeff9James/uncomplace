@@ -639,18 +639,10 @@ private fun Chips(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 16.dp),
-    ) {
-        options.forEach { (id, label) ->
-            FilterChip(
-                selected = selected == id,
-                onClick = { onSelect(id) },
-                label = { Text(label) },
-            )
-        }
-    }
+    // The page's own Row of Material FilterChips was the one place that still did its own chips:
+    // a Row squeezes the last chip, so "Notch bar" broke into two lines and the row was taller than
+    // the rest. The shared row wraps and keeps every label on one line.
+    ChipRow(options = options, selected = selected, onSelect = onSelect)
 }
 
 @Composable
