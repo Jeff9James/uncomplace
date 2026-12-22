@@ -109,6 +109,7 @@ object OneHandedCatalog {
             OneHandedAction.REWIND,
         ),
         OneHandedGroup.Toggles to listOf(
+            OneHandedAction.PRIVACY_VEIL,
             OneHandedAction.FLASHLIGHT,
             OneHandedAction.AUTO_ROTATE,
             OneHandedAction.DO_NOT_DISTURB,
