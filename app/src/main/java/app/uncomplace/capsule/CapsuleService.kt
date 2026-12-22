@@ -91,7 +91,10 @@ class CapsuleService : Service() {
             }
         }
         registerBattery()
-        handler.post(foregroundPoll)
+        // The app in front arrives from the accessibility service's window changes, and the
+        // island's own expiry is one shot scheduled for its deadline. Nothing here ticks.
+        app.uncomplace.flow.FlowRuntime.addForegroundListener(foregroundListener)
+        CapsuleRuntime.foreground = app.uncomplace.flow.FlowRuntime.foregroundPackage
         registerRotation()
         running = true
     }
@@ -139,7 +142,7 @@ class CapsuleService : Service() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(foregroundPoll)
+        app.uncomplace.flow.FlowRuntime.removeForegroundListener(foregroundListener)
         runCatching {
             getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
         }
@@ -339,16 +342,13 @@ class CapsuleService : Service() {
     }
 
     /**
-     * Which app is in front, polled rather than pushed: usage events have no listener, and the
-     * question only matters while the capsule is on screen. Four seconds is slower than a person
-     * switching app and far cheaper than a listener that does not exist.
+     * The app in front, pushed by the accessibility service rather than asked for every four
+     * seconds. A launcher that queries the usage service on a clock is a launcher that is awake
+     * for no reason: this is one callback per app switch instead, and the island's expiry is its
+     * own one shot.
      */
-    private val foregroundPoll = object : Runnable {
-        override fun run() {
-            CapsuleRuntime.foreground = CapsuleForeground.current(this@CapsuleService)
-            CapsuleRuntime.expireIsland()
-            handler.postDelayed(this, FOREGROUND_POLL_MS)
-        }
+    private val foregroundListener: (String?) -> Unit = { packageName ->
+        CapsuleRuntime.foreground = packageName
     }
 
     /**
@@ -452,7 +452,6 @@ class CapsuleService : Service() {
     companion object {
         private const val CHANNEL = "capsule"
         private const val NOTIFICATION_ID = 41
-        private const val FOREGROUND_POLL_MS = 4_000L
 
         @Volatile
         var running: Boolean = false

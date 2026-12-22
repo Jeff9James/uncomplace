@@ -20,6 +20,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.uncomplace.MainActivity
+import app.uncomplace.flow.FlowRuntime
 import app.uncomplace.R
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -50,20 +51,42 @@ class FilterService : Service() {
     private var brightnessBefore: Int? = null
     private var lastWrittenBrightness: Int? = null
     private var lastNotificationText: String? = null
-    private var tickCount = 0
     private var pocketVeil = false
 
     private val handler = Handler(Looper.getMainLooper())
 
-    private val tick = object : Runnable {
-        override fun run() {
-            tickCount++
-            refresh()
-            handler.postDelayed(this, TICK_MS)
+    /**
+     * The refresh that happens at a moment rather than because something changed: the next
+     * schedule boundary, or the next sunrise or sunset. One shot, rescheduled to the following
+     * boundary when it runs, so a phone with no schedule running has no timer at all.
+     */
+    private val boundary = Runnable { refreshNow() }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    // A setting changed: the filter's own preferences are the event, so nothing has to ask again.
+    private val configListener =
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            handler.post { refreshNow() }
+        }
+
+    // The app in front changed, from the accessibility service's window changes.
+    private val foregroundListener: (String?) -> Unit = { packageName ->
+        handler.post {
+            foregroundPackage = packageName
+            refreshNow()
         }
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    // The screen went off or came back: a schedule and a screen-state rule both care.
+    private val screenReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_USER_PRESENT ->
+                    handler.post { refreshNow() }
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -79,8 +102,21 @@ class FilterService : Service() {
         startForegroundWithNotification(buildNotification(ActiveFilter.Off))
         sensors.start(store.config.shakeToDisable, store.config.pocketMode)
         veil.showBubble(store.config.veil.floatingButton)
-        refresh()
-        handler.postDelayed(tick, TICK_MS)
+        getSharedPreferences(FilterStore.PREFS, Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(configListener)
+        FlowRuntime.addForegroundListener(foregroundListener)
+        val screenFilter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            screenReceiver,
+            screenFilter,
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        refreshNow()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -95,12 +131,18 @@ class FilterService : Service() {
             ACTION_SLEEP_TIMER -> veil.startSleepTimer(store.config.veil.sleepTimerMinutes)
             ACTION_REFRESH -> Unit
         }
-        refresh()
+        refreshNow()
         return START_STICKY
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(tick)
+        handler.removeCallbacks(boundary)
+        runCatching {
+            getSharedPreferences(FilterStore.PREFS, Context.MODE_PRIVATE)
+                .unregisterOnSharedPreferenceChangeListener(configListener)
+            unregisterReceiver(screenReceiver)
+        }
+        FlowRuntime.removeForegroundListener(foregroundListener)
         sensors.stop()
         veil.release()
         ShadeDim.clear()
@@ -112,13 +154,47 @@ class FilterService : Service() {
 
     // ---------------------------------------------------------------- the loop
 
+    /**
+     * A change happened: a setting, the screen, the app in front, or a boundary. Read the config,
+     * work out what applies now, draw it, and arm the next boundary.
+     */
+    private fun refreshNow() {
+        refresh()
+        armBoundary()
+    }
+
+    /**
+     * The one shot that a filter on a schedule needs: it has to act at the minute it starts and
+     * the minute it ends. Nothing else here is on a clock; with no enabled schedule this arms
+     * nothing.
+     */
+    private fun armBoundary() {
+        handler.removeCallbacks(boundary)
+        val config = store.config
+        if (!config.enabled || !ScheduleEngine.hasEnabledSchedule(config.schedules)) return
+        val now = LocalDateTime.now()
+        val minuteOfDay = now.hour * 60 + now.minute
+        var soonest: Int? = null
+        config.schedules.filter { it.enabled }.forEach { schedule ->
+            listOfNotNull(
+                ScheduleEngine.startMinute(schedule, sunTimes),
+                ScheduleEngine.endMinute(schedule, sunTimes),
+            ).forEach { minute ->
+                var ahead = minute - minuteOfDay
+                if (ahead <= 0) ahead += 1440
+                if (soonest == null || ahead < soonest!!) soonest = ahead
+            }
+        }
+        val minutes = soonest ?: return
+        val delayMs = (minutes * 60_000L) - (now.second * 1_000L) - (now.nano / 1_000_000L)
+        handler.postDelayed(boundary, delayMs.coerceIn(1_000L, 24L * 60L * 60_000L))
+    }
+
     private fun refresh() {
         val config = store.config
         ensureSun(config)
-        if (tickCount % USAGE_POLL_TICKS == 0) {
-            foregroundPackage = currentForegroundPackage()
-        }
 
+        if (foregroundPackage == null) foregroundPackage = FlowRuntime.foregroundPackage
         val active = AppRuleEngine.effective(
             config = config,
             foregroundPackage = foregroundPackage,
@@ -485,8 +561,6 @@ class FilterService : Service() {
 
         private const val CHANNEL_ID = "filter"
         private const val NOTIFICATION_ID = 41
-        private const val TICK_MS = 1000L
-        private const val USAGE_POLL_TICKS = 2
         private const val USAGE_WINDOW_MS = 5_000L
         const val STEP_DIM = FilterConfig.DIM_STEP
 

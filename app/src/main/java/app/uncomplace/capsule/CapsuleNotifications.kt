@@ -67,16 +67,25 @@ object CapsuleRuntime {
     fun showIsland(reason: IslandReason, holdMs: Long = ISLAND_HOLD_MS) {
         islandReason = reason
         islandShown = true
-        islandUntil = if (holdMs > 0) System.currentTimeMillis() + holdMs else 0L
+        val until = if (holdMs > 0) System.currentTimeMillis() + holdMs else 0L
+        islandUntil = until
+        // The island puts itself away at its own deadline. This is a single scheduled call at the
+        // time it expires, not a clock that wakes the launcher to ask whether it has expired.
+        expiry.removeCallbacks(expire)
+        if (until > 0L) expiry.postDelayed(expire, (until - System.currentTimeMillis()).coerceAtLeast(1L))
     }
 
     fun hideIsland() {
         islandShown = false
         islandReason = null
         islandUntil = 0L
+        expiry.removeCallbacks(expire)
     }
 
-    /** Called from the service's own poll, so a tap-opened island does not stay for ever. */
+    private val expiry = android.os.Handler(android.os.Looper.getMainLooper())
+    private val expire = Runnable { expireIsland() }
+
+    /** Called when the island's own deadline arrives, so a tap-opened island does not stay for ever. */
     fun expireIsland(now: Long = System.currentTimeMillis()) {
         if (!islandShown) return
         if (islandUntil == 0L || now < islandUntil) return

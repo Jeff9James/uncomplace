@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.capsule.CapsuleSettings
+import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.settings.ThemePickerScreen
 import app.uncomplace.ui.LocalSystemBars
 import app.uncomplace.ui.LocalSystemGestures
 import app.uncomplace.ui.settings.CapsuleScreen
@@ -70,5 +72,36 @@ class CapsuleSettingsScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-dynamic-island.png")
+    }
+
+    /**
+     * A page whose chip row is long: the theme picker, at his phone's width. The chip fix made
+     * every chip as wide as its own label, so this frame is where a row that no longer fits has to
+     * wrap onto a second line instead of squeezing a label to one letter.
+     */
+    @Test
+    fun theThemePickerWithItsLongChipRow() {
+        val store = ThemesetStore(context)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    CompositionLocalProvider(
+                        LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
+                        LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                        ) {
+                            ThemePickerScreen(store = store, onBack = {})
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-theme-picker.png")
     }
 }
