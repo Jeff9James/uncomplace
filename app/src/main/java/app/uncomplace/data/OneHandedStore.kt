@@ -2,6 +2,7 @@ package app.uncomplace.data
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -101,6 +102,30 @@ class OneHandedStore(context: Context) {
         val flattened = component.flattenToString()
         recent = (listOf(flattened) + recent.filterNot { it == flattened }).take(RECENT_LIMIT)
         prefs.edit().putString(KEY_RECENT, JSONArray(recent).toString()).apply()
+    }
+
+    /**
+     * The setup as any writer leaves it.
+     *
+     * Every part of the app that needs the setup makes its own store, and a store's `setup` is a
+     * snapshot taken when it was made. A page that edits the file therefore cannot reach a store
+     * the accessibility service is holding, which is how the handle over other apps kept drawing
+     * the setup it was born with while the settings page changed shape, size, theme and colour
+     * around it. This listens to the file, which is the one thing every writer shares.
+     */
+    fun watch(onChange: () -> Unit): SharedPreferences.OnSharedPreferenceChangeListener {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != KEY_SETUP) return@OnSharedPreferenceChangeListener
+            setup = read()
+            onChange()
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return listener
+    }
+
+    /** Stop watching. The listener is held by the caller, because the file only holds it weakly. */
+    fun unwatch(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
     fun export(): String = setup.toJson().toString(2)

@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
@@ -93,6 +94,8 @@ class OneHandedOverlay(private val service: AccessibilityService) {
     private val density = service.resources.displayMetrics.density
 
     private var store: OneHandedStore? = null
+    /** The file listener, held here because the file keeps only a weak reference to it. */
+    private var watcher: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var setup: OneHandedSetup = OneHandedSetup.Default
     private var apps: List<InstalledApp> = emptyList()
     private var appsLoaded = false
@@ -124,6 +127,10 @@ class OneHandedOverlay(private val service: AccessibilityService) {
         running = true
         val store = OneHandedStore(service)
         this.store = store
+        // The store this service makes is its own snapshot of the file, so the settings page
+        // editing its store cannot reach it. Watching the file is what makes a change in the
+        // editor land on the handle that is drawn over other apps.
+        watcher = store.watch { reload() }
         owner.create()
         // The settings page writes the store; these windows read it. Observing it here is what
         // keeps a changed shape, size or side in step with what is drawn: without this the
@@ -139,6 +146,8 @@ class OneHandedOverlay(private val service: AccessibilityService) {
 
     fun detach() {
         running = false
+        watcher?.let { listener -> store?.unwatch(listener) }
+        watcher = null
         closeRing()
         removeHandle()
         scope.cancel()
