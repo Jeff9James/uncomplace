@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -790,8 +791,11 @@ fun ControlChip(
         contentPadding = rule.insetDp.dp,
     ) {
         Box(
+            // The chip is as wide as its own label. It was fillMaxWidth, which inside a wrapping
+            // row means every chip takes the whole row: four layouts became four stacked bars and
+            // the page read as a form. A chip that fills the width is a button, not a chip.
             modifier = Modifier
-                .fillMaxWidth()
+                .wrapContentWidth()
                 .then(
                     when {
                         !selected -> Modifier

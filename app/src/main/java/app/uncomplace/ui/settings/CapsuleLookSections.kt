@@ -89,6 +89,9 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
     val haptics = remember { CapsuleHaptics(context) }
     val mirror = remember { CapsuleMirror(context) }
     var naming by remember { mutableStateOf(false) }
+    // Tuning lives behind one row. The page used to open as six blocks of choice chips, which is a
+    // form; the shape, the corners and the theme are what a person comes here to change.
+    var advanced by remember { mutableStateOf(false) }
 
     LookHeader("Layout")
     Text(
@@ -114,18 +117,6 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
         onSelect = { look.updateCorners(CapsuleCorners.fromId(it)) },
     )
     LookChips(
-        label = "Card width",
-        options = CapsuleCardWidth.entries.map { it.id to it.label },
-        selected = look.cardWidth.id,
-        onSelect = { look.updateCardWidth(CapsuleCardWidth.fromId(it)) },
-    )
-    LookChips(
-        label = "Density",
-        options = CapsuleDensity.entries.map { it.id to it.label },
-        selected = look.density.id,
-        onSelect = { look.updateDensity(CapsuleDensity.fromId(it)) },
-    )
-    LookChips(
         label = "Background",
         options = CapsuleGround.entries.map { it.id to it.label },
         selected = look.ground.id,
@@ -145,46 +136,61 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
     if (look.ground != CapsuleGround.Outline) {
         FillRow(look)
     }
-    LookSlider(
-        label = "Room inside the pill",
-        value = look.innerPaddingDp,
-        range = CapsuleLookSettings.MIN_PADDING_DP.toFloat()..
-            CapsuleLookSettings.MAX_PADDING_DP.toFloat(),
-        steps = 11,
-        valueText = "${look.innerPaddingDp} dp",
-        onChange = look::updateInnerPaddingDp,
-    )
-    LookChips(
-        label = "Landscape",
-        options = CapsuleLandscapeMode.entries.map { it.id to it.label },
-        selected = look.landscape.id,
-        onSelect = { look.updateLandscape(CapsuleLandscapeMode.fromId(it)) },
-    )
-    Text(
-        text = "On a phone on its side the cutout moves to the edge of the screen. " +
-            "\"Beside the cutout\" puts the pill next to the camera and opens a wide card there.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-    )
-    LookChips(
-        label = "Opening",
-        options = CapsuleOpening.entries.map { it.id to it.label },
-        selected = look.opening.id,
-        onSelect = { look.updateOpening(CapsuleOpening.fromId(it)) },
-    )
-    Text(
-        text = if (look.opening == CapsuleOpening.Up) {
-            "The card opens above the pill. Where there is not enough room above it, the card " +
-                "opens downward instead and says so in the log, because a card off the top of " +
-                "the screen is worse than a card in the wrong direction."
-        } else {
-            "The card opens below the pill."
-        },
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-    )
+    AdvancedRow(open = advanced, onToggle = { advanced = !advanced })
+    if (advanced) {
+        LookChips(
+            label = "Card width",
+            options = CapsuleCardWidth.entries.map { it.id to it.label },
+            selected = look.cardWidth.id,
+            onSelect = { look.updateCardWidth(CapsuleCardWidth.fromId(it)) },
+        )
+        LookChips(
+            label = "Density",
+            options = CapsuleDensity.entries.map { it.id to it.label },
+            selected = look.density.id,
+            onSelect = { look.updateDensity(CapsuleDensity.fromId(it)) },
+        )
+        LookSlider(
+            label = "Room inside the pill",
+            value = look.innerPaddingDp,
+            range = CapsuleLookSettings.MIN_PADDING_DP.toFloat()..
+                CapsuleLookSettings.MAX_PADDING_DP.toFloat(),
+            steps = 11,
+            valueText = "${look.innerPaddingDp} dp",
+            onChange = look::updateInnerPaddingDp,
+        )
+        LookChips(
+            label = "Landscape",
+            options = CapsuleLandscapeMode.entries.map { it.id to it.label },
+            selected = look.landscape.id,
+            onSelect = { look.updateLandscape(CapsuleLandscapeMode.fromId(it)) },
+        )
+        Text(
+            text = "On a phone on its side the cutout moves to the edge of the screen. " +
+                "\"Beside the cutout\" puts the pill next to the camera and opens a wide card there.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+        )
+        LookChips(
+            label = "Opening",
+            options = CapsuleOpening.entries.map { it.id to it.label },
+            selected = look.opening.id,
+            onSelect = { look.updateOpening(CapsuleOpening.fromId(it)) },
+        )
+        Text(
+            text = if (look.opening == CapsuleOpening.Up) {
+                "The card opens above the pill. Where there is not enough room above it, the card " +
+                    "opens downward instead and says so in the log, because a card off the top of " +
+                    "the screen is worse than a card in the wrong direction."
+            } else {
+                "The card opens below the pill."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+        )
+    }
 
     ControlRow(
         supporting = {
@@ -590,6 +596,26 @@ private fun LookSlider(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+/** One row that opens the tuning, closed until it is asked for. */
+@Composable
+private fun AdvancedRow(open: Boolean, onToggle: () -> Unit) {
+    ControlRow(
+        supporting = {
+            Text(
+                text = if (open) "Width, density, room inside the pill, landscape and opening."
+                else "Width, density and the rest of the tuning.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        },
+        trailing = {
+            Text(if (open) "Hide" else "Show", style = MaterialTheme.typography.labelLarge)
+        },
+        onClick = onToggle,
+    ) {
+        Text("Advanced", style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
 @Composable
 private fun LookChips(
     options: List<Pair<String, String>>,

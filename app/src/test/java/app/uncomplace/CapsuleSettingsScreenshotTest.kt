@@ -1,0 +1,74 @@
+package app.uncomplace
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import app.uncomplace.capsule.CapsuleSettings
+import app.uncomplace.ui.LocalSystemBars
+import app.uncomplace.ui.LocalSystemGestures
+import app.uncomplace.ui.settings.CapsuleScreen
+import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.UncomplaceTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The Dynamic Island page, rendered by the code the phone runs.
+ *
+ * The point of the frame is density and shape: the layout and corners are one row of chips each,
+ * side by side with the chosen one filled, and the tuning sits behind one closed row. A page of
+ * full-width bars is what this picture is meant to catch.
+ *
+ *     ./gradlew testDebugUnitTest --tests '*CapsuleSettingsScreenshotTest*' -PrecordRoborazzi
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h900dp-xhdpi")
+class CapsuleSettingsScreenshotTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun theDynamicIslandPage() {
+        val settings = CapsuleSettings(context)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    CompositionLocalProvider(
+                        LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
+                        LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                        ) {
+                            CapsuleScreen(settings = settings, onBack = {})
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-dynamic-island.png")
+    }
+}
