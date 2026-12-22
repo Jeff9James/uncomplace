@@ -8,7 +8,7 @@
   "grid": { "columns": 0, "iconSizeDp": 52, "labelLines": 2, "tileCornerRadiusDp": 14, "columnSpacingDp": 4, "rowSpacingDp": 6, "edgePaddingDp": 10, "labelGapDp": 6 },
   "clock": { "style": "compact", "showDate": true, "align": "start", "rule": true },
   "label": { "shadow": true, "plate": "none", "align": "center" },
-  "footer": { "style": "rule" },
+  "footer": { "style": "status" },
   "texture": { "style": "scanlines", "alpha": 0.05, "scaleDp": 5 },
   "surfaces": { "cornerRadiusDp": 6, "scrimColor": "#12001F" },
   "widgets": { "cornerRadiusDp": 14, "showStackDots": true },

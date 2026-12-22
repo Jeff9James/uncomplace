@@ -6,7 +6,7 @@
   "palette": { "mode": "static", "background": "#080808", "surface": "#111110", "onSurface": "#E8E3D3", "primary": "#E2523B", "onPrimary": "#080808", "secondary": "#E2523B", "tertiary": "#8FA88B",
     "light": { "mode": "static", "background": "#DCD5C1", "surface": "#D3CCB6", "onSurface": "#141410", "primary": "#B03A22", "onPrimary": "#DCD5C1", "secondary": "#B03A22", "tertiary": "#4A5F45" } },
   "type": { "family": "pixel", "roundness": 0, "labelStyle": "upper", "weightShift": 0, "trackingEm": 0, "scale": 1 },
-  "grid": { "columns": 4, "iconSizeDp": 52, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 8, "rowSpacingDp": 16, "edgePaddingDp": 14, "labelGapDp": 8 },
+  "grid": { "columns": 4, "iconSizeDp": 52, "labelLines": 2, "tileCornerRadiusDp": 0, "columnSpacingDp": 8, "rowSpacingDp": 16, "edgePaddingDp": 14, "labelGapDp": 8 },
   "clock": { "style": "panel", "showDate": true, "align": "start", "rule": true },
   "label": { "shadow": false, "plate": "none", "align": "center" },
   "footer": {"style": "status"},

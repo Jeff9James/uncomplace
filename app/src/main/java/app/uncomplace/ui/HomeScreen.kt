@@ -453,7 +453,8 @@ fun HomeScreen(
                         start = themeset.grid.edgePaddingDp.dp + 8.dp,
                         end = themeset.grid.edgePaddingDp.dp,
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
-                        bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,
+                        bottom = innerPadding.calculateBottomPadding() + navBarBottom +
+                            FooterBandHeight + 8.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
@@ -860,6 +861,13 @@ internal fun WallpaperScrim(strength: Float, color: Color = Color.Black) {
  * launcher's own status line, and it carries only what is true: how many apps are installed and
  * which theme is drawing them. A theme that asks for neither gets neither.
  */
+/**
+ * The height of the status band, and therefore what the grid above it leaves room for. It was a
+ * guessed 76dp before, which is taller than the band and left a gap; a number both sides read
+ * cannot drift from the thing it describes.
+ */
+private val FooterBandHeight = 40.dp
+
 @Composable
 internal fun FooterBand(
     themeset: Themeset,
@@ -884,11 +892,14 @@ internal fun FooterBand(
         // The footer sits over a grid that scrolls under it, so it carries the ground with it.
         // Without that, the last row of icons and their names show through the text and the
         // footer reads as a bug rather than as a band.
+        // One fixed height, used by the grid above as well, so the two cannot drift apart. The
+        // system's bottom inset is added to it rather than taken out of it: taken out, the row
+        // has less room than it needs and the band renders as an empty stripe.
         FooterStyle.STYLE_STATUS -> Column(
             modifier = modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(bottom = bottomInset),
+                .height(FooterBandHeight + bottomInset),
         ) {
             // A quiet register of real data, closed by a hairline: the bottom of the screen was
             // dead space, and a rule plus the date and the count is the smallest thing that makes
