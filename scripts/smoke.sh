@@ -547,5 +547,22 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     echo "hacker terminal settings captured"
   fi
 fi
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Pixelated" && sleep 2 && walk_theme_applied "Pixelated"; then
+  sleep 3
+  if open_settings; then
+    adb exec-out screencap -p > shots/settings-pixelated.png || true
+    adb shell uiautomator dump --compressed /sdcard/w3.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/w3.xml shots/ui-settings-pixelated.xml > /dev/null 2>&1 || true
+    echo "pixelated settings captured"
+  fi
+fi
+# Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+sleep 1
+adb exec-out screencap -p > shots/settings-exit.png || true
+sleep 3
 adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 2
+adb exec-out screencap -p > shots/home-after-settings.png || true
+echo "home after settings captured"
 echo "theme walk done"

@@ -86,7 +86,6 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.zIndex
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
@@ -592,8 +591,7 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .height(SettingsMarkBandHeight)
-                .zIndex(1f),
+                .height(SettingsMarkBandHeight),
         ) {
             SettingsRing(
                 contentDescriptionText = stringResource(R.string.settings_content_description),
