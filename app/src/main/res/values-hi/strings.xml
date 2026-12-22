@@ -263,7 +263,7 @@
     <string name="rules_schedule">घंटे (22:00-06:00)</string>
     <string name="rules_actions">काम</string>
     <string name="rules_mute_mode">चुप कराना कितना सख़्त हो</string>
-    <string name="rules_mute_default">चुपचाप कॉपी</string>
+    <string name="rules_mute_default">शांत कॉपी</string>
     <string name="rules_mute_high">चुपचाप कॉपी और 30 सेकंड के लिए डू नॉट डिस्टर्ब</string>
     <string name="rules_quick_mute">किसी ऐप को 10 मिनट के लिए चुप कराएँ</string>
     <string name="rules_quick_mute_note">एक नियम, सिर्फ़ उस ऐप के लिए, दस मिनट पूरे होते ही अपने आप बंद।</string>
@@ -489,7 +489,7 @@
     <string name="lock_tab_service_description">लॉक स्क्रीन के किनारे एक टैब बनाती है जो uncomplace पैनल खोलता है। यह स्क्रीन नहीं पढ़ती, और सिर्फ़ तब इस्तेमाल होती है जब फ़ोन लॉक हो।</string>
     <string name="lock_panel_title">uncomplace लॉक पैनल</string>
     <string name="json_prompt_cell">प्रॉम्प्ट</string>
-    <string name="permission_banner_body">%1$s काम नहीं कर सकता। अनुमति फ़ोन देता है।</string>
+    <string name="permission_banner_body">%1$s के बिना काम नहीं चलेगा। अनुमति फ़ोन देता है।</string>
     <string name="permission_banner_action">अनुमति दें</string>
     <string name="permission_overlay_title">ऊपर दिखना बंद है</string>
     <string name="permission_notifications_title">सूचनाओं की पहुँच बंद है</string>
