@@ -42,7 +42,9 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
 import app.uncomplace.capsule.CapsuleRuntime
@@ -569,10 +571,23 @@ private fun ChoiceRow(
 
 @Composable
 private fun ValueRow(label: String, value: String) {
+    // The label was smaller than its own value, which is backwards: a setting's name is what you
+    // scan for. Label at 14 in the theme's ink, the reading at 12 in the second ink set in
+    // tracked caps, so the pair reads as name then reading rather than as two body lines.
     ListItem(
-        supportingContent = { Text(value, style = MaterialTheme.typography.bodyLarge) },
+        supportingContent = {
+            Text(
+                text = value.uppercase(),
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.08.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
     ) {
-        Text(label, style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight(600)),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

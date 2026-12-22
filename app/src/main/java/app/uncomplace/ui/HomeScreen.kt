@@ -446,8 +446,11 @@ fun HomeScreen(
                                 },
                             )
                         },
+                    // Asymmetric on purpose: the left edge carries the theme's own padding
+                    // plus 8dp, the right keeps the theme's. A grid that starts and ends at the
+                    // same inset reads as a printed page, not as a home screen.
                     contentPadding = PaddingValues(
-                        start = themeset.grid.edgePaddingDp.dp,
+                        start = themeset.grid.edgePaddingDp.dp + 8.dp,
                         end = themeset.grid.edgePaddingDp.dp,
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
                         bottom = innerPadding.calculateBottomPadding() + navBarBottom + 76.dp,

@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -147,7 +148,10 @@ fun ThemePickerScreen(
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 8.dp),
                 ) {
-                    TextButton(onClick = { pasting = true }) {
+                    // One accent on this screen, and it is the action that starts something:
+                    // paste. The other two are text buttons, so the row is not three equal
+                    // marks competing with the theme list underneath it.
+                    Button(onClick = { pasting = true }) {
                         Text(stringResource(R.string.theme_paste), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = {
