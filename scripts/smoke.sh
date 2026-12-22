@@ -475,13 +475,17 @@ walk_tap_text() {
   return 0
 }
 walk_find_text() {
+  # The name is kept in its own variable: the bounds are unpacked with set, which overwrites $1,
+  # and an earlier version printed the x coordinate as if it were the theme it had tapped.
+  WANTED="$1"
   N=0
   while [ $N -lt 8 ]; do
     walk_dump
-    B="$(walk_bounds "$1")"
+    B="$(walk_bounds "$WANTED")"
     if [ -n "$B" ]; then
+      cp shots/walk.xml "shots/ui-picker-before-$(echo "$WANTED" | tr ' ' '-').xml" 2>/dev/null || true
       set -- $B
-      echo "tapping $1 at [$(($1)),$(($2))][$(($3)),$(($4))] for the row it found"
+      echo "tapping the $WANTED row at [$(($1)),$(($2))][$(($3)),$(($4))]"
       adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
       return 0
     fi
@@ -491,7 +495,7 @@ walk_find_text() {
     sleep 3
     N=$(( N + 1 ))
   done
-  echo "no row found in the list after scrolling: $1"
+  echo "no row found in the list after scrolling: $WANTED"
   return 1
 }
 # A fresh start each time, because the walks above leave another screen in front and the theme
@@ -548,6 +552,9 @@ walk_bounds_small() {
 }
 walk_theme_applied() {
   walk_dump
+  # Kept, because the badge and the row it belongs to are the whole question when a tap does not
+  # take: with this dump the next run can read the picker instead of guessing at it.
+  cp shots/walk.xml "shots/ui-picker-after-$(echo "$1" | tr ' ' '-').xml" 2>/dev/null || true
   NB="$(walk_bounds "$1")"
   if [ -z "$NB" ]; then
     echo "the chosen theme is not on screen: $1"
