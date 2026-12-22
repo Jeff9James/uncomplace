@@ -26,7 +26,7 @@ class CapsuleTest {
     }
 
     @Test
-    fun `the closed capsule is the cutout plus a hair, directly beneath it`() {
+    fun `the closed capsule is the cutout plus a hair, on the cutout line`() {
         // A punch-hole 80 px wide and 66 px tall, 96 px from the top of the display.
         val cutout = CapsuleCutout(left = 500, top = 96, right = 580, bottom = 162)
         val metrics = CapsuleGeometry.collapsed(
@@ -38,9 +38,9 @@ class CapsuleTest {
             offsetXDp = 0,
             offsetYDp = 0,
         )
-        // Position 0: its top edge is the cutout's own bottom edge, with no gap, so the pill hangs
-        // off the ring that circles the camera. It is not a status-bar guess either.
-        assertEquals(162, metrics.topPx)
+        // Position 0: its top edge is the cutout's own top edge, so the island sits on the punch
+        // hole rather than beneath it. It is not a status-bar guess either.
+        assertEquals(96, metrics.topPx)
         assertEquals(540, metrics.centerXPx)
         // Barely bigger than the camera: the cutout plus the margin on each side.
         val marginX = (CapsuleGeometry.CLOSED_MARGIN_X_DP * 2.75f).roundToInt()
@@ -68,7 +68,7 @@ class CapsuleTest {
     }
 
     @Test
-    fun `the notch bar is the cutout's width and hangs off its bottom edge`() {
+    fun `the notch bar is the cutout's width and sits on its top edge`() {
         val cutout = CapsuleCutout(left = 440, top = 30, right = 640, bottom = 110)
         val metrics = CapsuleGeometry.collapsed(
             density = 1f,
@@ -80,7 +80,7 @@ class CapsuleTest {
             offsetYDp = 0,
         )
         assertEquals(200 + 2 * CapsuleGeometry.CLOSED_MARGIN_X_DP.roundToInt(), metrics.widthPx)
-        assertEquals(110, metrics.topPx)
+        assertEquals(30, metrics.topPx)
     }
 
     @Test
@@ -95,7 +95,7 @@ class CapsuleTest {
             offsetXDp = 0,
             offsetYDp = 6,
         )
-        assertEquals((160 + 6 * 2f).roundToInt(), metrics.topPx)
+        assertEquals((100 + 6 * 2f).roundToInt(), metrics.topPx)
     }
 
     @Test
