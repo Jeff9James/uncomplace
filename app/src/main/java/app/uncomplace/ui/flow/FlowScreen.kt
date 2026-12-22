@@ -57,6 +57,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSwitch
@@ -271,14 +273,22 @@ fun FlowScreen(onBack: () -> Unit) {
                     },
                     trailing = {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            // Each control says which rule it belongs to: a row of switches and
+                            // bins with one shared "Delete rule" tells nobody which is which.
                             ControlSwitch(
                                 checked = rule.enabled,
                                 onCheckedChange = { on -> store.setEnabled(rule.id, on) },
+                                modifier = Modifier.semantics {
+                                    contentDescription = rule.name
+                                },
                             )
                             IconButton(onClick = { store.remove(rule.id) }) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_delete),
-                                    contentDescription = stringResource(R.string.flow_delete),
+                                    contentDescription = stringResource(
+                                        R.string.flow_delete_named,
+                                        rule.name,
+                                    ),
                                 )
                             }
                         }

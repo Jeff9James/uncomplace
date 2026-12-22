@@ -298,6 +298,7 @@
     <string name="flow_paste">Paste rules</string>
     <string name="flow_copy">Copy rules</string>
     <string name="flow_schema">Schema</string>
+    <string name="flow_delete_named">Delete %1$s</string>
     <string name="flow_delete">Delete rule</string>
     <string name="flow_empty">No rules yet. Paste one, or copy the schema and ask a model for one.</string>
     <string name="flow_paste_note">One rule or a {"rules": [...]} document. Missing fields take their defaults, unknown fields are kept, and a rule with no actions is refused.</string>

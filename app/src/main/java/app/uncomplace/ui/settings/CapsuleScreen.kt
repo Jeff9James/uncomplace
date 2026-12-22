@@ -156,7 +156,7 @@ fun CapsuleScreen(
                     )
                 },
                 trailingContent = {
-                    Switch(
+                    ControlSwitch(
                         checked = settings.enabled,
                         onCheckedChange = { wanted ->
                             if (!wanted) {
@@ -340,7 +340,7 @@ fun CapsuleScreen(
                                 TextButton(onClick = { editingApp = packageName }) {
                                     Text("Gestures")
                                 }
-                                Switch(
+                                ControlSwitch(
                                     checked = rule?.hidden == true,
                                     onCheckedChange = { hidden ->
                                         rules.setHidden(packageName, hidden)
@@ -415,7 +415,7 @@ fun CapsuleScreen(
                     )
                 },
                 trailingContent = {
-                    Switch(
+                    ControlSwitch(
                         checked = settings.showHalo,
                         onCheckedChange = settings::updateShowHalo,
                     )
@@ -667,7 +667,7 @@ private fun SliderRow(label: String, value: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    ListItem(trailingContent = { Switch(checked = checked, onCheckedChange = onChange) }) {
+    ListItem(trailingContent = { ControlSwitch(checked = checked, onCheckedChange = onChange) }) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

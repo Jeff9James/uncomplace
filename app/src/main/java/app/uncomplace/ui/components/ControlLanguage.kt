@@ -611,6 +611,8 @@ fun ControlSwitch(
     val track = if (rule.heightDp > 0f) rule.heightDp.dp else 32.dp
     val width = track * 1.9f
     val terminal = rule.surface == ControlRule.SURFACE_TERMINAL
+    // Read here, not inside the canvas: a draw scope cannot compose.
+    val onAccent = MaterialTheme.colorScheme.onPrimary
     ControlSurface(
         control = Control.TOGGLE,
         modifier = modifier
@@ -641,20 +643,25 @@ fun ControlSwitch(
                     drawRect(ink, topLeft = Offset(x, pad), size = androidx.compose.ui.geometry.Size(cell, cell))
                 }
             } else {
-                val d = size.height - 2 * pad
+                // A track and a knob, which is what a switch is. It used to draw the knob alone
+                // inside the control's outline, so on a page whose surface is the same colour as
+                // the knob the whole switch read as an empty pill: three of them on one page and
+                // the page looked broken.
+                val corner = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+                val trackColour = when {
+                    !enabled -> ink.copy(alpha = 0.12f)
+                    checked -> accent
+                    else -> ink.copy(alpha = 0.28f)
+                }
+                drawRoundRect(color = trackColour, cornerRadius = corner)
+                val d = (size.height - 2 * pad).coerceAtLeast(1f)
                 val cx = if (checked) size.width - pad - d / 2f else pad + d / 2f
-                val knobColour = if (enabled) accent else accent.copy(alpha = 0.35f)
+                val knobColour = when {
+                    !enabled -> ink.copy(alpha = 0.5f)
+                    checked -> onAccent
+                    else -> ink
+                }
                 drawCircle(knobColour, radius = d / 2f, center = Offset(cx, size.height / 2f))
-                // the lit edge the rest of the material has, so the knob is the same stuff
-                drawArc(
-                    color = Color.White.copy(alpha = 0.5f),
-                    startAngle = 190f,
-                    sweepAngle = 160f,
-                    useCenter = false,
-                    topLeft = Offset(cx - d / 2f, pad),
-                    size = androidx.compose.ui.geometry.Size(d, d),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
-                )
             }
         }
     }
