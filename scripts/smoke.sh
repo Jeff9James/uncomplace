@@ -413,3 +413,20 @@ else
   fi
 fi
 echo "step-aside walk done"
+
+# The grid scrolls, and the band is not a wall: the row that sits at the fold has to be able to
+# come fully into view above the band. This swipes up over the grid and then reads the app's own
+# tree twice, once for the lowest app label and once for the band's own line, so the answer is two
+# numbers rather than a judgement about a screenshot.
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 2
+adb shell input swipe 180 460 180 140 300 > /dev/null 2>&1 || true
+sleep 2
+adb exec-out screencap -p > shots/home-scrolled.png || true
+adb shell uiautomator dump --compressed /sdcard/scroll.xml > /dev/null 2>&1 || true
+adb pull /sdcard/scroll.xml shots/ui-home-scrolled.xml > /dev/null 2>&1 || true
+LOWEST="$(tr '<' '\n' < shots/ui-home-scrolled.xml 2>/dev/null | grep 'class="android.widget.TextView"' | sed -n 's/.*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,\([0-9]*\)\]".*/\1/p' | sort -n | tail -n 1)"
+BANDTOP="$(tr '<' '\n' < shots/ui-home-scrolled.xml 2>/dev/null | grep ' apps"' | sed -n 's/.*bounds="\[[0-9]*\,\([0-9]*\)\]\[.*/\1/p' | head -n 1)"
+echo "lowest label bottom: ${LOWEST:-none}" > shots/home-scroll.txt
+echo "band line top: ${BANDTOP:-none}" >> shots/home-scroll.txt
+cat shots/home-scroll.txt
