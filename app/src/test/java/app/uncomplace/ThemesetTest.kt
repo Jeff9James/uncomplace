@@ -195,11 +195,10 @@ class ThemesetSystemTest {
         assertTrue("textures: ${themes.map { it.texture.style }}", distinct { it.texture.style } >= 3)
         assertTrue("motions: ${themes.map { it.motion.profile }}", distinct { it.motion.profile } >= 3)
         assertTrue("headers: ${themes.map { it.clock.style }}", distinct { it.clock.style } >= 3)
-        // The footer used to be a third axis: some themes closed with a bare rule and some with
-        // the status line. Every theme now carries the status band, so there is nothing left to
-        // vary there. What still matters is that no theme leaves the bottom of the screen empty,
-        // and the seven assertions around this one keep the schema from becoming decoration.
-        assertTrue("footers: ${themes.map { it.footer.style }}", themes.all { it.footer.style != FooterStyle.STYLE_NONE })
+        // The footer is a per-theme decision again: a band where the theme's look is built around
+        // one, nothing where it was only a plain bar over the wallpaper. The assertion is the one
+        // this test has always made, that the nine are not nine palettes.
+        assertTrue("footers: ${themes.map { it.footer.style }}", distinct { it.footer.style } >= 2)
         assertTrue("faces: ${themes.map { it.type.family }}", distinct { it.type.family } >= 2)
         assertTrue("densities: ${themes.map { it.grid.iconSizeDp }}", distinct { it.grid.iconSizeDp } >= 3)
     }

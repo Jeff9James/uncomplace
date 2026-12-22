@@ -16,6 +16,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -51,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -74,6 +78,8 @@ import app.uncomplace.ui.theme.Motion
 import androidx.compose.foundation.isSystemInDarkTheme
 import app.uncomplace.capsule.cards.CardStrip
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 /**
  * Material You colours for the overlay, taken from the wallpaper the way the two apps this copies
@@ -128,6 +134,9 @@ fun CapsuleOverlay(
     var mirrorOpen by remember { mutableStateOf(false) }
     val callTargets = remember { CapsuleTargets(context) }
     var cardHeightPx by remember { mutableIntStateOf(0) }
+    // Where the finger has taken the island so far, in dp, on top of the saved offset. The saved
+    // value is only written on release, so a drag does not hit the settings file on every frame.
+    var dragYDp by remember { mutableFloatStateOf(0f) }
     val gapPx = with(LocalDensity.current) { 8.dp.roundToPx() }
 
     val foreground = CapsuleRuntime.foreground
@@ -231,7 +240,7 @@ fun CapsuleOverlay(
     // bottom (insetTopPx), never at zero, so the capsule can be pulled up to the camera but not under it.
     val closedTopPx = (insetTopPx +
         (CapsuleGeometry.CLOSED_GAP_DP * insetDensity.density) +
-        settings.offsetYDp * insetDensity.density)
+        (settings.offsetYDp + dragYDp) * insetDensity.density)
         .coerceAtLeast(insetTopPx.toFloat())
     val closedTopDp = (closedTopPx / insetDensity.density).dp
 
@@ -241,7 +250,21 @@ fun CapsuleOverlay(
     ) {
         // The menu is a mode: while it is open the pill's tap closes it and the other gestures
         // wait, so a swipe cannot run an action behind a panel the finger cannot see through.
-        val gestureModifier = Modifier.capsuleGestures { gesture ->
+        val gestureModifier = Modifier.capsuleGestures(
+            onHold = { haptics.play(CapsuleHapticEvent.Tap, look) },
+            onMove = { dyPx ->
+                val room = CapsuleSettings.MAX_OFFSET_DP.toFloat()
+                dragYDp = (dragYDp + dyPx / insetDensity.density)
+                    .coerceIn(-room - settings.offsetYDp, room - settings.offsetYDp)
+            },
+            onMoveEnd = {
+                if (dragYDp != 0f) {
+                    settings.updateOffsetYDp((settings.offsetYDp + dragYDp).roundToInt())
+                    dragYDp = 0f
+                    CapsuleRuntime.layoutRefresh?.invoke()
+                }
+            },
+        ) { gesture ->
             haptics.play(CapsuleHapticEvent.Tap, look)
             val action = CapsuleRules.actionFor(gesture, rule, settings.actionFor(gesture))
             when {
@@ -511,13 +534,81 @@ private fun rememberClock(ticking: Boolean): Long {
  * One touch, read once. The rules themselves live in [CapsuleGestures] so they can be tested
  * without a device; this only measures the touch.
  */
-private fun Modifier.capsuleGestures(onGesture: (CapsuleGesture) -> Unit): Modifier =
+private fun Modifier.capsuleGestures(
+    onHold: () -> Unit = {},
+    onMove: (Float) -> Unit = {},
+    onMoveEnd: () -> Unit = {},
+    onGesture: (CapsuleGesture) -> Unit,
+): Modifier =
     this
+        // A hold that turns into a drag moves the island, so this runs ahead of the tap detector and
+        // takes the touch the moment the hold lands. That is what stops the long-press action from
+        // firing when the finger was really starting a move, and the swipe detectors never see the
+        // drag either, because the changes are consumed here.
+        .pointerInput(Unit) {
+            val holdMs = viewConfiguration.longPressTimeoutMillis
+            val slop = viewConfiguration.touchSlop
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val startX = down.position.x
+                val startY = down.position.y
+                var lastY = startY
+                var moved = false
+                var early = false
+                var cancelled = false
+                // Before the hold lands this is a tap or a swipe: leave it to the detectors below.
+                withTimeoutOrNull(holdMs) {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null) {
+                            early = true
+                            break
+                        }
+                        if (!change.pressed) {
+                            early = true
+                            break
+                        }
+                        if (kotlin.math.abs(change.position.x - startX) > slop ||
+                            kotlin.math.abs(change.position.y - startY) > slop
+                        ) {
+                            early = true
+                            break
+                        }
+                        lastY = change.position.y
+                    }
+                }
+                if (early) return@awaitEachGesture
+                onHold()
+                while (true) {
+                    // The Initial pass runs from the outside in, so taking the touch here is what
+                    // keeps the tap and swipe detectors below from acting on the same finger.
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    if (change == null) {
+                        cancelled = true
+                        break
+                    }
+                    val dy = change.position.y - lastY
+                    lastY = change.position.y
+                    if (!moved &&
+                        (kotlin.math.abs(change.position.x - startX) > slop ||
+                            kotlin.math.abs(change.position.y - startY) > slop)
+                    ) {
+                        moved = true
+                    }
+                    change.consume()
+                    if (!change.pressed) break
+                    if (moved) onMove(dy)
+                }
+                // Held and let go without moving is still the long press it always was.
+                if (moved) onMoveEnd() else if (!cancelled) onGesture(CapsuleGesture.LongPress)
+            }
+        }
         .pointerInput(Unit) {
             detectTapGestures(
                 onTap = { onGesture(CapsuleGesture.Tap) },
                 onDoubleTap = { onGesture(CapsuleGesture.DoubleTap) },
-                onLongPress = { onGesture(CapsuleGesture.LongPress) },
             )
         }
         .pointerInput(Unit) {
