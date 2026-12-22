@@ -69,6 +69,9 @@ import app.uncomplace.capsule.CapsuleShape
 import app.uncomplace.capsule.CapsuleSize
 import app.uncomplace.capsule.CapsuleSettings
 import app.uncomplace.capsule.systemPrefersReducedMotion
+import app.uncomplace.ui.components.ControlChip
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlSwitch
 import kotlinx.coroutines.delay
 
 /**
