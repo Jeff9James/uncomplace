@@ -639,3 +639,8 @@ sleep 2
 adb exec-out screencap -p > shots/home-after-settings.png || true
 echo "home after settings captured"
 echo "theme walk done"
+
+# The numbers, last, on the same emulator: cold start, first frame, and dropped frames while the
+# ring is swiped open and while the drawer is flung. Nothing here can fail the smoke; it prints
+# what it saw into shots/perf.txt so two builds can be read side by side.
+sh scripts/measure.sh || echo "the measurement pass did not finish"
