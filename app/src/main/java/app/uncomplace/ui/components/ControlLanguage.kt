@@ -654,8 +654,12 @@ fun ControlSwitch(
                     else -> ink.copy(alpha = 0.28f)
                 }
                 drawRoundRect(color = trackColour, cornerRadius = corner)
-                val d = (size.height - 2 * pad).coerceAtLeast(1f)
-                val cx = if (checked) size.width - pad - d / 2f else pad + d / 2f
+                // The knob is nearly the track's height. It was sized from the rule's inset,
+                // which is meant for padding text off an edge, so the knob came out as a dot and
+                // the switch read as a coloured lozenge with a speck on it.
+                val knobPad = size.height * 0.16f
+                val d = (size.height - 2f * knobPad).coerceAtLeast(1f)
+                val cx = if (checked) size.width - knobPad - d / 2f else knobPad + d / 2f
                 val knobColour = when {
                     !enabled -> ink.copy(alpha = 0.5f)
                     checked -> onAccent
