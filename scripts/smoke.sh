@@ -373,7 +373,16 @@ else
       if [ -n "$B" ]; then
         set -- $B
         if [ "$2" -gt 60 ] && [ "$4" -lt $(( HEIGHT - 60 )) ]; then
-          echo "row is clear at [$1,$2][$3,$4] on step $m, tapping it"
+          # The row itself is not clickable: the thing that opens the dialog is the trailing
+          # button that reads "None" or "3 apps". Five walks tapped the label and nothing
+          # happened, which is correct behaviour, not a fault in the app.
+          BTN="$(tr '<' '\n' < shots/ui-aside-step.xml 2>/dev/null | grep -E 'text="(None|[0-9]+ apps?)"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+          if [ -z "$BTN" ]; then
+            echo "row is clear but no None/apps button found beside it"
+            break
+          fi
+          set -- $BTN
+          echo "row is clear on step $m, tapping the button at [$1,$2][$3,$4]"
           adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
           TAPPED="yes"
           break
