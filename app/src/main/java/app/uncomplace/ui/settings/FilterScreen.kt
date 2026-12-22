@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -43,6 +44,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSlider
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.ControlChip
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.ColorTemperature
 import app.uncomplace.filter.FilterConfig
 import app.uncomplace.filter.FilterPermissions
@@ -91,17 +97,14 @@ fun FilterScreen(onBack: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(page?.labelRes ?: R.string.filter_title)) },
-                windowInsets = bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                navigationIcon = {
-                    IconButton(onClick = { if (page != null) page = null else onBack() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            // The theme's own top bar, not Material's in a different colour.
+            ControlTopBar(
+                title = stringResource(page?.labelRes ?: R.string.filter_title),
+                backLabel = stringResource(R.string.back),
+                onBack = { if (page != null) page = null else onBack() },
+                modifier = Modifier.windowInsetsPadding(
+                    bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
             )
         },
     ) { padding ->
@@ -114,15 +117,15 @@ fun FilterScreen(onBack: () -> Unit) {
             if (page == null) {
                 FilterPage.entries.forEach { entry ->
                     item(key = entry.name) {
-                        ListItem(
+                        ControlRow(
                             modifier = Modifier.clickable { page = entry },
-                            supportingContent = {
+                            supporting = {
                                 Text(
                                     text = stringResource(entry.descRes),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             },
-                            trailingContent = {
+                            trailing = {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_chevron_right),
                                     contentDescription = null,
@@ -141,15 +144,15 @@ fun FilterScreen(onBack: () -> Unit) {
             if (page == FilterPage.FILTER) {
             item { PermissionBanner(access = Access.OVERLAY, feature = "The screen filter") }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = statusLine(config, runtime.filterActive, runtime.reason, permissions.overlay),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = config.enabled,
                             onCheckedChange = { on ->
                                 store.update { it.copy(enabled = on, manualOverride = false) }
@@ -157,13 +160,13 @@ fun FilterScreen(onBack: () -> Unit) {
                             },
                         )
                     },
-                    headlineContent = { Text(stringResource(R.string.filter_enabled)) },
+                    headline = { Text(stringResource(R.string.filter_enabled)) },
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_enabled_note)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_enabled_note)) },
+                    supporting = {
                         Text(
                             text = if (runtime.serviceRunning) {
                                 stringResource(R.string.filter_running_yes)
@@ -207,16 +210,16 @@ fun FilterScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_red_light)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_red_light)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_red_light_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = config.redLight,
                             onCheckedChange = { on -> store.update { it.copy(redLight = on) } },
                         )
@@ -247,9 +250,9 @@ fun FilterScreen(onBack: () -> Unit) {
             // Brightness, shake and pocket change how the filter behaves rather than what it looks
             // like, so they sit behind one row instead of lengthening the first read.
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showMore = !showMore },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = if (showMore) "-" else "+",
                             style = MaterialTheme.typography.labelLarge,
@@ -266,16 +269,16 @@ fun FilterScreen(onBack: () -> Unit) {
             if (showMore) {
             item { FilterSectionHeader(stringResource(R.string.filter_brightness)) }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_brightness)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_brightness)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_brightness_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = config.applyBrightness,
                             onCheckedChange = { on -> store.update { it.copy(applyBrightness = on) } },
                         )
@@ -308,16 +311,16 @@ fun FilterScreen(onBack: () -> Unit) {
 
             item { FilterSectionHeader(stringResource(R.string.section_behaviour)) }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_shake)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_shake)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_shake_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = config.shakeToDisable,
                             onCheckedChange = { on -> store.update { it.copy(shakeToDisable = on) } },
                         )
@@ -325,16 +328,16 @@ fun FilterScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_pocket)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_pocket)) },
+                    supporting = {
                         Text(
                             text = stringResource(R.string.filter_pocket_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = config.pocketMode,
                             onCheckedChange = { on -> store.update { it.copy(pocketMode = on) } },
                         )
@@ -401,7 +404,7 @@ internal fun ValueSlider(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Slider(
+        ControlSlider(
             value = value,
             onValueChange = onChange,
             valueRange = valueRange,

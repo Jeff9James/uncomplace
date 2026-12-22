@@ -1,5 +1,11 @@
 package app.uncomplace.ui.flow
 
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlSlider
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
 import app.uncomplace.ui.settings.rememberAccessGranted
@@ -53,6 +59,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.flow.ClipboardHistory
 import app.uncomplace.flow.FlowAccessibilityService
 import app.uncomplace.flow.FlowRule
@@ -92,16 +99,10 @@ fun FlowScreen(onBack: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.flow_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            ControlTopBar(
+                title = stringResource(R.string.flow_title),
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
             )
         },
     ) { padding ->
@@ -111,15 +112,15 @@ fun FlowScreen(onBack: () -> Unit) {
         ) {
             item { PermissionBanner(access = Access.OVERLAY, feature = "Action Center drawing over apps") }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.flow_master_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = store.enabled,
                             onCheckedChange = { on ->
                                 store.updateEnabled(on)
@@ -165,15 +166,15 @@ fun FlowScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.flow_clipboard_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = history.enabled,
                             onCheckedChange = history::updateEnabled,
                         )
@@ -189,16 +190,16 @@ fun FlowScreen(onBack: () -> Unit) {
                     Text(stringResource(R.string.flow_edge), style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = store.edge == "left",
-                            onClick = { store.updateEdge("left") },
-                            label = { Text(stringResource(R.string.flow_edge_left)) },
-                        )
-                        FilterChip(
-                            selected = store.edge == "right",
-                            onClick = { store.updateEdge("right") },
-                            label = { Text(stringResource(R.string.flow_edge_right)) },
-                        )
+                        ControlChip(
+                label = stringResource(R.string.flow_edge_left),
+                selected = store.edge == "left",
+                onClick = { store.updateEdge("left") },
+            )
+                        ControlChip(
+                label = stringResource(R.string.flow_edge_right),
+                selected = store.edge == "right",
+                onClick = { store.updateEdge("right") },
+            )
                     }
                 }
             }
@@ -238,38 +239,38 @@ fun FlowScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    TextButton(onClick = { recording = true }) {
+                    ControlDialogButton(onClick = { recording = true }) {
                         Text(stringResource(R.string.flow_record_gesture), maxLines = 1, softWrap = false)
                     }
-                    TextButton(onClick = { pasting = true }) {
+                    ControlDialogButton(onClick = { pasting = true }) {
                         Text(stringResource(R.string.flow_paste), maxLines = 1, softWrap = false)
                     }
-                    TextButton(onClick = {
+                    ControlDialogButton(onClick = {
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.flow_copied)
                     }) {
                         Text(stringResource(R.string.flow_copy), maxLines = 1, softWrap = false)
                     }
-                    TextButton(onClick = { showingSchema = true }) {
+                    ControlDialogButton(onClick = { showingSchema = true }) {
                         Text(stringResource(R.string.flow_schema), maxLines = 1, softWrap = false)
                     }
                 }
             }
             items(store.rules, key = { it.id }) { rule ->
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable {
                         FlowRuntime.runNow(context, rule)
                         message = context.getString(R.string.flow_ran, rule.name)
                     },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = rule.summary(),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Switch(
+                            ControlSwitch(
                                 checked = rule.enabled,
                                 onCheckedChange = { on -> store.setEnabled(rule.id, on) },
                             )
@@ -338,10 +339,10 @@ fun FlowScreen(onBack: () -> Unit) {
     }
 
     if (pasting) {
-        AlertDialog(
-            onDismissRequest = { pasting = false },
-            title = { Text(stringResource(R.string.flow_paste)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { pasting = false },
+            title = stringResource(R.string.flow_paste),
+            content = {
                 Column {
                     Text(
                         text = stringResource(R.string.flow_paste_note),
@@ -356,8 +357,8 @@ fun FlowScreen(onBack: () -> Unit) {
                     )
                 }
             },
-            confirmButton = {
-                TextButton(onClick = {
+            confirmSlot = {
+                ControlDialogButton(onClick = {
                     store.import(pasted).fold(
                         onSuccess = { rules ->
                             message = context.getString(R.string.flow_imported, rules.size)
@@ -368,17 +369,17 @@ fun FlowScreen(onBack: () -> Unit) {
                     )
                 }) { Text(stringResource(R.string.flow_import)) }
             },
-            dismissButton = {
-                TextButton(onClick = { pasting = false }) { Text(stringResource(R.string.flow_cancel)) }
+            dismissSlot = {
+                ControlDialogButton(onClick = { pasting = false }) { Text(stringResource(R.string.flow_cancel)) }
             },
         )
     }
 
     if (showingSchema) {
-        AlertDialog(
-            onDismissRequest = { showingSchema = false },
-            title = { Text(stringResource(R.string.flow_schema)) },
-            text = {
+        ControlDialogFrame(
+            onDismiss = { showingSchema = false },
+            title = stringResource(R.string.flow_schema),
+            content = {
                 OutlinedTextField(
                     value = store.schema(),
                     onValueChange = {},
@@ -387,8 +388,8 @@ fun FlowScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().height(320.dp),
                 )
             },
-            confirmButton = {
-                TextButton(onClick = {
+            confirmSlot = {
+                ControlDialogButton(onClick = {
                     clipboard.setText(AnnotatedString(store.schema()))
                     showingSchema = false
                 }) { Text(stringResource(R.string.flow_copy)) }
@@ -405,9 +406,9 @@ private fun StatusRow(
     missingText: String,
     onClick: () -> Unit,
 ) {
-    ListItem(
+    ControlRow(
         modifier = Modifier.clickable(onClick = onClick),
-        supportingContent = {
+        supporting = {
             Text(
                 text = if (granted) grantedText else missingText,
                 style = MaterialTheme.typography.bodySmall,
@@ -440,7 +441,7 @@ private fun FlowSlider(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Slider(
+        ControlSlider(
             value = value.toFloat(),
             onValueChange = { onChange(it.toInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),

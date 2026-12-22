@@ -11,7 +11,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -34,10 +38,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,12 +59,13 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.uncomplace.R
@@ -87,6 +96,10 @@ fun AppTile(
     iconSizeDp: Int = 52,
     labelLines: Int = 2,
     selected: Boolean = false,
+    /** A list flow draws the app as a row: index, icon, name beside it, a hairline under it. */
+    row: Boolean = false,
+    /** The row's number, when the theme numbers its list. -1 draws no number. */
+    index: Int = -1,
 ) {
     val haptics = LocalHapticFeedback.current
     val themeDefinition = LocalThemeDefinition.current
@@ -115,8 +128,11 @@ fun AppTile(
     // Allocated once per typography, not on every recomposition of every tile.
     // Five and six column grids get 12sp: 13sp at six columns pushes names past the cell and
     // the label truncates, which is the fault the audit measured.
-    val gridColumns = LocalThemeset.current.grid.columns
-    val labelSize = if (gridColumns >= 5) 12.sp else 13.sp
+    // One size for every app on the grid. The label used to shrink per name until the name fitted
+    // its cell, which drew a two-line name at full size next to a one-word name reduced to a
+    // hairline: the grid read as a mistake. A name that does not fit is cut with an ellipsis at the
+    // one size, which is the same treatment for every app.
+    val labelSize = GRID_LABEL_SP.sp
     val baseLabel = MaterialTheme.typography.labelLarge.copy(fontSize = labelSize)
     val labelSpec = themeset.label
     val labelStyle = remember(baseLabel, labelTreatment, labelSpec) {
@@ -145,96 +161,136 @@ fun AppTile(
     }
     // A plate behind the name is what makes a label readable on a bright wallpaper without
     // darkening the whole screen. The text flips to the ground when the plate is the ink.
+    //
+    // `tint` is the plate a photograph needs: the glass material's own tint for this part of the
+    // wallpaper, darkened until white on it clears a contrast floor. A shadow is not enough over
+    // the bright part of a wallpaper, and a plate the colour of the wallpaper is not a plate.
+    val backdrop = LocalGlassBackdrop.current
+    val tintPlate = remember(backdrop, bounds, labelSpec.plate, themeset.glass.tintSaturation) {
+        if (backdrop == null) {
+            palette.background
+        } else {
+            GlassGeometry.labelPlate(
+                GlassGeometry.averageUnder(
+                    backdrop,
+                    Rect(
+                        bounds.left.toFloat(),
+                        bounds.top.toFloat(),
+                        bounds.right.toFloat(),
+                        bounds.bottom.toFloat(),
+                    ),
+                ),
+                themeset.glass.tintSaturation,
+            )
+        }
+    }
     val labelPlateColor = when (labelSpec.plate) {
         LabelStyle.PLATE_INK -> palette.onSurface
         LabelStyle.PLATE_SURFACE -> palette.surface
+        LabelStyle.PLATE_TINT -> tintPlate
         else -> null
     }
     val labelColor = if (labelPlateColor == palette.onSurface) palette.background
     else MaterialTheme.colorScheme.onSurface
 
+    // Everything a finger can do to a tile, in one chain, so a row and a cell behave the same.
+    val tileModifier = modifier
+        .fillMaxWidth()
+        .onGloballyPositioned { coordinates ->
+            val position = coordinates.positionInWindow()
+            val size = coordinates.size
+            bounds = AndroidRect(
+                position.x.toInt(),
+                position.y.toInt(),
+                (position.x + size.width).toInt(),
+                (position.y + size.height).toInt(),
+            )
+        }
+        .graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        }
+        .clip(tileShape)
+        .then(
+            if (selected) {
+                Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+            } else {
+                Modifier
+            },
+        )
+        .combinedClickable(
+            interactionSource = interactionSource,
+            indication = ripple(color = MaterialTheme.colorScheme.onSurface),
+            onClickLabel = app.label,
+            onLongClickLabel = app.label,
+            onLongClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onLongClick()
+            },
+            onClick = { onClick(bounds) },
+        )
+
+    // A list flow: one app per row, its number, its icon, its name beside the icon, and a
+    // hairline under it. This is a different home screen from a grid of cells, not a grid with
+    // one column, because the name is read across rather than under.
+    if (row) {
+        Column(modifier = tileModifier.padding(vertical = 2.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (index >= 0) {
+                    Text(
+                        text = (index + 1).toString().padStart(2, '0'),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.width(26.dp),
+                    )
+                }
+                AppIcon(app = app, side = iconSizeDp.dp)
+                Spacer(Modifier.width(12.dp))
+                if (themeset.label.show) {
+                    Text(
+                        text = labelText,
+                        style = labelStyle.copy(
+                            shadow = if (labelSpec.shadow) {
+                                Shadow(
+                                    color = Color.Black.copy(alpha = 0.45f),
+                                    offset = Offset(0f, 1f),
+                                    blurRadius = 6f,
+                                )
+                            } else {
+                                null
+                            },
+                        ),
+                        color = labelColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+            )
+        }
+        return
+    }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { coordinates ->
-                val position = coordinates.positionInWindow()
-                val size = coordinates.size
-                bounds = AndroidRect(
-                    position.x.toInt(),
-                    position.y.toInt(),
-                    (position.x + size.width).toInt(),
-                    (position.y + size.height).toInt(),
-                )
-            }
-            .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            }
-            .clip(tileShape)
-            .then(
-                if (selected) {
-                    Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
-                } else {
-                    Modifier
-                },
-            )
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = ripple(color = MaterialTheme.colorScheme.onSurface),
-                onClickLabel = app.label,
-                onLongClickLabel = app.label,
-                onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLongClick()
-                },
-                onClick = { onClick(bounds) },
-            )
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+        modifier = tileModifier.padding(horizontal = 4.dp, vertical = 10.dp),
     ) {
         BoxWithConstraints {
             // A theme can ask for an icon wider than the cell a dense grid leaves it. An icon
             // clipped by its own cell stops being the mask's shape (a 58dp icon in a 53dp cell
             // draws as an oval), so the cell's width is the ceiling.
-            val iconSide = minOf(iconSizeDp.dp, maxWidth)
-            // Every icon is composited and masked in one place, IconComposition, with one radius
-            // and one zoom. The tile draws that bitmap and adds nothing: no second shape, no
-            // plate ring, no outline.
-            val iconStyle = themeset.icon
-            val plate = plateColorFor(iconStyle, palette)
-            val iconSidePx = with(LocalDensity.current) { iconSide.roundToPx() }
-            val composed = remember(app.icon, app.glyph, iconStyle, palette, plate, iconSidePx) {
-                IconComposition.render(
-                    source = app.icon,
-                    glyph = app.glyph,
-                    componentKey = app.componentName.flattenToString(),
-                    icon = iconStyle,
-                    palette = palette,
-                    plateColor = plate,
-                    sizePx = iconSidePx.coerceAtLeast(1),
-                )
-            }
-            Image(
-                bitmap = composed,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .size(iconSide)
-                    .clip(IconGeometry.shape(iconSide.value)),
-            )
-            if (selected) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(20.dp)
-                        .background(MaterialTheme.colorScheme.surface, CircleShape)
-                        .padding(2.dp),
-                )
-            }
+            AppIcon(app = app, side = minOf(iconSizeDp.dp, maxWidth), selected = selected)
         }
+        if (!themeset.label.show) return@Column
         Spacer(Modifier.height(themeset.grid.labelGapDp.dp))
         // A name is never broken mid-word. A theme that reserves one line gets exactly one line:
         // the label shrinks until the name fits the cell, and only if it is still too wide at the
@@ -247,8 +303,15 @@ fun AppTile(
             // ellipsis, because there is no space in it to break at and breaking inside a word
             // is what makes a launcher look broken.
             val lines = if (labelLines <= 1 || !labelText.contains(' ')) 1 else 2
-            val fittedStyle = remember(labelText, labelStyle, availableWidth, lines) {
-                fitLabelToWidth(measurer, labelText, labelStyle, availableWidth, lines)
+            // One line: one size for every app, cut with an ellipsis when it does not fit. Two
+            // lines: the name is shrunk only if a word would otherwise be split in half, which is
+            // a different fault from a grid of names at different sizes.
+            val fittedStyle = if (lines > 1) {
+                remember(labelText, labelStyle, availableWidth, lines) {
+                    fitLabelToWidth(measurer, labelText, labelStyle, availableWidth, lines)
+                }
+            } else {
+                labelStyle
             }
             Text(
                 text = labelText,
@@ -263,13 +326,39 @@ fun AppTile(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = if (labelSpec.align == "start") TextAlign.Start else TextAlign.Center,
                 modifier = Modifier
-                    .fillMaxWidth()
+                    // The plate hugs the name instead of spanning the cell, so it reads as a
+                    // caption and not as a bar. It is still bounded by the cell, which is what
+                    // gives the ellipsis something to cut against.
+                    .widthIn(max = with(LocalDensity.current) { availableWidth.toDp() })
                     .then(
                         if (labelPlateColor != null) {
                             Modifier
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .background(labelPlateColor.copy(alpha = 0.92f))
-                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                // A ground, not a chip: the same fill, with its edge blurred out,
+                                // so it sits under the name instead of framing it. The blur is
+                                // spent on the padding, so every glyph stays on fill at full
+                                // strength and the contrast the plate was chosen for is unchanged.
+                                .drawBehind {
+                                    val blur = PLATE_BLUR_DP.dp.toPx()
+                                    val paint = android.graphics.Paint(
+                                        android.graphics.Paint.ANTI_ALIAS_FLAG,
+                                    ).apply {
+                                        color = labelPlateColor.copy(alpha = PLATE_ALPHA).toArgb()
+                                        maskFilter = android.graphics.BlurMaskFilter(
+                                            blur,
+                                            android.graphics.BlurMaskFilter.Blur.NORMAL,
+                                        )
+                                    }
+                                    drawContext.canvas.nativeCanvas.drawRoundRect(
+                                        0f,
+                                        0f,
+                                        size.width,
+                                        size.height,
+                                        PLATE_RADIUS_DP.dp.toPx(),
+                                        PLATE_RADIUS_DP.dp.toPx(),
+                                        paint,
+                                    )
+                                }
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         } else {
                             Modifier
                         },
@@ -285,6 +374,124 @@ fun AppTile(
 }
 
 /**
+ * One app's icon, composited and masked once.
+ *
+ * A cell and a row draw the same icon the same way: the bitmap comes from [IconComposition] with
+ * the theme's own style, and the tile adds nothing to it, no second shape and no plate ring.
+ */
+@Composable
+private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
+    val themeset = LocalThemeset.current
+    val palette = LocalResolvedPalette.current
+    val iconStyle = themeset.icon
+    val glass = themeset.glass
+    // A glass icon is a piece of the theme's material with the app's artwork inside it, so the
+    // artwork is composed at the size it is drawn at rather than at the size of the tile.
+    val glassy = iconStyle.style == IconStyle.STYLE_GLASS && glass.draws()
+    val glyphSide = if (glassy) side * glass.glyphScale else side
+    val plate = if (glassy) null else plateColorFor(iconStyle, palette)
+    val sidePx = with(LocalDensity.current) { glyphSide.roundToPx() }
+    val composed = remember(app.icon, app.glyph, iconStyle, palette, plate, sidePx) {
+        IconComposition.render(
+            source = app.icon,
+            glyph = app.glyph,
+            componentKey = app.componentName.flattenToString(),
+            icon = iconStyle,
+            palette = palette,
+            plateColor = plate,
+            sizePx = sidePx.coerceAtLeast(1),
+        )
+    }
+    if (glassy) {
+        // The tile is the glass; the artwork sits inside it at the concentric radius, so the two
+        // read as one piece of material with one thickness. The refraction, the lit rim and the
+        // tint are drawn by the material, not by the icon.
+        LiquidGlassSurface(
+            material = glass,
+            modifier = Modifier.size(side),
+            cornerRadius = glass.cornerRadiusDp.dp,
+        ) {
+            Image(
+                bitmap = composed,
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(glyphSide)
+                    .clip(RoundedCornerShape(glass.innerRadiusDp().dp)),
+            )
+            if (selected) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(20.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .padding(2.dp),
+                )
+            }
+        }
+        return
+    }
+    Box {
+        Image(
+            bitmap = composed,
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier
+                .size(side)
+                .clip(IconGeometry.shape(side.value)),
+        )
+        if (selected) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(20.dp)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                    .padding(2.dp),
+            )
+        }
+    }
+}
+
+/**
+ * One app's artwork, masked, with none of the tile around it.
+ *
+ * This is what a dock holds: the glass sheet is the dock's, so the thing inside it is the app's own
+ * icon at the radius the sheet gives it, and no plate of its own.
+ */
+@Composable
+fun AppGlyph(app: InstalledApp, side: Dp, cornerRadius: Dp) {
+    val iconStyle = LocalThemeset.current.icon
+    val palette = LocalResolvedPalette.current
+    val sidePx = with(LocalDensity.current) { side.roundToPx() }
+    val composed = remember(app.icon, app.glyph, iconStyle, palette, sidePx) {
+        IconComposition.render(
+            source = app.icon,
+            glyph = app.glyph,
+            componentKey = app.componentName.flattenToString(),
+            icon = iconStyle,
+            palette = palette,
+            plateColor = null,
+            sizePx = sidePx.coerceAtLeast(1),
+        )
+    }
+    Image(
+        bitmap = composed,
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        modifier = Modifier
+            .size(side)
+            .clip(RoundedCornerShape(cornerRadius)),
+    )
+}
+
+/**
  * What a theme paints behind its icons: its surface, its ink, or its accent. Nothing is painted
  * for `none`, and the artwork sits straight on the ground.
  */
@@ -296,6 +503,14 @@ private fun plateColorFor(icon: IconStyle, palette: Palette): Color? = when (ico
 }
 
 private const val PRESSED_SCALE = 0.94f
+
+/** The label ground: the alpha it is drawn at, its corner radius, and how far its edge is blurred. */
+private const val PLATE_ALPHA = 0.92f
+private const val PLATE_RADIUS_DP = 10f
+private const val PLATE_BLUR_DP = 4f
+
+/** The size every app's name is set at on the grid. One size, whatever the name is. */
+private const val GRID_LABEL_SP = 12f
 
 /** The smallest a label is allowed to shrink to before it is cut with an ellipsis. */
 private const val MIN_LABEL_SP = 8f

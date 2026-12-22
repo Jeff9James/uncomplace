@@ -76,7 +76,7 @@ class ThemeRenderTest {
     fun windowsXp() = render("windows-xp")
 
     @Test
-    fun glassmorphism() = render("glassmorphism")
+    fun liquidGlass() = render("liquidGlass", file = "liquid-glass")
 
     @Test
     fun defaultTheme() = render("default")
@@ -147,7 +147,7 @@ class ThemeRenderTest {
     @Test
     fun labelsAtSixColumns() {
         val default = theme("default")
-        val glass = theme("glassmorphism")
+        val glass = theme("liquidGlass")
         composeRule.setContent {
             Column(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -190,6 +190,35 @@ class ThemeRenderTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xhdpi")
     fun instrumentLight() = render("instrument", "instrument-light")
+
+    /**
+     * Every clock style the schema allows, drawn by the code the launcher runs.
+     *
+     * Four of them set the time in the theme's face and three are drawn from tables (block cells,
+     * characters, segments). One image, one row each, so a style that draws nothing or draws over
+     * its own date is a picture rather than a theory.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h2520dp-xhdpi")
+    fun everyClockStyle() {
+        val base = theme("default")
+        val styles = listOf("large", "compact", "mono", "panel", "bitmap", "ascii", "hairline")
+        composeRule.setContent {
+            Column(modifier = Modifier.fillMaxSize()) {
+                styles.forEach { style ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        HomePreview(
+                            themeset = base.copy(clock = base.clock.copy(style = style, rule = true)),
+                            apps = SampleApps.take(4),
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/clocks-all-styles.png")
+    }
 
     private fun render(id: String, file: String = id) {
         val themeset = theme(id)

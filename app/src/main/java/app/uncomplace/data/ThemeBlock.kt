@@ -210,6 +210,7 @@ object ThemeBlocks {
         numberField(type, "type", "scale", 0.85, 1.15, parsed.type.scale.toDouble(), notes)
 
         unknownFields(grid, "grid", GRID_FIELDS, notes)
+        enumField(grid, "grid", "flow", GridStyle.FLOWS, parsed.grid.flow, notes)
         columnsField(grid, parsed.grid.columns, notes)
         numberField(grid, "grid", "iconSizeDp", 40.0, 72.0, parsed.grid.iconSizeDp, notes)
         numberField(grid, "grid", "labelLines", 1.0, 2.0, parsed.grid.labelLines, notes)
@@ -218,11 +219,17 @@ object ThemeBlocks {
         numberField(grid, "grid", "spacingDp", 0.0, 16.0, parsed.grid.columnSpacingDp, notes)
         numberField(grid, "grid", "rowSpacingDp", 0.0, 28.0, parsed.grid.rowSpacingDp, notes)
         numberField(grid, "grid", "edgePaddingDp", 0.0, 28.0, parsed.grid.edgePaddingDp, notes)
+        numberField(grid, "grid", "edgeStartDp", 0.0, 28.0, parsed.grid.startInsetDp(), notes)
+        numberField(grid, "grid", "edgeEndDp", 0.0, 28.0, parsed.grid.endInsetDp(), notes)
         numberField(grid, "grid", "labelGapDp", 0.0, 20.0, parsed.grid.labelGapDp, notes)
+        boolField(grid, "grid", "listIndex", parsed.grid.listIndex, notes)
         boolField(grid, "grid", "dots", parsed.texture.style == TextureStyle.STYLE_DOTS, notes)
 
         unknownFields(clock, "clock", CLOCK_FIELDS, notes)
         enumField(clock, "clock", "style", ClockStyle.STYLES, parsed.clock.style, notes)
+        enumField(clock, "clock", "placement", ClockStyle.PLACEMENTS, parsed.clock.placement, notes)
+        numberField(clock, "clock", "scale", 0.6, 1.6, parsed.clock.scale.toDouble(), notes)
+        enumField(clock, "clock", "plate", ClockStyle.PLATES, parsed.clock.plate, notes)
         boolField(clock, "clock", "showDate", parsed.clock.showDate, notes)
         enumField(clock, "clock", "align", ClockStyle.ALIGNS, parsed.clock.align, notes)
         boolField(clock, "clock", "rule", parsed.clock.rule, notes)
@@ -233,6 +240,7 @@ object ThemeBlocks {
 
         unknownFields(wallpaper, "wallpaper", WALLPAPER_FIELDS, notes)
         unknownFields(label, "label", LABEL_FIELDS, notes)
+        boolField(label, "label", "show", parsed.label.show, notes)
         boolField(label, "label", "shadow", parsed.label.shadow, notes)
         enumField(label, "label", "plate", LabelStyle.PLATES, parsed.label.plate, notes)
         enumField(label, "label", "align", LabelStyle.ALIGNS, parsed.label.align, notes)
@@ -442,11 +450,12 @@ object ThemeBlocks {
         "roundness", "labelStyle", "family", "weightShift", "trackingEm", "scale",
     )
     private val GRID_FIELDS = setOf(
-        "columns", "iconSizeDp", "labelLines", "tileCornerRadiusDp", "columnSpacingDp", "spacingDp",
-        "rowSpacingDp", "edgePaddingDp", "labelGapDp", "dots",
+        "flow", "columns", "iconSizeDp", "labelLines", "tileCornerRadiusDp", "columnSpacingDp",
+        "spacingDp", "rowSpacingDp", "edgePaddingDp", "edgeStartDp", "edgeEndDp", "labelGapDp",
+        "listIndex", "dots",
     )
-    private val CLOCK_FIELDS = setOf("style", "showDate", "align", "rule")
-    private val LABEL_FIELDS = setOf("shadow", "plate", "align")
+    private val CLOCK_FIELDS = setOf("style", "placement", "scale", "plate", "showDate", "align", "rule")
+    private val LABEL_FIELDS = setOf("show", "shadow", "plate", "align")
     private val FOOTER_FIELDS = setOf("style")
     private val TEXTURE_FIELDS = setOf("style", "alpha", "scaleDp")
     private val SURFACE_FIELDS = setOf("cornerRadiusDp", "scrimColor")

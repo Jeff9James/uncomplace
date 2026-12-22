@@ -39,7 +39,7 @@ class ThemesetStore(private val context: Context) {
     /** The themeset in force. Falls back to the built-in default rather than to nothing. */
     val current: Themeset
         get() = (builtIns + userThemes).firstOrNull { it.id == selectedId }
-            ?: builtIns.firstOrNull { it.id == "default" }
+            ?: builtIns.firstOrNull()
             ?: Themeset.Default
 
     fun all(): List<Themeset> = builtIns + userThemes

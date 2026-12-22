@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlSheet
 import app.uncomplace.R
 
 /**
@@ -74,7 +75,7 @@ fun WidgetPickerSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val gridState = rememberLazyStaggeredGridState()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ControlSheet(onDismiss = onDismiss) {
         if (groups.isEmpty()) {
             // The list is empty because no installed app offers a widget yet, so the one useful
             // action is to look again after one is installed.
@@ -89,7 +90,7 @@ fun WidgetPickerSheet(
                     Text(stringResource(R.string.widget_picker_empty_action))
                 }
             }
-            return@ModalBottomSheet
+            return@ControlSheet
         }
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(2),

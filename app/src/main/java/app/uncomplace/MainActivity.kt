@@ -20,6 +20,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,20 +123,31 @@ class MainActivity : ComponentActivity() {
                     onDispose { CapsuleRuntime.requestCamera = null }
                 }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
-                HomeScreen(
-                    state = state,
-                    settings = viewModel.settings,
-                    widgets = viewModel.widgets,
-                    json = viewModel.json,
-                    pie = viewModel.pie,
-                    frameStats = frameStats,
-                    onLaunch = ::launchApp,
-                    onSetAsDefault = ::requestDefaultLauncher,
-                    onOpenAppInfo = ::openAppInfo,
-                    onUninstall = ::uninstall,
-                    onBindWidget = ::requestWidgetBind,
-                    onRescan = viewModel::reload,
-                )
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                ) {
+                    HomeScreen(
+                        state = state,
+                        settings = viewModel.settings,
+                        widgets = viewModel.widgets,
+                        json = viewModel.json,
+                        pie = viewModel.pie,
+                        frameStats = frameStats,
+                        onLaunch = ::launchApp,
+                        onSetAsDefault = ::requestDefaultLauncher,
+                        onOpenAppInfo = ::openAppInfo,
+                        onUninstall = ::uninstall,
+                        onBindWidget = ::requestWidgetBind,
+                        onRescan = viewModel::reload,
+                    )
+                    // The theme's own message line, over every screen: the platform Toast could
+                    // not be themed, so nothing uses it any more.
+                    app.uncomplace.ui.components.ControlMessageHost(
+                        modifier = androidx.compose.ui.Modifier.align(
+                            androidx.compose.ui.Alignment.BottomCenter,
+                        ),
+                    )
+                }
             }
         }
         StartupTiming.awaitFirstFrame(window.decorView)

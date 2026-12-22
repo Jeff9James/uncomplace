@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -54,6 +54,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -64,6 +65,7 @@ import androidx.compose.runtime.setValue
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ripple
@@ -105,7 +107,9 @@ import app.uncomplace.json.ModOverlay
 import app.uncomplace.json.rememberJsonFacts
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.AppActionsSheet
+import app.uncomplace.ui.components.AppGlyph
 import app.uncomplace.ui.components.AppTile
+import app.uncomplace.ui.components.ThemeClock
 import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.LATTICE_ALPHA
 import app.uncomplace.ui.components.LATTICE_SPACING
@@ -117,6 +121,10 @@ import app.uncomplace.ui.panel.PanelReadoutBlock
 import app.uncomplace.ui.panel.PanelStatusLine
 import app.uncomplace.ui.panel.PanelReadings
 import app.uncomplace.ui.panel.rememberPanelReadings
+import app.uncomplace.ui.components.GlassBackdrop
+import app.uncomplace.ui.components.GlassDock
+import app.uncomplace.ui.components.LiquidGlassSurface
+import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
@@ -130,6 +138,8 @@ import app.uncomplace.ui.widgets.widgetOffersByApp
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import app.uncomplace.data.WallpaperBackdrop
@@ -140,7 +150,10 @@ import app.uncomplace.ui.widgets.rememberWidgetHost
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import app.uncomplace.data.ClockStyle
 import app.uncomplace.data.FooterStyle
+import app.uncomplace.data.GlassStyle
+import app.uncomplace.data.GridStyle
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.theme.LocalMotionTokens
 import app.uncomplace.ui.theme.LocalReducedMotion
@@ -239,8 +252,17 @@ fun HomeScreen(
     // the store is this app's own storage, and an empty one changes nothing.
     val jsonStore = json ?: remember(context) { JsonStore(context) }
     val overlay = remember(jsonStore.items) { ModOverlay.of(jsonStore.of(JsonKind.MOD)) }
-    val columns = overlay.gridColumns
-        ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) autoColumns else settings.gridColumns
+    val listFlow = themeset.grid.flow == GridStyle.FLOW_LIST
+    val columns = if (listFlow) {
+        1
+    } else {
+        overlay.gridColumns
+            ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) {
+                autoColumns
+            } else {
+                settings.gridColumns
+            }
+    }
     // The switch writes SettingsStore.wallpaperBlur and nothing used to read it, so the toggle
     // flipped a preference no code consumed. The user's switch is the first word on this, then a
     // JSON mod's override, then the theme's own default.
@@ -289,6 +311,46 @@ fun HomeScreen(
         if (reducedMotion) contentAlpha.snapTo(1f) else contentAlpha.animateTo(1f, Motion.enterSpec())
     }
 
+    // The glass material samples the wallpaper itself, so it needs the sharp capture at the size
+    // of the screen, once, and the cover transform that puts it there. A blurred copy comes along
+    // for the fallback path on devices that cannot run the shader.
+    val glass = themeset.glass
+    val screenWidthPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenWidthDp.dp.toPx()
+    }
+    val screenHeightPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenHeightDp.dp.toPx()
+    }
+    val glassBackdrop by produceState<GlassBackdrop?>(
+        initialValue = null,
+        glass.draws(),
+        screenWidthPx,
+        screenHeightPx,
+    ) {
+        if (!glass.draws()) {
+            value = null
+            return@produceState
+        }
+        val sharp = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
+        val soft = WallpaperBackdrop.get(context, screenWidthPx.toInt(), true)
+        value = if (sharp == null) {
+            null
+        } else {
+            val scale = maxOf(
+                screenWidthPx / sharp.width.coerceAtLeast(1),
+                screenHeightPx / sharp.height.coerceAtLeast(1),
+            )
+            GlassBackdrop(
+                bitmap = sharp,
+                blurred = soft,
+                scale = scale,
+                offsetX = (screenWidthPx - sharp.width * scale) / 2f,
+                offsetY = (screenHeightPx - sharp.height * scale) / 2f,
+            )
+        }
+    }
+
+    CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
     Box(modifier = Modifier.fillMaxSize()) {
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.
@@ -298,129 +360,30 @@ fun HomeScreen(
             // photograph with things on it, so the wallpaper is not behind it at all.
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         } else {
-            if (wallpaperBlur) {
+            // Glass refracts what is behind it. Blurring the wallpaper first would average away
+            // the detail the rim is meant to bend, so a glass theme draws the sharp capture and
+            // lets its own material be the only thing between the photo and the eye.
+            if (glass.draws()) {
+                SharpWallpaper()
+            } else if (wallpaperBlur) {
                 BlurredWallpaper()
             }
             WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
         }
         TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
 
+        // The header is content, not a bar.
+        //
+        // It used to be a top app bar drawn over the grid, which is why a setup card that
+        // scrolled under it was drawn on top of the clock: two things in one place. As the first
+        // item of the same list the apps are in, a header and a card cannot occupy the same
+        // pixels in any theme, and a theme can put its clock at the foot of the screen instead.
         Scaffold(
-                modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-                containerColor = Color.Transparent,
-                // Every inset is applied by hand below, so the bar and the body cannot
-                // disagree about who owns the status bar band.
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                topBar = {
-                    val timeStyle = when (themeset.clock.style) {
-                        // The theme's own face, at display size. A monospaced second family was
-                        // a silent extra typeface; the pixel theme already has its own.
-                        "mono" -> MaterialTheme.typography.displayMedium
-                        "compact" -> MaterialTheme.typography.titleLarge
-                        else -> MaterialTheme.typography.displayMedium
-                    }
-                    if (themeset.clock.style == "panel") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(
-                                    bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                                ),
-                        ) {
-                            PanelHeader(
-                                time = timeText,
-                                date = shortDateText.uppercase(),
-                                batteryPercent = readings.batteryPercent,
-                                charging = readings.charging,
-                                // The network reading is in the footer: the end of this band is
-                                // where the settings mark floats, and two things in one place is
-                                // a collision, not density.
-                                network = null,
-                            )
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                            )
-                        }
-                    } else if (themeset.clock.style == "compact") {
-                        TopAppBar(
-                            title = {
-                                // The date is a micro label beside the time, not the same size
-                                // as it: two sizes on one line read as one flat block.
-                                Row(
-                                    verticalAlignment = Alignment.Bottom,
-                                    // Clear of the settings mark, which sits at the end of the
-                                    // band above this row.
-                                    modifier = Modifier.padding(end = 56.dp),
-                                ) {
-                                    Text(
-                                        text = timeText,
-                                        style = timeStyle,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (themeset.clock.showDate) {
-                                        Text(
-                                            text = shortDateText.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                letterSpacing = 0.08.em,
-                                                // Measured 4.12:1 over a bright wallpaper on his
-                                                // own screen, under the 4.5 floor for 11sp. Full
-                                                // ink and a shadow carry it over any photo.
-                                                shadow = Shadow(
-                                                    color = Color.Black.copy(alpha = 0.6f),
-                                                    offset = Offset(0f, 1f),
-                                                    blurRadius = 6f,
-                                                ),
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
-                                        )
-                                    }
-                                }
-                            },
-                            windowInsets = bars.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                            ),
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = Color.Transparent,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(
-                                    alpha = 0.88f,
-                                ),
-                            ),
-                            scrollBehavior = scrollBehavior,
-                        )
-                    } else {
-                        LargeFlexibleTopAppBar(
-                            title = { Text(timeText, style = timeStyle) },
-                            subtitle = {
-                                // The date is a micro label, not a middle-sized line: the page
-                                // reads 96 / 11 / 13 instead of 96 / 18 / 12 with nothing in
-                                // between.
-                                if (themeset.clock.showDate) {
-                                    Text(
-                                        text = dateText.uppercase(),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            letterSpacing = 0.08.em,
-                                        ),
-                                    )
-                                }
-                            },
-                            windowInsets = bars.only(
-                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                            ),
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = Color.Transparent,
-                                scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(
-                                    alpha = 0.88f,
-                                ),
-                            ),
-                            scrollBehavior = scrollBehavior,
-                        )
-                    }
-                },
-            ) { innerPadding ->
+            containerColor = Color.Transparent,
+            // Every inset is applied by hand below, so nothing has to guess who owns the band
+            // under the status bar.
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        ) { innerPadding ->
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
@@ -558,7 +521,10 @@ fun HomeScreen(
                             EmptyRow(onRescan)
                         }
                     }
-                    items(orderedApps, key = { it.componentName.flattenToString() }) { app ->
+                    itemsIndexed(
+                        orderedApps,
+                        key = { _, app -> app.componentName.flattenToString() },
+                    ) { index, app ->
                         AppTile(
                             app = app,
                             selected = app.componentName.packageName in selection,
@@ -573,7 +539,22 @@ fun HomeScreen(
                             iconSizeDp = iconSizeDp,
                             labelLines = labelLines,
                             modifier = Modifier.animateItem(),
+                            row = listFlow,
+                            index = if (themeset.grid.listIndex) index else -1,
                         )
+                    }
+                    if (themeset.clock.placement == ClockStyle.PLACEMENT_BOTTOM) {
+                        item(key = "clock-foot", span = { GridItemSpan(maxLineSpan) }) {
+                            ThemeClock(
+                                themeset = themeset,
+                                timeText = timeText,
+                                dateText = dateText,
+                                shortDateText = shortDateText,
+                                batteryPercent = readings.batteryPercent,
+                                charging = readings.charging,
+                                modifier = Modifier.padding(top = 14.dp, end = 56.dp),
+                            )
+                        }
                     }
                     if (panel) {
                         item(key = "panel-footer", span = { GridItemSpan(maxLineSpan) }) {
@@ -762,6 +743,22 @@ fun HomeScreen(
         )
     }
 
+    // The dock is one sheet of the material, not a row of separate pills: one refraction across
+    // the whole width, with the apps inside it at the concentric radius.
+    if (glass.draws() && glass.dock && state.apps.isNotEmpty()) {
+        Box(Modifier.fillMaxSize()) {
+        GlassDock(
+            apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
+            glass = glass,
+            sheetRadiusDp = themeset.surfaces.cornerRadiusDp,
+            iconSizeDp = iconSizeDp,
+            bottomInset = navBarBottom,
+            onLaunch = onLaunch,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+        }
+    }
+
     if (selection.isNotEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             SelectionBar(
@@ -776,6 +773,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(bottom = 88.dp + navBarBottom),
             )
         }
+    }
     }
 }
 
@@ -828,6 +826,32 @@ private fun BlurredWallpaper() {
     }
     val backdrop by produceState<android.graphics.Bitmap?>(initialValue = null, widthPx) {
         value = WallpaperBackdrop.get(context, widthPx, true)
+    }
+    backdrop?.let { bitmap ->
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/**
+ * The wallpaper, sharp, drawn by the launcher.
+ *
+ * A glass theme needs the photo itself, not a blurred average of it: the bend at a glass rim is
+ * only visible where the wallpaper has an edge to bend, and a blur is the one thing that removes
+ * every edge. This is the same cached capture the blurred path uses, with the blur left off.
+ */
+@Composable
+private fun SharpWallpaper() {
+    val context = LocalContext.current
+    val widthPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenWidthDp.dp.roundToPx()
+    }
+    val backdrop by produceState<android.graphics.Bitmap?>(initialValue = null, widthPx) {
+        value = WallpaperBackdrop.get(context, widthPx, false)
     }
     backdrop?.let { bitmap ->
         Image(

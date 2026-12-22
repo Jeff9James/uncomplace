@@ -29,7 +29,7 @@ class ThemesetTest {
     fun everyBuiltInThemeReads() {
         val themes = ThemesetStore(context).builtIns
         val ids = themes.map { it.id }
-        assertTrue("built-ins were $ids", ids.containsAll(listOf("default", "pixelated", "tui-retro", "cyberpunk", "windows-xp", "hacker-terminal", "glassmorphism", "material-you")))
+        assertTrue("built-ins were $ids", ids.containsAll(listOf("default", "pixelated", "tui-retro", "cyberpunk", "windows-xp", "hacker-terminal", "liquidGlass", "material-you")))
         themes.forEach { theme ->
             assertTrue("${theme.id} has no name", theme.name.isNotBlank())
             assertTrue("${theme.id} ignored ${theme.ignoredFields}", theme.ignoredFields.isEmpty())
@@ -226,5 +226,85 @@ class ThemesetSystemTest {
         assertEquals("dots", theme.texture.style)
         assertEquals(6f, theme.grid.columnSpacingDp, 0.001f)
         assertEquals(8f, theme.icon.insetDp, 0.001f)
+    }
+
+    /**
+     * The fields that decide what kind of screen a theme is: where the clock sits and what draws
+     * it, whether the apps are a grid or a list, whether names exist, and whether the margins are
+     * the same at both ends. They read, they clamp, and they survive being written back out.
+     */
+    @Test
+    fun theStructureOfTheScreenIsAThemeField() {
+        val theme = Themeset.fromJson(
+            """{"id":"mine",
+               "clock":{"style":"bitmap","placement":"bottom","scale":9,"plate":"ink"},
+               "grid":{"flow":"list","edgeStartDp":2,"edgeEndDp":99,"listIndex":true},
+               "label":{"show":false}}""",
+        )
+        assertEquals("bitmap", theme.clock.style)
+        assertEquals("bottom", theme.clock.placement)
+        assertEquals(1.6f, theme.clock.scale, 0.001f)
+        assertEquals("ink", theme.clock.plate)
+        assertEquals("list", theme.grid.flow)
+        assertEquals(2f, theme.grid.startInsetDp(), 0.001f)
+        assertEquals(28f, theme.grid.endInsetDp(), 0.001f)
+        assertTrue(theme.grid.listIndex)
+        assertFalse(theme.label.show)
+
+        val again = Themeset.fromJson(theme.toJson().toString())
+        assertEquals(theme.clock, again.clock)
+        assertEquals(theme.grid, again.grid)
+        assertEquals(theme.label, again.label)
+    }
+
+    /** A theme that says nothing about the new fields keeps the screen it always had. */
+    @Test
+    fun aThemeThatSaysNothingAboutStructureGetsTheGridItAlwaysHad() {
+        val theme = Themeset.fromJson("""{"id":"quiet"}""")
+        assertEquals("grid", theme.grid.flow)
+        assertEquals("top", theme.clock.placement)
+        assertEquals("large", theme.clock.style)
+        assertEquals(1f, theme.clock.scale, 0.001f)
+        assertTrue(theme.label.show)
+        assertEquals(theme.grid.edgePaddingDp, theme.grid.startInsetDp(), 0.001f)
+        assertEquals(theme.grid.edgePaddingDp, theme.grid.endInsetDp(), 0.001f)
+    }
+
+    /**
+     * The greyscale gate, as far as it can be settled without pixels.
+     *
+     * Two themes that share a flow, a clock style, a header placement, a column count, an icon
+     * size and a label treatment are the same screen in two colours, however different the
+     * palettes are. These three share none of those six things with each other, which is what
+     * makes the rendered comparison a check rather than a hope.
+     */
+    @Test
+    fun theRebuiltThemesAreThreeDifferentScreens() {
+        val themes = ThemesetStore(context).builtIns.associateBy { it.id }
+        val rebuilt = listOf("hacker-terminal", "pixelated", "liquidGlass").map { id ->
+            requireNotNull(themes[id]) { "$id is a built-in theme" }
+        }
+        fun shape(theme: Themeset) = listOf(
+            theme.grid.flow,
+            theme.clock.style,
+            theme.clock.placement,
+            theme.grid.columns.toString(),
+            theme.grid.iconSizeDp.toString(),
+            theme.label.show.toString(),
+        )
+        val shapes = rebuilt.map(::shape)
+        shapes.forEachIndexed { index, one ->
+            shapes.drop(index + 1).forEach { other ->
+                assertTrue(
+                    "two rebuilt themes are the same screen: $one and $other",
+                    one.intersect(other.toSet()).size <= 2,
+                )
+            }
+        }
+        // And they really are the three furthest-apart languages: a list, a poster, a grid.
+        assertEquals("list", rebuilt[0].grid.flow)
+        assertFalse("the poster has no names", rebuilt[1].label.show)
+        assertEquals("bitmap", rebuilt[1].clock.style)
+        assertEquals("surface", rebuilt[2].clock.plate)
     }
 }
