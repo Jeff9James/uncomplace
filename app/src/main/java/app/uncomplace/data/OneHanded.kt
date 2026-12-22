@@ -348,6 +348,16 @@ data class OneHandedSetup(
     val speedMs: Int = 180,
     /** 0 off, 1 opens with a tick, 2 also ticks on each slice, 3 also on the choice. */
     val haptic: Int = 2,
+
+    /**
+     * How strong the tick is, as a percentage of the phone's own maximum.
+     *
+     * The four types above decide *when* the ring ticks; this decides how hard. It is a real
+     * amplitude handed to the vibrator, not one of the system's three fixed effects, so it works
+     * on the phones that expose amplitude control and falls back to the system's own feedback on
+     * the ones that do not.
+     */
+    val hapticAmplitude: Int = 60,
     val sound: Boolean = true,
     val theme: OneHandedTheme = OneHandedTheme.TONAL,
 
@@ -409,6 +419,7 @@ data class OneHandedSetup(
                 .put("gapDeg", gapDeg)
                 .put("speedMs", speedMs)
                 .put("haptic", haptic)
+                .put("hapticAmplitude", hapticAmplitude)
                 .put("sound", sound)
                 .put("theme", theme.id)
                 .put("ringTheme", ringTheme.id)
@@ -449,7 +460,9 @@ data class OneHandedSetup(
               "look": {
                 "sizeDp": "160-320", "holeDp": "40-120, smaller than half the size",
                 "gapDeg": "0-12", "speedMs": "0-400, 0 is instant",
-                "haptic": "0-3", "sound": true,
+                "haptic": "0-3, when the ring ticks",
+                "hapticAmplitude": "1-100, how hard it ticks",
+                "sound": true,
                 "theme": "tonal | amoled | custom", "color": "ARGB int, custom only",
                 "ringTheme": "expressive | glass | monolith | retro, the ring's form"
               },
@@ -580,6 +593,8 @@ data class OneHandedSetup(
                 gapDeg = (look?.optInt("gapDeg") ?: fallback.gapDeg).coerceIn(0, 12),
                 speedMs = (look?.optInt("speedMs") ?: fallback.speedMs).coerceIn(0, 400),
                 haptic = (look?.optInt("haptic") ?: fallback.haptic).coerceIn(0, 3),
+                hapticAmplitude = (look?.optInt("hapticAmplitude") ?: fallback.hapticAmplitude)
+                    .coerceIn(0, 100),
                 sound = look?.optBoolean("sound") ?: fallback.sound,
                 theme = OneHandedTheme.entries.firstOrNull { it.id == look?.optString("theme") }
                     ?: fallback.theme,

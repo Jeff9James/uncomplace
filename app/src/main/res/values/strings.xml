@@ -380,6 +380,7 @@
     <string name="pie_ring_speed_instant">Instant</string>
     <string name="pie_ring_haptics">Haptics</string>
     <string name="pie_haptic_off">Off</string>
+    <string name="pie_haptic_strength">How hard it ticks</string>
     <string name="pie_ring_sound_toggle">Soft sounds</string>
     <string name="pie_ring_sound_note">A quiet tick as the ring opens and moves between slices.</string>
     <string name="pie_ring_theme">Look</string>

@@ -89,6 +89,7 @@ import app.uncomplace.data.OneHandedTheme
 import app.uncomplace.data.OneHandedTile
 import app.uncomplace.onehanded.OneHandedCatalog
 import app.uncomplace.onehanded.OneHandedGeometry
+import app.uncomplace.onehanded.OneHandedHaptics
 import app.uncomplace.onehanded.OneHandedGroup
 import app.uncomplace.onehanded.OneHandedEvent
 import app.uncomplace.onehanded.OneHandedLive
@@ -273,7 +274,12 @@ fun OneHandedLayer(
     val liveHold by rememberUpdatedState(holdReady)
 
     fun haptic(level: Int) {
-        if (setup.haptic >= level) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (setup.haptic < level) return
+        // The vibrator at the person's own strength, and the system's own feedback when the phone
+        // will not give an amplitude: a tick that silently stops is worse than a coarser one.
+        if (!OneHandedHaptics.tick(context, setup.hapticAmplitude, level)) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
     }
 
     /**

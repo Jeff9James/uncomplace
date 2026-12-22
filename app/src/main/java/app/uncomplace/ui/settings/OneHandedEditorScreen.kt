@@ -395,6 +395,16 @@ fun OneHandedEditorScreen(
                 )
             }
             item {
+                SliderRow(
+                    label = stringResource(R.string.pie_haptic_strength),
+                    value = "${setup.hapticAmplitude}%",
+                    position = setup.hapticAmplitude.toFloat(),
+                    range = 0f..100f,
+                    steps = 9,
+                    onChange = { value -> store.edit { it.copy(hapticAmplitude = value.toInt()) } },
+                )
+            }
+            item {
                 ListItem(
                     supportingContent = {
                         Text(
