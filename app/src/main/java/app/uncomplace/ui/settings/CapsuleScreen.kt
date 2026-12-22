@@ -56,6 +56,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.permissions.Access
 import app.uncomplace.capsule.CapsuleAction
 import app.uncomplace.capsule.CapsuleAppRules
