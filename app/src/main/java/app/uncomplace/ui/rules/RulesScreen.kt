@@ -1,5 +1,10 @@
 package app.uncomplace.ui.rules
 
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
 import android.content.Intent
@@ -52,6 +57,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.withContext
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
 import app.uncomplace.notify.RuleService
@@ -93,17 +99,11 @@ fun RulesScreen(onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.rules_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
-                actions = {
+            ControlTopBar(
+                title = stringResource(R.string.rules_title),
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
+            ) {
                     IconButton(onClick = { showJson = true }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_info),
@@ -120,8 +120,7 @@ fun RulesScreen(onBack: () -> Unit) {
                             contentDescription = stringResource(R.string.rules_add),
                         )
                     }
-                },
-            )
+            }
         },
     ) { padding ->
         LazyColumn(
@@ -149,7 +148,7 @@ fun RulesScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = 4.dp),
                         )
-                        TextButton(
+                        ControlDialogButton(
                             onClick = {
                                 // Android's own page: the switch that lets this app see
                                 // notifications cannot be flipped from inside the app.
@@ -167,20 +166,20 @@ fun RulesScreen(onBack: () -> Unit) {
             }
 
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_mute_mode)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_mute_mode)) },
+                    supporting = {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = store.muteMode != RuleStore.MUTE_HIGH,
-                                onClick = { store.updateMuteMode(RuleStore.MUTE_DEFAULT) },
-                                label = { Text(stringResource(R.string.rules_mute_default)) },
-                            )
-                            FilterChip(
-                                selected = store.muteMode == RuleStore.MUTE_HIGH,
-                                onClick = { store.updateMuteMode(RuleStore.MUTE_HIGH) },
-                                label = { Text(stringResource(R.string.rules_mute_high)) },
-                            )
+                            ControlChip(
+                label = stringResource(R.string.rules_mute_default),
+                selected = store.muteMode != RuleStore.MUTE_HIGH,
+                onClick = { store.updateMuteMode(RuleStore.MUTE_DEFAULT) },
+            )
+                            ControlChip(
+                label = stringResource(R.string.rules_mute_high),
+                selected = store.muteMode == RuleStore.MUTE_HIGH,
+                onClick = { store.updateMuteMode(RuleStore.MUTE_HIGH) },
+            )
                         }
                     },
                 )
@@ -188,9 +187,9 @@ fun RulesScreen(onBack: () -> Unit) {
 
             item {
                 // The first rule anyone wants, in one tap: this app, ten minutes, then off.
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_quick_mute)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_quick_mute)) },
+                    supporting = {
                         Text(
                             stringResource(R.string.rules_quick_mute_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -204,22 +203,22 @@ fun RulesScreen(onBack: () -> Unit) {
 
             if (store.rules.isEmpty()) {
                 item {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.rules_empty)) },
+                    ControlRow(
+                        headline = { Text(stringResource(R.string.rules_empty)) },
                     )
                 }
             }
 
             items(store.rules, key = { it.id }) { rule ->
-                ListItem(
-                    headlineContent = { Text(rule.name) },
-                    supportingContent = { Text(summary(rule), style = MaterialTheme.typography.bodySmall) },
-                    trailingContent = {
+                ControlRow(
+                    headline = { Text(rule.name) },
+                    supporting = { Text(summary(rule), style = MaterialTheme.typography.bodySmall) },
+                    trailing = {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            TextButton(onClick = { editing = rule }) {
+                            ControlDialogButton(onClick = { editing = rule }) {
                                 Text(stringResource(R.string.rules_json))
                             }
-                            Switch(
+                            ControlSwitch(
                                 checked = rule.isOn(System.currentTimeMillis()),
                                 onCheckedChange = { on -> store.setEnabled(rule.id, on) },
                             )
@@ -231,9 +230,9 @@ fun RulesScreen(onBack: () -> Unit) {
             }
 
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_activity)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_activity)) },
+                    supporting = {
                         Text(
                             if (store.skipped.isEmpty()) {
                                 stringResource(R.string.rules_activity_empty)
@@ -248,9 +247,9 @@ fun RulesScreen(onBack: () -> Unit) {
             }
 
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.rules_history)) },
-                    supportingContent = {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.rules_history)) },
+                    supporting = {
                         Text(
                             if (store.history.isEmpty()) {
                                 stringResource(R.string.rules_history_empty)
@@ -265,7 +264,7 @@ fun RulesScreen(onBack: () -> Unit) {
             }
             if (store.history.isNotEmpty()) {
                 item {
-                    TextButton(
+                    ControlDialogButton(
                         onClick = { showHistory = true },
                         modifier = Modifier.padding(horizontal = 16.dp),
                     ) {
@@ -281,20 +280,20 @@ fun RulesScreen(onBack: () -> Unit) {
         LaunchedEffect(Unit) {
             apps = withContext(Dispatchers.IO) { LauncherRepository(context).loadApps() }
         }
-        AlertDialog(
-            onDismissRequest = { showAppPicker = false },
-            confirmButton = {
-                TextButton(onClick = { showAppPicker = false }) {
+        ControlDialogFrame(
+            onDismiss = { showAppPicker = false },
+            confirmSlot = {
+                ControlDialogButton(onClick = { showAppPicker = false }) {
                     Text(stringResource(R.string.rules_cancel))
                 }
             },
-            title = { Text(stringResource(R.string.rules_quick_mute)) },
-            text = {
+            title = stringResource(R.string.rules_quick_mute),
+            content = {
                 Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     apps.forEach { app ->
-                        ListItem(
-                            headlineContent = { Text(app.label) },
-                            supportingContent = {
+                        ControlRow(
+                            headline = { Text(app.label) },
+                            supporting = {
                                 Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                             },
                             modifier = Modifier.fillMaxWidth().clickable {
@@ -343,20 +342,20 @@ fun RulesScreen(onBack: () -> Unit) {
 
     if (showActivity) {
         val clockFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-        AlertDialog(
-            onDismissRequest = { showActivity = false },
-            confirmButton = {
-                TextButton(onClick = { store.clearSkipped(); showActivity = false }) {
+        ControlDialogFrame(
+            onDismiss = { showActivity = false },
+            confirmSlot = {
+                ControlDialogButton(onClick = { store.clearSkipped(); showActivity = false }) {
                     Text(stringResource(R.string.rules_clear_history))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showActivity = false }) {
+            dismissSlot = {
+                ControlDialogButton(onClick = { showActivity = false }) {
                     Text(stringResource(R.string.rules_cancel))
                 }
             },
-            title = { Text(stringResource(R.string.rules_activity)) },
-            text = {
+            title = stringResource(R.string.rules_activity),
+            content = {
                 Column(
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 ) {
@@ -374,20 +373,20 @@ fun RulesScreen(onBack: () -> Unit) {
     }
 
     if (showHistory) {
-        AlertDialog(
-            onDismissRequest = { showHistory = false },
-            confirmButton = {
-                TextButton(onClick = { store.clearHistory(); showHistory = false }) {
+        ControlDialogFrame(
+            onDismiss = { showHistory = false },
+            confirmSlot = {
+                ControlDialogButton(onClick = { store.clearHistory(); showHistory = false }) {
                     Text(stringResource(R.string.rules_clear_history))
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showHistory = false }) {
+            dismissSlot = {
+                ControlDialogButton(onClick = { showHistory = false }) {
                     Text(stringResource(R.string.rules_cancel))
                 }
             },
-            title = { Text(stringResource(R.string.rules_history)) },
-            text = {
+            title = stringResource(R.string.rules_history),
+            content = {
                 Column(
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 ) {
@@ -439,14 +438,14 @@ private fun RuleEditorDialog(
     var json by remember { mutableStateOf(RuleJson.ruleTo(rule).toString(2)) }
     var jsonError by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        confirmSlot = {
+            ControlDialogButton(onClick = {
                 val fromJson = runCatching { RuleJson.rulesFrom(json).firstOrNull() }.getOrNull()
                 if (fromJson == null) {
                     jsonError = "That is not a rule"
-                    return@TextButton
+                    return@ControlDialogButton
                 }
                 onSave(
                     fromJson.copy(
@@ -468,14 +467,14 @@ private fun RuleEditorDialog(
                 Text(stringResource(R.string.rules_save))
             }
         },
-        dismissButton = {
+        dismissSlot = {
             Row {
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.rules_delete)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) }
+                ControlDialogButton(onClick = onDelete) { Text(stringResource(R.string.rules_delete)) }
+                ControlDialogButton(onClick = onDismiss) { Text(stringResource(R.string.rules_cancel)) }
             }
         },
-        title = { Text(rule.name) },
-        text = {
+        title = rule.name,
+        content = {
             Column(
                 modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -512,13 +511,13 @@ private fun RuleEditorDialog(
                     ActionType.entries.chunked(3).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { type ->
-                                FilterChip(
-                                    selected = type in actions,
-                                    onClick = {
+                                ControlChip(
+                label = type.json,
+                selected = type in actions,
+                onClick = {
                                         actions = if (type in actions) actions - type else actions + type
                                     },
-                                    label = { Text(type.json, style = MaterialTheme.typography.labelSmall) },
-                                )
+            )
                             }
                         }
                     }
@@ -548,27 +547,27 @@ private fun JsonDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var showSchema by remember { mutableStateOf(false) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        confirmSlot = {
+            ControlDialogButton(onClick = {
                 if (onImport(text)) onDismiss() else error = "That JSON has no rules in it"
             }) {
                 Text(stringResource(R.string.rules_import))
             }
         },
-        dismissButton = {
+        dismissSlot = {
             Row {
-                TextButton(onClick = { onCopy(text) }) {
+                ControlDialogButton(onClick = { onCopy(text) }) {
                     Text(if (copied) "Copied" else stringResource(R.string.rules_export))
                 }
-                TextButton(onClick = { showSchema = !showSchema }) {
+                ControlDialogButton(onClick = { showSchema = !showSchema }) {
                     Text(stringResource(R.string.rules_schema))
                 }
             }
         },
-        title = { Text(stringResource(R.string.rules_json)) },
-        text = {
+        title = stringResource(R.string.rules_json),
+        content = {
             Column(modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
                 if (showSchema) {
                     Text(schema, style = MaterialTheme.typography.bodySmall)

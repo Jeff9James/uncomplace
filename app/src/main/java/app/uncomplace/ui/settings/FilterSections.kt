@@ -28,7 +28,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.FilterConfig
 import app.uncomplace.filter.FilterPermissions
 import app.uncomplace.filter.FilterRuntimeState
@@ -132,6 +134,7 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
+<<<<<<< HEAD
         FilterSectionHeader(stringResource(R.string.filter_veil_clock))
         ChipRow(
             options = listOf(
@@ -162,22 +165,29 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
             trailingContent = {
                 Switch(
                     checked = veil.swipeToUnlock,
+=======
+        ControlRow(
+            headline = { Text(stringResource(R.string.filter_veil_clock)) },
+            trailing = {
+                ControlSwitch(
+                    checked = veil.showClock,
+>>>>>>> origin/themeset-rebuild2
                     onCheckedChange = { on ->
                         store.update { it.copy(veil = it.veil.copy(swipeToUnlock = on)) }
                     },
                 )
             },
         )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.filter_veil_unlock)) },
-            supportingContent = {
+        ControlRow(
+            headline = { Text(stringResource(R.string.filter_veil_unlock)) },
+            supporting = {
                 Text(
                     text = stringResource(R.string.filter_veil_unlock_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
-            trailingContent = {
-                Switch(
+            trailing = {
+                ControlSwitch(
                     checked = veil.requireUnlock,
                     onCheckedChange = { on ->
                         store.update { it.copy(veil = it.veil.copy(requireUnlock = on)) }
@@ -185,16 +195,16 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
                 )
             },
         )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.filter_veil_button)) },
-            supportingContent = {
+        ControlRow(
+            headline = { Text(stringResource(R.string.filter_veil_button)) },
+            supporting = {
                 Text(
                     text = stringResource(R.string.filter_veil_bubble_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
-            trailingContent = {
-                Switch(
+            trailing = {
+                ControlSwitch(
                     checked = veil.floatingButton,
                     onCheckedChange = { on ->
                         store.update { it.copy(veil = it.veil.copy(floatingButton = on)) }

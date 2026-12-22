@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.uncomplace.data.Control
+import app.uncomplace.ui.components.ControlSurface
+import app.uncomplace.ui.components.ControlText
 
 /**
  * A row of choice chips that never squeezes one of them.
@@ -41,18 +43,20 @@ fun ChipRow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { (id, label) ->
-            FilterChip(
-                selected = multiSelected?.contains(id) ?: (id == selected),
-                onClick = { if (onToggle != null) onToggle(id) else onSelect(id) },
-                label = {
-                    Text(
-                        text = label,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            // A chip is a control the theme has a rule for: a glass pod, a bracketed terminal
+            // option, or a printed block. The row does not decide that, the theme does.
+            ControlSurface(
+                control = Control.SEGMENTED_CHIPS,
+                modifier = Modifier.clickable {
+                    if (onToggle != null) onToggle(id) else onSelect(id)
                 },
-            )
+            ) {
+                ControlText(
+                    control = Control.SEGMENTED_CHIPS,
+                    text = label,
+                    modifier = Modifier,
+                )
+            }
         }
     }
 }

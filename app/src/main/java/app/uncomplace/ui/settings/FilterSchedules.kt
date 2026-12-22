@@ -28,7 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.FilterConfig
 import app.uncomplace.filter.FilterSchedule
 import app.uncomplace.filter.FilterService
@@ -76,23 +81,23 @@ internal fun FilterSchedulesSection(
         }
 
         schedules.forEach { schedule ->
-            ListItem(
+            ControlRow(
                 modifier = Modifier.clickable { editing = schedule },
-                headlineContent = {
+                headline = {
                     Text(
                         text = windowLabel(schedule, sunriseMinute, sunsetMinute),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 },
-                supportingContent = {
+                supporting = {
                     Text(
                         text = daysLabel(schedule.days),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 },
-                trailingContent = {
+                trailing = {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Switch(
+                        ControlSwitch(
                             checked = schedule.enabled,
                             onCheckedChange = { on ->
                                 store.update { config ->
@@ -179,32 +184,32 @@ private fun ScheduleEditorDialog(
 ) {
     var draft by remember(initial.id) { mutableStateOf(initial) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.filter_schedules)) },
-        confirmButton = {
-            TextButton(onClick = { onSave(draft) }) {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.filter_schedules),
+        confirmSlot = {
+            ControlDialogButton(onClick = { onSave(draft) }) {
                 Text(stringResource(R.string.filter_done))
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
+        dismissSlot = {
+            ControlDialogButton(onClick = onDismiss) {
                 Text(stringResource(R.string.filter_cancel))
             }
         },
-        text = {
+        content = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = draft.kind == ScheduleKind.CLOCK,
-                        onClick = { draft = draft.copy(kind = ScheduleKind.CLOCK) },
-                        label = { Text(stringResource(R.string.filter_schedule_clock)) },
-                    )
-                    FilterChip(
-                        selected = draft.kind == ScheduleKind.SUN,
-                        onClick = { draft = draft.copy(kind = ScheduleKind.SUN) },
-                        label = { Text(stringResource(R.string.filter_schedule_sun)) },
-                    )
+                    ControlChip(
+                label = stringResource(R.string.filter_schedule_clock),
+                selected = draft.kind == ScheduleKind.CLOCK,
+                onClick = { draft = draft.copy(kind = ScheduleKind.CLOCK) },
+            )
+                    ControlChip(
+                label = stringResource(R.string.filter_schedule_sun),
+                selected = draft.kind == ScheduleKind.SUN,
+                onClick = { draft = draft.copy(kind = ScheduleKind.SUN) },
+            )
                 }
 
                 if (draft.kind == ScheduleKind.CLOCK) {
@@ -299,9 +304,10 @@ private fun ScheduleEditorDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     DayOfWeek.entries.forEach { day ->
                         val bit = 1 shl (day.value - 1)
-                        FilterChip(
-                            selected = (draft.days and bit) != 0,
-                            onClick = {
+                        ControlChip(
+                label = day.name.take(1),
+                selected = (draft.days and bit) != 0,
+                onClick = {
                                 val days = if ((draft.days and bit) != 0) {
                                     draft.days and bit.inv()
                                 } else {
@@ -309,12 +315,11 @@ private fun ScheduleEditorDialog(
                                 }
                                 draft = draft.copy(days = days and FilterConfig.EVERY_DAY)
                             },
-                            label = { Text(day.name.take(1)) },
-                        )
+            )
                     }
                 }
 
-                TextButton(onClick = onDelete) {
+                ControlDialogButton(onClick = onDelete) {
                     Text(stringResource(R.string.filter_delete))
                 }
             }

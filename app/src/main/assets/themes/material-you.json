@@ -2,16 +2,426 @@
   "schemaVersion": 2,
   "id": "material-you",
   "name": "Material You",
-  "icon": { "shape": "squircle", "roundness": 4, "insetDp": 4, "style": "plain", "tint": false, "plate": "surface", "plateCornerRadiusDp": 0, "shadow": false },
-  "palette": { "mode": "dynamic" },
-  "type": { "family": "allo", "roundness": 60, "labelStyle": "normal", "weightShift": 0, "trackingEm": 0, "scale": 1 },
-  "grid": { "columns": 0, "iconSizeDp": 52, "labelLines": 2, "tileCornerRadiusDp": 26, "columnSpacingDp": 4, "rowSpacingDp": 4, "edgePaddingDp": 12, "labelGapDp": 7 },
-  "clock": { "style": "large", "showDate": true, "align": "start", "rule": false },
-  "label": { "shadow": true, "plate": "none", "align": "center" },
-  "footer": { "style": "none" },
-  "texture": {"style": "dots", "alpha": 0.05, "scaleDp": 3},
-  "surfaces": { "cornerRadiusDp": 20, "scrimColor": "#000000" },
-  "widgets": { "cornerRadiusDp": 16, "showStackDots": true },
-  "wallpaper": { "blur": true, "solid": false, "scrim": 0.35 },
-  "motion": { "profile": "springy", "pressScale": 0.93 }
+  "icon": {
+    "shape": "squircle",
+    "roundness": 4,
+    "insetDp": 4,
+    "style": "plain",
+    "tint": false,
+    "plate": "surface",
+    "plateCornerRadiusDp": 0,
+    "shadow": false
+  },
+  "palette": {
+    "mode": "dynamic"
+  },
+  "type": {
+    "family": "allo",
+    "roundness": 60,
+    "labelStyle": "normal",
+    "weightShift": 0,
+    "trackingEm": 0,
+    "scale": 1,
+    "ramp": {
+      "display": 96,
+      "title": 18,
+      "sheetTitle": 18,
+      "search": 14,
+      "row": 14,
+      "body": 14,
+      "label": 12,
+      "caption": 11,
+      "section": 11,
+      "state": 12
+    }
+  },
+  "grid": {
+    "columns": 0,
+    "iconSizeDp": 52,
+    "labelLines": 2,
+    "tileCornerRadiusDp": 26,
+    "columnSpacingDp": 4,
+    "rowSpacingDp": 4,
+    "edgePaddingDp": 12,
+    "labelGapDp": 7
+  },
+  "clock": {
+    "style": "large",
+    "showDate": true,
+    "align": "start",
+    "rule": false
+  },
+  "label": {
+    "shadow": true,
+    "plate": "none",
+    "align": "center"
+  },
+  "footer": {
+    "style": "status"
+  },
+  "texture": {
+    "style": "dots",
+    "alpha": 0.05,
+    "scaleDp": 3
+  },
+  "surfaces": {
+    "cornerRadiusDp": 20,
+    "scrimColor": "#000000"
+  },
+  "widgets": {
+    "cornerRadiusDp": 16,
+    "showStackDots": true
+  },
+  "wallpaper": {
+    "blur": true,
+    "solid": false,
+    "scrim": 0.35
+  },
+  "motion": {
+    "profile": "springy",
+    "pressScale": 0.93
+  },
+  "controls": {
+    "default": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 72,
+      "insetDp": 16,
+      "type": "body"
+    },
+    "topBar": {
+      "surface": "panel",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 56,
+      "insetDp": 16,
+      "type": "title"
+    },
+    "searchField": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "capsule",
+      "radiusDp": 22,
+      "heightDp": 44,
+      "insetDp": 16,
+      "type": "search"
+    },
+    "settingsHubRow": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 60,
+      "insetDp": 16,
+      "type": "title"
+    },
+    "settingsRow": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 72,
+      "insetDp": 16,
+      "type": "body"
+    },
+    "toggle": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 16,
+      "heightDp": 32,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "sliderRail": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 4,
+      "heightDp": 8,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "sliderKnob": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 12,
+      "heightDp": 24,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "segmentedChips": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "capsule",
+      "radiusDp": 22,
+      "heightDp": 34,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "primaryButton": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "accent",
+      "shape": "capsule",
+      "radiusDp": 22,
+      "heightDp": 48,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "secondaryButton": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "surface",
+      "shape": "capsule",
+      "radiusDp": 22,
+      "heightDp": 48,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "banner": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 80,
+      "insetDp": 16,
+      "type": "body"
+    },
+    "dialog": {
+      "surface": "panel",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "hard",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 24,
+      "heightDp": 0,
+      "insetDp": 16,
+      "type": "title"
+    },
+    "sheet": {
+      "surface": "panel",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "hard",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 26,
+      "heightDp": 0,
+      "insetDp": 16,
+      "type": "sheetTitle"
+    },
+    "dock": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "capsule",
+      "radiusDp": 28,
+      "heightDp": 76,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "appTile": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 26,
+      "heightDp": 58,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "appLabel": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 8,
+      "heightDp": 0,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "clock": {
+      "surface": "none",
+      "edge": "none",
+      "light": "none",
+      "shadow": "none",
+      "tint": "none",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 0,
+      "type": "display"
+    },
+    "drawerRow": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 52,
+      "insetDp": 16,
+      "type": "row"
+    },
+    "iconButton": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 24,
+      "heightDp": 56,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "permissionRow": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 82,
+      "insetDp": 16,
+      "type": "body"
+    },
+    "rowAction": {
+      "surface": "panel",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 16,
+      "heightDp": 32,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "toast": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 44,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "footerBand": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 40,
+      "insetDp": 16,
+      "type": "section"
+    },
+    "oneHandedLayer": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 0,
+      "insetDp": 16,
+      "type": "title"
+    },
+    "oneHandedRing": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 220,
+      "insetDp": 16,
+      "type": "label"
+    },
+    "liveBlock": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 96,
+      "insetDp": 16,
+      "type": "body"
+    },
+    "appLabelSecondLine": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "rounded",
+      "radiusDp": 20,
+      "heightDp": 0,
+      "insetDp": 16,
+      "type": "caption"
+    },
+    "modal": {
+      "scrim": "veil",
+      "amount": 0.35,
+      "note": "Material You: the page goes soft rather than dark, because a dynamic palette cannot assume a dark ground"
+    }
+  }
 }

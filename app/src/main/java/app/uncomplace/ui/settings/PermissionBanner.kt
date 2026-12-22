@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,7 +28,10 @@ import android.view.View
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.data.Control
 import app.uncomplace.permissions.Access
+import app.uncomplace.ui.components.ControlSurface
+import app.uncomplace.ui.components.ControlText
 
 /**
  * The banner a feature's settings page carries while the permission that feature needs is missing.
@@ -97,26 +99,24 @@ fun PermissionBanner(
     val context = LocalContext.current
     if (rememberAccessGranted(access)) return
 
-    Surface(
+    // The banner is a control, not a Material Surface: under the glass theme it is a piece of the
+    // material, under the terminal theme a boxed line, under the pixel theme a printed block.
+    ControlSurface(
+        control = Control.BANNER,
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
-        shape = MaterialTheme.shapes.medium,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                ControlText(
+                    control = Control.BANNER,
                     text = stringResource(access.titleRes()),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
                 )
-                Text(
+                ControlText(
+                    control = Control.BANNER,
                     text = stringResource(R.string.permission_banner_body, feature),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
             Button(onClick = { runCatching { context.startActivity(access.grantIntent(context)) } }) {

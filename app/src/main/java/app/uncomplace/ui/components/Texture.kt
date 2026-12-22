@@ -1,5 +1,7 @@
 package app.uncomplace.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -8,6 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.TextureStyle
 
@@ -87,4 +90,98 @@ private fun DrawScope.checker(ink: Color, step: Float) {
         y += step
         row++
     }
+}
+
+/**
+ * The theme's ground as a backdrop, for glass that sits on a page rather than on the wallpaper.
+ *
+ * The home screen's glass is made of the wallpaper, which is right there and wrong on a settings
+ * page: a page that sits on the theme's own ground should be refracted as that ground. This is the
+ * theme's surface with its own texture printed on it, in screen pixels, so a pod samples the part
+ * of the page that is actually behind it. Drawn at half resolution and scaled back up, because the
+ * glass only ever averages and bends it.
+ */
+fun groundBackdrop(
+    surface: Color,
+    ink: Color,
+    texture: TextureStyle,
+    widthPx: Int,
+    heightPx: Int,
+    density: Float,
+): GlassBackdrop {
+    val downscale = 2f
+    val width = (widthPx / downscale).toInt().coerceAtLeast(1)
+    val height = (heightPx / downscale).toInt().coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    canvas.drawColor(surface.toArgb())
+    if (texture.style != TextureStyle.STYLE_NONE && texture.alpha > 0f) {
+        val paint = Paint().apply {
+            color = ink.copy(alpha = texture.alpha).toArgb()
+            strokeWidth = 1f
+        }
+        val step = (texture.scaleDp * density / downscale).coerceAtLeast(1f)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        when (texture.style) {
+            TextureStyle.STYLE_CHECKER -> {
+                var row = 0
+                var y = 0f
+                while (y < h) {
+                    var column = 0
+                    var x = 0f
+                    while (x < w) {
+                        if ((row + column) % 2 == 0) {
+                            canvas.drawRect(x, y, x + step, y + step, paint)
+                        }
+                        x += step
+                        column++
+                    }
+                    y += step
+                    row++
+                }
+            }
+            TextureStyle.STYLE_DOTS -> {
+                val radius = (step * 0.09f).coerceAtLeast(0.5f)
+                var y = step
+                while (y < h) {
+                    var x = step
+                    while (x < w) {
+                        canvas.drawCircle(x, y, radius, paint)
+                        x += step
+                    }
+                    y += step
+                }
+            }
+            TextureStyle.STYLE_GRID -> {
+                paint.style = Paint.Style.STROKE
+                var y = step
+                while (y < h) {
+                    canvas.drawLine(0f, y, w, y, paint)
+                    y += step
+                }
+                var x = step
+                while (x < w) {
+                    canvas.drawLine(x, 0f, x, h, paint)
+                    x += step
+                }
+            }
+            TextureStyle.STYLE_SCANLINES -> {
+                paint.style = Paint.Style.STROKE
+                var y = 0f
+                while (y < h) {
+                    canvas.drawLine(0f, y, w, y, paint)
+                    y += step
+                }
+            }
+            TextureStyle.STYLE_NONE -> Unit
+        }
+    }
+    return GlassBackdrop(
+        bitmap = bitmap,
+        blurred = bitmap,
+        scale = downscale,
+        offsetX = 0f,
+        offsetY = 0f,
+    )
 }

@@ -69,6 +69,9 @@ import app.uncomplace.capsule.CapsuleShape
 import app.uncomplace.capsule.CapsuleSize
 import app.uncomplace.capsule.CapsuleSettings
 import app.uncomplace.capsule.systemPrefersReducedMotion
+import app.uncomplace.ui.components.ControlChip
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlSwitch
 import kotlinx.coroutines.delay
 
 /**
@@ -183,25 +186,25 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
     )
 
-    ListItem(
-        supportingContent = {
+    ControlRow(
+        supporting = {
             Text(
                 text = "Saves the layout as it stands now, so it can be put back in one tap.",
                 style = MaterialTheme.typography.bodySmall,
             )
         },
-        trailingContent = {
+        trailing = {
             TextButton(onClick = { naming = true }) { Text("Save") }
         },
     ) {
         Text("Save this layout", style = MaterialTheme.typography.bodyLarge)
     }
     look.presets.forEach { (name, _) ->
-        ListItem(
-            supportingContent = {
+        ControlRow(
+            supporting = {
                 Text("Your layout", style = MaterialTheme.typography.bodySmall)
             },
-            trailingContent = {
+            trailing = {
                 Row {
                     TextButton(onClick = {
                         look.presets.firstOrNull { it.first == name }
@@ -372,14 +375,14 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
 @Composable
 private fun AnimationRow(label: String, chosen: CapsuleAnimation, onPick: (CapsuleAnimation) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    ListItem(
-        supportingContent = {
+    ControlRow(
+        supporting = {
             Text(
                 text = "${chosen.family.label} · ${chosen.label}",
                 style = MaterialTheme.typography.bodySmall,
             )
         },
-        trailingContent = {
+        trailing = {
             TextButton(onClick = { open = true }) { Text("Change") }
         },
     ) {
@@ -424,10 +427,10 @@ private fun AnimationChips(
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         animations.forEach { animation ->
-            FilterChip(
+            ControlChip(
                 selected = selected == animation.id,
                 onClick = { onSelect(animation) },
-                label = { Text(animation.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = animation.label,
             )
         }
     }
@@ -547,13 +550,13 @@ private fun LookToggle(
     onChange: (Boolean) -> Unit,
     note: String? = null,
 ) {
-    ListItem(
-        supportingContent = if (note == null) {
+    ControlRow(
+        supporting = if (note == null) {
             null
         } else {
             { Text(note, style = MaterialTheme.typography.bodySmall) }
         },
-        trailingContent = { Switch(checked = checked, onCheckedChange = onChange) },
+        trailing = { ControlSwitch(checked = checked, onCheckedChange = onChange) },
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
@@ -604,10 +607,10 @@ private fun LookChips(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (id, text) ->
-                FilterChip(
+                ControlChip(
                     selected = selected == id,
                     onClick = { onSelect(id) },
-                    label = { Text(text) },
+                    label = text,
                 )
             }
         }

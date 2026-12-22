@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlTopBar
 import app.uncomplace.data.WidgetStore
 import app.uncomplace.data.WidgetSurface
 import app.uncomplace.ui.theme.UncomplaceTheme
@@ -215,7 +216,13 @@ private fun HistoryScreen(settings: LockSettingsStore) {
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Notification history") }) },
+        topBar = {
+            ControlTopBar(
+                title = "Notification history",
+                backLabel = "Back",
+                onBack = {},
+            )
+        },
     ) { padding ->
         Column(
             modifier = Modifier

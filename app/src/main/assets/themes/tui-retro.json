@@ -2,16 +2,431 @@
   "schemaVersion": 2,
   "id": "tui-retro",
   "name": "TUI retro",
-  "icon": { "shape": "square", "insetDp": 6, "style": "outline", "tint": false, "plate": "none", "shadow": false },
-  "palette": { "mode": "static", "background": "#050A06", "surface": "#0A1410", "onSurface": "#8CF7A6", "primary": "#2BE36B", "onPrimary": "#04170A", "secondary": "#2BE36B", "tertiary": "#7FD4FF" },
-  "type": { "family": "allo", "roundness": 10, "labelStyle": "mono", "weightShift": -50, "trackingEm": 0.03, "scale": 0.95 },
-  "grid": { "columns": 4, "iconSizeDp": 44, "labelLines": 2, "tileCornerRadiusDp": 0, "columnSpacingDp": 2, "rowSpacingDp": 0, "edgePaddingDp": 8, "labelGapDp": 4 },
-  "clock": { "style": "mono", "showDate": true, "align": "start", "rule": true },
-  "label": { "shadow": false, "plate": "none", "align": "start" },
-  "footer": { "style": "status" },
-  "texture": { "style": "grid", "alpha": 0.06, "scaleDp": 16 },
-  "surfaces": { "cornerRadiusDp": 0, "scrimColor": "#050A06" },
-  "widgets": { "cornerRadiusDp": 0, "showStackDots": true },
-  "wallpaper": { "blur": true, "solid": false, "scrim": 0.7 },
-  "motion": { "profile": "crisp", "pressScale": 0.96 }
+  "icon": {
+    "shape": "square",
+    "insetDp": 6,
+    "style": "outline",
+    "tint": false,
+    "plate": "none",
+    "shadow": false
+  },
+  "palette": {
+    "mode": "static",
+    "background": "#050A06",
+    "surface": "#0A1410",
+    "onSurface": "#8CF7A6",
+    "primary": "#2BE36B",
+    "onPrimary": "#04170A",
+    "secondary": "#2BE36B",
+    "tertiary": "#7FD4FF"
+  },
+  "type": {
+    "family": "allo",
+    "roundness": 10,
+    "labelStyle": "mono",
+    "weightShift": -50,
+    "trackingEm": 0.03,
+    "scale": 0.95,
+    "ramp": {
+      "display": 91,
+      "title": 17,
+      "sheetTitle": 17,
+      "search": 13,
+      "row": 13,
+      "body": 13,
+      "label": 12,
+      "caption": 11,
+      "section": 11,
+      "state": 12
+    }
+  },
+  "grid": {
+    "columns": 4,
+    "iconSizeDp": 44,
+    "labelLines": 2,
+    "tileCornerRadiusDp": 0,
+    "columnSpacingDp": 2,
+    "rowSpacingDp": 0,
+    "edgePaddingDp": 8,
+    "labelGapDp": 4
+  },
+  "clock": {
+    "style": "mono",
+    "showDate": true,
+    "align": "start",
+    "rule": true
+  },
+  "label": {
+    "shadow": false,
+    "plate": "none",
+    "align": "start"
+  },
+  "footer": {
+    "style": "status"
+  },
+  "texture": {
+    "style": "grid",
+    "alpha": 0.06,
+    "scaleDp": 16
+  },
+  "surfaces": {
+    "cornerRadiusDp": 0,
+    "scrimColor": "#050A06"
+  },
+  "widgets": {
+    "cornerRadiusDp": 0,
+    "showStackDots": true
+  },
+  "wallpaper": {
+    "blur": true,
+    "solid": false,
+    "scrim": 0.7
+  },
+  "motion": {
+    "profile": "crisp",
+    "pressScale": 0.96
+  },
+  "controls": {
+    "default": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 72,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "topBar": {
+      "surface": "terminal",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 47,
+      "insetDp": 12,
+      "type": "title"
+    },
+    "searchField": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 37,
+      "insetDp": 12,
+      "type": "search"
+    },
+    "settingsHubRow": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 51,
+      "insetDp": 12,
+      "type": "title"
+    },
+    "settingsRow": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 61,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "toggle": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 27,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "sliderRail": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 7,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "sliderKnob": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 20,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "segmentedChips": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 29,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "primaryButton": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "accent",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 41,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "secondaryButton": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "surface",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 41,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "banner": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 68,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "dialog": {
+      "surface": "terminal",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "hard",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 4,
+      "heightDp": 0,
+      "insetDp": 12,
+      "type": "title"
+    },
+    "sheet": {
+      "surface": "terminal",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "hard",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 6,
+      "heightDp": 0,
+      "insetDp": 12,
+      "type": "sheetTitle"
+    },
+    "dock": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 8,
+      "heightDp": 64,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "appTile": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 49,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "appLabel": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 8,
+      "heightDp": 0,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "clock": {
+      "surface": "none",
+      "edge": "none",
+      "light": "none",
+      "shadow": "none",
+      "tint": "none",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 0,
+      "type": "display"
+    },
+    "drawerRow": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 44,
+      "insetDp": 12,
+      "type": "row"
+    },
+    "iconButton": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 4,
+      "heightDp": 47,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "permissionRow": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 69,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "rowAction": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "accent",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 27,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "toast": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 37,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "footerBand": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 34,
+      "insetDp": 12,
+      "type": "section"
+    },
+    "oneHandedLayer": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 12,
+      "type": "title"
+    },
+    "oneHandedRing": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 186,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "liveBlock": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 81,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "appLabelSecondLine": {
+      "surface": "terminal",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 12,
+      "type": "caption"
+    },
+    "modal": {
+      "scrim": "grid",
+      "amount": 0.7,
+      "note": "TUI retro: the page takes the theme's own grid over it, one cell at a time"
+    }
+  }
 }

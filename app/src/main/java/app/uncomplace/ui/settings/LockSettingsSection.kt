@@ -1,5 +1,8 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlSlider
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.permissions.Access
 import android.content.Context
 import android.content.Intent
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.lock.HiddenPart
 import app.uncomplace.lock.LockNotifications
 import app.uncomplace.lock.LockPage
@@ -64,17 +68,17 @@ fun LockScreenSettings() {
     val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        PermissionBanner(access = Access.NOTIFICATIONS, feature = "Lock panel notifications")
-        PermissionBanner(access = Access.ACCESSIBILITY, feature = "Lock panel screen reading")
-        ListItem(
-            supportingContent = {
+        PermissionBanner(access = Access.NOTIFICATIONS, feature = "The lock panel's notifications")
+        PermissionBanner(access = Access.ACCESSIBILITY, feature = "The lock panel's screen reading")
+        ControlRow(
+            supporting = {
                 Text(
                     text = stringResource(R.string.lock_tab_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
-            trailingContent = {
-                Switch(
+            trailing = {
+                ControlSwitch(
                     checked = settings.tabEnabled,
                     onCheckedChange = settings::updateTabEnabled,
                 )
@@ -138,11 +142,11 @@ fun LockScreenSettings() {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TabEdge.entries.forEach { edge ->
-                FilterChip(
-                    selected = settings.tabEdge == edge,
-                    onClick = { settings.updateTabEdge(edge) },
-                    label = { Text(edge.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                )
+                ControlChip(
+                label = edge.name.lowercase().replaceFirstChar { it.uppercase() },
+                selected = settings.tabEdge == edge,
+                onClick = { settings.updateTabEdge(edge) },
+            )
             }
         }
 
@@ -186,15 +190,15 @@ fun LockScreenSettings() {
             }
         }
 
-        ListItem(
-            supportingContent = {
+        ControlRow(
+            supporting = {
                 Text(
                     text = stringResource(R.string.lock_group_by_person_note),
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
-            trailingContent = {
-                Switch(
+            trailing = {
+                ControlSwitch(
                     checked = settings.groupByPerson,
                     onCheckedChange = settings::updateGroupByPerson,
                 )
@@ -268,16 +272,16 @@ private fun PrivacyRow(
                     .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(
-                    selected = settings.excludedApps.contains(packageName),
-                    onClick = { settings.toggleExcluded(packageName) },
-                    label = { Text(stringResource(R.string.lock_hide_app)) },
-                )
+                ControlChip(
+                label = stringResource(R.string.lock_hide_app),
+                selected = settings.excludedApps.contains(packageName),
+                onClick = { settings.toggleExcluded(packageName) },
+            )
                 HiddenPart.entries.forEach { part ->
-                    FilterChip(
+                    ControlChip(
+                        label = part.name.lowercase(),
                         selected = settings.isHidden(packageName, part),
                         onClick = { settings.toggleHiddenPart(packageName, part) },
-                        label = { Text(part.name.lowercase()) },
                     )
                 }
             }
@@ -326,7 +330,7 @@ private fun SliderRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Slider(
+        ControlSlider(
             value = value.toFloat(),
             onValueChange = { onChange(it.toInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),

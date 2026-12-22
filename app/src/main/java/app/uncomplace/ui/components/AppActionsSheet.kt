@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlSheet
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.ui.widgets.WidgetOffer
@@ -53,7 +55,7 @@ fun AppActionsSheet(
     onUninstall: () -> Unit,
     onWidgets: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ControlSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -61,15 +63,15 @@ fun AppActionsSheet(
         ) {
             TabRow()
 
-            ListItem(
-                leadingContent = {
+            ControlRow(
+                leading = {
                     Image(
                         bitmap = app.icon,
                         contentDescription = null,
                         modifier = Modifier.size(40.dp),
                     )
                 },
-                supportingContent = {
+                supporting = {
                     Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                 },
             ) {
@@ -77,17 +79,17 @@ fun AppActionsSheet(
             }
             HorizontalDivider()
 
-            ListItem(
+            ControlRow(
                 onClick = onSelect,
-                leadingContent = {
+                leading = {
                     Icon(painter = painterResource(R.drawable.ic_check), contentDescription = null)
                 },
             ) {
                 Text(stringResource(R.string.app_select))
             }
-            ListItem(
+            ControlRow(
                 onClick = onAddToHome,
-                leadingContent = {
+                leading = {
                     Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null)
                 },
             ) {
@@ -98,9 +100,9 @@ fun AppActionsSheet(
                 )
             }
             if (!app.isSystemApp) {
-                ListItem(
+                ControlRow(
                     onClick = onUninstall,
-                    leadingContent = {
+                    leading = {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete),
                             contentDescription = null,
@@ -111,9 +113,9 @@ fun AppActionsSheet(
                 }
             }
             if (hasWidgets) {
-                ListItem(
+                ControlRow(
                     onClick = onWidgets,
-                    leadingContent = {
+                    leading = {
                         Icon(
                             painter = painterResource(R.drawable.ic_widgets),
                             contentDescription = null,
@@ -123,9 +125,9 @@ fun AppActionsSheet(
                     Text(stringResource(R.string.app_widgets))
                 }
             }
-            ListItem(
+            ControlRow(
                 onClick = onOpenAppInfo,
-                leadingContent = {
+                leading = {
                     Icon(painter = painterResource(R.drawable.ic_info), contentDescription = null)
                 },
             ) {
@@ -172,7 +174,7 @@ fun AppWidgetsSheet(
     onPick: (WidgetOffer) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ControlSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -244,9 +246,9 @@ private fun WidgetOfferCard(offer: WidgetOffer, onPick: () -> Unit) {
         .dp
         .coerceIn(40.dp, 128.dp)
 
-    ListItem(
+    ControlRow(
         onClick = onPick,
-        leadingContent = {
+        leading = {
             Box(
                 modifier = Modifier
                     .size(width = previewWidth, height = previewHeight)
@@ -270,7 +272,7 @@ private fun WidgetOfferCard(offer: WidgetOffer, onPick: () -> Unit) {
                 }
             }
         },
-        supportingContent = {
+        supporting = {
             Text(
                 text = "${offer.sizeLabel} · ${offer.description}",
                 style = MaterialTheme.typography.bodySmall,

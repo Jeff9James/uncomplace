@@ -132,7 +132,7 @@ class JsonRunner(
     }
 
     private fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        app.uncomplace.ui.components.Messages.show(text)
     }
 
     private companion object {
