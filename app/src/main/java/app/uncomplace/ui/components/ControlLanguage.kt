@@ -951,10 +951,11 @@ fun ControlRowAction(
             .then(if (rule.heightDp > 0f) Modifier.heightIn(min = rule.heightDp.dp) else Modifier)
             .clickable(onClick = onClick),
         contentPadding = rule.insetDp.dp,
+        // The accent is the button's own ground, not a bar behind its word.
+        fill = if (tinted) accent else null,
     ) {
         Box(
-            modifier = Modifier
-                .then(if (tinted) Modifier.drawBehind { drawRect(accent) } else Modifier),
+            modifier = Modifier,
             contentAlignment = Alignment.Center,
         ) {
             Text(
