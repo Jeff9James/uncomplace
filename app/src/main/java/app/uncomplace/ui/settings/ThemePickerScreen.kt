@@ -23,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.border
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -158,10 +159,20 @@ fun ThemePickerScreen(
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.theme_copied)
                     }) {
-                        Text(stringResource(R.string.theme_export), maxLines = 1, softWrap = false)
+                        Text(
+                            stringResource(R.string.theme_export),
+                            maxLines = 1,
+                            softWrap = false,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     TextButton(onClick = { showingSchema = true }) {
-                        Text(stringResource(R.string.theme_schema), maxLines = 1, softWrap = false)
+                        Text(
+                            stringResource(R.string.theme_schema),
+                            maxLines = 1,
+                            softWrap = false,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -194,13 +205,24 @@ fun ThemePickerScreen(
                     // lines, which read as a broken row.
                     overlineContent = if (applied) {
                         {
-                            Text(
-                                text = stringResource(R.string.theme_applied).uppercase(),
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    letterSpacing = 0.08.em,
-                                ),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+                            // A hairline chip, not a fourth accent. The accent on this screen
+                            // belongs to the one button that starts something.
+                            Row {
+                                Text(
+                                    text = stringResource(R.string.theme_applied).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        letterSpacing = 0.08.em,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .border(
+                                            width = 1.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                            shape = MaterialTheme.shapes.small,
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
                         }
                     } else {
                         null
