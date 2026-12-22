@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "id": "noir",
+  "name": "Noir",
+  "icon": { "shape": "square", "insetDp": 12, "style": "monochrome", "tint": false, "plate": "none", "shadow": false },
+  "palette": { "mode": "static", "background": "#0B0B0C", "surface": "#151517", "onSurface": "#EDEDEE", "primary": "#D8D8DA", "onPrimary": "#0B0B0C", "secondary": "#9A9A9E", "tertiary": "#5E5E63",
+    "light": { "mode": "static", "background": "#F2F2F0", "surface": "#E7E7E4", "onSurface": "#101011", "primary": "#1A1A1C", "onPrimary": "#F2F2F0", "secondary": "#4A4A4E", "tertiary": "#8A8A8E" } },
+  "type": { "family": "allo", "roundness": 20, "labelStyle": "wide", "weightShift": -20, "trackingEm": 0.14, "scale": 0.9 },
+  "grid": { "columns": 4, "iconSizeDp": 46, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 18, "rowSpacingDp": 26, "edgePaddingDp": 20, "labelGapDp": 10 },
+  "clock": { "style": "mono", "showDate": true, "align": "center", "rule": true },
+  "label": { "shadow": false, "plate": "none", "align": "center" },
+  "footer": { "style": "rule" },
+  "texture": { "style": "scanlines", "alpha": 0.05, "scaleDp": 4 },
+  "surfaces": { "cornerRadiusDp": 2, "scrimColor": "#0B0B0C" },
+  "widgets": { "cornerRadiusDp": 2, "showStackDots": false },
+  "wallpaper": { "blur": true, "solid": false, "scrim": 0.82 },
+  "motion": { "profile": "still", "pressScale": 0.98 }
+}
