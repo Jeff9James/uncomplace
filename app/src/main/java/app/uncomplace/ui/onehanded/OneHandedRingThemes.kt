@@ -91,3 +91,41 @@ private fun wash(under: Color, over: Color, alpha: Float): Color = Color(
     green = under.green * (1f - alpha) + over.green * alpha,
     blue = under.blue * (1f - alpha) + over.blue * alpha,
 )
+
+/**
+ * The ring's colours, taken from the wallpaper that is up.
+ *
+ * This is the phone's own wallpaper service rather than the system palette: `WallpaperColors`
+ * exists from Android 8.1, gives the wallpaper's dominant, secondary and tertiary colours, and
+ * says whether the wallpaper wants dark text on it. The system's Material You scheme would be a
+ * second opinion about the same picture and needs Android 12, so it is not used here.
+ *
+ * Null when the phone cannot answer — an unset wallpaper, or an Android version without the
+ * service — which is what sends the ring back to the tonal palette rather than to a guess.
+ */
+@Composable
+internal fun wallpaperColors(context: android.content.Context): OneHandedColors? {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O_MR1) return null
+    val wallpaper = runCatching {
+        android.app.WallpaperManager.getInstance(context)
+            .getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
+    }.getOrNull() ?: return null
+
+    val primary = Color(wallpaper.primaryColor.toArgb())
+    val secondary = Color((wallpaper.secondaryColor ?: wallpaper.primaryColor).toArgb())
+    val tertiary = Color((wallpaper.tertiaryColor ?: wallpaper.primaryColor).toArgb())
+    // The wallpaper's own opinion first, its brightness second: a dark ground wants light ink.
+    val darkText = wallpaper.colorHints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
+    val ink = if (darkText) Color.Black else Color.White
+    return OneHandedColors(
+        slice = secondary.copy(alpha = 0.94f),
+        selected = primary.copy(alpha = 0.92f),
+        tile = tertiary.copy(alpha = 0.92f),
+        selectedTile = primary,
+        hole = secondary.copy(alpha = 0.96f),
+        ink = ink,
+        selectedInk = if (darkText) Color.White else Color.Black,
+        handle = primary,
+        accent = primary,
+    )
+}

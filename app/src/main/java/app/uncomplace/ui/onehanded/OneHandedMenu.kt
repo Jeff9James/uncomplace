@@ -872,6 +872,11 @@ internal fun pieColors(setup: OneHandedSetup): OneHandedColors {
             accent = Color.White,
         )
 
+        // The wallpaper's own colours, and the tonal palette when the phone cannot say: a ring
+        // drawn in nothing at all is worse than one drawn in the theme.
+        OneHandedTheme.WALLPAPER -> wallpaperColors(LocalContext.current)
+            ?: pieColors(setup.copy(theme = OneHandedTheme.TONAL))
+
         OneHandedTheme.CUSTOM -> {
             val base = Color(setup.color ?: scheme.primary.value.toInt())
             val dark = base.luminance() < 0.4f

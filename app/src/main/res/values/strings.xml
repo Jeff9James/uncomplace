@@ -355,6 +355,7 @@
     <string name="one_handed_theme_own_colours">This theme brings its own colours: the colour rows above apply to Expressive.</string>
     <string name="pie_theme_tonal">Tonal</string>
     <string name="pie_theme_amoled">AMOLED black</string>
+    <string name="pie_theme_wallpaper">From the wallpaper</string>
     <string name="pie_theme_custom">One colour</string>
     <string name="pie_flashlight_missing">This phone has no camera flash to switch on.</string>
     <string name="pie_needs_write_settings">Android needs you to allow changing system settings for this.</string>

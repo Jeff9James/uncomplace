@@ -316,6 +316,17 @@ enum class OneHandedShape(val id: String, @StringRes val labelRes: Int) {
 enum class OneHandedTheme(val id: String, @StringRes val labelRes: Int) {
     TONAL("tonal", R.string.pie_theme_tonal),
     AMOLED("amoled", R.string.pie_theme_amoled),
+
+    /**
+     * The colours of the wallpaper that is up, read from the phone's own wallpaper service.
+     *
+     * Not the phone's Material You scheme: that is the system's opinion of the wallpaper, and it
+     * is only available on Android 12 and later. This reads the wallpaper's own dominant colours,
+     * so the ring is the same palette as the picture behind it on every phone from Android 8.1.
+     * Falls back to [TONAL] on a phone that cannot answer, which is the honest result rather than
+     * a guess.
+     */
+    WALLPAPER("wallpaper", R.string.pie_theme_wallpaper),
     CUSTOM("custom", R.string.pie_theme_custom),
 }
 
