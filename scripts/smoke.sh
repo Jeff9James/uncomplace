@@ -413,3 +413,55 @@ else
   fi
 fi
 echo "step-aside walk done"
+
+# The settings page in two themes. The rebuild's whole claim is that a theme draws its own
+# controls, so the evidence has to be the settings page with liquid glass and hacker terminal
+# in force, found by the app's own tree rather than by guessed coordinates.
+walk_tap_text() {
+  adb shell uiautomator dump --compressed /sdcard/w.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/w.xml shots/walk.xml > /dev/null 2>&1 || true
+  WALK="$(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+  if [ -z "$WALK" ]; then
+    echo "no row on screen called $1"
+    return 1
+  fi
+  set -- $WALK
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  return 0
+}
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 3
+adb shell uiautomator dump --compressed /sdcard/w0.xml > /dev/null 2>&1 || true
+adb pull /sdcard/w0.xml shots/walk-home.xml > /dev/null 2>&1 || true
+GEAR2="$(tr '<' '\n' < shots/walk-home.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+if [ -z "$GEAR2" ]; then
+  echo "no settings gear for the theme walk"
+else
+  set -- $GEAR2
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  sleep 3
+  walk_tap_text "Appearance" || true
+  sleep 3
+  if walk_tap_text "Liquid glass"; then
+    sleep 3
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
+    sleep 3
+    adb exec-out screencap -p > shots/settings-liquid-glass.png || true
+    adb shell uiautomator dump --compressed /sdcard/w1.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/w1.xml shots/ui-settings-liquid-glass.xml > /dev/null 2>&1 || true
+    echo "liquid glass settings captured"
+  fi
+  walk_tap_text "Appearance" || true
+  sleep 3
+  if walk_tap_text "Hacker terminal"; then
+    sleep 3
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
+    sleep 3
+    adb exec-out screencap -p > shots/settings-hacker-terminal.png || true
+    adb shell uiautomator dump --compressed /sdcard/w2.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/w2.xml shots/ui-settings-hacker-terminal.xml > /dev/null 2>&1 || true
+    echo "hacker terminal settings captured"
+  fi
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+fi
+echo "theme walk done"
