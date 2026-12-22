@@ -256,6 +256,51 @@ fun ControlScrim(modifier: Modifier = Modifier) {
                     }
                 },
         )
+        Modal.SCRIM_BLINDS -> Box(
+            // Noir's modal is light through a blind: hard horizontal bands, so the page behind is
+            // a room seen through slats rather than a page turned down.
+            modifier = modifier
+                .background(ground.copy(alpha = modal.amount))
+                .drawBehind {
+                    val step = 9.dp.toPx()
+                    val slat = 5.dp.toPx()
+                    val colour = Color.Black.copy(alpha = (modal.amount * 0.9f).coerceAtMost(1f))
+                    var y = 0f
+                    while (y < size.height) {
+                        drawRect(colour, topLeft = Offset(0f, y), size = Size(size.width, slat))
+                        y += step
+                    }
+                },
+        )
+        Modal.SCRIM_HALFTONE -> Box(
+            // Dot's modal is print: the page becomes a halftone screen whose dots grow toward the
+            // edges, so the dialog sits in the one clean patch on the sheet.
+            modifier = modifier
+                .background(wash)
+                .drawBehind {
+                    val step = 7.dp.toPx()
+                    val colour = ink.copy(alpha = 0.30f)
+                    val reach = size.maxDimension * 0.75f
+                    var y = step / 2f
+                    var row = 0
+                    while (y < size.height) {
+                        var x = if (row % 2 == 0) step / 2f else step
+                        while (x < size.width) {
+                            val dx = x - size.width / 2f
+                            val dy = y - size.height / 2f
+                            val far = (kotlin.math.sqrt(dx * dx + dy * dy) / reach).coerceIn(0f, 1f)
+                            drawCircle(
+                                colour,
+                                radius = step * (0.10f + 0.40f * far),
+                                center = Offset(x, y),
+                            )
+                            x += step
+                        }
+                        y += step
+                        row += 1
+                    }
+                },
+        )
         Modal.SCRIM_DARKER -> Box(
             modifier = modifier.background(
                 Color.Black.copy(alpha = (modal.amount * 1.35f).coerceAtMost(1f)),

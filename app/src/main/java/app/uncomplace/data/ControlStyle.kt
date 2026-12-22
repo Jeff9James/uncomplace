@@ -172,17 +172,22 @@ data class Modal(
         const val SCRIM_GRID = "grid"
         const val SCRIM_STRIPE = "stripe"
 
+        // Added with Noir and Dot, which are new themes and are not allowed to borrow another
+        // theme's modal: a monochrome photograph is lit through a blind, and a dot theme is print.
+        const val SCRIM_BLINDS = "blinds"
+        const val SCRIM_HALFTONE = "halftone"
+
         /**
          * Every way this build can take the page back behind a modal.
          *
-         * Nine treatments rather than one grey at nine opacities: a dark page and a cream page do
-         * not lose their light the same way, and a theme whose modal is a second impression on
-         * paper is not the same modal as one that frosts the glass. Each one is drawn in
+         * One treatment per theme rather than one grey at nine opacities: a dark page and a cream
+         * page do not lose their light the same way, and a theme whose modal is a second impression
+         * on paper is not the same modal as one that frosts the glass. Each one is drawn in
          * [app.uncomplace.ui.components.ControlScrim].
          */
         val SCRIMS = setOf(
             SCRIM_DIM, SCRIM_DARKER, SCRIM_HATCH, SCRIM_FROST, SCRIM_SCANLINE, SCRIM_VIGNETTE,
-            SCRIM_VEIL, SCRIM_GRID, SCRIM_STRIPE,
+            SCRIM_VEIL, SCRIM_GRID, SCRIM_STRIPE, SCRIM_BLINDS, SCRIM_HALFTONE,
         )
 
         fun fromJson(json: JSONObject?, fallback: Modal = Modal()): Modal {
