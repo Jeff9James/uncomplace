@@ -20,6 +20,11 @@ data class PrivacyVeilConfig(
     val opacity: Float = PrivacyVeil.DEFAULT_OPACITY,
     /** The angle the stripes are meant to block at, 10 to 90 degrees. Maps to the pitch. */
     val blockingAngle: Int = PrivacyVeil.DEFAULT_ANGLE,
+    /**
+     * Apps where the veil lifts by itself. He picks them; with none picked the veil behaves as a
+     * plain on/off switch. It needs usage access to know what is in front.
+     */
+    val autoApps: List<String> = emptyList(),
 ) {
     fun normalised(): PrivacyVeilConfig = copy(
         pitchDp = PrivacyVeil.pitchFor(blockingAngle),
@@ -65,6 +70,10 @@ object PrivacyVeilCodec {
                 pitchDp = json.optDouble("pitchDp", PrivacyVeil.DEFAULT_PITCH_DP.toDouble()).toFloat(),
                 opacity = json.optDouble("opacity", PrivacyVeil.DEFAULT_OPACITY.toDouble()).toFloat(),
                 blockingAngle = json.optInt("blockingAngle", PrivacyVeil.DEFAULT_ANGLE),
+                autoApps = runCatching {
+                    val array = json.optJSONArray("autoApps") ?: org.json.JSONArray()
+                    (0 until array.length()).mapNotNull { array.optString(it).ifBlank { null } }
+                }.getOrDefault(emptyList()),
             ).normalised()
         }.getOrDefault(PrivacyVeilConfig())
     }
@@ -74,6 +83,7 @@ object PrivacyVeilCodec {
         .put("pitchDp", config.pitchDp.toDouble())
         .put("opacity", config.opacity.toDouble())
         .put("blockingAngle", config.blockingAngle)
+        .put("autoApps", org.json.JSONArray(config.autoApps))
         .toString()
 }
 

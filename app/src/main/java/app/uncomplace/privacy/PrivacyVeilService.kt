@@ -51,10 +51,50 @@ class PrivacyVeilService : Service() {
             return START_NOT_STICKY
         }
         show()
+        handler.removeCallbacks(foregroundPoll)
+        handler.post(foregroundPoll)
         return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * The veil drops by itself in the apps he picked. Usage access is the only public way to know
+     * what is in front, so with the grant missing the list simply does nothing and the veil stays
+     * up; the settings row says which grant it wants.
+     */
+    private val foregroundPoll = object : Runnable {
+        override fun run() {
+            val config = PrivacyVeilStore.read(this@PrivacyVeilService)
+            val front = frontPackage()
+            val shouldShow = config.enabled && (front == null || front !in config.autoApps)
+            if (shouldShow) show() else hide()
+            handler.postDelayed(this, POLL_MS)
+        }
+    }
+
+    private fun frontPackage(): String? {
+        val usage = runCatching { getSystemService(android.app.usage.UsageStatsManager::class.java) }
+            .getOrNull() ?: return null
+        val now = System.currentTimeMillis()
+        val events = runCatching { usage.queryEvents(now - POLL_MS * 4, now) }.getOrNull() ?: return null
+        var last: String? = null
+        val event = android.app.usage.UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            if (event.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                last = event.packageName
+            }
+        }
+        return last
+    }
+
+    private fun hide() {
+        view?.let { runCatching { windowManager.removeView(it) } }
+        view = null
+    }
 
     private fun show() {
         val config = PrivacyVeilStore.read(this)
@@ -80,6 +120,7 @@ class PrivacyVeilService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(foregroundPoll)
         runCatching {
             applicationContext
                 .getSharedPreferences(PrivacyVeilStore.PREFS, Context.MODE_PRIVATE)
@@ -119,6 +160,7 @@ class PrivacyVeilService : Service() {
     companion object {
         private const val CHANNEL = "uncomplace.privacy"
         private const val NOTIFICATION_ID = 4201
+        private const val POLL_MS = 1500L
 
         fun start(context: Context) {
             val intent = Intent(context, PrivacyVeilService::class.java)
