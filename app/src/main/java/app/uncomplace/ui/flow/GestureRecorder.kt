@@ -36,6 +36,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LauncherRepository
 import app.uncomplace.flow.FlowAction
@@ -74,10 +78,10 @@ fun GestureRecorderDialog(
     }
     val canSave = normalised.size > 1 && action != null
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Record a gesture") },
-        text = {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        title = "Record a gesture",
+        content = {
             Column {
                 OutlinedTextField(
                     value = name,
@@ -121,7 +125,7 @@ fun GestureRecorderDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = { points = emptyList(); normalised = emptyList() }) {
+                    ControlDialogButton(onClick = { points = emptyList(); normalised = emptyList() }) {
                         Text("Clear")
                     }
                 }
@@ -133,23 +137,23 @@ fun GestureRecorderDialog(
                         .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChip(
-                        selected = chosenApp == null,
-                        onClick = { chosenApp = null; pickingApp = false },
-                        label = { Text("System") },
-                    )
-                    FilterChip(
-                        selected = chosenApp != null,
-                        onClick = { pickingApp = true },
-                        label = { Text(chosenApp?.label ?: "Open an app") },
-                    )
+                    ControlChip(
+                label = "System",
+                selected = chosenApp == null,
+                onClick = { chosenApp = null; pickingApp = false },
+            )
+                    ControlChip(
+                label = chosenApp?.label ?: "Open an app",
+                selected = chosenApp != null,
+                onClick = { pickingApp = true },
+            )
                 }
                 if (chosenApp == null) {
                     LazyColumn(modifier = Modifier.heightIn(max = 180.dp)) {
                         items(FlowAction.GLOBAL_NAMES, key = { it }) { global ->
-                            ListItem(
+                            ControlRow(
                                 modifier = Modifier.clickable { chosenGlobal = global },
-                                trailingContent = {
+                                trailing = {
                                     if (chosenGlobal == global) {
                                         Text("✓", style = MaterialTheme.typography.titleMedium)
                                     }
@@ -166,12 +170,12 @@ fun GestureRecorderDialog(
                 if (pickingApp) {
                     LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
                         items(apps, key = { it.packageName }) { app ->
-                            ListItem(
+                            ControlRow(
                                 modifier = Modifier.clickable {
                                     chosenApp = app
                                     pickingApp = false
                                 },
-                                supportingContent = {
+                                supporting = {
                                     Text(
                                         text = app.packageName,
                                         style = MaterialTheme.typography.bodySmall,
@@ -187,11 +191,11 @@ fun GestureRecorderDialog(
                 }
             }
         },
-        confirmButton = {
-            TextButton(
+        confirmSlot = {
+            ControlDialogButton(
                 enabled = canSave,
                 onClick = {
-                    val chosen = action ?: return@TextButton
+                    val chosen = action ?: return@ControlDialogButton
                     onSave(
                         name.ifBlank { "Gesture" },
                         normalised,
@@ -200,8 +204,8 @@ fun GestureRecorderDialog(
                 },
             ) { Text("Save") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+        dismissSlot = {
+            ControlDialogButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

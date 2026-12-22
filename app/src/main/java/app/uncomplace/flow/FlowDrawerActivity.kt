@@ -47,6 +47,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.theme.UncomplaceTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -134,12 +135,12 @@ fun FlowDrawerScreen(
                     }
                 }
                 items(rules, key = { it.id }) { rule ->
-                    ListItem(
+                    ControlRow(
                         modifier = Modifier.clickable {
                             onRun(rule)
                             onDismiss()
                         },
-                        supportingContent = {
+                        supporting = {
                             Text(
                                 text = rule.actions.joinToString(" → ") { it.label() },
                                 style = MaterialTheme.typography.bodySmall,
@@ -218,7 +219,7 @@ fun FlowDrawerScreen(
                         }
                     }
                     items(clipboard.entries.take(8), key = { it }) { entry ->
-                        ListItem(
+                        ControlRow(
                             modifier = Modifier.clickable {
                                 val manager = context.getSystemService(
                                     android.content.ClipboardManager::class.java,
@@ -228,7 +229,7 @@ fun FlowDrawerScreen(
                                 )
                                 onDismiss()
                             },
-                            supportingContent = {
+                            supporting = {
                                 Text(
                                     text = entry,
                                     style = MaterialTheme.typography.bodySmall,
@@ -250,14 +251,14 @@ fun FlowDrawerScreen(
                         )
                     }
                     items(media, key = { it.uri.toString() }) { item ->
-                        ListItem(
+                        ControlRow(
                             modifier = Modifier.clickable {
                                 val intent = Intent(Intent.ACTION_VIEW, item.uri)
                                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 runCatching { context.startActivity(intent) }
                                 onDismiss()
                             },
-                            supportingContent = {
+                            supporting = {
                                 Text(
                                     text = item.name,
                                     style = MaterialTheme.typography.bodySmall,

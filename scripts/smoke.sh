@@ -450,3 +450,192 @@ else
   echo "service-not-running" > service-not-running.txt
 fi
 echo "accessibility check done"
+# The settings page in two themes. The rebuild's whole claim is that a theme draws its own
+# controls, so the evidence is the settings page with liquid glass and with hacker terminal in
+# force. Every row is found in the app's own tree, and the picker is scrolled when the theme it
+# wants is below the fold, because the list is nine long and only the first four fit.
+walk_dump() {
+  adb shell uiautomator dump --compressed /sdcard/w.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/w.xml shots/walk.xml > /dev/null 2>&1 || true
+}
+walk_bounds() {
+  # The largest node carrying that text, not the first: a list holds the row's own text and also
+  # the same words inside its preview, and the small one is a two pixel box that no tap can hit.
+  tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
+}
+walk_tap_text() {
+  walk_dump
+  B="$(walk_bounds "$1")"
+  if [ -z "$B" ]; then
+    echo "no row on screen called $1"
+    return 1
+  fi
+  set -- $B
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  return 0
+}
+walk_find_text() {
+  # The name is kept in its own variable: the bounds are unpacked with set, which overwrites $1,
+  # and an earlier version printed the x coordinate as if it were the theme it had tapped.
+  WANTED="$1"
+  N=0
+  while [ $N -lt 8 ]; do
+    walk_dump
+    B="$(walk_bounds "$WANTED")"
+    if [ -n "$B" ]; then
+      cp shots/walk.xml "shots/ui-picker-before-$(echo "$WANTED" | tr ' ' '-').xml" 2>/dev/null || true
+      set -- $B
+      echo "tapping the $WANTED row at [$(($1)),$(($2))][$(($3)),$(($4))]"
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+      return 0
+    fi
+    adb shell input swipe 160 470 160 200 400 > /dev/null 2>&1 || true
+    # A fling keeps moving after the gesture, so the dump that follows it describes a list that
+    # is no longer where it was, and the tap built from those bounds lands on a different row.
+    sleep 3
+    N=$(( N + 1 ))
+  done
+  echo "no row found in the list after scrolling: $WANTED"
+  return 1
+}
+# A fresh start each time, because the walks above leave another screen in front and the theme
+# has already been stored by the time this is called.
+open_settings() {
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 6
+  walk_dump
+  G="$(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+  if [ -z "$G" ]; then
+    echo "no settings gear on the home screen"
+    return 1
+  fi
+  set -- $G
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  sleep 3
+  return 0
+}
+# Default first, before anything is chosen, so the three pages are photographed by the same walk
+# on the same build. The other two are chosen from the picker below.
+if open_settings; then
+  adb exec-out screencap -p > shots/settings-default.png || true
+  adb shell uiautomator dump --compressed /sdcard/w0s.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/w0s.xml shots/ui-settings-default.xml > /dev/null 2>&1 || true
+  echo "default settings captured"
+fi
+# Back to the top of the picker, so the second theme is found by the same walk the first one was
+# and the badge check has a stable list to read.
+walk_to_top() {
+  N=0
+  while [ $N -lt 6 ]; do
+    walk_dump
+    if [ -n "$(walk_bounds "Cyberpunk")" ]; then
+      return 0
+    fi
+    adb shell input swipe 160 200 160 470 400 > /dev/null 2>&1 || true
+    sleep 3
+    N=$(( N + 1 ))
+  done
+  echo "the picker never scrolled back to its first row"
+  return 0
+}
+# The picker's own APPLIED badge is the only proof that the tap chose anything. Without this a
+# frame can be a photograph of the theme that was already in force, which is what happened once.
+# The badge is the smallest node carrying the word, and the row is the largest carrying the name:
+# the badge sits beside its row's name, so the two are on the same line and the test is whether
+# their vertical centres agree. The old test read the largest APPLIED node, which on this picker is
+# the list itself, and compared its bottom against a name near the top of the screen; it failed on a
+# theme that had applied correctly and threw away a good frame.
+walk_bounds_small() {
+  tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | awk '{ area = ($3 - $1) * ($4 - $2); if (area > 0 && (best == "" || area < best)) { best = area; line = $0 } } END { if (line != "") print line }'
+}
+walk_theme_applied() {
+  # Kept out of $1: the bounds are unpacked with set, which overwrites it, and this function reads
+  # the name again after unpacking the badge.
+  WANTED="$1"
+  walk_dump
+  # Kept, because the badge and the row it belongs to are the whole question when a tap does not
+  # take: with this dump the next run can read the picker instead of guessing at it.
+  cp shots/walk.xml "shots/ui-picker-after-$(echo "$WANTED" | tr ' ' '-').xml" 2>/dev/null || true
+  AB="$(walk_bounds_small "APPLIED")"
+  if [ -z "$AB" ]; then
+    echo "no APPLIED badge on the picker, so the choice is unproven: $WANTED"
+    return 1
+  fi
+  set -- $AB
+  BADGE_MID=$(( ($2 + $4) / 2 ))
+  # The picker carries the theme's name twice: on the row, and again in the preview above the list.
+  # Taking the largest of them picked the preview and compared it with a badge two thirds of the
+  # screen away, so a theme that had applied correctly was reported as not applied. The badge is on
+  # the row when ANY node with that name sits within a row's height of it.
+  for B in $(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$WANTED\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1,\2,\3,\4/p'); do
+    NX1=$(echo "$B" | cut -d, -f1)
+    NY1=$(echo "$B" | cut -d, -f2)
+    NX2=$(echo "$B" | cut -d, -f3)
+    NY2=$(echo "$B" | cut -d, -f4)
+    NAME_MID=$(( (NY1 + NY2) / 2 ))
+    if [ $(( BADGE_MID - NAME_MID )) -le 60 ] && [ $(( NAME_MID - BADGE_MID )) -le 60 ]; then
+      echo "the picker says APPLIED on $WANTED (badge centre $BADGE_MID, name centre $NAME_MID)"
+      return 0
+    fi
+  done
+  echo "the APPLIED badge is not beside the $WANTED row: badge centre $BADGE_MID"
+  return 1
+}
+# Hacker terminal first, from a picker that has never been scrolled: if that row takes the tap
+# cold and only fails after a scroll, the fault is the scroll position and not the row.
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Hacker terminal" && sleep 2 && walk_theme_applied "Hacker terminal"; then
+  sleep 3
+  if open_settings; then
+    adb exec-out screencap -p > shots/settings-hacker-terminal.png || true
+    adb shell uiautomator dump --compressed /sdcard/wh.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/wh.xml shots/ui-settings-hacker-terminal.xml > /dev/null 2>&1 || true
+    echo "hacker terminal settings captured"
+  fi
+fi
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Liquid glass" && sleep 2 && walk_theme_applied "Liquid glass"; then
+  sleep 3
+  if open_settings; then
+    adb exec-out screencap -p > shots/settings-liquid-glass.png || true
+    # A second frame of the same screen, four seconds later and with no gesture in between: if the
+    # wash is in the capture it will not be in both, and if it is in the app it will be in both.
+    sleep 4
+    adb exec-out screencap -p > shots/settings-liquid-glass-late.png || true
+    adb shell uiautomator dump --compressed /sdcard/w1.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/w1.xml shots/ui-settings-liquid-glass.xml > /dev/null 2>&1 || true
+    echo "liquid glass settings captured"
+  fi
+fi
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Hacker terminal" && sleep 2 && walk_theme_applied "Hacker terminal"; then
+  sleep 3
+  if open_settings; then
+    adb exec-out screencap -p > shots/settings-hacker-terminal.png || true
+    adb shell uiautomator dump --compressed /sdcard/w2.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/w2.xml shots/ui-settings-hacker-terminal.xml > /dev/null 2>&1 || true
+    echo "hacker terminal settings captured"
+  fi
+fi
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Pixelated" && sleep 2 && walk_theme_applied "Pixelated"; then
+  sleep 3
+  if open_settings; then
+    adb exec-out screencap -p > shots/settings-pixelated.png || true
+    adb shell uiautomator dump --compressed /sdcard/w3.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/w3.xml shots/ui-settings-pixelated.xml > /dev/null 2>&1 || true
+    echo "pixelated settings captured"
+  fi
+fi
+# Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
+# The exit, recorded rather than sampled: one screencap takes longer than the whole animation.
+adb shell rm -f /sdcard/exit.mp4 > /dev/null 2>&1 || true
+adb shell screenrecord --time-limit 4 --bit-rate 4000000 /sdcard/exit.mp4 > /dev/null 2>&1 &
+sleep 1
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+wait
+adb pull /sdcard/exit.mp4 shots/exit.mp4 > /dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 2
+adb exec-out screencap -p > shots/home-after-settings.png || true
+echo "home after settings captured"
+echo "theme walk done"

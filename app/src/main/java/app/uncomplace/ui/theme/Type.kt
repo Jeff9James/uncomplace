@@ -81,6 +81,7 @@ object AlloType {
     fun typography(theme: ThemeDefinition, type: TypeStyle = TypeStyle()): Typography {
         // The dot-matrix face is a whole different scale, not Allo at another size.
         if (type.family == TypeStyle.FAMILY_PIXEL) return PixelType.typography(type)
+        if (type.family == TypeStyle.FAMILY_MONO) return MonoType.typography(type)
         val rond = theme.roundness
         val base = Typography()
         return base.copy(
@@ -219,6 +220,54 @@ object PixelType {
         labelMedium = role(10f, 0.18f),
         labelSmall = role(9f, 0.14f),
     ).pixelAdjusted(type)
+}
+
+/**
+ * One fixed-width face for the whole app.
+ *
+ * A terminal is not a launcher with a green palette: its rows, its dialogs and its labels are set
+ * in a monospaced face, because a column that does not line up is not a terminal. The platform's
+ * own monospace is the face, since a launcher that ships a second font file for one theme pays for
+ * it in every other theme's download.
+ */
+object MonoType {
+
+    private val family = FontFamily.Monospace
+
+    private fun role(sizeSp: Float, trackingEm: Float, lineHeightRatio: Float = 1.35f) = TextStyle(
+        fontFamily = family,
+        fontWeight = FontWeight.Normal,
+        fontSize = sizeSp.sp,
+        lineHeight = (sizeSp * lineHeightRatio).sp,
+        letterSpacing = (sizeSp * trackingEm).sp,
+        fontFeatureSettings = "tnum",
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
+
+    fun typography(type: TypeStyle = TypeStyle()): Typography {
+        val ramp = type.ramp
+        fun size(role: String, fallback: Float): Float = (ramp[role] ?: fallback) * type.scale
+        return Typography().copy(
+            displayLarge = role(size("display", 48f) * 0.5f, 0f),
+            displayMedium = role(size("display", 96f), 0f, lineHeightRatio = 1.1f),
+            displaySmall = role(size("title", 18f) * 2f, 0.02f),
+            headlineLarge = role(size("title", 18f) * 1.6f, 0.02f),
+            headlineMedium = role(size("title", 18f) * 1.3f, 0.03f),
+            headlineSmall = role(size("sheetTitle", 18f), 0.04f),
+            titleLarge = role(size("title", 18f), 0.04f),
+            titleMedium = role(size("search", 14f), 0.05f),
+            titleSmall = role(size("row", 14f), 0.05f),
+            bodyLarge = role(size("row", 14f), 0.04f),
+            bodyMedium = role(size("body", 14f), 0.04f),
+            bodySmall = role(size("caption", 11f), 0.05f),
+            labelLarge = role(size("label", 12f), 0.08f, lineHeightRatio = 1.5f),
+            labelMedium = role(size("section", 11f), 0.14f),
+            labelSmall = role(size("caption", 11f), 0.10f),
+        )
+    }
 }
 
 /**

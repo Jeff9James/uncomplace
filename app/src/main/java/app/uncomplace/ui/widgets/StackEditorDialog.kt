@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.R
 import app.uncomplace.data.WidgetSlot
 
@@ -30,10 +32,10 @@ fun StackEditorDialog(
     onPullOut: (widget: app.uncomplace.data.PlacedWidget) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.widget_stack_title)) },
-        text = {
+    ControlDialogFrame(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.widget_stack_title),
+        content = {
             // The order is dragged, like everywhere else: no move buttons.
             DragReorderColumn(
                 items = slot.widgets,
@@ -55,14 +57,14 @@ fun StackEditorDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { onPullOut(widget) }) {
+                    ControlDialogButton(onClick = { onPullOut(widget) }) {
                         Text(stringResource(R.string.widget_pull_out))
                     }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+        confirmSlot = {
+            ControlDialogButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
         },
     )
 }

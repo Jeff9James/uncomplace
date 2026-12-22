@@ -51,12 +51,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.ThemeBlock
 import app.uncomplace.data.ThemePaste
 import app.uncomplace.data.Themeset
 import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.components.ControlDialog
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlSnackbar
+import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.ui.components.HomePreview
 import androidx.compose.foundation.layout.asPaddingValues
 import app.uncomplace.ui.systemBarsInsets
@@ -89,32 +95,29 @@ fun ThemePickerScreen(
     var pasted by remember { mutableStateOf("") }
     var review by remember { mutableStateOf<ThemePaste?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    // What was just done, said briefly at the bottom. Separate from [message], which is a dialog
+    // with a button on it: the two were one variable and every dialog text also became a toast.
+    var notice by remember { mutableStateOf<String?>(null) }
 
     fun announce(text: String) {
-        scope.launch {
-            val outcome = snackbar.showSnackbar(
-                message = text,
-                actionLabel = context.getString(R.string.theme_undo),
-                duration = SnackbarDuration.Long,
-            )
-            if (outcome == SnackbarResult.ActionPerformed) store.undo()
-        }
+        notice = text
     }
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = {
+            ControlSnackbar(
+                message = notice,
+                actionLabel = stringResource(R.string.theme_undo),
+                onAction = { store.undo() },
+                onDismiss = { notice = null },
+            )
+        },
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.theme_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            ControlTopBar(
+                title = stringResource(R.string.theme_title),
+                backLabel = stringResource(R.string.back),
+                onBack = onBack,
             )
         },
     ) { padding ->
@@ -125,8 +128,8 @@ fun ThemePickerScreen(
             ),
         ) {
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.theme_current_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -179,12 +182,12 @@ fun ThemePickerScreen(
             item { HorizontalDivider() }
             items(store.all(), key = { it.id }) { theme ->
                 val applied = theme.id == store.current.id
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { store.select(theme.id) },
                     // The preview is the theme's own home screen, drawn by the code that draws
                     // the real one, so a theme is judged by looking rather than by applying it
                     // and living with it for a minute.
-                    leadingContent = {
+                    leading = {
                         HomePreview(
                             themeset = theme,
                             apps = apps,
@@ -194,16 +197,16 @@ fun ThemePickerScreen(
                                 .testTag("theme-preview-${theme.id}"),
                         )
                     },
-                    supportingContent = {
+                    supporting = {
                         Text(
-                            text = signatureOf(theme),
+                            text = signatureOf(theme, store.builtInIds()),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
                     // The active row's badge sits on its own line above the name. In the
                     // trailing slot it crowded the copy button and pushed the signature to four
                     // lines, which read as a broken row.
-                    overlineContent = if (applied) {
+                    overline = if (applied) {
                         {
                             // A hairline chip, not a fourth accent. The accent on this screen
                             // belongs to the one button that starts something.
@@ -227,7 +230,7 @@ fun ThemePickerScreen(
                     } else {
                         null
                     },
-                    trailingContent = {
+                    trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!applied && theme.id in store.userThemes.map { it.id }) {
                                 TextButton(onClick = {
@@ -259,55 +262,72 @@ fun ThemePickerScreen(
     }
 
     if (pasting) {
-        AlertDialog(
-            onDismissRequest = { pasting = false },
-            title = { Text(stringResource(R.string.theme_paste)) },
-            text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
+        ControlDialogFrame(
+            title = stringResource(R.string.theme_paste),
+            onDismiss = { pasting = false },
+            confirm = DialogAction(stringResource(R.string.theme_validate)) {
+                review = store.preview(pasted)
+                pasting = false
+            },
+            dismiss = DialogAction(stringResource(R.string.back)) { pasting = false },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.theme_paste_note),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = pasted,
-                        onValueChange = { pasted = it },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp),
-                        textStyle = MaterialTheme.typography.bodySmall,
-                        placeholder = { Text("{ \"id\": \"mine\", \"name\": \"Mine\" }") },
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        review = store.preview(pasted)
-                        pasting = false
-                    },
-                ) { Text(stringResource(R.string.theme_validate)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pasting = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+                OutlinedTextField(
+                    value = pasted,
+                    onValueChange = { pasted = it },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp),
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    placeholder = { Text("{ \"id\": \"mine\", \"name\": \"Mine\" }") },
+                )
+            }
+        }
     }
 
     // Nothing is applied until it has been read, shown as a home screen, and accepted here.
     review?.let { paste ->
         val theme = (paste.block as? ThemeBlock.Upsert)?.themeset
         val deletion = paste.block as? ThemeBlock.Delete
-        AlertDialog(
-            onDismissRequest = { review = null },
-            title = {
-                Text(
-                    stringResource(
-                        if (paste.ok) R.string.theme_review_title else R.string.theme_review_refused,
-                    ),
-                )
+        ControlDialogFrame(
+            title = stringResource(
+                if (paste.ok) R.string.theme_review_title else R.string.theme_review_refused,
+            ),
+            onDismiss = { review = null },
+            confirm = DialogAction(
+                stringResource(
+                    if (deletion != null) R.string.theme_delete else R.string.theme_apply_plain,
+                ),
+            ) {
+                if (paste.ok) {
+                    store.commit(paste)
+                        .onSuccess { applied ->
+                            announce(
+                                context.getString(
+                                    if (deletion != null) {
+                                        R.string.theme_deleted
+                                    } else {
+                                        R.string.theme_imported
+                                    },
+                                    applied.name,
+                                ),
+                            )
+                        }
+                        .onFailure { message = it.message }
+                    review = null
+                    pasted = ""
+                }
             },
-            text = {
+            dismiss = DialogAction(
+                stringResource(if (theme != null) R.string.theme_edit else R.string.back),
+            ) {
+                review = null
+                if (theme != null) pasting = true
+            },
+        ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -327,7 +347,7 @@ fun ThemePickerScreen(
                             Spacer(Modifier.width(12.dp))
                             Column {
                                 Text(theme.name, style = MaterialTheme.typography.titleMedium)
-                                Text(signatureOf(theme), style = MaterialTheme.typography.bodySmall)
+                                Text(signatureOf(theme, store.builtInIds()), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -353,91 +373,41 @@ fun ThemePickerScreen(
                         )
                     }
                 }
-            },
-            confirmButton = {
-                if (paste.ok) {
-                    TextButton(
-                        onClick = {
-                            store.commit(paste)
-                                .onSuccess { applied ->
-                                    announce(
-                                        context.getString(
-                                            if (deletion != null) {
-                                                R.string.theme_deleted
-                                            } else {
-                                                R.string.theme_imported
-                                            },
-                                            applied.name,
-                                        ),
-                                    )
-                                }
-                                .onFailure { message = it.message }
-                            review = null
-                            pasted = ""
-                        },
-                    ) {
-                        Text(
-                            stringResource(
-                                if (deletion != null) R.string.theme_delete else R.string.theme_apply_plain,
-                            ),
-                        )
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    review = null
-                    if (theme != null) pasting = true
-                }) {
-                    Text(
-                        stringResource(
-                            if (theme != null) R.string.theme_edit else R.string.back,
-                        ),
-                    )
-                }
-            },
-        )
+        }
     }
 
     if (showingSchema) {
-        AlertDialog(
-            onDismissRequest = { showingSchema = false },
-            title = { Text(stringResource(R.string.theme_schema)) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    Text(
-                        text = store.schema(),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
+        ControlDialogFrame(
+            title = stringResource(R.string.theme_schema),
+            onDismiss = { showingSchema = false },
+            confirm = DialogAction(stringResource(R.string.theme_copy_schema)) {
+                clipboard.setText(AnnotatedString(store.schema()))
+                showingSchema = false
+                message = context.getString(R.string.theme_schema_copied)
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    clipboard.setText(AnnotatedString(store.schema()))
-                    showingSchema = false
-                    message = context.getString(R.string.theme_schema_copied)
-                }) { Text(stringResource(R.string.theme_copy_schema)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showingSchema = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+            dismiss = DialogAction(stringResource(R.string.back)) { showingSchema = false },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = store.schema(),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 
-    message?.let { text ->
-        AlertDialog(
-            onDismissRequest = { message = null },
-            confirmButton = {
-                TextButton(onClick = { message = null }) { Text("OK") }
-            },
-            text = { Text(text) },
+    if (message != null) {
+        ControlDialog(
+            title = null,
+            body = message.orEmpty(),
+            confirm = stringResource(R.string.json_ok),
+            onConfirm = { message = null },
+            onDismiss = { message = null },
         )
     }
 }
@@ -461,7 +431,7 @@ private fun Findings(title: String, lines: List<String>) {
  * clock, and how far its scrim lets the wallpaper through. It is the same facts the preview
  * shows, in words, for the themes whose difference is a number rather than a picture.
  */
-private fun signatureOf(theme: Themeset): String {
+private fun signatureOf(theme: Themeset, builtInIds: Set<String>): String {
     val shape = when (theme.icon.shape) {
         "square" -> "square icons"
         "circle" -> "circle icons"
@@ -477,13 +447,28 @@ private fun signatureOf(theme: Themeset): String {
         "pixel" -> ", pixel"
         else -> if (theme.icon.tint) ", tinted" else ""
     }
-    val grid = if (theme.grid.columns == 0) "auto grid" else "${theme.grid.columns} columns"
+    val grid = when {
+        theme.grid.flow == "list" -> "list"
+        theme.grid.columns == 0 -> "auto grid"
+        else -> "${theme.grid.columns} columns"
+    }
     val clock = when (theme.clock.style) {
         "compact" -> "compact clock"
         "mono" -> "mono clock"
         "panel" -> "panel header"
+        "bitmap" -> "block clock"
+        "ascii" -> "character clock"
+        "hairline" -> "segment clock"
         else -> "large clock"
     }
+    // Where the header sits, and whether names exist at all: two things a theme can change that
+    // are visible from across a room, so the line that describes a theme says them.
+    val placement = when (theme.clock.placement) {
+        "bottom" -> " at the foot"
+        "none" -> ", no clock"
+        else -> ""
+    }
+    val names = if (theme.label.show) "" else " \u00b7 no names"
     val face = when {
         theme.type.family == "pixel" -> " \u00b7 dot-matrix type"
         theme.type.labelStyle != "normal" -> " \u00b7 ${theme.type.labelStyle} names"
@@ -491,14 +476,9 @@ private fun signatureOf(theme: Themeset): String {
     }
     val texture = if (theme.texture.style == "none") "" else " \u00b7 ${theme.texture.style}"
     val motion = if (theme.motion.profile == "crisp") "" else " \u00b7 ${theme.motion.profile} motion"
-    val builtIn = if (theme.id in BUILT_IN_IDS) "Built in" else "Pasted"
-    return "$builtIn \u00b7 $shape$pack \u00b7 $grid \u00b7 ${theme.grid.iconSizeDp}dp \u00b7 $clock$face$texture$motion"
+    val builtIn = if (theme.id in builtInIds) "Built in" else "Pasted"
+    return "$builtIn \u00b7 $shape$pack \u00b7 $grid \u00b7 ${theme.grid.iconSizeDp}dp \u00b7 $clock$placement$names$face$texture$motion"
 }
-
-private val BUILT_IN_IDS = setOf(
-    "default", "cyberpunk", "glassmorphism", "hacker-terminal", "instrument",
-    "material-you", "pixelated", "tui-retro", "windows-xp",
-)
 
 /** A theme row's preview: tall enough to show two rows of icons at any theme's density. */
 private const val PREVIEW_WIDTH_DP = 78

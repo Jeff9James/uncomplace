@@ -38,9 +38,21 @@ class ThemesetStore(private val context: Context) {
 
     /** The themeset in force. Falls back to the built-in default rather than to nothing. */
     val current: Themeset
-        get() = (builtIns + userThemes).firstOrNull { it.id == selectedId }
-            ?: builtIns.firstOrNull { it.id == "default" }
+        get() = (builtIns + userThemes).firstOrNull { it.id == canonicalId(selectedId) }
+            ?: builtIns.firstOrNull()
             ?: Themeset.Default
+
+    /**
+     * The id a stored selection means now.
+     *
+     * A phone that picked liquid glass before it was renamed holds `liquidGlass`, and a selection
+     * that no longer resolves used to fall through to Default without saying anything: the theme
+     * looked selected and the launcher drew the default one. The old ids are read as what they are.
+     */
+    private fun canonicalId(id: String): String = when (id) {
+        Themeset.ID_LEGACY_GLASS, Themeset.ID_LEGACY_LIQUID_GLASS -> Themeset.ID_LIQUID_GLASS
+        else -> id
+    }
 
     fun all(): List<Themeset> = builtIns + userThemes
 
@@ -53,9 +65,10 @@ class ThemesetStore(private val context: Context) {
      * that: a theme is a starting point the user can then adjust.
      */
     fun select(id: String) {
-        if (id == selectedId) return
+        val wanted = canonicalId(id)
+        if (wanted == selectedId) return
         val point = snapshot()
-        applySelection(id)
+        applySelection(wanted)
         undoPoint = point
         canUndo = true
     }

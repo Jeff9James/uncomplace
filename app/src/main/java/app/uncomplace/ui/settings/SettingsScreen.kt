@@ -1,6 +1,7 @@
 package app.uncomplace.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -31,12 +34,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
@@ -47,6 +54,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSlider
+import app.uncomplace.ui.components.ControlChip
+import app.uncomplace.ui.components.ControlSwitch
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.LocalGlassBackdrop
+import app.uncomplace.ui.components.TextureLayer
+import app.uncomplace.ui.components.groundBackdrop
 import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.OneHandedStore
@@ -56,9 +70,11 @@ import app.uncomplace.flow.FlowStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.flow.FlowScreen
 import app.uncomplace.ui.rules.RulesScreen
+import app.uncomplace.ui.theme.LocalThemeset
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
+import app.uncomplace.ui.components.ControlTopBar
 import app.uncomplace.ui.systemBarsInsets
 import java.util.Locale
 
@@ -129,28 +145,54 @@ fun SettingsScreen(
         return
     }
 
-    Scaffold(
+    val themeset = LocalThemeset.current
+    val surface = MaterialTheme.colorScheme.surface
+    val ink = MaterialTheme.colorScheme.onSurface
+    val density = LocalDensity.current.density
+    val configuration = LocalConfiguration.current
+    val pageBackdrop = remember(themeset.texture, surface, ink, configuration.screenWidthDp) {
+        // Only a theme with glass has anything to refract, so the other eight allocate nothing.
+        if (!themeset.glass.draws()) {
+            null
+        } else {
+            groundBackdrop(
+                surface = surface,
+                ink = ink,
+                texture = themeset.texture,
+                widthPx = (configuration.screenWidthDp * density).toInt(),
+                heightPx = (configuration.screenHeightDp * density).toInt(),
+                density = density,
+            )
+        }
+    }
+    // The page sits on the theme's own ground, and it hands the glass its own backdrop. The home
+    // screen's glass is made of the wallpaper, which is right there and wrong here: a glass top bar
+    // on a settings page has to be made of the page, not of the phone's lock screen. Both of these
+    // belong to the page rather than to the home screen, so any page themed later gets them too.
+    CompositionLocalProvider(LocalGlassBackdrop provides pageBackdrop) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(surface),
+        ) {
+            // The theme's ground, printed behind the page and edge to edge, so the launcher is not
+            // showing under the last row.
+            TextureLayer(texture = themeset.texture, color = ink)
+            Scaffold(
+                containerColor = Color.Transparent,
         // The insets are applied explicitly here for the same reason as on the home screen:
         // nothing on this page may sit under the status bar or the gesture bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(page?.labelRes ?: R.string.settings_title),
-                    )
-                },
-                windowInsets = bars.only(
-                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            // The theme's own top bar, not Material's in a different colour: a glass slab, a
+            // terminal header or a printed band, whichever this theme says a top bar is.
+            ControlTopBar(
+                title = stringResource(page?.labelRes ?: R.string.settings_title),
+                backLabel = stringResource(R.string.back),
+                onBack = { if (page != null) page = null else onBack() },
+                modifier = Modifier.windowInsetsPadding(
+                    bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
-                navigationIcon = {
-                    IconButton(onClick = { if (page != null) page = null else onBack() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
             )
         },
     ) { padding ->
@@ -172,15 +214,15 @@ fun SettingsScreen(
             if (page == SettingsPage.APPEARANCE) {
             item {
                 val themesetStore = LocalThemesetStore.current
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showThemes = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.theme_row_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = themesetStore?.current?.name.orEmpty(),
                             style = MaterialTheme.typography.labelLarge,
@@ -195,15 +237,15 @@ fun SettingsScreen(
                 }
             }
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.setting_wallpaper_blur_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = settings.wallpaperBlur,
                             onCheckedChange = settings::updateWallpaperBlur,
                         )
@@ -231,7 +273,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Slider(
+                    ControlSlider(
                         value = settings.iconSizeDp.toFloat(),
                         onValueChange = { settings.updateIconSizeDp(it.toInt()) },
                         valueRange = SettingsStore.MIN_ICON_SIZE.toFloat()..SettingsStore.MAX_ICON_SIZE.toFloat(),
@@ -243,15 +285,15 @@ fun SettingsScreen(
 
             if (page == SettingsPage.WIDGETS) {
             item {
-                ListItem(
-                    supportingContent = {
+                ControlRow(
+                    supporting = {
                         Text(
                             text = stringResource(R.string.setting_widgets_home_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
-                        Switch(
+                    trailing = {
+                        ControlSwitch(
                             checked = settings.widgetsOnHome,
                             onCheckedChange = settings::updateWidgetsOnHome,
                         )
@@ -266,15 +308,15 @@ fun SettingsScreen(
             }
             if (page == SettingsPage.ONE_HAND) {
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showOneHanded = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.pie_row_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = if (pie?.setup?.enabled == true) {
                                 stringResource(R.string.pie_enabled)
@@ -327,15 +369,15 @@ fun SettingsScreen(
 
             if (page == SettingsPage.ACTION_CENTER) {
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showFlow = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.flow_row_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = if (FlowStore(context).enabled) {
                                 stringResource(R.string.flow_on)
@@ -358,9 +400,9 @@ fun SettingsScreen(
             if (page == SettingsPage.NOTIFICATIONS) {
             item { SectionHeader(stringResource(R.string.rules_title)) }
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showRules = true },
-                    supportingContent = {
+                    supporting = {
                         Text(
                             text = stringResource(R.string.rules_row_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -393,9 +435,9 @@ fun SettingsScreen(
             // The raw numbers are for a bug report, not for the person reading the page, so they
             // sit behind one row instead of five.
             item {
-                ListItem(
+                ControlRow(
                     modifier = Modifier.clickable { showNumbers = !showNumbers },
-                    trailingContent = {
+                    trailing = {
                         Text(
                             text = if (showNumbers) "-" else "+",
                             style = MaterialTheme.typography.labelLarge,
@@ -442,6 +484,8 @@ fun SettingsScreen(
             }
             item { HorizontalDivider() }
             item { Spacer(Modifier.height(24.dp)) }
+            }
+            }
         }
     }
 }
@@ -472,17 +516,17 @@ private fun LazyListScope.settingsHub(
 ) {
     SettingsPage.values().forEach { page ->
         item(key = page.name) {
-            ListItem(
+            ControlRow(
                 modifier = Modifier
                     .clickable { onOpen(page) }
                     .testTag("settings_row_${page.name}"),
-                supportingContent = {
+                supporting = {
                     Text(
                         text = stringResource(page.descRes),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 },
-                trailingContent = {
+                trailing = {
                     Icon(
                         painter = painterResource(R.drawable.ic_chevron_right),
                         contentDescription = null,
@@ -546,11 +590,11 @@ private fun ChoiceRow(
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { (value, text) ->
-                FilterChip(
-                    selected = selected == value,
-                    onClick = { onSelect(value) },
-                    label = { Text(text) },
-                )
+                ControlChip(
+                label = text,
+                selected = selected == value,
+                onClick = { onSelect(value) },
+            )
             }
         }
     }
@@ -561,8 +605,8 @@ private fun ValueRow(label: String, value: String) {
     // The label was smaller than its own value, which is backwards: a setting's name is what you
     // scan for. Label at 14 in the theme's ink, the reading at 12 in the second ink set in
     // tracked caps, so the pair reads as name then reading rather than as two body lines.
-    ListItem(
-        supportingContent = {
+    ControlRow(
+        supporting = {
             Text(
                 text = value.uppercase(),
                 style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.08.em),

@@ -39,6 +39,12 @@ theme in force stays in force.
 
 ## Why it is shaped like this
 
+A theme is a material, a type ramp and a control language. `controls` names every component the
+app has and says what each is made of; `type.ramp` gives a size in sp for each role the app sets
+text in. A theme that omits either still applies — the controls fall back to `controls.default` and
+the ramp falls back to the launcher's own scale — but the three built-in themes state all of it, and
+`ControlContractTest` is what keeps them honest.
+
 Every field has a default, so `{"id":"mine"}` is a valid theme and a model that only wants to
 change the accent colour can say so in two lines. Unknown fields are reported and ignored rather
 than refused, so a theme written for a later schema still applies today, and the note says which
@@ -47,6 +53,6 @@ field was dropped. Numbers are clamped rather than thrown out, and the note says
 ## The library
 
 Nine themes ship inside the app as the same JSON in `app/src/main/assets/themes/`: default,
-material-you, cyberpunk, pixelated, hacker-terminal, tui-retro, windows-xp, glassmorphism and
+material-you, cyberpunk, pixelated, hacker-terminal, tui-retro, windows-xp, liquid-glass and
 instrument. Each one is a complete, copyable example of the format: copy it out, change a number,
 paste it back under a new id. `docs/THEMES.md` says what each of them is.

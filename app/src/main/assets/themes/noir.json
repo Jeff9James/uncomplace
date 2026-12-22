@@ -1,18 +1,442 @@
 {
-  "schemaVersion": 2,
+  "clock": {
+    "style": "mono",
+    "showDate": true,
+    "align": "center",
+    "rule": true
+  },
+  "controls": {
+    "default": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 44,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "topBar": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 44,
+      "insetDp": 14,
+      "type": "title"
+    },
+    "searchField": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 34,
+      "insetDp": 10,
+      "type": "search"
+    },
+    "settingsHubRow": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 40,
+      "insetDp": 12,
+      "type": "row"
+    },
+    "settingsRow": {
+      "surface": "none",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 62,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "toggle": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 26,
+      "insetDp": 10,
+      "type": "label"
+    },
+    "sliderRail": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 20,
+      "insetDp": 10,
+      "type": "label"
+    },
+    "sliderKnob": {
+      "surface": "panel",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 20,
+      "insetDp": 10,
+      "type": "label"
+    },
+    "segmentedChips": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 28,
+      "insetDp": 10,
+      "type": "label"
+    },
+    "primaryButton": {
+      "surface": "panel",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "accent",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 34,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "secondaryButton": {
+      "surface": "none",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 34,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "banner": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 14,
+      "type": "body"
+    },
+    "dialog": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "contact",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 20,
+      "type": "body"
+    },
+    "sheet": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "contact",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 20,
+      "type": "body"
+    },
+    "dock": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "contact",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 64,
+      "insetDp": 12,
+      "type": "label"
+    },
+    "appTile": {
+      "surface": "none",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 0,
+      "type": "label"
+    },
+    "appLabel": {
+      "surface": "none",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 0,
+      "type": "caption"
+    },
+    "clock": {
+      "surface": "none",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 0,
+      "type": "display"
+    },
+    "drawerRow": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 44,
+      "insetDp": 12,
+      "type": "row"
+    },
+    "iconButton": {
+      "surface": "none",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "capsule",
+      "radiusDp": 48,
+      "heightDp": 40,
+      "insetDp": 8,
+      "type": "label"
+    },
+    "permissionRow": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 12,
+      "type": "body"
+    },
+    "rowAction": {
+      "surface": "none",
+      "edge": "border",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 28,
+      "insetDp": 10,
+      "type": "label"
+    },
+    "toast": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "contact",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 14,
+      "type": "caption"
+    },
+    "footerBand": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 28,
+      "insetDp": 12,
+      "type": "caption"
+    },
+    "oneHandedLayer": {
+      "surface": "none",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 0,
+      "type": "label"
+    },
+    "oneHandedRing": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "contact",
+      "tint": "ink",
+      "shape": "capsule",
+      "radiusDp": 48,
+      "heightDp": 40,
+      "insetDp": 8,
+      "type": "label"
+    },
+    "liveBlock": {
+      "surface": "panel",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 14,
+      "type": "body"
+    },
+    "appLabelSecondLine": {
+      "surface": "none",
+      "edge": "none",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 0,
+      "type": "caption"
+    },
+    "modal": {
+      "scrim": "blinds",
+      "amount": 0.72,
+      "note": "the page is lit through slats: hard bands of black, so a dialog is the one thing in the room that is not behind a blind"
+    }
+  },
+  "footer": {
+    "style": "rule"
+  },
+  "grid": {
+    "columns": 4,
+    "iconSizeDp": 46,
+    "labelLines": 1,
+    "tileCornerRadiusDp": 0,
+    "columnSpacingDp": 18,
+    "rowSpacingDp": 26,
+    "edgePaddingDp": 20,
+    "labelGapDp": 10
+  },
+  "icon": {
+    "shape": "square",
+    "insetDp": 12,
+    "style": "monochrome",
+    "tint": false,
+    "plate": "none",
+    "shadow": false
+  },
   "id": "noir",
+  "label": {
+    "shadow": false,
+    "plate": "none",
+    "align": "center"
+  },
+  "motion": {
+    "profile": "still",
+    "pressScale": 0.98
+  },
   "name": "Noir",
-  "icon": { "shape": "square", "insetDp": 12, "style": "monochrome", "tint": false, "plate": "none", "shadow": false },
-  "palette": { "mode": "static", "background": "#0B0B0C", "surface": "#151517", "onSurface": "#EDEDEE", "primary": "#D8D8DA", "onPrimary": "#0B0B0C", "secondary": "#9A9A9E", "tertiary": "#5E5E63",
-    "light": { "mode": "static", "background": "#F2F2F0", "surface": "#E7E7E4", "onSurface": "#101011", "primary": "#1A1A1C", "onPrimary": "#F2F2F0", "secondary": "#4A4A4E", "tertiary": "#8A8A8E" } },
-  "type": { "family": "allo", "roundness": 20, "labelStyle": "wide", "weightShift": -20, "trackingEm": 0.14, "scale": 0.9 },
-  "grid": { "columns": 4, "iconSizeDp": 46, "labelLines": 1, "tileCornerRadiusDp": 0, "columnSpacingDp": 18, "rowSpacingDp": 26, "edgePaddingDp": 20, "labelGapDp": 10 },
-  "clock": { "style": "mono", "showDate": true, "align": "center", "rule": true },
-  "label": { "shadow": false, "plate": "none", "align": "center" },
-  "footer": { "style": "rule" },
-  "texture": { "style": "scanlines", "alpha": 0.05, "scaleDp": 4 },
-  "surfaces": { "cornerRadiusDp": 2, "scrimColor": "#0B0B0C" },
-  "widgets": { "cornerRadiusDp": 2, "showStackDots": false },
-  "wallpaper": { "blur": true, "solid": false, "scrim": 0.82 },
-  "motion": { "profile": "still", "pressScale": 0.98 }
+  "palette": {
+    "mode": "static",
+    "background": "#0B0B0C",
+    "surface": "#151517",
+    "onSurface": "#EDEDEE",
+    "primary": "#D8D8DA",
+    "onPrimary": "#0B0B0C",
+    "secondary": "#9A9A9E",
+    "tertiary": "#5E5E63",
+    "light": {
+      "mode": "static",
+      "background": "#F2F2F0",
+      "surface": "#E7E7E4",
+      "onSurface": "#101011",
+      "primary": "#1A1A1C",
+      "onPrimary": "#F2F2F0",
+      "secondary": "#4A4A4E",
+      "tertiary": "#8A8A8E"
+    }
+  },
+  "schemaVersion": 2,
+  "surfaces": {
+    "cornerRadiusDp": 2,
+    "scrimColor": "#0B0B0C"
+  },
+  "texture": {
+    "style": "scanlines",
+    "alpha": 0.05,
+    "scaleDp": 4
+  },
+  "type": {
+    "family": "allo",
+    "roundness": 20,
+    "labelStyle": "wide",
+    "weightShift": -20,
+    "trackingEm": 0.14,
+    "scale": 0.9,
+    "ramp": {
+      "display": 88,
+      "title": 22,
+      "sheetTitle": 20,
+      "search": 16,
+      "row": 15,
+      "body": 14,
+      "label": 12,
+      "caption": 10,
+      "section": 11,
+      "state": 12
+    }
+  },
+  "wallpaper": {
+    "blur": true,
+    "solid": false,
+    "scrim": 0.82
+  },
+  "widgets": {
+    "cornerRadiusDp": 2,
+    "showStackDots": false
+  }
 }
