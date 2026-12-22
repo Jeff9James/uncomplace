@@ -105,7 +105,40 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The long-press shortcuts, which are also what Samsung's Edge panel lists. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!--
+          A shortcut can only launch an activity, so the veil, the switch and the timer each get
+          this one, which does its work and closes. It draws nothing, and it holds no state of
+          its own.
+        -->
+        <activity
+            android:name=".filter.FilterShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.Uncomplace.Transparent" />
+
+        <!-- The filter's home-screen widget: the state line, the dim buttons and the veil. -->
+        <receiver
+            android:name=".filter.FilterWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.uncomplace.filter.widget.TOGGLE" />
+                <action android:name="app.uncomplace.filter.widget.VEIL" />
+                <action android:name="app.uncomplace.filter.widget.DIM_UP" />
+                <action android:name="app.uncomplace.filter.widget.DIM_DOWN" />
+                <action android:name="app.uncomplace.filter.widget.OPEN" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/filter_widget_info" />
+        </receiver>
 
         <!--
           The filter runs as a special-use foreground service: it draws over other apps and has to

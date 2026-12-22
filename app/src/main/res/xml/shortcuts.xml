@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The filter's long-press shortcuts, which are also what Samsung's Edge panel lists. Each one is a
+  single action, run by FilterShortcutActivity and finished before anything is drawn.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutId="veil"
+        android:shortcutLongLabel="@string/filter_shortcut_veil_long"
+        android:shortcutShortLabel="@string/filter_shortcut_veil">
+        <intent
+            android:action="app.uncomplace.filter.SHORTCUT_VEIL"
+            android:targetClass="app.uncomplace.filter.FilterShortcutActivity"
+            android:targetPackage="app.uncomplace" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutId="filter"
+        android:shortcutLongLabel="@string/filter_shortcut_toggle_long"
+        android:shortcutShortLabel="@string/filter_shortcut_toggle">
+        <intent
+            android:action="app.uncomplace.filter.SHORTCUT_TOGGLE"
+            android:targetClass="app.uncomplace.filter.FilterShortcutActivity"
+            android:targetPackage="app.uncomplace" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutId="timer"
+        android:shortcutLongLabel="@string/filter_shortcut_timer_long"
+        android:shortcutShortLabel="@string/filter_shortcut_timer">
+        <intent
+            android:action="app.uncomplace.filter.SHORTCUT_TIMER"
+            android:targetClass="app.uncomplace.filter.FilterShortcutActivity"
+            android:targetPackage="app.uncomplace" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

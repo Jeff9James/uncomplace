@@ -68,6 +68,24 @@ object FilterPermissions {
             Manifest.permission.ACCESS_COARSE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Flow's accessibility service, switched on in the system's accessibility settings. It is
+     * what lets the filter reach the shade and the status bar; without it that row does nothing
+     * and the rest of the filter is unaffected.
+     */
+    fun hasAccessibility(context: Context): Boolean {
+        val manager = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            ?: return false
+        val expected = "${context.packageName}/${app.uncomplace.flow.FlowAccessibilityService::class.java.name}"
+        return manager.getEnabledAccessibilityServiceList(
+            android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK,
+        ).any { info ->
+            info.resolveInfo?.serviceInfo?.let { "${it.packageName}/${it.name}" } == expected
+        }
+    }
+
+    fun accessibilitySettingsIntent(): Intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+
     fun overlaySettingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
 

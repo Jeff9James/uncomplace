@@ -25,15 +25,18 @@ From its Play listing (updated 9 July 2025) and its own site and FAQ
 | Ads | Free tier | The listing is marked "Contains ads". |
 | In-app purchase | Paid tier | The listing is marked "In-app purchases". |
 
-**On the paid tier:** the store listing carries an in-app purchase, but neither the listing, the
-app's site, its FAQ nor its subreddit (`r/etsangapps`) names any feature that the purchase
-unlocks. What is publicly documented is a free, ad-supported app with one purchase available.
-Nothing in this repository is paywalled, so there is nothing to mirror there; if a pro feature
-list surfaces later, it can be checked against this file.
+**On the paid tier (checked 22 December 2026):** the purchase is **ad removal**, at $0.99
+(about ₹60). Buyers say so themselves in the reviews ("I paid the $1 to remove the ads", "bought
+the pro version for only 99 cents"), and a 2026 review adds "it has all the features already
+unlocked (no need to pay)". No feature sits behind it, so there is nothing to mirror: this
+repository has no ads and nothing to remove. One 2026 review quotes $2.00, so the price is
+regional or being tested; it does not change the answer. An earlier version of this file said
+nothing named the purchase's contents, which was wrong.
 
 ## ScreenVeil — what the app does
 
-From its Play listing (updated 11 October 2026) and `applass.com/apps/screenveil`:
+From its Play listing (updated 11 October 2026), `applass.com/apps/screenveil`, and its 1.2.0
+changelog (16 December 2026, which added swipe up to unlock):
 
 | Feature | Free or paid | Notes from the listing |
 | --- | --- | --- |
@@ -48,7 +51,7 @@ From its Play listing (updated 11 October 2026) and `applass.com/apps/screenveil
 | Touch blocking | Free | The black screen eats touches until it is unlocked on purpose. |
 | Account, sign-up, tutorial | None | "No account, no setup wizard, no tutorial." |
 | Permissions | One | Display over other apps, and nothing else. |
-| Paid tier | None found | The listing and the app's site describe a free app with no in-app purchase. |
+| Paid tier | Exists, contents unconfirmed | The store now carries purchases ($2.99 US, £2.69 GB, ₹170–340 in India, so at least two items). Nothing published says what they unlock: not the listing in the US or India, not applass.com, not the docs or legal pages, not the 1.2.0 changelog, and not one of the 34 public reviews. The app has no ads, so it is either a support purchase or a paid set added in 1.2.x with no documentation. Settling it needs an install of 1.2.2 and a look at its paywall. |
 
 ## What is built here
 
@@ -76,16 +79,27 @@ Everything below is in `app/src/main/java/app/uncomplace/filter/`, with the page
 | Pocket mode | `SensorWatch` (proximity) | none |
 | Sleep timer | `VeilController.startSleepTimer` | Draw over other apps |
 | Restore after a reboot | `FilterBootReceiver` | none |
+| Any tint colour, by hex | `FilterConfig.customTint` + `TintHex` | Draw over other apps |
+| Dim to full black, escape intact | `FilterConfig.MAX_DIM` is 100; shake, the notification and the tile stay above the overlay | Draw over other apps |
+| Swipe up to lift the veil | `VeilController` (the root intercepts the swipe) | Draw over other apps |
+| Floating button snaps to the edge and remembers where it was left | `BubbleSnap` + `BubbleStore` | Draw over other apps |
+| Clock on the veil on tap for five seconds | `VeilConfig.clock` (`ALWAYS`, `TAP`, `OFF`) | Draw over other apps |
+| Dim in 1 % steps from the notification | `FilterConfig.DIM_STEP`, plus a progress bar on the notification | Notifications |
+| Home-screen widget | `FilterWidgetProvider` + `res/layout/filter_widget.xml` | none (it asks the service to do the work) |
+| App shortcuts, which the Edge panel lists | `res/xml/shortcuts.xml` + `FilterShortcutActivity` | none |
+| Dim the shade, status bar, keyboard and nav bar | `ShadeDim` + `ShadeDimOverlay`, painted by `FlowAccessibilityService` | Accessibility service (Flow's, already granted for the edge handle) |
 
 ## What is not replicated, and why
 
-- **Dimming the notification shade.** Screen Dimmer's headline feature is done with an
-  accessibility service. An app overlay — including this one — is drawn under the notification
-  shade and the status bar, so the shade stays at full brightness. Reaching it needs an
-  accessibility service with a different Play-policy story, and that is not in this build.
-  The status bar and the shade are therefore the one part of the screen this filter leaves alone.
-- **The accessibility service itself.** This build uses the overlay route for everything, so it
-  asks for "draw over other apps" and never for accessibility.
+- **Nothing is left out of Screen Dimmer's list any more.** Dimming the shade used to be here:
+  an ordinary overlay is drawn under the shade, so the shade stayed bright. It is now built, on
+  the accessibility service this app already runs for Flow, because an accessibility overlay is
+  the one window drawn above the shade. The switch is off by default: with it on, the filter
+  depends on that accessibility grant, and the settings row says so and stays disabled until the
+  grant exists.
+- **Play policy.** The accessibility service is declared `isAccessibilityTool="true"` and reads no
+  screen content; it draws, it does not inspect. A sideloaded build can enable it on Android 13+.
+  Nothing here needs Shizuku.
 - **Biometric unlock specifically.** The veil is lifted by the device credential prompt
   (`KeyguardManager.createConfirmDeviceCredentialIntent`), which on a phone with a fingerprint
   enrolled also accepts the fingerprint. On a phone with no lock set at all there is nothing to
@@ -101,4 +115,5 @@ Everything below is in `app/src/main/java/app/uncomplace/filter/`, with the page
   "which app is in front", so a rule can trail a foreground change by up to two seconds.
 - The sun schedule uses the phone's last known position. With no fix and no location permission
   there are no sun times, the sun schedule does nothing, and the settings page says so.
-- Nothing in this feature has been run on a phone yet.
+- Nothing in this feature has been run on a phone yet. This file's parity rows were written on
+  22 December 2026 for 0.9.28 and have not been through the emulator smoke.

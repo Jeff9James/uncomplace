@@ -30,6 +30,9 @@ class FlowAccessibilityService : AccessibilityService() {
     // The one handed mode over other apps. Same service, same grant: this is the only component
     // that may draw a window over another app without the person granting anything more.
     private val oneHanded by lazy { app.uncomplace.onehanded.OneHandedOverlay(this) }
+    // The screen filter's shade layer. Same grant again: an accessibility overlay is the only
+    // window drawn above the notification shade, so dimming the shade is this service's job.
+    private val shadeDim by lazy { app.uncomplace.filter.ShadeDimOverlay(this) }
     private var clipboardPoll: Runnable? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -54,6 +57,18 @@ class FlowAccessibilityService : AccessibilityService() {
         FlowRuntime.attach(this)
         lockTab.attach()
         oneHanded.attach()
+        shadeDim.attach()
+        // A filter that was already on when the service came up draws straight away.
+        val config = app.uncomplace.filter.FilterStore.read(this)
+        if (config.dimShade) {
+            app.uncomplace.filter.ShadeDim.publish(
+                active = config.enabled,
+                dimPercent = config.dimPercent,
+                tintColor = app.uncomplace.filter.ColorTemperature.tintColor(config),
+                tintAlpha = (app.uncomplace.filter.ColorTemperature.tintAmount(config) *
+                    app.uncomplace.filter.ColorTemperature.MAX_TINT_ALPHA).toInt(),
+            )
+        }
         oneHanded.surroundings(FlowRuntime.foregroundPackage, keyguardUp(), fullScreenVideo())
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
@@ -114,6 +129,7 @@ class FlowAccessibilityService : AccessibilityService() {
     private fun cleanup() {
         lockTab.detach()
         oneHanded.detach()
+        shadeDim.detach()
         clipboardPoll?.let { handler.removeCallbacks(it) }
         clipboardPoll = null
         runCatching { unregisterReceiver(screenReceiver) }

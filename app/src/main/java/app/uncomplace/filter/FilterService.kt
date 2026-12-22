@@ -101,6 +101,7 @@ class FilterService : Service() {
         handler.removeCallbacks(tick)
         sensors.stop()
         veil.release()
+        ShadeDim.clear()
         removeOverlay()
         restoreBrightness()
         FilterRuntime.clear()
@@ -131,6 +132,9 @@ class FilterService : Service() {
         if (text != lastNotificationText) {
             lastNotificationText = text
             notify(buildNotification(active))
+            // The home-screen widget and the tile say the same thing as the notification, so
+            // they are brought up to date at the same moment rather than on their own clocks.
+            FilterWidgetProvider.refresh(this, active, config)
         }
     }
 
@@ -193,6 +197,21 @@ class FilterService : Service() {
     // ---------------------------------------------------------------- the overlay
 
     private fun renderOverlay(active: ActiveFilter) {
+        // When the shade is dimmed too, the accessibility service paints the whole screen: its
+        // window is the only one drawn above the shade. The ordinary overlay stands down, or the
+        // screen would be dimmed twice.
+        if (store.config.dimShade && ShadeDim.isAttached) {
+            removeOverlay()
+            ShadeDim.publish(
+                active = active.active,
+                dimPercent = active.dimPercent,
+                tintColor = ColorTemperature.tintColor(store.config),
+                tintAlpha = (ColorTemperature.tintAmount(store.config) * ColorTemperature.MAX_TINT_ALPHA)
+                    .toInt(),
+            )
+            return
+        }
+        ShadeDim.clear()
         if (!active.active) {
             removeOverlay()
             return
@@ -350,6 +369,7 @@ class FilterService : Service() {
             .setContentTitle(getString(R.string.filter_notification_title))
             .setContentText(notificationText(active, config))
             .setOngoing(true)
+            .setProgress(100, config.dimPercent.coerceIn(0, 100), false)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(
@@ -444,7 +464,7 @@ class FilterService : Service() {
         private const val TICK_MS = 1000L
         private const val USAGE_POLL_TICKS = 2
         private const val USAGE_WINDOW_MS = 5_000L
-        const val STEP_DIM = 5
+        const val STEP_DIM = FilterConfig.DIM_STEP
 
         /** Time on the notification, e.g. 22:14, from the sun times that are in force. */
         val CLOCK_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -472,7 +492,14 @@ class FilterService : Service() {
         }
 
         fun nudgeDim(context: Context, delta: Int) {
-            FilterStore.write(context, FilterStore.read(context).withDim(FilterStore.read(context).dimPercent + delta))
+            val config = FilterStore.read(context)
+            FilterStore.write(context, config.withDim(config.dimPercent + delta))
+            if (FilterRuntime.state.value.serviceRunning) send(context, ACTION_REFRESH)
+        }
+
+        /** Sets the dim outright, which is what the widget's buttons and the tile use. */
+        fun setDim(context: Context, percent: Int) {
+            FilterStore.write(context, FilterStore.read(context).withDim(percent))
             if (FilterRuntime.state.value.serviceRunning) send(context, ACTION_REFRESH)
         }
 

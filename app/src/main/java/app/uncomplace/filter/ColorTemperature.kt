@@ -48,17 +48,22 @@ object ColorTemperature {
 
     /**
      * How much tint the config asks for, 0 at 6500 K and 1 at 1900 K. Red light is always full.
+     * A colour picked by hand carries its own strength, because a colour is not a temperature.
      */
     fun tintAmount(config: FilterConfig): Double {
+        config.customTint?.let { return config.tintPercent.coerceIn(0, 100) / 100.0 }
         if (config.redLight) return 1.0
         val range = (FilterConfig.MAX_KELVIN - FilterConfig.MIN_KELVIN).toDouble()
         val below = (FilterConfig.MAX_KELVIN - config.temperatureK).coerceIn(0, range.toInt()).toDouble()
         return below / range
     }
 
-    /** The tint colour, opaque. */
-    fun tintColor(config: FilterConfig): Int =
-        if (config.redLight) RED_LIGHT else rgbForKelvin(config.temperatureK)
+    /** The tint colour, opaque. A picked colour wins over both temperature and red light. */
+    fun tintColor(config: FilterConfig): Int = when {
+        config.customTint != null -> (0xFF shl 24) or (config.customTint and 0xFFFFFF)
+        config.redLight -> RED_LIGHT
+        else -> rgbForKelvin(config.temperatureK)
+    }
 
     /** The layers the overlay draws, in order, bottom first. */
     fun layers(config: FilterConfig): List<OverlayLayer> {

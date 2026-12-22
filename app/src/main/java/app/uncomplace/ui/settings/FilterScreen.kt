@@ -85,6 +85,7 @@ fun FilterScreen(onBack: () -> Unit) {
             usage = FilterPermissions.hasUsageAccess(context),
             notifications = FilterPermissions.canPostNotifications(context),
             location = FilterPermissions.canReadLocation(context),
+            accessibility = FilterPermissions.hasAccessibility(context),
         )
     }
 
@@ -182,9 +183,17 @@ fun FilterScreen(onBack: () -> Unit) {
                     label = stringResource(R.string.filter_dim),
                     value = config.dimPercent.toFloat(),
                     valueRange = FilterConfig.MIN_DIM.toFloat()..FilterConfig.MAX_DIM.toFloat(),
-                    steps = 8,
+                    steps = 19,
                     valueLabel = "${config.dimPercent}%",
                     onChange = { store.update { current -> current.withDim(it.toInt()) } },
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.filter_dim_full_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
             item {
@@ -243,6 +252,8 @@ fun FilterScreen(onBack: () -> Unit) {
                     )
                 }
             }
+
+            item { FilterCustomTintSection(store) }
 
             // Brightness, shake and pocket change how the filter behaves rather than what it looks
             // like, so they sit behind one row instead of lengthening the first read.
@@ -309,6 +320,31 @@ fun FilterScreen(onBack: () -> Unit) {
             item { FilterSectionHeader(stringResource(R.string.section_behaviour)) }
             item {
                 ListItem(
+                    headlineContent = { Text(stringResource(R.string.filter_dim_shade)) },
+                    supportingContent = {
+                        Text(
+                            text = if (permissions.accessibility) {
+                                stringResource(R.string.filter_dim_shade_note)
+                            } else {
+                                stringResource(R.string.filter_dim_shade_off)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = config.dimShade,
+                            enabled = permissions.accessibility,
+                            onCheckedChange = { on ->
+                                store.update { it.copy(dimShade = on) }
+                                if (on) FilterService.start(context)
+                            },
+                        )
+                    },
+                )
+            }
+            item {
+                ListItem(
                     headlineContent = { Text(stringResource(R.string.filter_shake)) },
                     supportingContent = {
                         Text(
@@ -367,6 +403,7 @@ internal data class PermissionState(
     val usage: Boolean,
     val notifications: Boolean,
     val location: Boolean,
+    val accessibility: Boolean,
 )
 
 @Composable
