@@ -137,7 +137,7 @@ fun CapsuleOverlay(
     } else {
         emptyList()
     }
-    val top = CapsuleActivities.top(visible)
+    val (top, second) = CapsuleActivities.topTwo(visible)
     val now = rememberClock(ticking = top is CapsuleActivity.Timer || expanded)
     val reduced = look.followReducedMotion && systemPrefersReducedMotion(context)
     // Up is a real arrangement, not a rotation of the card: the window rises by the card's own
@@ -304,6 +304,7 @@ fun CapsuleOverlay(
             AnimatedVisibility(visible = expanded && !dialing, enter = cardEnter, exit = cardExit) {
                 CapsuleCard(
                     activity = top,
+                    second = second,
                     now = now,
                     look = look,
                     landscape = landscape,

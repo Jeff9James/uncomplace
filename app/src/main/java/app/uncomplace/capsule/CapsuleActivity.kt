@@ -110,6 +110,16 @@ object CapsuleActivities {
     fun top(activities: List<CapsuleActivity>): CapsuleActivity? =
         activities.maxByOrNull { it.rank }
 
+    /**
+     * The two things worth showing at once: the highest ranked, then the highest ranked of the
+     * rest. An island that can only hold one thing hides the timer the moment music starts, which
+     * is the difference between a status light and a place to look.
+     */
+    fun topTwo(activities: List<CapsuleActivity>): Pair<CapsuleActivity?, CapsuleActivity?> {
+        val sorted = activities.sortedByDescending { it.rank }
+        return (sorted.getOrNull(0)) to (sorted.getOrNull(1))
+    }
+
     /** Replace whatever holds [activity]'s key, then put it in front. */
     fun upsert(activities: List<CapsuleActivity>, activity: CapsuleActivity): List<CapsuleActivity> =
         listOf(activity) + activities.filterNot { it.key == activity.key }

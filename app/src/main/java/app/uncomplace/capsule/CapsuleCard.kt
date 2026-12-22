@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun CapsuleCard(
     activity: CapsuleActivity?,
+    /** The next live thing after [activity], shown as one compact line under it. */
+    second: CapsuleActivity? = null,
     now: Long,
     look: CapsuleLookSettings,
     landscape: Boolean,
@@ -143,6 +145,9 @@ fun CapsuleCard(
                     onReply = onReply,
                     onReplyFocus = onReplyFocus,
                 )
+            }
+            if (second != null) {
+                SecondActivityLine(second = second, now = now)
             }
             miniEvents()
             // The controls ride in the card too: seek, brightness, volume, the torch and the
@@ -564,3 +569,45 @@ internal fun capsuleContent(look: CapsuleLookSettings): Color {
 private const val CARD_PADDING_DP = 16f
 private const val CARD_WIDE_WIDTH_DP = 420f
 private const val MIRROR_HEIGHT_DP = 150f
+
+/**
+ * The second live thing, one line: what it is and the number that matters about it. It is
+ * deliberately smaller than the card's own body, because the person is looking at the first one.
+ */
+@Composable
+private fun SecondActivityLine(second: CapsuleActivity, now: Long) {
+    val (label, value) = when (second) {
+        is CapsuleActivity.Music -> second.title to (if (second.playing) "Playing" else "Paused")
+        is CapsuleActivity.Timer -> second.label.ifBlank { "Timer" } to if (second.countingUp) {
+            CapsuleClock.text(second.elapsedMillis(now))
+        } else {
+            CapsuleClock.text(second.remainingMillis(now))
+        }
+        is CapsuleActivity.Download -> second.title to "${second.percent}%"
+        is CapsuleActivity.Message -> second.appLabel to second.title
+        is CapsuleActivity.Call -> second.appLabel to second.title
+        is CapsuleActivity.Charging -> "Charging" to "${second.percent}%"
+        is CapsuleActivity.Notification -> second.appLabel to second.title
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+        )
+    }
+}

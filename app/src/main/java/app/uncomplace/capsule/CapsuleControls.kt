@@ -19,6 +19,7 @@ enum class CapsuleControl(val id: String, val label: String) {
     Volume("volume", "Volume"),
     Torch("torch", "Torch"),
     Speed("speed", "Speed"),
+    Toggles("toggles", "Toggles"),
     ;
 
     companion object {

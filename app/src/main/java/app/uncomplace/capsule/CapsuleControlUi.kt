@@ -20,6 +20,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.os.Build
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +62,7 @@ fun CapsuleControlsCard(modifier: Modifier = Modifier) {
             CapsuleControl.Volume -> VolumeControl()
             CapsuleControl.Torch -> TorchControl(store)
             CapsuleControl.Speed -> SpeedControl()
+            CapsuleControl.Toggles -> TogglesControl()
         }
     }
 }
@@ -427,3 +430,94 @@ private fun openAppSettings(context: Context) {
 }
 
 private const val DEFAULT_BRIGHTNESS = 128
+
+/**
+ * The three system switches a person reaches for while something else is on screen. Wi-Fi and
+ * Bluetooth cannot be flipped by an app since Android 10 and 12, so those two rows open the
+ * system's own panel over the capsule rather than pretending; Do Not Disturb can be flipped, and
+ * is, once the notification policy grant the app already asks for is held.
+ */
+@Composable
+private fun TogglesControl() {
+    val context = LocalContext.current
+    val manager = remember { context.getSystemService(android.app.NotificationManager::class.java) }
+    var quiet by remember {
+        mutableStateOf(
+            manager != null &&
+                manager.isNotificationPolicyAccessGranted &&
+                manager.currentInterruptionFilter != android.app.NotificationManager.INTERRUPTION_FILTER_ALL,
+        )
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        ToggleLine(
+            label = "Wi-Fi",
+            value = "Open",
+            onClick = {
+                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    Intent(android.provider.Settings.Panel.ACTION_WIFI)
+                } else {
+                    Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
+                }
+                runCatching {
+                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            },
+        )
+        ToggleLine(
+            label = "Bluetooth",
+            value = "Open",
+            onClick = {
+                val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    Intent(android.provider.Settings.Panel.ACTION_BLUETOOTH)
+                } else {
+                    Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+                }
+                runCatching {
+                    context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            },
+        )
+        ToggleLine(
+            label = "Do Not Disturb",
+            value = if (quiet) "On" else "Off",
+            onClick = {
+                if (manager == null || !manager.isNotificationPolicyAccessGranted) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                } else {
+                    quiet = !quiet
+                    runCatching {
+                        manager.setInterruptionFilter(
+                            if (quiet) {
+                                android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                            } else {
+                                android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+                            },
+                        )
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ToggleLine(label: String, value: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onClick) { Text(value) }
+    }
+}
