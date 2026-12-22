@@ -347,9 +347,6 @@ fun FilterScreen(onBack: () -> Unit) {
                 )
             }
             item {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.filter_shake)) },
-                    supportingContent = {
                 ControlRow(
                     headline = { Text(stringResource(R.string.filter_shake)) },
                     supporting = {
