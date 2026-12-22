@@ -113,10 +113,11 @@ object CapsuleGeometry {
             cornerPx = cornerPx,
             centerXPx = (if (cutout.isEmpty) screenWidthPx / 2 else cutout.centerXPx) +
                 (offsetXDp * density).roundToInt(),
-            // The pill's top edge is the cutout's own bottom edge, with no gap: it hangs off the
-            // ring that circles the camera rather than standing off beneath it. Position nudges it
-            // down from there and never up, so it cannot climb over the cutout.
-            topPx = ((if (cutout.isEmpty) 0 else cutout.bottom) + offsetYDp * density)
+            // The window starts at the cutout's own top edge, which is where the island draws from:
+            // the pill sits on the punch hole, centred on it, rather than hanging below it. The
+            // drawing inside this window places itself from the same line, so the two cannot
+            // disagree about where the camera is. Position still nudges it, and never above zero.
+            topPx = ((if (cutout.isEmpty) 0 else cutout.top) + offsetYDp * density)
                 .roundToInt().coerceAtLeast(0),
         )
     }

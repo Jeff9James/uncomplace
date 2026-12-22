@@ -1,5 +1,7 @@
 package app.uncomplace.capsule
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -151,6 +153,28 @@ fun CapsuleOverlay(
     // than drawn by a second window of its own.
     val charging = controller.activities.filterIsInstance<CapsuleActivity.Charging>().firstOrNull()
     val haloPercent = if (charging != null && settings.showHalo) charging.percent else null
+    // A live activity is the other thing that brings the island up, and it takes it down again
+    // when the activity ends. A notification raises it on its own and it expires.
+    LaunchedEffect(visible.isNotEmpty()) {
+        if (visible.isNotEmpty()) {
+            CapsuleRuntime.showIsland(CapsuleRuntime.IslandReason.ACTIVITY, holdMs = 0)
+        } else if (CapsuleRuntime.islandReason == CapsuleRuntime.IslandReason.ACTIVITY) {
+            CapsuleRuntime.hideIsland()
+        }
+    }
+    if (!CapsuleRuntime.islandShown) {
+        // Idle: the cutout is a plain hole. One invisible tap target is all that is left, and it
+        // sits over the punch hole because the window itself is placed there.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { CapsuleRuntime.showIsland(CapsuleRuntime.IslandReason.TAP) },
+        )
+        return
+    }
     val (top, second) = CapsuleActivities.topTwo(visible)
     val now = rememberClock(ticking = top is CapsuleActivity.Timer || expanded)
     val reduced = look.followReducedMotion && systemPrefersReducedMotion(context)

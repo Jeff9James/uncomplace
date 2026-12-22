@@ -47,6 +47,45 @@ object NotificationReading {
  */
 object CapsuleRuntime {
 
+    /** Why the island is on the screen. With no reason there is nothing drawn at all. */
+    enum class IslandReason { TAP, NOTIFICATION, ACTIVITY }
+
+    /**
+     * Whether the island is up. Jeff's rule: the cutout is a plain hole until something asks for
+     * the island, and it goes away again. The window still exists while this is false, because a
+     * window is the only way to hear a tap on the punch hole; it draws nothing.
+     */
+    var islandShown by mutableStateOf(false)
+        private set
+
+    var islandReason by mutableStateOf<IslandReason?>(null)
+        private set
+
+    /** When a tap-opened island closes by itself. Zero means it stays until something closes it. */
+    private var islandUntil = 0L
+
+    fun showIsland(reason: IslandReason, holdMs: Long = ISLAND_HOLD_MS) {
+        islandReason = reason
+        islandShown = true
+        islandUntil = if (holdMs > 0) System.currentTimeMillis() + holdMs else 0L
+    }
+
+    fun hideIsland() {
+        islandShown = false
+        islandReason = null
+        islandUntil = 0L
+    }
+
+    /** Called from the service's own poll, so a tap-opened island does not stay for ever. */
+    fun expireIsland(now: Long = System.currentTimeMillis()) {
+        if (!islandShown) return
+        if (islandUntil == 0L || now < islandUntil) return
+        hideIsland()
+    }
+
+    const val ISLAND_HOLD_MS = 8000L
+
+
     val controller = CapsuleController()
 
     @Volatile
@@ -145,6 +184,8 @@ object CapsuleRuntime {
 
     fun onNotificationPosted(sbn: StatusBarNotification) {
         val notification = sbn.notification ?: return
+        // A notification is one of the things that brings the island up; it goes away on its own.
+        showIsland(IslandReason.NOTIFICATION)
         val extras = notification.extras ?: Bundle()
         val context = appContext ?: return
         if (sbn.packageName == context.packageName) return

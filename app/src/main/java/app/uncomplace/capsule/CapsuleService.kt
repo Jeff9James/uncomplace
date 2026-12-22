@@ -346,6 +346,7 @@ class CapsuleService : Service() {
     private val foregroundPoll = object : Runnable {
         override fun run() {
             CapsuleRuntime.foreground = CapsuleForeground.current(this@CapsuleService)
+            CapsuleRuntime.expireIsland()
             handler.postDelayed(this, FOREGROUND_POLL_MS)
         }
     }
