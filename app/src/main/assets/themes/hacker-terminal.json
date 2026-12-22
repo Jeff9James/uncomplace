@@ -58,6 +58,7 @@
     "rule": true
   },
   "label": {
+    "show": true,
     "shadow": false,
     "plate": "none",
     "align": "start"
