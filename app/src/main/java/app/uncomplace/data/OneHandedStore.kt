@@ -27,9 +27,27 @@ class OneHandedStore(context: Context) {
     var recent by mutableStateOf(readRecent())
         private set
 
+    /** Where the scheduled backup writes, as a document URI, or "" when none is chosen. */
+    var backupUri by mutableStateOf(prefs.getString(KEY_BACKUP_URI, "").orEmpty())
+        private set
+
+    /** How often the scheduled backup runs: off, daily or weekly. */
+    var backupCadence by mutableStateOf(prefs.getString(KEY_BACKUP_CADENCE, "off").orEmpty())
+        private set
+
     /** True once the handle's hint has been shown, so it is a first look and not a fixture. */
     var hintShown by mutableStateOf(prefs.getBoolean(KEY_HINT, false))
         private set
+
+    /** The file and the cadence are one setting: a schedule with no file is not a schedule. */
+    fun setBackup(uri: String, cadence: String) {
+        backupUri = uri
+        backupCadence = cadence
+        prefs.edit()
+            .putString(KEY_BACKUP_URI, uri)
+            .putString(KEY_BACKUP_CADENCE, cadence)
+            .apply()
+    }
 
     fun markHintShown() {
         if (hintShown) return
@@ -115,6 +133,8 @@ class OneHandedStore(context: Context) {
     private companion object {
         const val PREFS = "uncomplace.settings"
         const val KEY_HINT = "pie.hintShown"
+        const val KEY_BACKUP_URI = "oneHanded.backupUri"
+        const val KEY_BACKUP_CADENCE = "oneHanded.backupCadence"
         const val KEY_SETUP = "pieSetup"
         const val KEY_RECENT = "pieRecent"
         const val RECENT_LIMIT = OneHandedSetup.MAX_SLICES

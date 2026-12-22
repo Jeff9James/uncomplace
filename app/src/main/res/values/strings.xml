@@ -396,6 +396,13 @@
     <string name="pie_ring_add">Add a ring</string>
     <string name="pie_ring_name">Name</string>
     <string name="pie_presets_add">Add the ready-made rings</string>
+    <string name="pie_backup_scheduled">Scheduled backup</string>
+    <string name="pie_backup_file">Choose the file</string>
+    <string name="pie_backup_when">How often</string>
+    <string name="pie_backup_off">Off</string>
+    <string name="pie_backup_daily">Daily</string>
+    <string name="pie_backup_weekly">Weekly</string>
+    <string name="pie_backup_no_file">Choose a file first.</string>
     <string name="pie_backup_note">The whole setup is JSON. Copy it out to keep it, paste one in to replace it, or hand the schema to a model.</string>
     <string name="pie_copy">Copy this setup</string>
     <string name="pie_paste">Paste a setup</string>

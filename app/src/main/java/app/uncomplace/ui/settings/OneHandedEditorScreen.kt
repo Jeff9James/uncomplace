@@ -49,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,6 +66,7 @@ import app.uncomplace.data.OneHandedAction
 import app.uncomplace.data.OneHandedRing
 import app.uncomplace.data.OneHandedSetup
 import app.uncomplace.data.OneHandedSound
+import app.uncomplace.onehanded.OneHandedBackup
 import app.uncomplace.data.OneHandedShape
 import app.uncomplace.data.OneHandedSide
 import app.uncomplace.data.OneHandedSlider
@@ -94,6 +97,24 @@ fun OneHandedEditorScreen(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    // The system's own document picker: one file, chosen by the person, granted to this app for
+    // writing and for nothing else. No storage permission is asked for and none is needed.
+    val pickBackupFile = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            val cadence = store.backupCadence.ifBlank { OneHandedBackup.CADENCE_DAILY }
+            store.setBackup(uri.toString(), cadence)
+            OneHandedBackup.schedule(context, cadence)
+            OneHandedBackup.writeNow(context, uri.toString(), store.setup)
+        }
+    }
     val setup = store.setup
     val bars = systemBarsInsets().asPaddingValues()
 
@@ -583,6 +604,47 @@ fun OneHandedEditorScreen(
                         Text(stringResource(R.string.pie_reset))
                     }
                 }
+            }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = if (store.backupUri.isBlank()) {
+                                stringResource(R.string.pie_backup_no_file)
+                            } else {
+                                store.backupUri.substringAfterLast('/')
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        TextButton(onClick = {
+                            pickBackupFile.launch("uncomplace-one-handed.json")
+                        }) {
+                            Text(stringResource(R.string.pie_backup_file))
+                        }
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.pie_backup_scheduled),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            item {
+                ChoiceChips(
+                    label = stringResource(R.string.pie_backup_when),
+                    options = listOf(
+                        OneHandedBackup.CADENCE_OFF to stringResource(R.string.pie_backup_off),
+                        OneHandedBackup.CADENCE_DAILY to stringResource(R.string.pie_backup_daily),
+                        OneHandedBackup.CADENCE_WEEKLY to stringResource(R.string.pie_backup_weekly),
+                    ),
+                    selected = store.backupCadence,
+                    onSelect = { cadence ->
+                        store.setBackup(store.backupUri, cadence)
+                        OneHandedBackup.schedule(context, cadence)
+                    },
+                )
             }
             }
             item { HorizontalDivider() }
