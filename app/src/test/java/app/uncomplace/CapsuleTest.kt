@@ -26,7 +26,7 @@ class CapsuleTest {
     }
 
     @Test
-    fun `the capsule's top edge is the cutout's top edge`() {
+    fun `the closed capsule is the cutout plus a hair, directly beneath it`() {
         // A punch-hole 80 px wide and 66 px tall, 96 px from the top of the display.
         val cutout = CapsuleCutout(left = 500, top = 96, right = 580, bottom = 162)
         val metrics = CapsuleGeometry.collapsed(
@@ -38,12 +38,16 @@ class CapsuleTest {
             offsetXDp = 0,
             offsetYDp = 0,
         )
-        // Position 0: no gap. The top of the pill is the top of the cutout, not its bottom.
-        assertEquals(96, metrics.topPx)
+        // Position 0: its top edge is the cutout's bottom edge plus the small gap, not the top of
+        // the screen and not a status-bar guess.
+        val gap = (CapsuleGeometry.CLOSED_GAP_DP * 2.75f).roundToInt()
+        assertEquals(162 + gap, metrics.topPx)
         assertEquals(540, metrics.centerXPx)
-        // A pill is wider and taller than a punch-hole, so it keeps its own size and covers it.
-        assertEquals((116 * 2.75f).roundToInt(), metrics.widthPx)
-        assertEquals((30 * 2.75f).roundToInt(), metrics.heightPx)
+        // Barely bigger than the camera: the cutout plus the margin on each side.
+        val marginX = (CapsuleGeometry.CLOSED_MARGIN_X_DP * 2.75f).roundToInt()
+        val marginY = (CapsuleGeometry.CLOSED_MARGIN_Y_DP * 2.75f).roundToInt()
+        assertEquals(80 + 2 * marginX, metrics.widthPx)
+        assertEquals(66 + 2 * marginY, metrics.heightPx)
         // A pill's corner radius is half its height, so the ends are true semicircles.
         assertEquals(metrics.heightPx / 2, metrics.cornerPx)
     }
@@ -65,7 +69,7 @@ class CapsuleTest {
     }
 
     @Test
-    fun `the notch bar is the cutout's own width and its own top`() {
+    fun `the notch bar is the cutout's width and sits under it`() {
         val cutout = CapsuleCutout(left = 440, top = 30, right = 640, bottom = 110)
         val metrics = CapsuleGeometry.collapsed(
             density = 1f,
@@ -76,8 +80,8 @@ class CapsuleTest {
             offsetXDp = 0,
             offsetYDp = 0,
         )
-        assertEquals(200, metrics.widthPx)
-        assertEquals(30, metrics.topPx)
+        assertEquals(200 + 2 * CapsuleGeometry.CLOSED_MARGIN_X_DP.roundToInt(), metrics.widthPx)
+        assertEquals(110 + CapsuleGeometry.CLOSED_GAP_DP.roundToInt(), metrics.topPx)
     }
 
     @Test
@@ -92,7 +96,10 @@ class CapsuleTest {
             offsetXDp = 0,
             offsetYDp = 6,
         )
-        assertEquals((100 + 6 * 2f).roundToInt(), metrics.topPx)
+        assertEquals(
+            (160 + CapsuleGeometry.CLOSED_GAP_DP * 2f + 6 * 2f).roundToInt(),
+            metrics.topPx,
+        )
     }
 
     @Test

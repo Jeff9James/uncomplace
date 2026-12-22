@@ -172,7 +172,16 @@ class CapsuleService : Service() {
             }
         }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Hiding the capsule is a setting, not a mood: if it is off, a start from anywhere (boot,
+        // the notification listener, a stale alarm) puts nothing on the screen and the service
+        // goes away again.
+        if (!settings.enabled) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -259,9 +268,14 @@ class CapsuleService : Service() {
             pillWidthPx = metrics.widthPx,
             pillHeightPx = metrics.heightPx,
         )
+        // Portrait and the top cutout: the window starts at the top of the display and the Compose
+        // side pads the capsule down by the cutout's own inset. Landscape beside a side cutout
+        // keeps the frame's own placement, because there the cutout is not above the pill.
+        val byInsets = !frame.fromStart
+        CapsuleRuntime.placeByInsets = byInsets
         // The room above the pill is what decides whether a card can open upward, so it is
         // published on every placement rather than guessed at by the overlay.
-        CapsuleRuntime.riseRoomPx = frame.yPx
+        CapsuleRuntime.riseRoomPx = if (byInsets) cutout.bottom else frame.yPx
         val flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -289,7 +303,12 @@ class CapsuleService : Service() {
             x = frame.xPx
             // A card opening upward is made room for by moving the window up by the card's own
             // height, never past the top of the screen.
-            y = (frame.yPx - CapsuleRuntime.risePx).coerceAtLeast(0)
+            y = if (byInsets) {
+                // Zero, less the rise when a card opens upward: the padding inside does the rest.
+                -CapsuleRuntime.risePx
+            } else {
+                (frame.yPx - CapsuleRuntime.risePx).coerceAtLeast(0)
+            }
         }
     }
 

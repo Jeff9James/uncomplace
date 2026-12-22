@@ -51,6 +51,11 @@ object CapsuleGeometry {
     const val SCREEN_MARGIN_DP = 16f
     const val NOTCH_CORNER_DP = 12f
 
+    /** The closed capsule is the cutout plus this much on each side, and this far beneath it. */
+    const val CLOSED_MARGIN_X_DP = 6f
+    const val CLOSED_MARGIN_Y_DP = 3f
+    const val CLOSED_GAP_DP = 4f
+
     /** Collapsed width and height in dp, before the size scale. Round is square on purpose. */
     fun collapsedBase(shape: CapsuleShape): Pair<Float, Float> = when (shape) {
         CapsuleShape.Pill -> 116f to 30f
@@ -88,15 +93,13 @@ object CapsuleGeometry {
         val baseWidthPx = (widthDp * density).roundToInt()
         val baseHeightPx = (heightDp * density).roundToInt()
 
-        // The cutout is the floor. A pill is wider than a punch-hole and keeps its own width; the
-        // notch bar is drawn to the cutout's width so it sits on it like a notch; every shape is
-        // at least as tall as the cutout, so the camera is never left uncovered beside the pill.
-        val widthPx = when {
-            cutout.isEmpty -> baseWidthPx
-            shape == CapsuleShape.Notch -> cutout.widthPx
-            else -> baseWidthPx.coerceAtLeast(cutout.widthPx)
-        }
-        val heightPx = baseHeightPx.coerceAtLeast(if (cutout.isEmpty) 0 else cutout.heightPx)
+        // The closed capsule is the camera cutout plus a hair, sitting directly under it. The
+        // cutout decides both its size and its place; the shape and size settings only widen or
+        // narrow the margin around it. Nothing here is an offset from the top of the screen.
+        val marginX = (CLOSED_MARGIN_X_DP * size.scale * density).roundToInt()
+        val marginY = (CLOSED_MARGIN_Y_DP * size.scale * density).roundToInt()
+        val widthPx = if (cutout.isEmpty) baseWidthPx else cutout.widthPx + 2 * marginX
+        val heightPx = if (cutout.isEmpty) baseHeightPx else cutout.heightPx + 2 * marginY
         // A pill and a round shape are semicircular at the ends: their corner is half the height
         // that was actually drawn, in pixels, so it stays a true semicircle when the cutout
         // raises the height. The other shapes keep their own dp corner.
@@ -110,8 +113,10 @@ object CapsuleGeometry {
             cornerPx = cornerPx,
             centerXPx = (if (cutout.isEmpty) screenWidthPx / 2 else cutout.centerXPx) +
                 (offsetXDp * density).roundToInt(),
-            // Top edge on the cutout's top edge. Position only nudges it from there.
-            topPx = (cutout.top + offsetYDp * density).roundToInt().coerceAtLeast(0),
+            // Directly beneath the camera, with a small gap. Position only nudges it from there.
+            topPx = ((if (cutout.isEmpty) 0 else cutout.bottom) +
+                (CLOSED_GAP_DP * density).roundToInt() + offsetYDp * density)
+                .roundToInt().coerceAtLeast(0),
         )
     }
 

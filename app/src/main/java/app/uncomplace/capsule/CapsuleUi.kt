@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -99,6 +103,7 @@ fun CapsuleTheme(content: @Composable () -> Unit) {
  * The card's body is `CapsuleCard`, the dialer is [DialCard], the menu is [NotchMenuPanel] and the
  * mirror lives in the card, because the mirror is a thing the card shows rather than a fifth mode.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CapsuleOverlay(
     controller: CapsuleController,
@@ -211,7 +216,23 @@ fun CapsuleOverlay(
         offsetYDp = settings.offsetYDp,
     ).heightPx / LocalDensity.current.density
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    // Where the phone says the camera ends. WindowInsets.displayCutout is the cutout in this
+    // window's own coordinates, which is the only placement that cannot drift from the hardware;
+    // the display's own cutout rect is the fallback for a window the system reports no insets to.
+    val insetDensity = LocalDensity.current
+    val insetTopPx = if (CapsuleRuntime.placeByInsets) {
+        val reported = WindowInsets.displayCutout.getTop(insetDensity)
+        if (reported > 0) reported else CapsuleRuntime.cutout.bottom
+    } else {
+        0
+    }
+    val closedTopDp = ((insetTopPx + (CapsuleGeometry.CLOSED_GAP_DP * insetDensity.density)) /
+        insetDensity.density).dp
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(top = closedTopDp),
+    ) {
         // The menu is a mode: while it is open the pill's tap closes it and the other gestures
         // wait, so a swipe cannot run an action behind a panel the finger cannot see through.
         val gestureModifier = Modifier.capsuleGestures { gesture ->
@@ -458,46 +479,13 @@ private fun MiniCapsule(
             .width(widthDp.dp)
             .height(heightDp.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            val summary = summaryOf(activity, now)
-            if (summary.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape),
-                )
-            } else {
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = capsuleContent(look),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = look.innerPaddingDp.dp),
-                )
-            }
-        }
+        // The closed capsule carries no content: no now-playing line, no label, no dot. Everything
+        // it has to say belongs to the opened card, and a shape the size of the camera is not a
+        // place to read from.
+        Box(Modifier.fillMaxSize())
     }
 }
 
-private fun summaryOf(activity: CapsuleActivity?, now: Long): String = when (activity) {
-    null -> ""
-    is CapsuleActivity.Music -> (if (activity.playing) "\u25B6 " else "\u23F8 ") + activity.title
-    is CapsuleActivity.Timer -> if (activity.countingUp) {
-        CapsuleClock.text(activity.elapsedMillis(now))
-    } else {
-        CapsuleClock.text(activity.remainingMillis(now))
-    }
-    is CapsuleActivity.Download -> "${activity.percent}%"
-    is CapsuleActivity.Message -> activity.title.ifBlank { activity.appLabel }
-    is CapsuleActivity.Call -> activity.title.ifBlank { activity.appLabel }
-    is CapsuleActivity.Charging -> "${activity.percent}%"
-    is CapsuleActivity.Notification -> activity.title.ifBlank { activity.appLabel }
-}
 
 /** A clock that only ticks while something on screen needs the time. */
 @Composable

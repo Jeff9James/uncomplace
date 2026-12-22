@@ -84,6 +84,13 @@ object CapsuleRuntime {
      */
     var risePx by mutableIntStateOf(0)
 
+    /**
+     * Whether the window sits at the top of the display and the Compose side pads the capsule down
+     * by the display cutout's own inset. That is the placement the phone reports, rather than a
+     * number worked out from the display's cutout rect and the window's gravity.
+     */
+    var placeByInsets by mutableStateOf(true)
+
     fun settings(context: Context): CapsuleSettings {
         appContext = context.applicationContext
         return settingsRef ?: CapsuleSettings(context).also { settingsRef = it }
