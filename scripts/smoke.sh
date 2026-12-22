@@ -446,8 +446,10 @@ walk_find_text() {
       adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
       return 0
     fi
-    adb shell input swipe 160 470 160 200 250 > /dev/null 2>&1 || true
-    sleep 1
+    adb shell input swipe 160 470 160 200 400 > /dev/null 2>&1 || true
+    # A fling keeps moving after the gesture, so the dump that follows it describes a list that
+    # is no longer where it was, and the tap built from those bounds lands on a different row.
+    sleep 3
     N=$(( N + 1 ))
   done
   echo "no row found in the list after scrolling: $1"
@@ -479,7 +481,32 @@ if open_settings; then
   adb pull /sdcard/w0s.xml shots/ui-settings-default.xml > /dev/null 2>&1 || true
   echo "default settings captured"
 fi
-if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Liquid glass"; then
+# The picker's own APPLIED badge is the only proof that the tap chose anything. Without this a
+# frame can be a photograph of the theme that was already in force, which is what happened once.
+walk_theme_applied() {
+  walk_dump
+  NB="$(walk_bounds "$1")"
+  if [ -z "$NB" ]; then
+    echo "the chosen theme is not on screen: $1"
+    return 1
+  fi
+  AB="$(walk_bounds "APPLIED")"
+  if [ -z "$AB" ]; then
+    echo "no APPLIED badge on the picker, so the choice is unproven: $1"
+    return 1
+  fi
+  set -- $NB
+  NAME_TOP=$2
+  set -- $AB
+  BADGE_BOTTOM=$4
+  if [ "$BADGE_BOTTOM" -le "$NAME_TOP" ] && [ $(( NAME_TOP - BADGE_BOTTOM )) -lt 90 ]; then
+    echo "the picker says APPLIED on $1"
+    return 0
+  fi
+  echo "the APPLIED badge is not on the $1 row: badge bottom $BADGE_BOTTOM, name top $NAME_TOP"
+  return 1
+}
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Liquid glass" && sleep 2 && walk_theme_applied "Liquid glass"; then
   sleep 3
   if open_settings; then
     adb exec-out screencap -p > shots/settings-liquid-glass.png || true
@@ -488,7 +515,7 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     echo "liquid glass settings captured"
   fi
 fi
-if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Hacker terminal"; then
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Hacker terminal" && sleep 2 && walk_theme_applied "Hacker terminal"; then
   sleep 3
   if open_settings; then
     adb exec-out screencap -p > shots/settings-hacker-terminal.png || true
