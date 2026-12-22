@@ -413,3 +413,40 @@ else
   fi
 fi
 echo "step-aside walk done"
+
+# The accessibility service is what lets the handle and the ring draw over other apps, and Android
+# only stops calling it a restricted setting when the service declares itself an accessibility
+# tool. Two facts are checked here, at the end so nothing above is disturbed by a newly bound
+# service: the label the system shows for it is uncomplace, and it can actually be enabled.
+SERVICE="app.uncomplace/app.uncomplace.flow.FlowAccessibilityService"
+SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+AAPT2="$(find "$SDK_ROOT/build-tools" -name aapt2 -type f 2>/dev/null | sort | tail -n 1)"
+if [ -n "$AAPT2" ]; then
+  "$AAPT2" dump resources "$APK" > shots/resource-table.txt 2>/dev/null || true
+  LABEL="$(awk '/string\/flow_accessibility_label/{getline; print; exit}' shots/resource-table.txt 2>/dev/null | head -n 1)"
+  echo "accessibility service label in the APK: $LABEL"
+  case "$LABEL" in
+    *uncomplace*) echo "the service label reads uncomplace" ;;
+    *) echo "the service label does not read uncomplace: $LABEL"; echo "service-label" > service-label.txt ;;
+  esac
+else
+  echo "no aapt2 on this runner, so the label was not read out of the APK"
+fi
+adb shell settings put secure enabled_accessibility_services "$SERVICE" > /dev/null 2>&1 || true
+adb shell settings put secure accessibility_enabled 1 > /dev/null 2>&1 || true
+sleep 6
+adb shell dumpsys accessibility > shots/accessibility.txt 2>/dev/null || true
+adb shell dumpsys activity services app.uncomplace > shots/service-running.txt 2>/dev/null || true
+if grep -q "app.uncomplace" shots/accessibility.txt 2>/dev/null; then
+  echo "the system took the accessibility service as enabled"
+else
+  echo "the system did not take the accessibility service; shots/accessibility.txt says why"
+  echo "service-not-enabled" > service-not-enabled.txt
+fi
+if grep -q "FlowAccessibilityService" shots/service-running.txt 2>/dev/null; then
+  echo "the accessibility service is running in the app's process"
+else
+  echo "the accessibility service is not among the app's running services"
+  echo "service-not-running" > service-not-running.txt
+fi
+echo "accessibility check done"

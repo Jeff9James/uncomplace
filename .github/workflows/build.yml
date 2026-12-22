@@ -265,6 +265,18 @@ jobs:
             echo "::error::A tap on the handle opens the ring and a swipe on the same bounds does not: the drag is not reaching the app."
             exit 1
           fi
+          if [ -f service-label.txt ]; then
+            echo "::error::The accessibility service label is not uncomplace, so the phone shows the wrong name for it."
+            exit 1
+          fi
+          if [ -f service-not-enabled.txt ]; then
+            echo "::error::The accessibility service could not be enabled on the emulator."
+            exit 1
+          fi
+          if [ -f service-not-running.txt ]; then
+            echo "::error::The accessibility service was enabled and is not running."
+            exit 1
+          fi
           if [ -f ring-closed.txt ]; then
             echo "::error::The handle was found and swiped, and the ring did not open."
             exit 1
