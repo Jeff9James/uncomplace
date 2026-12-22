@@ -53,7 +53,6 @@ class CapsuleService : Service() {
     private var batteryReceiver: BroadcastReceiver? = null
     private var focusable = false
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var haloView: ComposeView? = null
 
     /**
      * Whether the screen is on its side, as Compose state so the card can lay itself out for the
@@ -83,7 +82,6 @@ class CapsuleService : Service() {
         windowManager.addView(overlay, windowParams())
         view = overlay
         overlay.post { logPlacement() }
-        addHalo()
 
         CapsuleRuntime.layoutRefresh = { applyLayout() }
         CapsuleRuntime.requestWindowFocus = { wants ->
@@ -117,60 +115,6 @@ class CapsuleService : Service() {
             )
         }
     }
-
-    /**
-     * The charging ring is its own window, centred on the cutout and never touchable, so the ring
-     * can sit around the camera hole instead of moving the pill that is drawn on it.
-     */
-    private fun addHalo() {
-        val cutout = cutoutRectPx() ?: return
-        val ring = CapsuleHalo.ring(
-            leftPx = cutout[0],
-            topPx = cutout[1],
-            rightPx = cutout[2],
-            bottomPx = cutout[3],
-            density = resources.displayMetrics.density,
-        ) ?: return
-        val halo = ComposeView(this).apply {
-            setViewTreeLifecycleOwner(owner)
-            setViewTreeSavedStateRegistryOwner(owner)
-            setViewTreeViewModelStoreOwner(owner)
-            setContent { haloContent(ring) }
-        }
-        runCatching { windowManager.addView(halo, haloParams(ring)) }
-            .onSuccess { haloView = halo }
-    }
-
-    @Composable
-    private fun haloContent(ring: HaloRing) {
-        val charging = CapsuleRuntime.controller.activities
-            .filterIsInstance<CapsuleActivity.Charging>()
-            .firstOrNull()
-        if (charging != null && settings.showHalo) {
-            CapsuleTheme { ChargingHalo(percent = charging.percent, ring = ring) }
-        }
-    }
-
-    private fun haloParams(ring: HaloRing): WindowManager.LayoutParams =
-        WindowManager.LayoutParams(
-            ring.sizePx,
-            ring.sizePx,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = ring.leftPx
-            y = ring.topPx
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                // The ring is drawn around the cutout, so this window has to be allowed there.
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            }
-        }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Hiding the capsule is a setting, not a mood: if it is off, a start from anywhere (boot,
@@ -206,8 +150,6 @@ class CapsuleService : Service() {
         batteryReceiver = null
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
-        haloView?.let { runCatching { windowManager.removeView(it) } }
-        haloView = null
         owner.destroy()
         CapsuleRuntime.controller.clear()
         super.onDestroy()
@@ -342,12 +284,10 @@ class CapsuleService : Service() {
     /**
      * The cutout as a plain rectangle for the geometry, in the orientation the screen is in now.
      *
-     * This is not [cutoutRectPx], and the difference is the point: that one reads
-     * `boundingRectTop` because the charging ring is drawn around a cutout on the top edge. On a
-     * phone on its side the cutout is on a short edge, `boundingRectTop` is null, and a ring is
-     * rightly not drawn. The window still has to know where the camera is, so this reads the
-     * cutout's real rect. A display that reports none falls back to [cutoutTopPx], which is the
-     * status bar's own height, as the rect's top edge.
+     * It reads every rect the display reports rather than the top one, because on a phone on its
+     * side the cutout is on a short edge and there is no top rect to read. The union is the region
+     * the camera actually occupies, whichever edge it is on. A display that reports none falls back
+     * to [cutoutTopPx], which is the status bar's own height, as the rect's top edge.
      */
     private fun cutoutRect(): CapsuleCutout {
         val reported = runCatching {
@@ -434,24 +374,6 @@ class CapsuleService : Service() {
             if (id > 0) resources.getDimensionPixelSize(id) else 0
         }.getOrDefault(0)
     }
-
-    /**
-     * The camera cutout as left, top, right and bottom in pixels, or null when the device reports
-     * none: a ring around nothing is not drawn.
-     */
-    private fun cutoutRectPx(): IntArray? = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val manager = getSystemService(DisplayManager::class.java)
-            val rect = manager?.getDisplay(Display.DEFAULT_DISPLAY)?.cutout?.boundingRectTop
-            if (rect != null && rect.width() > 0 && rect.height() > 0) {
-                intArrayOf(rect.left, rect.top, rect.right, rect.bottom)
-            } else {
-                null
-            }
-        } else {
-            null
-        }
-    }.getOrNull()
 
     private fun startInForeground() {
         val manager = getSystemService(NotificationManager::class.java)

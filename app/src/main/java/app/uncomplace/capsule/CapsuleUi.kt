@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -146,6 +147,10 @@ fun CapsuleOverlay(
     } else {
         emptyList()
     }
+    // The halo is part of the island, so its reading is taken here and handed to the pill rather
+    // than drawn by a second window of its own.
+    val charging = controller.activities.filterIsInstance<CapsuleActivity.Charging>().firstOrNull()
+    val haloPercent = if (charging != null && settings.showHalo) charging.percent else null
     val (top, second) = CapsuleActivities.topTwo(visible)
     val now = rememberClock(ticking = top is CapsuleActivity.Timer || expanded)
     val reduced = look.followReducedMotion && systemPrefersReducedMotion(context)
@@ -235,14 +240,19 @@ fun CapsuleOverlay(
     } else {
         0
     }
-    // The stored vertical offset has to land on this path too: the window is pinned at the cutout
-    // here, so a slider that only moved the window's y never moved the pill. Floor it at the cutout
-    // bottom (insetTopPx), never at zero, so the capsule can be pulled up to the camera but not under it.
-    val closedTopPx = (insetTopPx +
-        (CapsuleGeometry.CLOSED_GAP_DP * insetDensity.density) +
-        (settings.offsetYDp + dragYDp) * insetDensity.density)
-        .coerceAtLeast(insetTopPx.toFloat())
-    val closedTopDp = (closedTopPx / insetDensity.density).dp
+    // The display cutout inset is where the cutout ends, not where it starts. The island's top edge
+    // is where it starts, so the island sits on the cutout line and grows down over the camera
+    // instead of standing off beneath it, which is what left room for a second shape on the screen.
+    val cutoutHeightPx = CapsuleRuntime.cutout.heightPx
+    val cutoutLinePx = if (insetTopPx > 0 && cutoutHeightPx > 0) {
+        (insetTopPx - cutoutHeightPx).coerceAtLeast(0)
+    } else {
+        insetTopPx
+    }
+    // The window starts at the cutout's top edge, which is the top of the display on a phone whose
+    // camera sits on that edge. The pill's own Position offset is applied inside the island, so the
+    // ring stays on the camera while the pill moves under it.
+    val closedTopDp = (cutoutLinePx / insetDensity.density).dp
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -315,8 +325,17 @@ fun CapsuleOverlay(
 
         val pill: @Composable () -> Unit = {
             // Drawn over the card: the card's top edge is the pill's middle when it opens down,
-            // so without this the card would cover the pill's lower half.
-            MiniCapsule(top, settings, look, now, gestureModifier.then(Modifier.zIndex(1f)))
+            // so without this the card would cover the pill's lower half. The touch target is the
+            // whole island, ring included, because the ring and the pill are one composable.
+            Island(
+                activity = top,
+                settings = settings,
+                look = look,
+                now = now,
+                haloPercent = haloPercent,
+                offsetYDp = settings.offsetYDp + dragYDp,
+                modifier = gestureModifier.then(Modifier.zIndex(1f)),
+            )
         }
         val card: @Composable () -> Unit = {
             AnimatedVisibility(visible = dialing, enter = cardEnter, exit = cardExit) {
@@ -513,6 +532,72 @@ private fun MiniCapsule(
         // it has to say belongs to the opened card, and a shape the size of the camera is not a
         // place to read from.
         Box(Modifier.fillMaxSize())
+    }
+}
+
+/**
+ * The island: the ring that circles the camera and the pill that hangs off the bottom of it, drawn
+ * as one thing. One composable, one window, one touch target, and the camera is visible through the
+ * ring because the ring is an outline and the pill starts at the cutout's bottom edge.
+ *
+ * The ring's top edge is the top of the display, because on this class of phone the camera sits on
+ * that edge and there is no pixel above it to draw on. Everything else of the ring is on the
+ * screen, and the part of it that passes under the pill is covered by the pill, so what shows is a
+ * ring that runs into the pill at both sides rather than an arc that stops in mid-air.
+ */
+@Composable
+private fun Island(
+    activity: CapsuleActivity?,
+    settings: CapsuleSettings,
+    look: CapsuleLookSettings,
+    now: Long,
+    haloPercent: Int?,
+    offsetYDp: Float,
+    modifier: Modifier,
+) {
+    val density = LocalDensity.current.density
+    val cutout = CapsuleRuntime.cutout
+    val metrics = CapsuleGeometry.collapsed(
+        density = density,
+        shape = settings.shape,
+        size = settings.size,
+        screenWidthPx = (LocalConfiguration.current.screenWidthDp * density).toInt(),
+        cutout = cutout,
+        offsetXDp = settings.offsetXDp,
+        offsetYDp = 0,
+    )
+    val strokePx = CapsuleHalo.STROKE_DP * density
+    val gapPx = CapsuleHalo.GAP_DP * density
+    val cutoutBottomPx = if (cutout.isEmpty) 0 else cutout.bottom
+    // The ring's outer edge is the cutout plus the gap and the stroke, and it starts at the top of
+    // the display rather than above it.
+    val ringHalfWidthPx = (if (cutout.isEmpty) metrics.widthPx / 2f else cutout.widthPx / 2f) +
+        gapPx + strokePx
+    val ringHeightPx = cutoutBottomPx + gapPx + strokePx
+    // The pill hangs off the cutout's bottom edge. Position moves it down from there, never up, so
+    // it cannot climb over the camera.
+    val pillTopPx = (cutoutBottomPx + offsetYDp * density).coerceAtLeast(cutoutBottomPx.toFloat())
+    val boxWidthPx = maxOf(ringHalfWidthPx * 2f, metrics.widthPx.toFloat())
+    val boxHeightPx = pillTopPx + metrics.heightPx
+    Box(modifier = modifier.size((boxWidthPx / density).dp, (boxHeightPx / density).dp)) {
+        if (haloPercent != null && cutoutBottomPx > 0) {
+            ChargingHalo(
+                percent = haloPercent,
+                cornerPx = ringHeightPx / 2f,
+                modifier = Modifier
+                    .size((ringHalfWidthPx * 2f / density).dp, (ringHeightPx / density).dp)
+                    .align(Alignment.TopCenter),
+            )
+        }
+        MiniCapsule(
+            activity = activity,
+            settings = settings,
+            look = look,
+            now = now,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (pillTopPx / density).dp),
+        )
     }
 }
 

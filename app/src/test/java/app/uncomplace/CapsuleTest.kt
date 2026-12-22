@@ -38,10 +38,9 @@ class CapsuleTest {
             offsetXDp = 0,
             offsetYDp = 0,
         )
-        // Position 0: its top edge is the cutout's bottom edge plus the small gap, not the top of
-        // the screen and not a status-bar guess.
-        val gap = (CapsuleGeometry.CLOSED_GAP_DP * 2.75f).roundToInt()
-        assertEquals(162 + gap, metrics.topPx)
+        // Position 0: its top edge is the cutout's own bottom edge, with no gap, so the pill hangs
+        // off the ring that circles the camera. It is not a status-bar guess either.
+        assertEquals(162, metrics.topPx)
         assertEquals(540, metrics.centerXPx)
         // Barely bigger than the camera: the cutout plus the margin on each side.
         val marginX = (CapsuleGeometry.CLOSED_MARGIN_X_DP * 2.75f).roundToInt()
@@ -69,7 +68,7 @@ class CapsuleTest {
     }
 
     @Test
-    fun `the notch bar is the cutout's width and sits under it`() {
+    fun `the notch bar is the cutout's width and hangs off its bottom edge`() {
         val cutout = CapsuleCutout(left = 440, top = 30, right = 640, bottom = 110)
         val metrics = CapsuleGeometry.collapsed(
             density = 1f,
@@ -81,7 +80,7 @@ class CapsuleTest {
             offsetYDp = 0,
         )
         assertEquals(200 + 2 * CapsuleGeometry.CLOSED_MARGIN_X_DP.roundToInt(), metrics.widthPx)
-        assertEquals(110 + CapsuleGeometry.CLOSED_GAP_DP.roundToInt(), metrics.topPx)
+        assertEquals(110, metrics.topPx)
     }
 
     @Test
@@ -96,10 +95,7 @@ class CapsuleTest {
             offsetXDp = 0,
             offsetYDp = 6,
         )
-        assertEquals(
-            (160 + CapsuleGeometry.CLOSED_GAP_DP * 2f + 6 * 2f).roundToInt(),
-            metrics.topPx,
-        )
+        assertEquals((160 + 6 * 2f).roundToInt(), metrics.topPx)
     }
 
     @Test

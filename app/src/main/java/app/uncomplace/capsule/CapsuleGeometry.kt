@@ -113,9 +113,10 @@ object CapsuleGeometry {
             cornerPx = cornerPx,
             centerXPx = (if (cutout.isEmpty) screenWidthPx / 2 else cutout.centerXPx) +
                 (offsetXDp * density).roundToInt(),
-            // Directly beneath the camera, with a small gap. Position only nudges it from there.
-            topPx = ((if (cutout.isEmpty) 0 else cutout.bottom) +
-                (CLOSED_GAP_DP * density).roundToInt() + offsetYDp * density)
+            // The pill's top edge is the cutout's own bottom edge, with no gap: it hangs off the
+            // ring that circles the camera rather than standing off beneath it. Position nudges it
+            // down from there and never up, so it cannot climb over the cutout.
+            topPx = ((if (cutout.isEmpty) 0 else cutout.bottom) + offsetYDp * density)
                 .roundToInt().coerceAtLeast(0),
         )
     }

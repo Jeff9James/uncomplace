@@ -155,23 +155,6 @@ class CapsuleMenuTest {
     }
 
     @Test
-    fun `the halo is centred on the cutout and clears it`() {
-        val ring = CapsuleHalo.ring(500, 10, 560, 70, density = 2.75f)
-        assertEquals(530f, ring!!.leftPx + ring.sizePx / 2f, 1f)
-        assertEquals(40f, ring.topPx + ring.sizePx / 2f, 1f)
-        // The cutout is 60px across, so its radius is 30; the ring's radius is outside that.
-        assertTrue(ring.radiusPx > 30f)
-        assertTrue(ring.radiusPx >= 30f + CapsuleHalo.GAP_DP * 2.75f)
-        assertTrue(ring.strokePx > 0f)
-    }
-
-    @Test
-    fun `a device with no cutout gets no ring`() {
-        assertNull(CapsuleHalo.ring(0, 0, 0, 0, density = 3f))
-        assertNull(CapsuleHalo.ring(500, 10, 500, 70, density = 3f))
-    }
-
-    @Test
     fun `the ring fills from nothing to a full circle`() {
         assertEquals(0f, CapsuleHalo.sweepDegrees(0), 0.001f)
         assertEquals(180f, CapsuleHalo.sweepDegrees(50), 0.001f)
@@ -181,9 +164,10 @@ class CapsuleMenuTest {
     }
 
     @Test
-    fun `the halo's window is big enough for the glow`() {
-        val ring = CapsuleHalo.ring(500, 10, 560, 70, density = 2.75f)!!
-        val reach = ring.radiusPx + ring.strokePx / 2f + ring.strokePx * CapsuleHalo.GLOW_STROKES
-        assertTrue(abs(ring.sizePx / 2f - reach) <= 1f)
+    fun `the ring is drawn inside the island, never past its edge`() {
+        // Half the stroke is the inset, so the stroke's outer edge is the island's own edge and
+        // nothing is clipped by the top of the screen.
+        assertEquals(CapsuleHalo.STROKE_DP, CapsuleHalo.ringInsetPx(2f), 0.001f)
+        assertTrue(CapsuleHalo.ringInsetPx(3f) > 0f)
     }
 }
