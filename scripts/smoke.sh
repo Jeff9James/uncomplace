@@ -415,62 +415,79 @@ fi
 echo "step-aside walk done"
 
 # The settings page in two themes. The rebuild's whole claim is that a theme draws its own
-# controls, so the evidence has to be the settings page with liquid glass and hacker terminal
-# in force, found by the app's own tree rather than by guessed coordinates.
-walk_tap_text() {
+# controls, so the evidence is the settings page with liquid glass and with hacker terminal in
+# force. Every row is found in the app's own tree, and the picker is scrolled when the theme it
+# wants is below the fold, because the list is nine long and only the first four fit.
+walk_dump() {
   adb shell uiautomator dump --compressed /sdcard/w.xml > /dev/null 2>&1 || true
   adb pull /sdcard/w.xml shots/walk.xml > /dev/null 2>&1 || true
-  WALK="$(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
-  if [ -z "$WALK" ]; then
+}
+walk_bounds() {
+  tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1
+}
+walk_tap_text() {
+  walk_dump
+  B="$(walk_bounds "$1")"
+  if [ -z "$B" ]; then
     echo "no row on screen called $1"
     return 1
   fi
-  set -- $WALK
+  set -- $B
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
   return 0
 }
-# A fresh start, because the walks above leave the app on the one-handed editor and the key that
-# should go home does not always reach it. Force-stopped and started again, the home screen is
-# the thing in front and the gear is the gear.
-adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
-sleep 1
-adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
-sleep 6
-adb shell uiautomator dump --compressed /sdcard/w0.xml > /dev/null 2>&1 || true
-adb pull /sdcard/w0.xml shots/walk-home.xml > /dev/null 2>&1 || true
-GEAR2="$(tr '<' '\n' < shots/walk-home.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
-if [ -z "$GEAR2" ]; then
-  echo "no settings gear for the theme walk"
-else
-  set -- $GEAR2
+walk_find_text() {
+  N=0
+  while [ $N -lt 8 ]; do
+    walk_dump
+    B="$(walk_bounds "$1")"
+    if [ -n "$B" ]; then
+      set -- $B
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+      return 0
+    fi
+    adb shell input swipe 160 470 160 200 250 > /dev/null 2>&1 || true
+    sleep 1
+    N=$(( N + 1 ))
+  done
+  echo "no row found in the list after scrolling: $1"
+  return 1
+}
+# A fresh start each time, because the walks above leave another screen in front and the theme
+# has already been stored by the time this is called.
+open_settings() {
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 6
+  walk_dump
+  G="$(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+  if [ -z "$G" ]; then
+    echo "no settings gear on the home screen"
+    return 1
+  fi
+  set -- $G
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
   sleep 3
-  walk_tap_text "Appearance" || true
+  return 0
+}
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Liquid glass"; then
   sleep 3
-  walk_tap_text "Theme" || true
-  sleep 3
-  if walk_tap_text "Liquid glass"; then
-    sleep 3
-    adb shell input keyevent 4 > /dev/null 2>&1 || true
-    sleep 3
+  if open_settings; then
     adb exec-out screencap -p > shots/settings-liquid-glass.png || true
     adb shell uiautomator dump --compressed /sdcard/w1.xml > /dev/null 2>&1 || true
     adb pull /sdcard/w1.xml shots/ui-settings-liquid-glass.xml > /dev/null 2>&1 || true
     echo "liquid glass settings captured"
   fi
-  walk_tap_text "Appearance" || true
+fi
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Hacker terminal"; then
   sleep 3
-  walk_tap_text "Theme" || true
-  sleep 3
-  if walk_tap_text "Hacker terminal"; then
-    sleep 3
-    adb shell input keyevent 4 > /dev/null 2>&1 || true
-    sleep 3
+  if open_settings; then
     adb exec-out screencap -p > shots/settings-hacker-terminal.png || true
     adb shell uiautomator dump --compressed /sdcard/w2.xml > /dev/null 2>&1 || true
     adb pull /sdcard/w2.xml shots/ui-settings-hacker-terminal.xml > /dev/null 2>&1 || true
     echo "hacker terminal settings captured"
   fi
-  adb shell input keyevent 3 > /dev/null 2>&1 || true
 fi
+adb shell input keyevent 3 > /dev/null 2>&1 || true
 echo "theme walk done"
