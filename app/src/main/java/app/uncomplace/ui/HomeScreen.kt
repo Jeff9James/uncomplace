@@ -383,6 +383,10 @@ fun HomeScreen(
             // under the status bar.
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
         ) { innerPadding ->
+                // The settings page is opaque and covers the screen, so the grid is not composed
+                // behind it. A row of home icons drawing over the page is a z-order fault whatever
+                // puts it there, and the one way for it not to draw is not to have it composed.
+                if (!showSettings) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
@@ -561,6 +565,7 @@ fun HomeScreen(
                         }
                     }
                 }
+                }
             }
 
 
@@ -587,19 +592,23 @@ fun HomeScreen(
         // because the system owns that band and eats touches there. It is a sibling of the
         // surface below rather than an action inside it, so the clock never reflows, and it
         // keeps clear of the right edge: on gesture navigation that edge is the back strip.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .height(SettingsMarkBandHeight),
-        ) {
-            SettingsRing(
-                contentDescriptionText = stringResource(R.string.settings_content_description),
-                onClick = { showSettings = true },
+        // It is not drawn while the page is open: the page is opaque and covers the screen, and a
+        // button from the screen underneath it has no business floating over the page's title.
+        if (!showSettings) {
+            Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = MARK_END_DP.dp + gestureEnd),
-            )
+                    .fillMaxWidth()
+                    .windowInsetsPadding(bars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .height(SettingsMarkBandHeight),
+            ) {
+                SettingsRing(
+                    contentDescriptionText = stringResource(R.string.settings_content_description),
+                    onClick = { showSettings = true },
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = MARK_END_DP.dp + gestureEnd),
+                )
+            }
         }
 
         FooterBand(

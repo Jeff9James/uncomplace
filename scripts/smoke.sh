@@ -525,7 +525,18 @@ walk_theme_applied() {
   echo "the APPLIED badge is not on the $1 row: badge bottom $BADGE_BOTTOM, name top $NAME_TOP"
   return 1
 }
-if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Liquid glass" && sleep 2 && walk_theme_applied "Liquid glass"; then
+# Hacker terminal first, from a picker that has never been scrolled: if that row takes the tap
+# cold and only fails after a scroll, the fault is the scroll position and not the row.
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Hacker terminal" && sleep 2 && walk_theme_applied "Hacker terminal"; then
+  sleep 3
+  if open_settings; then
+    adb exec-out screencap -p > shots/settings-hacker-terminal.png || true
+    adb shell uiautomator dump --compressed /sdcard/wh.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/wh.xml shots/ui-settings-hacker-terminal.xml > /dev/null 2>&1 || true
+    echo "hacker terminal settings captured"
+  fi
+fi
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Liquid glass" && sleep 2 && walk_theme_applied "Liquid glass"; then
   sleep 3
   if open_settings; then
     adb exec-out screencap -p > shots/settings-liquid-glass.png || true
@@ -557,10 +568,14 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   fi
 fi
 # Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
-adb shell input keyevent 4 > /dev/null 2>&1 || true
+# The exit, recorded rather than sampled: one screencap takes longer than the whole animation.
+adb shell rm -f /sdcard/exit.mp4 > /dev/null 2>&1 || true
+adb shell screenrecord --time-limit 4 --bit-rate 4000000 /sdcard/exit.mp4 > /dev/null 2>&1 &
 sleep 1
-adb exec-out screencap -p > shots/settings-exit.png || true
-sleep 3
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+wait
+adb pull /sdcard/exit.mp4 shots/exit.mp4 > /dev/null 2>&1 || true
+sleep 2
 adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 2
 adb exec-out screencap -p > shots/home-after-settings.png || true
