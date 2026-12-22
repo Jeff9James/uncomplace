@@ -443,10 +443,13 @@ fun FilterScreen(onBack: () -> Unit) {
                         headlineContent = { Text(stringResource(R.string.privacy_auto_apps)) },
                         supportingContent = {
                             Text(
-                                text = if (veilConfig.autoApps.isEmpty()) {
-                                    stringResource(R.string.privacy_auto_apps_none)
-                                } else {
-                                    stringResource(R.string.privacy_auto_apps_count, veilConfig.autoApps.size)
+                                text = when {
+                                    !permissions.accessibility ->
+                                        stringResource(R.string.privacy_auto_apps_needs_access)
+                                    veilConfig.autoApps.isEmpty() ->
+                                        stringResource(R.string.privacy_auto_apps_none)
+                                    else ->
+                                        stringResource(R.string.privacy_auto_apps_count, veilConfig.autoApps.size)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                             )

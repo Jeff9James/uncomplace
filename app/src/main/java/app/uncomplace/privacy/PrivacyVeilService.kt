@@ -15,6 +15,7 @@ import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import app.uncomplace.R
+import app.uncomplace.flow.FlowRuntime
 
 /**
  * The privacy veil over everything.
@@ -28,31 +29,60 @@ class PrivacyVeilService : Service() {
     private lateinit var windowManager: WindowManager
     private var view: PrivacyVeilView? = null
 
+    /** The config as last read, so a window change costs no disk read. */
+    @Volatile
+    private var config = PrivacyVeilConfig()
+
+    /**
+     * The app in front, as the accessibility service last reported it. Null is "nothing has said
+     * yet", which is also the answer when the accessibility service is off; the veil then stays
+     * up, which is the safe way round.
+     */
+    @Volatile
+    private var front: String? = null
+
     // Held in a field on purpose: SharedPreferences keeps its listeners weakly, and one that can be
     // collected stops delivering changes without saying so.
     private val configListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-        view?.render(PrivacyVeilStore.read(this))
+        handler.post {
+            config = PrivacyVeilStore.read(this)
+            renderState()
+        }
+    }
+
+    /**
+     * A window change, from the accessibility service. This is the whole trigger now: the veil
+     * used to ask the usage service what was in front every second and a half, forever, on a
+     * launcher that is supposed to cost nothing while it sits there.
+     */
+    private val foregroundListener: (String?) -> Unit = { packageName ->
+        handler.post {
+            front = packageName
+            renderState()
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WindowManager::class.java)
         startInForeground()
+        config = PrivacyVeilStore.read(this)
+        front = FlowRuntime.foregroundPackage
         applicationContext
             .getSharedPreferences(PrivacyVeilStore.PREFS, Context.MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(configListener)
-        show()
+        FlowRuntime.addForegroundListener(foregroundListener)
+        renderState()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val config = PrivacyVeilStore.read(this)
+        config = PrivacyVeilStore.read(this)
         if (!config.enabled) {
             stopSelf()
             return START_NOT_STICKY
         }
-        show()
-        handler.removeCallbacks(foregroundPoll)
-        handler.post(foregroundPoll)
+        front = FlowRuntime.foregroundPackage
+        renderState()
         return START_STICKY
     }
 
@@ -60,35 +90,11 @@ class PrivacyVeilService : Service() {
 
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    /**
-     * The veil drops by itself in the apps he picked. Usage access is the only public way to know
-     * what is in front, so with the grant missing the list simply does nothing and the veil stays
-     * up; the settings row says which grant it wants.
-     */
-    private val foregroundPoll = object : Runnable {
-        override fun run() {
-            val config = PrivacyVeilStore.read(this@PrivacyVeilService)
-            val front = frontPackage()
-            val shouldShow = config.enabled && (front == null || front !in config.autoApps)
-            if (shouldShow) show() else hide()
-            handler.postDelayed(this, POLL_MS)
-        }
-    }
-
-    private fun frontPackage(): String? {
-        val usage = runCatching { getSystemService(android.app.usage.UsageStatsManager::class.java) }
-            .getOrNull() ?: return null
-        val now = System.currentTimeMillis()
-        val events = runCatching { usage.queryEvents(now - POLL_MS * 4, now) }.getOrNull() ?: return null
-        var last: String? = null
-        val event = android.app.usage.UsageEvents.Event()
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            if (event.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
-                last = event.packageName
-            }
-        }
-        return last
+    /** Shows or lifts the veil for the app in front, from what is already known. */
+    private fun renderState() {
+        val current = config
+        val shouldShow = current.enabled && (front == null || front !in current.autoApps)
+        if (shouldShow) show() else hide()
     }
 
     private fun hide() {
@@ -97,7 +103,6 @@ class PrivacyVeilService : Service() {
     }
 
     private fun show() {
-        val config = PrivacyVeilStore.read(this)
         val existing = view
         if (existing != null) {
             existing.render(config)
@@ -120,7 +125,7 @@ class PrivacyVeilService : Service() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(foregroundPoll)
+        FlowRuntime.removeForegroundListener(foregroundListener)
         runCatching {
             applicationContext
                 .getSharedPreferences(PrivacyVeilStore.PREFS, Context.MODE_PRIVATE)
@@ -160,7 +165,6 @@ class PrivacyVeilService : Service() {
     companion object {
         private const val CHANNEL = "uncomplace.privacy"
         private const val NOTIFICATION_ID = 4201
-        private const val POLL_MS = 1500L
 
         fun start(context: Context) {
             val intent = Intent(context, PrivacyVeilService::class.java)

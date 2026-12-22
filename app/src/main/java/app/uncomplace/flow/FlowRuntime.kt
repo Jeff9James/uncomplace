@@ -83,8 +83,25 @@ object FlowRuntime {
         worker.execute { executeRuns(app, listOf(FlowRun(rule, rule.actions))) }
     }
 
+    /**
+     * Whoever wants the app in front as it changes. The privacy veil reads it here rather than
+     * asking the usage service every second and a half: a window change is the event, and this is
+     * the one place that already receives it.
+     */
+    private val foregroundListeners =
+        java.util.concurrent.CopyOnWriteArrayList<(String?) -> Unit>()
+
+    fun addForegroundListener(listener: (String?) -> Unit) {
+        foregroundListeners += listener
+    }
+
+    fun removeForegroundListener(listener: (String?) -> Unit) {
+        foregroundListeners -= listener
+    }
+
     fun setForeground(packageName: String?) {
         foregroundPackage = packageName
+        foregroundListeners.forEach { listener -> runCatching { listener(packageName) } }
     }
 
     private fun executeRuns(app: Context, runs: List<FlowRun>) {

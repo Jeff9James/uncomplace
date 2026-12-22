@@ -88,11 +88,17 @@ class FlowAccessibilityService : AccessibilityService() {
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val packageName = event.packageName?.toString().orEmpty()
-                if (packageName.isBlank() || packageName == this.packageName) return
+                if (packageName.isBlank()) return
+                // Our own window counts as "in front" for anything that follows the screen, such
+                // as the veil, which has to come back when he leaves the app it lifted for. A flow
+                // rule still never fires on our own package.
                 if (packageName != FlowRuntime.foregroundPackage) {
                     FlowRuntime.setForeground(packageName)
-                    report(FlowEvent(FlowEvent.APP, packageName = packageName))
+                    if (packageName != this.packageName) {
+                        report(FlowEvent(FlowEvent.APP, packageName = packageName))
+                    }
                 }
+                if (packageName == this.packageName) return
                 // A window change is the moment the keyguard's state may have changed, so the
                 // lock tab re-checks it then rather than polling.
                 lockTab.refresh()

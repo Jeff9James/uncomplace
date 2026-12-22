@@ -103,6 +103,7 @@
     <string name="privacy_auto_apps">Apps where the veil lifts</string>
     <string name="privacy_auto_apps_none">No apps picked: the veil stays up everywhere.</string>
     <string name="privacy_auto_apps_count">Lifts in %1$d apps.</string>
+    <string name="privacy_auto_apps_needs_access">Needs the accessibility service: it is what says which app is in front. Without it the veil stays up everywhere.</string>
     <string name="privacy_auto_apps_pick">Pick</string>
     <string name="privacy_auto_apps_done">Done</string>
     <string name="privacy_title">Privacy veil</string>
