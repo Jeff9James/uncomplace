@@ -133,7 +133,7 @@ class ControlContractTest {
         val languages = builtIns.map { theme ->
             theme.id to Control.entries.map { theme.controls.of(it).surface }.joinToString()
         }.toMap()
-        val glass = languages.getValue("liquidGlass")
+        val glass = languages.getValue("liquid-glass")
         val terminal = languages.getValue("hacker-terminal")
         val pixel = languages.getValue("pixelated")
         assertTrue("liquid glass is not glass", glass.startsWith(ControlRule.SURFACE_GLASS))

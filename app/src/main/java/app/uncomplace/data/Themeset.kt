@@ -164,9 +164,14 @@ data class Themeset(
     companion object {
         const val SCHEMA_VERSION = 3
 
-        /** The glass theme's id, and the id it was written under while it was a blur with a tint. */
-        const val ID_LIQUID_GLASS = "liquidGlass"
+        /**
+         * The glass theme's id, which is its asset's file name, the way every other theme is named.
+         * It shipped as `liquidGlass` while the theme was a blur with a tint, and before that as
+         * `glassmorphism`; both still resolve to it.
+         */
+        const val ID_LIQUID_GLASS = "liquid-glass"
         const val ID_LEGACY_GLASS = "glassmorphism"
+        const val ID_LEGACY_LIQUID_GLASS = "liquidGlass"
         const val NAME_LIQUID_GLASS = "Liquid glass"
 
         /** The schema itself, in words a model can be handed. Shipped in the app and the repo. */
@@ -351,7 +356,7 @@ data class Themeset(
             // The glass theme was called `glassmorphism` while it was a blur with a tint on top.
             // A themeset written against that build still applies, and applies as what it is now.
             val rawId = json.optString("id").ifBlank { fallback.id }
-            val aliased = rawId == ID_LEGACY_GLASS
+            val aliased = rawId == ID_LEGACY_GLASS || rawId == ID_LEGACY_LIQUID_GLASS
             val id = if (aliased) ID_LIQUID_GLASS else rawId
             val name = when {
                 id != rawId -> NAME_LIQUID_GLASS

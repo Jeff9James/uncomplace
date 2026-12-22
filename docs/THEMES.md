@@ -144,7 +144,7 @@ over its brightest patch; a per-name size makes a grid look like a mistake; and 
 first four letters makes the grid useless, which is why the second line comes before the ellipsis.
 
 The theme was called `glassmorphism` while it was a blur with a tint on top. That id still parses:
-it becomes `liquidGlass`, its icons become glass and its wallpaper is drawn sharp, because that is
+it becomes `liquid-glass`, its icons become glass and its wallpaper is drawn sharp, because that is
 what the rename means.
 
 ### The drawn clocks

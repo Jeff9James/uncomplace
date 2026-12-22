@@ -59,6 +59,47 @@ def ground(theme, kind):
     return img
 
 
+def page_ground(theme):
+    """The ground a page sits on: the theme's own background and its texture.
+
+    Not the wallpaper. A settings page in the app is drawn on the theme's ground, so a sheet that
+    puts the wallpaper behind it shows the glass something to refract that the app never gives it.
+    The lock screen keeps the wallpaper, because that is the one screen the wallpaper is on.
+    """
+    img = Image.new('RGBA', (W * S, H * S), theme.colour('background', '#000000'))
+    texture = theme.texture or {}
+    style = texture.get('style', 'none')
+    alpha = int(255 * float(texture.get('alpha', 0.0)))
+    step = int(max(3, float(texture.get('scaleDp', 8)) * S))
+    if style == 'none' or alpha <= 0:
+        return img
+    # The texture goes on its own layer and is composited: drawing a translucent fill straight onto
+    # an RGBA image replaces the pixel instead of covering it, which is how a 5 percent field became
+    # a black and white chequerboard.
+    layer = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    ink = theme.colour('onSurface', '#FFFFFF')[:3]
+    if style == 'scanlines':
+        for y in range(0, H * S, step):
+            d.line([0, y, W * S, y], fill=ink + (alpha,), width=1)
+    elif style == 'grid':
+        for x in range(0, W * S, step):
+            d.line([x, 0, x, H * S], fill=ink + (alpha,), width=1)
+        for y in range(0, H * S, step):
+            d.line([0, y, W * S, y], fill=ink + (alpha,), width=1)
+    elif style == 'checker':
+        for row, y in enumerate(range(0, H * S, step)):
+            for col, x in enumerate(range(0, W * S, step)):
+                if (row + col) % 2 == 0:
+                    d.rectangle([x, y, x + step, y + step], fill=ink + (alpha,))
+    else:
+        for y in range(step // 2, H * S, step):
+            for x in range(step // 2, W * S, step):
+                d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=ink + (alpha,))
+    img.alpha_composite(layer)
+    return img
+
+
 def section(p, y, label, colour=None):
     p.text((M, y), label, 'section', colour=colour)
     return y + p.size('section') * S * 1.9
@@ -131,7 +172,7 @@ def settings_page(p, y0=0, banner=False, compact=False):
 
 
 def screen_settings(theme, kind, banner=False, dialog=None):
-    img = ground(theme, kind)
+    img = page_ground(theme)
     theme.backdrop = np.asarray(img.convert('RGB'), dtype=np.float64)
     p = Painter(theme, img)
     settings_page(p, banner=banner, compact=banner)
@@ -186,7 +227,7 @@ def screen_lock(theme, kind):
 
 def screen_sheet(theme, kind):
     """The page, and the theme's own sheet over it: the same scrim a dialog gets."""
-    img = ground(theme, kind)
+    img = page_ground(theme)
     theme.backdrop = np.asarray(img.convert('RGB'), dtype=np.float64)
     p = Painter(theme, img)
     settings_page(p, compact=True)

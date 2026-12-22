@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "id": "liquidGlass",
+  "id": "liquid-glass",
   "name": "Liquid glass",
   "icon": {
     "shape": "squircle",
@@ -72,9 +72,9 @@
     "style": "status"
   },
   "texture": {
-    "style": "none",
-    "alpha": 0,
-    "scaleDp": 8
+    "style": "checker",
+    "alpha": 0.07,
+    "scaleDp": 12
   },
   "surfaces": {
     "cornerRadiusDp": 30,
@@ -103,13 +103,13 @@
     "thicknessDp": 11,
     "bendDp": 13,
     "splitDp": 1.2,
-    "tintAmount": 0.26,
+    "tintAmount": 0.5,
     "tintSaturation": 0.35,
-    "specular": 0.75,
-    "counter": 0.32,
-    "haze": 0.16,
-    "shade": 0.18,
-    "shadow": 0.3,
+    "specular": 0.95,
+    "counter": 0.4,
+    "haze": 0.34,
+    "shade": 0.32,
+    "shadow": 0.45,
     "lightX": -0.7,
     "lightY": -0.7,
     "dock": true,

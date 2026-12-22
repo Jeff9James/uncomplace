@@ -155,7 +155,7 @@ class ThemeGreyscaleTest {
 
     private companion object {
         /** The three rebuilt first, in the order the sheet shows them. */
-        val IDS = listOf("hacker-terminal", "pixelated", "liquidGlass")
+        val IDS = listOf("hacker-terminal", "pixelated", "liquid-glass")
     }
 }
 

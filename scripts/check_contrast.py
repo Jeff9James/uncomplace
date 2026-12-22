@@ -29,7 +29,7 @@ PAGE_TEXT_MARGIN_DP = 16
 DIALOG_SIDE_DP = 12
 
 THEMES = [
-    ('liquidGlass', 'liquid-glass', 'glass'),
+    ('liquid-glass', 'liquid-glass', 'glass'),
     ('hacker-terminal', 'hacker-terminal', 'terminal'),
     ('pixelated', 'pixelated', 'block'),
     ('cyberpunk', 'cyberpunk', 'panel'),

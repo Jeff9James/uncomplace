@@ -53,6 +53,6 @@ field was dropped. Numbers are clamped rather than thrown out, and the note says
 ## The library
 
 Nine themes ship inside the app as the same JSON in `app/src/main/assets/themes/`: default,
-material-you, cyberpunk, pixelated, hacker-terminal, tui-retro, windows-xp, liquidGlass and
+material-you, cyberpunk, pixelated, hacker-terminal, tui-retro, windows-xp, liquid-glass and
 instrument. Each one is a complete, copyable example of the format: copy it out, change a number,
 paste it back under a new id. `docs/THEMES.md` says what each of them is.

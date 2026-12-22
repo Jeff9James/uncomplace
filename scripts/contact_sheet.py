@@ -21,19 +21,19 @@ import render_layout as R
 
 W, H = R.W_DP, R.H_DP
 PAD, LABEL_H = 16, 26
-APPROVED = ['liquidGlass', 'hacker-terminal', 'pixelated']
-ALL = ['liquidGlass', 'hacker-terminal', 'pixelated', 'cyberpunk', 'default', 'instrument',
+APPROVED = ['liquid-glass', 'hacker-terminal', 'pixelated']
+ALL = ['liquid-glass', 'hacker-terminal', 'pixelated', 'cyberpunk', 'default', 'instrument',
        'material-you', 'tui-retro', 'windows-xp']
 
 # Three images, pairs kept whole, an approved theme in each of the first two as a reference.
 GROUPS = [
-    ('pair-A', ['default', 'material-you', 'liquidGlass']),
+    ('pair-A', ['default', 'material-you', 'liquid-glass']),
     ('pair-B', ['hacker-terminal', 'tui-retro', 'pixelated']),
     ('cluster-C', ['instrument', 'cyberpunk', 'windows-xp']),
 ]
 
 NAME = {
-    'liquidGlass': 'Liquid glass', 'hacker-terminal': 'Hacker terminal',
+    'liquid-glass': 'Liquid glass', 'hacker-terminal': 'Hacker terminal',
     'pixelated': 'Pixelated', 'cyberpunk': 'Cyberpunk', 'default': 'Default',
     'instrument': 'Instrument', 'material-you': 'Material You', 'tui-retro': 'TUI retro',
     'windows-xp': 'Windows XP',
@@ -69,7 +69,7 @@ def main():
     nearest = {n: min((dist[(n, o)], o) for o in ALL if o != n) for n in ALL}
     approved_floor = min(dist[(a, b)] for a, b in itertools.combinations(APPROVED, 2))
     approved_closest = min(dist[(a, o)] for a in APPROVED for o in ALL if o != a)
-    glass_nearest = nearest['liquidGlass']
+    glass_nearest = nearest['liquid-glass']
 
     built = []
     for index, (tag, themes) in enumerate(GROUPS, start=1):

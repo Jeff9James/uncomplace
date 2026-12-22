@@ -1,6 +1,7 @@
 package app.uncomplace.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -52,6 +55,7 @@ import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.OneHandedStore
@@ -61,6 +65,7 @@ import app.uncomplace.flow.FlowStore
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.flow.FlowScreen
 import app.uncomplace.ui.rules.RulesScreen
+import app.uncomplace.ui.theme.LocalThemeset
 import app.uncomplace.ui.theme.LocalThemesetStore
 import app.uncomplace.perf.StartupTiming
 import app.uncomplace.ui.components.AppMark
@@ -135,7 +140,20 @@ fun SettingsScreen(
         return
     }
 
-    Scaffold(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
+    ) {
+        // The theme's own ground, printed behind the page. The home screen prints it behind the
+        // grid; a settings page without it sits on a flat field, and a glass body tints against
+        // what is under it, so over flat ground it comes out as the same pixels as Default.
+        TextureLayer(
+            texture = LocalThemeset.current.texture,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Scaffold(
+            containerColor = Color.Transparent,
         // The insets are applied explicitly here for the same reason as on the home screen:
         // nothing on this page may sit under the status bar or the gesture bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -454,6 +472,7 @@ fun SettingsScreen(
             }
             item { HorizontalDivider() }
             item { Spacer(Modifier.height(24.dp)) }
+            }
         }
     }
 }
