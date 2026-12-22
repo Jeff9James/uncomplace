@@ -423,7 +423,9 @@ walk_dump() {
   adb pull /sdcard/w.xml shots/walk.xml > /dev/null 2>&1 || true
 }
 walk_bounds() {
-  tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1
+  # The largest node carrying that text, not the first: a list holds the row's own text and also
+  # the same words inside its preview, and the small one is a two pixel box that no tap can hit.
+  tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
 }
 walk_tap_text() {
   walk_dump
