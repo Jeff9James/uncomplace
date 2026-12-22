@@ -14,7 +14,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.capsule.CapsuleSettings
+import app.uncomplace.data.OneHandedStore
 import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.settings.LockScreenSettings
+import app.uncomplace.ui.settings.OneHandedEditorScreen
 import app.uncomplace.ui.settings.ThemePickerScreen
 import app.uncomplace.ui.LocalSystemBars
 import app.uncomplace.ui.LocalSystemGestures
@@ -103,5 +106,58 @@ class CapsuleSettingsScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-theme-picker.png")
+    }
+
+    /** The one handed editor: the page that had the most stacked rows before the chip fix. */
+    @Test
+    fun theOneHandedEditor() {
+        val store = OneHandedStore(context)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    CompositionLocalProvider(
+                        LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
+                        LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                        ) {
+                            OneHandedEditorScreen(store = store, apps = emptyList(), onBack = {})
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-one-handed-editor.png")
+    }
+
+    /** The lock screen page, for the same check. */
+    @Test
+    fun theLockScreenPage() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    CompositionLocalProvider(
+                        LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
+                        LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                        ) {
+                            LockScreenSettings()
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-lock-screen.png")
     }
 }
