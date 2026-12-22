@@ -5,6 +5,9 @@ import android.content.Context
 import android.graphics.Rect as AndroidRect
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -87,8 +90,10 @@ import app.uncomplace.data.OneHandedTile
 import app.uncomplace.onehanded.OneHandedCatalog
 import app.uncomplace.onehanded.OneHandedGeometry
 import app.uncomplace.onehanded.OneHandedGroup
+import app.uncomplace.onehanded.OneHandedEvent
 import app.uncomplace.onehanded.OneHandedLive
 import app.uncomplace.onehanded.OneHandedLiveState
+import app.uncomplace.onehanded.OneHandedModule
 import app.uncomplace.onehanded.OneHandedResult
 import app.uncomplace.onehanded.OneHandedRuntime
 import app.uncomplace.onehanded.drawAppGlyph
@@ -144,6 +149,24 @@ sealed interface OneHandedItem {
     data class Shortcut(val shortcut: app.uncomplace.onehanded.OneHandedShortcut) : OneHandedItem {
         override val label: String get() = shortcut.label
     }
+
+    /**
+     * One thing in the calendar, from the calendar module: the next few days rather than only the
+     * next thing. A tap opens it, and a hold joins the call when the event carries a link.
+     */
+    data class Event(val event: OneHandedEvent, override val label: String) : OneHandedItem
+
+    /** The app in front's own info page. */
+    data class AppInfo(val packageName: String, override val label: String) : OneHandedItem
+
+    /** The app in front's notification settings. */
+    data class AppNotifications(val packageName: String, override val label: String) : OneHandedItem
+
+    /**
+     * A module with nothing to show. It is a slice so the ring still opens and says why, rather
+     * than opening empty and looking broken.
+     */
+    data class Note(override val label: String) : OneHandedItem
 }
 
 /**
@@ -193,34 +216,59 @@ fun OneHandedLayer(
     var ringStack by remember { mutableStateOf(OneHandedRings.open(setup.primaryRingId)) }
     val ringId = OneHandedRings.current(ringStack, setup.primaryRingId)
     var selected by remember { mutableIntStateOf(-1) }
+    // The outer ring's own selection, so a finger on the second ring is never read as a finger on
+    // the slice behind it.
+    var outerSelected by remember { mutableIntStateOf(-1) }
     var holdReady by remember { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }
     var center by remember { mutableStateOf(Offset.Zero) }
 
-    val ring = setup.ring(ringId) ?: setup.ring(setup.primaryRingId) ?: setup.rings.first()
+    // A module ring is not in the setup: it is resolved from the phone each time it opens, so the
+    // same ring is the track playing now and the three buttons that belong to it.
+    val module = OneHandedModule.of(ringId)
+    val ring: OneHandedRing? = if (module != null) {
+        null
+    } else {
+        setup.ring(ringId) ?: setup.ring(setup.primaryRingId) ?: setup.rings.firstOrNull()
+    }
     val live = remember { OneHandedLiveState() }
-    val shortcutPackage = OneHandedLive.packageOfShortcutRing(ring.id)
-    val items = remember(ring, apps, recent, setup.rings, shortcutPackage, live.shortcuts) {
-        if (shortcutPackage != null) {
-            val shortcuts = live.shortcuts
-            if (shortcuts.isEmpty()) {
-                // An app with nothing to publish still gets a ring, with the app in it: an empty
-                // ring is a dead end that says nothing, and the app is the one true thing here.
-                listOf(
-                    OneHandedItem.OpenApp(
-                        packageName = shortcutPackage,
-                        label = live.foreground?.label ?: shortcutPackage,
-                    ),
-                )
-            } else {
-                shortcuts.map { OneHandedItem.Shortcut(it) }
-            }
+    val items = remember(
+        ringId,
+        setup.rings,
+        apps,
+        recent,
+        live.shortcuts,
+        live.nowPlaying,
+        live.events,
+        live.foreground,
+        live.recentPackages,
+    ) {
+        ringItems(context, setup, ringId, apps, recent, live)
+    }
+    // The second ring of buttons, if the setup named one. Its slices are resolved the same way,
+    // so an outer ring can hold apps, actions, sliders, a module, anything a ring holds.
+    val outerItems = remember(
+        setup.outerRingId,
+        setup.rings,
+        apps,
+        recent,
+        live.shortcuts,
+        live.nowPlaying,
+        live.events,
+        live.foreground,
+        live.recentPackages,
+    ) {
+        if (setup.outerRingId.isBlank()) {
+            emptyList()
         } else {
-            resolve(context, setup, ring, apps, recent)
+            ringItems(context, setup, setup.outerRingId, apps, recent, live)
         }
     }
-    val needs = remember(ring) { OneHandedNeeds.of(ring) }
+    val needs = remember(ringId, setup.outerRingId, setup.rings) {
+        needsOf(setup, ringId) or needsOf(setup, setup.outerRingId)
+    }
     val liveItems by rememberUpdatedState(items)
+    val liveOuterItems by rememberUpdatedState(outerItems)
     val liveRing by rememberUpdatedState(ring)
     val liveHold by rememberUpdatedState(holdReady)
 
@@ -234,64 +282,17 @@ fun OneHandedLayer(
      */
     var seekWritten = false
 
-    /** The slice under a point in the layer's coordinates; a slider is written while it is dragged. */
-    fun sliceAt(position: Offset, radiusPx: Float, holePx: Float): Int {
-        val dx = position.x - center.x
-        val dy = position.y - center.y
-        val distance = OneHandedGeometry.distance(dx, dy)
-        if (distance < holePx / 2f || distance > radiusPx * 1.15f) return -1
-        val angle = OneHandedGeometry.angleDeg(dx, dy)
-        val index = OneHandedGeometry.sliceIndex(angle, liveItems.size, setup.gapDeg.toFloat())
-        val item = liveItems.getOrNull(index)
-        if (item is OneHandedItem.Slider) {
-            val (start, end) = OneHandedGeometry.sliceBoundsDeg(
-                index,
-                liveItems.size,
-                setup.gapDeg.toFloat(),
-            )
-            OneHandedRuntime.setSlider(
-                context,
-                item.slider,
-                OneHandedGeometry.valueForAngle(angle, start, end - start),
-            )
-        }
-        if (item is OneHandedItem.NowPlaying) {
-            val (start, end) = OneHandedGeometry.sliceBoundsDeg(
-                index,
-                liveItems.size,
-                setup.gapDeg.toFloat(),
-            )
-            if (OneHandedLive.seekTo(OneHandedGeometry.valueForAngle(angle, start, end - start))) {
-                seekWritten = true
-            }
-        }
-        return index
+    /** A slice that opens a module ring, which is a ring like any other once it is open. */
+    fun descend(item: OneHandedItem) {
+        val target = OneHandedModuleItems.ringFor(item) ?: return
+        ringStack = OneHandedRings.descend(ringStack, target)
+        selected = -1
+        outerSelected = -1
+        haptic(2)
     }
 
-    /** Whether a point is in the ring's hole, which is the centre and the way back. */
-    fun inHole(position: Offset, holePx: Float): Boolean {
-        val dx = position.x - center.x
-        val dy = position.y - center.y
-        return OneHandedGeometry.distance(dx, dy) < holePx / 2f
-    }
-
-    /** What a released slice does. A ring slice leaves the ring open on the ring it names. */
-    fun run(index: Int, held: Boolean, scrubbed: Boolean = false) {
-        val item = liveItems.getOrNull(index) ?: return
-        val hold = OneHandedHolds.parse(liveRing.slices.getOrNull(index)?.hold.orEmpty())
-        if (held && hold != null) {
-            // A group's hold can open the ring it names instead of running anything; everything
-            // else goes through the one place that knows how to run a target.
-            if (hold is OneHandedHold.Ring) {
-                ringStack = OneHandedRings.descend(ringStack, hold.ringId)
-                selected = -1
-                haptic(2)
-            } else {
-                val component = (item as? OneHandedItem.App)?.app?.componentName?.flattenToString()
-                OneHandedRuntime.runTarget(context, hold, component)?.let { report(context, it) }
-            }
-            return
-        }
+    /** One slice's own action, whichever band it was on. */
+    fun runItem(item: OneHandedItem, held: Boolean, scrubbed: Boolean = false) {
         when (item) {
             is OneHandedItem.App -> {
                 val halfTile = with(density) { TILE_DP.dp.toPx() / 2f }
@@ -313,29 +314,23 @@ fun OneHandedLayer(
                 haptic(2)
             }
 
-            // The arc is the seek bar, so a release that scrubbed is not a tap. A tap that did not
-            // scrub is play or pause, which is the one thing a now-playing slice should do.
-            is OneHandedItem.NowPlaying -> if (!scrubbed) OneHandedLive.togglePlay()
+            // The three live slices are doors into their own module, which is where the buttons
+            // that belong to them are. A drag along the now-playing arc is a scrub, not a tap.
+            is OneHandedItem.NowPlaying -> if (!scrubbed) descend(item)
 
-            is OneHandedItem.Calendar -> OneHandedLive.openEvent(
-                context,
-                live.nextEvent?.eventId ?: 0L,
-            )
+            is OneHandedItem.Calendar -> descend(item)
 
-            // The app in front is a door into its own shortcuts, so it behaves like a ring.
-            is OneHandedItem.CurrentApp -> {
-                val packageName = live.foreground?.packageName
-                if (packageName != null) {
-                    ringStack = OneHandedRings.descend(
-                        ringStack,
-                        OneHandedLive.shortcutRingId(packageName),
-                    )
-                    selected = -1
-                    haptic(2)
-                }
-            }
+            is OneHandedItem.CurrentApp -> descend(item)
 
             is OneHandedItem.SongPosition -> Unit
+
+            // A module's own slices: an event, the app's info page, its notification settings.
+            is OneHandedItem.Event,
+            is OneHandedItem.AppInfo,
+            is OneHandedItem.AppNotifications ->
+                OneHandedModuleItems.run(context, item, held)?.let { report(context, it) }
+
+            is OneHandedItem.Note -> Unit
 
             is OneHandedItem.Shortcut -> OneHandedLive.launchShortcut(context, item.shortcut.info)
 
@@ -343,9 +338,68 @@ fun OneHandedLayer(
         }
     }
 
+    /** What a released slice does. A ring slice leaves the ring open on the ring it names. */
+    fun run(index: Int, held: Boolean, scrubbed: Boolean = false) {
+        val item = liveItems.getOrNull(index) ?: return
+        val hold = OneHandedHolds.parse(liveRing?.slices?.getOrNull(index)?.hold.orEmpty())
+        if (held && hold != null) {
+            // A group's hold can open the ring it names instead of running anything; everything
+            // else goes through the one place that knows how to run a target.
+            if (hold is OneHandedHold.Ring) {
+                ringStack = OneHandedRings.descend(ringStack, hold.ringId)
+                selected = -1
+                haptic(2)
+            } else {
+                val component = (item as? OneHandedItem.App)?.app?.componentName?.flattenToString()
+                OneHandedRuntime.runTarget(context, hold, component)?.let { report(context, it) }
+            }
+            return
+        }
+        runItem(item, held, scrubbed)
+    }
+
+    /** A slice on the outer ring runs the same way one on the inner ring does. */
+    fun runOuter(index: Int, held: Boolean) {
+        val item = liveOuterItems.getOrNull(index) ?: return
+        val ring = setup.ring(setup.outerRingId)
+        val hold = OneHandedHolds.parse(ring?.slices?.getOrNull(index)?.hold.orEmpty())
+        if (held && hold != null) {
+            if (hold is OneHandedHold.Ring) {
+                ringStack = OneHandedRings.descend(ringStack, hold.ringId)
+            } else {
+                val component = (item as? OneHandedItem.App)?.app?.componentName?.flattenToString()
+                OneHandedRuntime.runTarget(context, hold, component)?.let { report(context, it) }
+            }
+            return
+        }
+        when (item) {
+            is OneHandedItem.App -> {
+                onRecordLaunch(item.app.componentName)
+                val halfTile = with(density) { TILE_DP.dp.toPx() / 2f }
+                onLaunch(
+                    item.app,
+                    AndroidRect(
+                        (center.x - halfTile).roundToInt(),
+                        (center.y - halfTile).roundToInt(),
+                        (center.x + halfTile).roundToInt(),
+                        (center.y + halfTile).roundToInt(),
+                    ),
+                )
+            }
+
+            is OneHandedItem.Action -> report(context, OneHandedRuntime.run(context, item.action))
+            is OneHandedItem.Ring -> {
+                ringStack = OneHandedRings.descend(ringStack, item.ringId)
+                haptic(2)
+            }
+
+            else -> runItem(item, held)
+        }
+    }
+
     /** What a hold on the ring's own centre runs. A ring target descends; anything else runs. */
     fun runRingHold() {
-        val hold = OneHandedHolds.parse(liveRing.hold) ?: return
+        val hold = OneHandedHolds.parse(liveRing?.hold.orEmpty()) ?: return
         haptic(3)
         if (hold is OneHandedHold.Ring) {
             ringStack = OneHandedRings.descend(ringStack, hold.ringId)
@@ -437,13 +491,89 @@ fun OneHandedLayer(
         LaunchedEffect(open, needs.followsTheSession) {
             if (!open || !needs.followsTheSession) return@LaunchedEffect
             while (open) {
-                live.tick()
+                live.tick(context)
                 delay(1000)
             }
         }
 
         val colors = oneHandedRingColors(setup)
         val form = OneHandedForms.of(setup.ringTheme)
+
+        // Where the ring is, in pixels, once. The drawing and the hit test both read this, so a
+        // finger and a picture cannot disagree about which slice is where.
+        val edgeBandPx = with(density) { (setup.sizeDp * OneHandedLayouts.EDGE_BAND_FRACTION).dp.toPx() }
+        val arc = if (setup.edgeFill) {
+            OneHandedGeometry.edgeArc(
+                widthPx = widthPx,
+                heightPx = heightPx,
+                topPx = topPx,
+                bottomPx = bottomPx,
+                rightSide = setup.side == OneHandedSide.RIGHT,
+                depthPx = edgeBandPx,
+            )
+        } else {
+            null
+        }
+        val ringLayout = OneHandedLayouts.of(
+            center = center,
+            radiusPx = radiusPx,
+            holePx = holePx,
+            gapDeg = setup.gapDeg * form.gapScale,
+            count = liveItems.size,
+            form = form,
+            outerCount = liveOuterItems.size,
+            arc = arc,
+            edgeBandPx = edgeBandPx,
+        )
+        val slackPx = with(density) { 6.dp.toPx() }
+
+        /** What a point is over: an outer-band slice, an inner-band slice, or nothing. */
+        fun pickAt(position: Offset): OneHandedGeometry.OneHandedPick {
+            val pick = OneHandedGeometry.pick(ringLayout, position.x, position.y, slackPx)
+            if (pick.any) {
+                val list = if (pick.outer) liveOuterItems else liveItems
+                val angle = OneHandedGeometry.angleDeg(
+                    position.x - ringLayout.centreX,
+                    position.y - ringLayout.centreY,
+                )
+                val (start, end) = OneHandedGeometry.sliceBoundsDeg(
+                    pick.index,
+                    list.size,
+                    ringLayout.gapDeg,
+                    ringLayout.startDeg,
+                    ringLayout.sweepDeg,
+                )
+                when (val item = list.getOrNull(pick.index)) {
+                    is OneHandedItem.Slider -> OneHandedRuntime.setSlider(
+                        context,
+                        item.slider,
+                        OneHandedGeometry.valueForAngle(angle, start, end - start),
+                    )
+
+                    is OneHandedItem.NowPlaying ->
+                        if (OneHandedLive.seekTo(OneHandedGeometry.valueForAngle(angle, start, end - start))) {
+                            seekWritten = true
+                        }
+
+                    else -> Unit
+                }
+            }
+            return pick
+        }
+
+        /** Whether a point is in the ring's hole, which is the centre and the way back. */
+        fun inHole(position: Offset): Boolean {
+            if (arc != null) return false
+            val dx = position.x - ringLayout.centreX
+            val dy = position.y - ringLayout.centreY
+            return OneHandedGeometry.distance(dx, dy) < ringLayout.holePx / 2f
+        }
+
+        /** Keep the two bands' selections exclusive: a pick is on one of them or neither. */
+        fun select(pick: OneHandedGeometry.OneHandedPick) {
+            selected = if (pick.outer) -1 else pick.index
+            outerSelected = if (pick.outer) pick.index else -1
+        }
 
         if (open) {
             OneHandedRing(
@@ -455,53 +585,75 @@ fun OneHandedLayer(
                 selected = selected,
                 progress = progress.value,
                 colors = colors,
-                ringName = ringName(context, ring),
+                ringName = if (module != null) {
+                    context.getString(module.labelRes)
+                } else {
+                    ring?.let { ringName(context, it) }.orEmpty()
+                },
                 live = live,
                 form = form,
+                outerItems = outerItems,
+                outerSelected = outerSelected,
+                arc = arc,
+                edgeBandPx = edgeBandPx,
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag(ONE_HANDED_RING_TAG)
-                    .pointerInput(ringId, items.size) {
+                    .pointerInput(ringId, items.size, outerItems.size) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             down.consume()
                             seekWritten = false
                             val downAt = System.currentTimeMillis()
                             var at = down.position
-                            selected = sliceAt(down.position, radiusPx, holePx)
-                            var last = selected
+                            var last = pickAt(down.position)
+                            select(last)
                             var released = false
                             while (!released) {
                                 val event = awaitPointerEvent(PointerEventPass.Main)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 at = change.position
-                                val index = sliceAt(change.position, radiusPx, holePx)
-                                if (index != last) {
-                                    last = index
-                                    selected = index
+                                val pick = pickAt(change.position)
+                                if (pick != last) {
+                                    last = pick
+                                    select(pick)
                                     haptic(2)
                                 }
                                 change.consume()
                                 if (!change.pressed) released = true
                             }
+                            val outerChoice = outerSelected
                             val choice = selected
-                            val hole = choice < 0 && inHole(at, holePx)
+                            val hole = choice < 0 && outerChoice < 0 && inHole(at)
                             val heldLongEnough = System.currentTimeMillis() - downAt >= HOLD_MS
                             when {
+                                // The outer ring is a row of buttons around the ring: one runs,
+                                // and the ring closes behind it.
+                                outerChoice >= 0 -> {
+                                    runOuter(outerChoice, liveHold)
+                                    open = false
+                                }
+
                                 choice >= 0 -> {
                                     run(choice, liveHold, seekWritten)
                                     open = liveItems.getOrNull(choice).let { chosen ->
-                                        chosen is OneHandedItem.Ring || chosen is OneHandedItem.CurrentApp
+                                        chosen is OneHandedItem.Ring ||
+                                            (chosen != null &&
+                                                OneHandedModuleItems.ringFor(chosen) != null)
                                     }
                                 }
                                 // The centre is the way back: one tap goes up a level, and the
                                 // ring stays open. Only the ring the handle opened closes.
-                                hole && heldLongEnough && liveRing.hold.isNotBlank() -> runRingHold()
+                                hole && heldLongEnough && liveRing?.hold?.isNotBlank() == true ->
+                                    runRingHold()
+
                                 hole && OneHandedRings.canGoBack(ringStack) -> {
                                     ringStack = OneHandedRings.back(ringStack)
                                     selected = -1
+                                    outerSelected = -1
                                     haptic(2)
                                 }
+
                                 else -> open = false
                             }
                         }
@@ -577,9 +729,9 @@ fun OneHandedLayer(
                         }
                         if (dragging) {
                             change.consume()
-                            val index = sliceAt(origin + change.position, radiusPx, holePx)
-                            if (index != selected) {
-                                selected = index
+                            val pick = pickAt(origin + change.position)
+                            if (pick.index != selected || pick.outer != (outerSelected >= 0)) {
+                                select(pick)
                                 haptic(2)
                             }
                             if (!change.pressed) {
@@ -612,9 +764,13 @@ internal fun resolve(
     ring: OneHandedRing,
     apps: List<InstalledApp>,
     recent: List<String>,
+    usageRecent: List<String> = emptyList(),
 ): List<OneHandedItem> {
     if (ring.kind == OneHandedRingKind.RECENT) {
-        return recent.mapNotNull { flattened ->
+        // The whole phone's list when usage access is granted, and the launcher's own record when
+        // it is not: the ring is never empty because a grant is missing.
+        val order = if (usageRecent.isNotEmpty()) usageRecent else recent
+        return order.mapNotNull { flattened ->
             apps.firstOrNull { it.componentName.flattenToString() == flattened }
                 ?: apps.firstOrNull { it.componentName.packageName == flattened }
         }.distinctBy { it.componentName }.take(OneHandedSetup.MAX_SLICES).map { OneHandedItem.App(it) }
@@ -878,6 +1034,16 @@ internal fun DrawScope.drawHandle(
 /**
  * The ring: one arc per slice on a canvas, and a tile per slice as a composable, because an arc
  * is a shape and a slice of a ring is not a box.
+ *
+ * Two layouts share this drawing. A circle is the ring as it has always been drawn: slice 0
+ * straight up, the band between the middle and the outer edge, the hole carrying the label. Filled
+ * to the edge, the same slices are spread along a bow whose chord is the screen's edge, which is
+ * how a ring can hold a dozen slices and still have each one under a thumb. [arc] is that bow, and
+ * it is null for the circle.
+ *
+ * [outerItems] is the second ring of buttons around the first, Sensu's outer ring. It is drawn on
+ * its own band outside the inner one, with its own selection, so a tap on it can never be read as
+ * a tap on a slice behind it.
  */
 @Composable
 internal fun OneHandedRing(
@@ -893,33 +1059,65 @@ internal fun OneHandedRing(
     live: OneHandedLiveState = remember { OneHandedLiveState() },
     form: OneHandedRingForm = OneHandedForms.expressive,
     modifier: Modifier = Modifier,
+    outerItems: List<OneHandedItem> = emptyList(),
+    outerSelected: Int = -1,
+    arc: OneHandedGeometry.OneHandedArc? = null,
+    edgeBandPx: Float = 0f,
 ) {
-    val radius = radiusPx * progress
     // The theme's form, resolved once per composition: how much of the setup's gap survives, how
     // thick the band is, and how its ends are cut. Nothing here is per-frame work.
     val gap = (gapDeg * form.gapScale).coerceIn(0f, 24f)
-    // The outer edge is the ring's own size, so a thicker band comes from a smaller middle. The
-    // middle never shrinks below a quarter of the setup's hole, or a label would have nowhere.
-    // The ceiling comes from the radius, which is 0 on the first frame of the open, so it is held
-    // at the floor: a range whose end is below its start throws, and this line runs on every open.
+    val layout = OneHandedLayouts.of(
+        center = center,
+        radiusPx = radiusPx,
+        holePx = holePx,
+        gapDeg = gap,
+        count = items.size,
+        form = form,
+        outerCount = outerItems.size,
+        arc = arc,
+        edgeBandPx = edgeBandPx,
+    )
+    val ringCentre = Offset(layout.centreX, layout.centreY)
+
+    // The circle grows out of its middle as it always has: the outer edge moves, the hole does
+    // not. The arc keeps its radius and thickens instead, because moving its radius would slide
+    // the whole bow across the screen while it opened.
     val smallestMiddle = holePx * 0.25f
-    val middle = (holePx * form.holeScale).coerceIn(smallestMiddle, maxOf(smallestMiddle, radius * 0.9f))
-    val band = (radius - middle).coerceAtLeast(1f)
-    val pathRadius = middle + band / 2f
+    val middle = if (arc == null) {
+        (holePx * form.holeScale).coerceIn(smallestMiddle, maxOf(smallestMiddle, radiusPx * 0.9f))
+    } else {
+        0f
+    }
+    val radius = if (arc == null) radiusPx * progress else layout.pathRadiusPx
+    val band = if (arc == null) {
+        (radius - middle).coerceAtLeast(1f)
+    } else {
+        (layout.bandPx * progress).coerceAtLeast(1f)
+    }
+    val pathRadius = if (arc == null) middle + band / 2f else layout.pathRadiusPx
+    val outerBand = if (arc == null) (layout.outerBandPx * progress) else layout.outerBandPx * progress
     val cap = if (form.cap == OneHandedCap.ROUND) StrokeCap.Round else StrokeCap.Butt
     val outlinePx = with(LocalDensity.current) { form.outlineWidthDp.dp.toPx() }
 
     Box(modifier = modifier) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            if (radius <= holePx || items.isEmpty()) return@Canvas
+            if (items.isEmpty()) return@Canvas
+            if (arc == null && radius <= holePx) return@Canvas
             items.indices.forEach { index ->
-                val (start, end) = OneHandedGeometry.sliceBoundsDeg(index, items.size, gap)
+                val (start, end) = OneHandedGeometry.sliceBoundsDeg(
+                    index,
+                    items.size,
+                    gap,
+                    layout.startDeg,
+                    layout.sweepDeg,
+                )
                 drawArc(
                     color = if (index == selected) colors.selected else colors.slice,
                     startAngle = start - 90f,
                     sweepAngle = end - start,
                     useCenter = false,
-                    topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
+                    topLeft = Offset(ringCentre.x - pathRadius, ringCentre.y - pathRadius),
                     size = Size(pathRadius * 2f, pathRadius * 2f),
                     style = Stroke(width = band, cap = cap),
                 )
@@ -933,7 +1131,7 @@ internal fun OneHandedRing(
                         startAngle = start - 90f,
                         sweepAngle = end - start,
                         useCenter = false,
-                        topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
+                        topLeft = Offset(ringCentre.x - pathRadius, ringCentre.y - pathRadius),
                         size = Size(pathRadius * 2f, pathRadius * 2f),
                         style = Stroke(width = band, cap = cap),
                     )
@@ -942,7 +1140,7 @@ internal fun OneHandedRing(
                         startAngle = start - 90f,
                         sweepAngle = end - start,
                         useCenter = false,
-                        topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
+                        topLeft = Offset(ringCentre.x - pathRadius, ringCentre.y - pathRadius),
                         size = Size(pathRadius * 2f, pathRadius * 2f),
                         style = Stroke(width = band - outlinePx * 2f, cap = cap),
                     )
@@ -957,109 +1155,215 @@ internal fun OneHandedRing(
                             startAngle = start - 90f,
                             sweepAngle = (end - start) * fraction,
                             useCenter = false,
-                            topLeft = Offset(center.x - pathRadius, center.y - pathRadius),
+                            topLeft = Offset(ringCentre.x - pathRadius, ringCentre.y - pathRadius),
                             size = Size(pathRadius * 2f, pathRadius * 2f),
                             style = Stroke(width = band, cap = StrokeCap.Butt),
                         )
                     }
                 }
             }
+
+            // The outer ring: the same wedges on a band of their own, outside the first.
+            if (outerItems.isNotEmpty() && outerBand > 1f) {
+                outerItems.indices.forEach { index ->
+                    val (start, end) = OneHandedGeometry.sliceBoundsDeg(
+                        index,
+                        outerItems.size,
+                        gap,
+                        layout.startDeg,
+                        layout.sweepDeg,
+                    )
+                    drawArc(
+                        color = if (index == outerSelected) colors.selected else colors.slice,
+                        startAngle = start - 90f,
+                        sweepAngle = end - start,
+                        useCenter = false,
+                        topLeft = Offset(
+                            ringCentre.x - layout.outerPathRadiusPx,
+                            ringCentre.y - layout.outerPathRadiusPx,
+                        ),
+                        size = Size(layout.outerPathRadiusPx * 2f, layout.outerPathRadiusPx * 2f),
+                        style = Stroke(width = outerBand, cap = cap),
+                    )
+                }
+            }
+
             // A hairline along both rims, so a slab that reaches the edge still reads as a shape
-            // rather than as a piece of the wallpaper.
+            // rather than as a piece of the wallpaper. A bow has no middle to rim.
             if (form.edge == OneHandedEdge.HAIRLINE) {
                 val rim = colors.ink.copy(alpha = 0.22f)
-                drawCircle(rim, radius = radius, center = center, style = Stroke(width = 2f))
-                drawCircle(rim, radius = middle, center = center, style = Stroke(width = 2f))
-            }
-        }
-
-        if (progress > 0.2f) {
-            val tilePx = band * form.tileScale
-            // A glyph with no tile behind it sits in the band, so it is a third of the band rather
-            // than half: half of a thick band is a mark the size of the ring's whole thickness.
-            val glyphPx = band * 0.34f
-            items.forEachIndexed { index, item ->
-                val radians = Math.toRadians(OneHandedGeometry.sliceCenterDeg(index, items.size).toDouble())
-                val x = center.x + (sin(radians) * pathRadius).toFloat()
-                val y = center.y - (cos(radians) * pathRadius).toFloat()
-                val on = index == selected
-                if (form.tile == OneHandedTile.CIRCLE) {
-                    Box(
-                        modifier = Modifier
-                            .offset {
-                                IntOffset(
-                                    (x - tilePx / 2f).roundToInt(),
-                                    (y - tilePx / 2f).roundToInt(),
-                                )
-                            }
-                            .size(with(LocalDensity.current) { tilePx.toDp() })
-                            .clip(CircleShape)
-                            .background(if (on) colors.selectedTile else colors.tile),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        OneHandedSliceGlyph(
-                            item = item,
-                            color = if (on) colors.selectedInk else colors.ink,
-                            live = live,
-                            modifier = Modifier.fillMaxSize(0.6f),
-                        )
-                    }
-                } else {
-                    // No tile: the glyph is carved into the band itself, which is what makes a
-                    // theme read as one mass instead of a row of buttons on a curve.
-                    Box(
-                        modifier = Modifier
-                            .offset {
-                                IntOffset(
-                                    (x - glyphPx / 2f).roundToInt(),
-                                    (y - glyphPx / 2f).roundToInt(),
-                                )
-                            }
-                            .size(with(LocalDensity.current) { glyphPx.toDp() }),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        OneHandedSliceGlyph(
-                            item = item,
-                            color = if (on) colors.selectedInk else colors.ink,
-                            live = live,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                drawCircle(rim, radius = radius, center = ringCentre, style = Stroke(width = 2f))
+                if (arc == null) {
+                    drawCircle(rim, radius = middle, center = ringCentre, style = Stroke(width = 2f))
                 }
             }
         }
 
+        if (progress > 0.2f) {
+            OneHandedBandTiles(
+                centre = ringCentre,
+                pathRadius = pathRadius,
+                band = band,
+                items = items,
+                selected = selected,
+                layout = layout,
+                colors = colors,
+                live = live,
+                form = form,
+            )
+            if (outerItems.isNotEmpty() && outerBand > 1f) {
+                OneHandedBandTiles(
+                    centre = ringCentre,
+                    pathRadius = layout.outerPathRadiusPx,
+                    band = outerBand,
+                    items = outerItems,
+                    selected = outerSelected,
+                    layout = layout,
+                    colors = colors,
+                    live = live,
+                    form = form,
+                )
+            }
+        }
+
         if (progress > 0.6f) {
-            val filled = form.hole == OneHandedHole.FILLED
+            val chosen = items.getOrNull(selected)?.let { liveLabel(it, live) }
+                ?: outerItems.getOrNull(outerSelected)?.let { liveLabel(it, live) }
+                ?: ringName
+            if (arc == null) {
+                val filled = form.hole == OneHandedHole.FILLED
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (ringCentre.x - middle / 2f).roundToInt(),
+                                (ringCentre.y - middle / 2f).roundToInt(),
+                            )
+                        }
+                        .size(with(LocalDensity.current) { middle.toDp() })
+                        .then(
+                            if (filled) {
+                                Modifier.clip(CircleShape).background(colors.hole)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = form.label(chosen),
+                        color = colors.ink,
+                        fontSize = form.labelSizeSp.sp,
+                        lineHeight = (form.labelSizeSp + 2f).sp,
+                        fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
+                        letterSpacing = form.labelTrackingSp.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxSize(0.82f),
+                    )
+                }
+            } else {
+                // A bow has no hole, so its label sits on the apex: the one point on the arc that
+                // is not one of its slices, and the point nearest the thumb that opened it.
+                val apex = OneHandedLayouts.edgeApex(arc, layout.bandPx)
+                val labelWidth = 96.dp
+                val labelHeight = 26.dp
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                (apex.x - labelWidth.toPx() / 2f).roundToInt(),
+                                (apex.y - labelHeight.toPx() / 2f).roundToInt(),
+                            )
+                        }
+                        .size(labelWidth, labelHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = form.label(chosen),
+                        color = colors.ink,
+                        fontSize = form.labelSizeSp.sp,
+                        fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
+                        letterSpacing = form.labelTrackingSp.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One band's tiles, at the angles the layout says its slices point. */
+@Composable
+private fun OneHandedBandTiles(
+    centre: Offset,
+    pathRadius: Float,
+    band: Float,
+    items: List<OneHandedItem>,
+    selected: Int,
+    layout: OneHandedGeometry.OneHandedLayout,
+    colors: OneHandedColors,
+    live: OneHandedLiveState,
+    form: OneHandedRingForm,
+) {
+    val tilePx = band * form.tileScale
+    // A glyph with no tile behind it sits in the band, so it is a third of the band rather than
+    // half: half of a thick band is a mark the size of the ring's whole thickness.
+    val glyphPx = band * 0.34f
+    items.forEachIndexed { index, item ->
+        val angleDeg = OneHandedGeometry.sliceCenterDeg(
+            index,
+            items.size,
+            layout.startDeg,
+            layout.sweepDeg,
+        )
+        val radians = angleDeg * DEGREES_TO_RADIANS
+        val x = centre.x + sin(radians) * pathRadius
+        val y = centre.y - cos(radians) * pathRadius
+        val on = index == selected
+        if (form.tile == OneHandedTile.CIRCLE) {
             Box(
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            (center.x - middle / 2f).roundToInt(),
-                            (center.y - middle / 2f).roundToInt(),
+                            (x - tilePx / 2f).roundToInt(),
+                            (y - tilePx / 2f).roundToInt(),
                         )
                     }
-                    .size(with(LocalDensity.current) { middle.toDp() })
-                    .then(
-                        if (filled) {
-                            Modifier.clip(CircleShape).background(colors.hole)
-                        } else {
-                            Modifier
-                        },
-                    ),
+                    .size(with(LocalDensity.current) { tilePx.toDp() })
+                    .clip(CircleShape)
+                    .background(if (on) colors.selectedTile else colors.tile),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = form.label(items.getOrNull(selected)?.let { liveLabel(it, live) } ?: ringName),
-                    color = colors.ink,
-                    fontSize = form.labelSizeSp.sp,
-                    lineHeight = (form.labelSizeSp + 2f).sp,
-                    fontWeight = if (form.labelBold) FontWeight.Bold else FontWeight.Medium,
-                    letterSpacing = form.labelTrackingSp.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxSize(0.82f),
+                OneHandedSliceGlyph(
+                    item = item,
+                    color = if (on) colors.selectedInk else colors.ink,
+                    live = live,
+                    modifier = Modifier.fillMaxSize(0.6f),
+                )
+            }
+        } else {
+            // No tile: the glyph is carved into the band itself, which is what makes a
+            // theme read as one mass instead of a row of buttons on a curve.
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            (x - glyphPx / 2f).roundToInt(),
+                            (y - glyphPx / 2f).roundToInt(),
+                        )
+                    }
+                    .size(with(LocalDensity.current) { glyphPx.toDp() }),
+                contentAlignment = Alignment.Center,
+            ) {
+                OneHandedSliceGlyph(
+                    item = item,
+                    color = if (on) colors.selectedInk else colors.ink,
+                    live = live,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -1104,9 +1408,31 @@ private fun OneHandedSliceGlyph(
         is OneHandedItem.Slider -> Canvas(modifier = modifier) { drawSliderGlyph(color) }
         is OneHandedItem.Ring -> Canvas(modifier = modifier) { drawRingGlyph(color) }
 
-        is OneHandedItem.NowPlaying -> Canvas(modifier = modifier) { drawMusicGlyph(color) }
+        // The cover art, then the playing app's own icon, then the drawn mark: whatever the
+        // session published, and a glyph when it published nothing.
+        is OneHandedItem.NowPlaying -> {
+            val art = live.nowPlaying?.artwork ?: live.nowPlaying?.appIcon
+            when {
+                art != null -> Image(
+                    bitmap = art,
+                    contentDescription = item.label,
+                    modifier = modifier,
+                )
+                // Nothing published: the drawn mark, and the bars when the track is moving.
+                live.nowPlaying?.playing == true -> OneHandedVisualiser(
+                    color = color,
+                    modifier = modifier,
+                )
+                else -> Canvas(modifier = modifier) { drawMusicGlyph(color) }
+            }
+        }
+
         is OneHandedItem.Calendar -> Canvas(modifier = modifier) { drawCalendarGlyph(color) }
         is OneHandedItem.SongPosition -> Canvas(modifier = modifier) { drawClockGlyph(color) }
+        is OneHandedItem.Event -> Canvas(modifier = modifier) { drawCalendarGlyph(color) }
+        is OneHandedItem.AppInfo -> Canvas(modifier = modifier) { drawInfoGlyph(color) }
+        is OneHandedItem.AppNotifications -> Canvas(modifier = modifier) { drawBellGlyph(color) }
+        is OneHandedItem.Note -> Canvas(modifier = modifier) { drawInfoGlyph(color) }
 
         is OneHandedItem.CurrentApp -> {
             val icon = live.foreground?.icon
@@ -1538,6 +1864,85 @@ private fun mediaTriangle(
 
 
 
+/** The info mark: a ring with an i in it, for the app's own page and for a module's note. */
+private fun DrawScope.drawInfoGlyph(color: Color) {
+    val w = size.width
+    val h = size.height
+    val stroke = (w * 0.1f).coerceAtLeast(1.5f)
+    drawCircle(
+        color = color,
+        radius = w * 0.4f,
+        center = Offset(w / 2f, h / 2f),
+        style = Stroke(width = stroke),
+    )
+    drawCircle(color = color, radius = stroke * 0.8f, center = Offset(w / 2f, h * 0.3f))
+    drawLine(
+        color = color,
+        start = Offset(w / 2f, h * 0.44f),
+        end = Offset(w / 2f, h * 0.72f),
+        strokeWidth = stroke,
+        cap = StrokeCap.Round,
+    )
+}
+
+/** A bell: the app's notification settings. */
+private fun DrawScope.drawBellGlyph(color: Color) {
+    val w = size.width
+    val h = size.height
+    val stroke = (w * 0.1f).coerceAtLeast(1.5f)
+    val path = Path().apply {
+        moveTo(w * 0.2f, h * 0.68f)
+        lineTo(w * 0.28f, h * 0.56f)
+        lineTo(w * 0.28f, h * 0.42f)
+        lineTo(w * 0.72f, h * 0.42f)
+        lineTo(w * 0.72f, h * 0.56f)
+        lineTo(w * 0.8f, h * 0.68f)
+        close()
+    }
+    drawPath(path, color = color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+    drawLine(
+        color = color,
+        start = Offset(w * 0.42f, h * 0.82f),
+        end = Offset(w * 0.58f, h * 0.82f),
+        strokeWidth = stroke,
+        cap = StrokeCap.Round,
+    )
+}
+
+/**
+ * The three bars a playing track draws when its session published no art.
+ *
+ * A triangle wave rather than a sine: the bars only have to look alive, and a wave made of
+ * additions and a modulo has no Double in it to get wrong.
+ */
+@Composable
+private fun OneHandedVisualiser(color: Color, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "now-playing")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 900)),
+        label = "bars",
+    )
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val barWidth = w * 0.12f
+        val peak = floatArrayOf(0.55f, 1f, 0.7f)
+        peak.forEachIndexed { index, top ->
+            val at = (phase + index.toFloat()) % 3f
+            val wave = if (at < 1.5f) at / 1.5f else (3f - at) / 1.5f
+            val barHeight = h * (0.3f + 0.5f * wave) * top
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(w * (0.12f + index.toFloat() * 0.34f), h - barHeight),
+                size = Size(barWidth, barHeight),
+                cornerRadius = CornerRadius(barWidth / 2f),
+            )
+        }
+    }
+}
+
 private fun DrawScope.drawSliderGlyph(color: Color) {
     val w = size.width
     val h = size.height
@@ -1602,3 +2007,6 @@ private const val TILE_DP = 44
 
 /** How long a slice has to be held before its second action is the one that runs. */
 private const val HOLD_MS = 500L
+
+/** A degree in radians, as a Float: the tile positions are a rotation and nothing else. */
+private const val DEGREES_TO_RADIANS = 0.017453292f

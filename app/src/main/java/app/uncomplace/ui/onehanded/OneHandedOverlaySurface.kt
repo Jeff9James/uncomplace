@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.data.OneHandedRingForm
 import app.uncomplace.data.OneHandedSetup
 import app.uncomplace.data.OneHandedSide
+import app.uncomplace.onehanded.OneHandedGeometry
 import app.uncomplace.onehanded.OneHandedLiveState
 
 /**
@@ -124,6 +125,10 @@ internal fun OneHandedOverlayRing(
     form: OneHandedRingForm,
     onRelease: (Offset) -> Unit,
     modifier: Modifier = Modifier,
+    outerItems: List<OneHandedItem> = emptyList(),
+    outerSelected: Int = -1,
+    arc: OneHandedGeometry.OneHandedArc? = null,
+    edgeBandPx: Float = 0f,
 ) {
     val liveRelease = rememberUpdatedState(onRelease)
     val density = LocalDensity.current
@@ -142,6 +147,12 @@ internal fun OneHandedOverlayRing(
             ringName = ringName,
             live = live,
             form = form,
+            outerItems = outerItems,
+            outerSelected = outerSelected,
+            // The overlay hands this in already moved to the window's own origin: a window draws
+            // from (0, 0), and the arc's centre is a screen coordinate.
+            arc = arc,
+            edgeBandPx = edgeBandPx,
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(items.size) {

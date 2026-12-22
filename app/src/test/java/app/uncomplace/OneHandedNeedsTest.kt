@@ -79,14 +79,20 @@ class OneHandedNeedsTest {
     }
 
     @Test
-    fun aRecentRingAsksForNothingHoweverItIsFilled() {
+    fun aRecentRingAsksForTheWholePhonesRecentAppsAndNothingElse() {
         val recent = OneHandedRing(
             id = "recent",
             kind = OneHandedRingKind.RECENT,
             slices = listOf(OneHandedSlice(OneHandedSliceKind.NOW_PLAYING, OneHandedSliceKind.NOW_PLAYING.id)),
         )
 
-        assertFalse(OneHandedNeeds.of(recent).any)
+        val needs = OneHandedNeeds.of(recent)
+
+        // The ring's own slices are not read for a recent ring: the list is the whole phone's,
+        // and the one read it needs is usage access.
+        assertTrue(needs.recent)
+        assertFalse(needs.nowPlaying)
+        assertTrue(needs.any)
     }
 
     @Test

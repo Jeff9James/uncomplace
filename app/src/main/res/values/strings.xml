@@ -424,6 +424,16 @@
     <string name="one_handed_calendar">Next event</string>
     <string name="one_handed_current_app">Current app</string>
     <string name="one_handed_position">Position</string>
+    <string name="one_handed_module_now_playing">Now playing</string>
+    <string name="one_handed_module_calendar">The next few days</string>
+    <string name="one_handed_module_current_app">The app in front</string>
+    <string name="one_handed_nothing_playing">Nothing is playing</string>
+    <string name="one_handed_nothing_scheduled">Nothing in the next few days</string>
+    <string name="one_handed_no_current_app">No app in front</string>
+    <string name="one_handed_app_info">App info</string>
+    <string name="one_handed_app_notifications">Its notifications</string>
+    <string name="one_handed_app_shortcuts">Its shortcuts</string>
+    <string name="one_handed_join_missing">That meeting has no link this phone can open.</string>
     <string name="pie_enabled">On</string>
     <string name="pie_disabled">Off</string>
     <string name="pie_action_back">Back</string>

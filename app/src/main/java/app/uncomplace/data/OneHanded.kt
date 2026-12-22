@@ -224,8 +224,10 @@ data class OneHandedNeeds(
     val calendar: Boolean = false,
     val foreground: Boolean = false,
     val position: Boolean = false,
+    /** The whole phone's recent apps, which is a usage-access read of its own. */
+    val recent: Boolean = false,
 ) {
-    val any: Boolean get() = nowPlaying || calendar || foreground || position
+    val any: Boolean get() = nowPlaying || calendar || foreground || position || recent
 
     /** The position follows the session, so it needs the clock as well as the track. */
     val followsTheSession: Boolean get() = nowPlaying || position
@@ -234,7 +236,7 @@ data class OneHandedNeeds(
 
         /** Which sources a ring actually asked for, from the kinds of the slices it holds. */
         fun of(ring: OneHandedRing): OneHandedNeeds {
-            if (ring.kind == OneHandedRingKind.RECENT) return OneHandedNeeds()
+            if (ring.kind == OneHandedRingKind.RECENT) return OneHandedNeeds(recent = true)
             val kinds = ring.slices.map { it.kind }.toSet()
             return OneHandedNeeds(
                 nowPlaying = OneHandedSliceKind.NOW_PLAYING in kinds,
@@ -329,6 +331,21 @@ data class OneHandedSetup(
     /** The custom colour, ARGB, used when [theme] is [OneHandedTheme.CUSTOM]. */
     val color: Int? = null,
     val primaryRingId: String = PRIMARY_RING_ID,
+    /**
+     * The ring drawn around the slices, by id, or "" for none. Sensu calls this the outer ring:
+     * a second ring of buttons outside the first, so a ring of eight apps can carry eight actions
+     * without either of them getting smaller.
+     */
+    val outerRingId: String = "",
+    /**
+     * Whether the slices are spread along the edge instead of round a circle.
+     *
+     * A circle has to fit on the screen and stay under the thumb, which caps how many slices it
+     * can hold before they are too small to hit. Filled to the edge, the ring is an arc whose
+     * chord is the whole edge, so the slices are spaced along the height of the phone and the
+     * thumb never travels far from where it already is.
+     */
+    val edgeFill: Boolean = false,
     val rings: List<OneHandedRing> = defaultRings(),
     /** Packages the ring stays shut in. Read by [OneHandedStepAside]. */
     val stepAside: List<String> = emptyList(),
@@ -366,8 +383,10 @@ data class OneHandedSetup(
                 .put("sound", sound)
                 .put("theme", theme.id)
                 .put("ringTheme", ringTheme.id)
+                .put("edgeFill", edgeFill)
                 .also { json -> color?.let { json.put("color", it) } })
             .put("primaryRing", primaryRingId)
+            .put("outerRing", outerRingId)
             .put("stepAside", JSONArray(stepAside))
             .put("overAnyApp", overAnyApp)
             .put("rings", array)
@@ -406,6 +425,8 @@ data class OneHandedSetup(
                 "ringTheme": "expressive | glass | monolith | retro, the ring's form"
               },
               "primaryRing": "the id of the ring the handle opens",
+              "outerRing": "the id of a ring drawn around the slices, or empty for none",
+              "edgeFill": "true spreads the slices along the edge instead of round a circle",
               "stepAside": ["com.example.game", "the packages the ring stays shut in"],
               "overAnyApp": "false keeps the ring on the home screen; true draws it over any app",
               "rings": [
@@ -495,6 +516,8 @@ data class OneHandedSetup(
                 "handle",
                 "look",
                 "primaryRing",
+                "outerRing",
+                "edgeFill",
                 "stepAside",
             "overAnyApp",
                 "rings",
@@ -536,6 +559,14 @@ data class OneHandedSetup(
                 ),
                 color = if (look?.has("color") == true) look.optInt("color") else fallback.color,
                 primaryRingId = if (rings.any { it.id == primary }) primary else rings.first().id,
+                outerRingId = json.optString("outerRing").takeIf { id -> rings.any { it.id == id } }
+                    ?: "",
+                // Written either at the top level or inside "look"; the top level wins, so a
+                // setup written before the layout row existed still reads its own look block.
+                edgeFill = json.optBoolean(
+                    "edgeFill",
+                    look?.optBoolean("edgeFill", fallback.edgeFill) ?: fallback.edgeFill,
+                ),
                 rings = rings,
                 stepAside = readStrings(json.optJSONArray("stepAside")),
                 overAnyApp = json.optBoolean("overAnyApp", fallback.overAnyApp),

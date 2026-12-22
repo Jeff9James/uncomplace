@@ -15,6 +15,7 @@ import android.view.Gravity
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -300,10 +301,35 @@ class OneHandedOverlay(private val service: AccessibilityService) {
     private fun open() {
         val store = store ?: return
         setup = store.setup
+        state.ringId = setup.primaryRingId
+        state.selected = -1
+        state.outerSelected = -1
+        loadAppsIfNeeded()
+        state.items = itemsOf()
+        state.outerItems = outerItemsOf()
+
         val metrics = screenBounds()
+        val form = app.uncomplace.data.OneHandedForms.of(setup.ringTheme)
         val radiusPx = setup.sizeDp * density / 2f
         val holePx = setup.holeDp * density
         val margin = margin().toFloat()
+
+        // The band's thickness when the ring fills the edge, in pixels: the bow's sagitta, so its
+        // outer rim sits on the edge of the screen.
+        val edgeBandPx = setup.sizeDp * OneHandedLayouts.EDGE_BAND_FRACTION * density
+        val arc = if (setup.edgeFill) {
+            OneHandedGeometry.edgeArc(
+                widthPx = metrics.width().toFloat(),
+                heightPx = metrics.height().toFloat(),
+                topPx = statusBarInset().toFloat(),
+                bottomPx = navBarInset().toFloat(),
+                rightSide = setup.side == OneHandedSide.RIGHT,
+                depthPx = edgeBandPx,
+            )
+        } else {
+            null
+        }
+
         val centreX = if (setup.side == OneHandedSide.RIGHT) {
             metrics.width() - radiusPx - margin
         } else {
@@ -313,26 +339,59 @@ class OneHandedOverlay(private val service: AccessibilityService) {
         val centreY = (handleTop + handleHeight / 2f)
             .coerceIn(radiusPx + margin, (metrics.height() - radiusPx - margin).coerceAtLeast(radiusPx + margin))
 
-        val side = ((radiusPx + margin) * 2).roundToInt()
-        val left = (centreX - radiusPx - margin).roundToInt().coerceIn(0, (metrics.width() - side).coerceAtLeast(0))
-        val top = (centreY - radiusPx - margin).roundToInt().coerceIn(0, (metrics.height() - side).coerceAtLeast(0))
+        val layout = OneHandedLayouts.of(
+            center = Offset(centreX, centreY),
+            radiusPx = radiusPx,
+            holePx = holePx,
+            gapDeg = setup.gapDeg * form.gapScale,
+            count = state.items.size,
+            form = form,
+            outerCount = state.outerItems.size,
+            arc = arc,
+            edgeBandPx = edgeBandPx,
+        )
+        state.layout = layout
+
+        // The window is the box the two bands occupy and nothing more. Outside it the app in
+        // front keeps its touches, which is the whole reason the ring is a window of its own.
+        val reach = if (layout.outerCount > 0) layout.outerPathRadiusPx else layout.pathRadiusPx
+        val half = (if (layout.outerCount > 0) layout.outerBandPx else layout.bandPx) / 2f
+        val box = if (arc == null) {
+            android.graphics.RectF(
+                layout.centreX - reach - half,
+                layout.centreY - reach - half,
+                layout.centreX + reach + half,
+                layout.centreY + reach + half,
+            )
+        } else {
+            // A bow's box comes from its ends and its apex, which are the only places its edges
+            // can be: sampling the slice centres between them costs nothing and cannot miss.
+            val angles = (0..layout.count.coerceAtLeast(1)).map {
+                layout.startDeg + layout.sweepDeg * it / layout.count.coerceAtLeast(1)
+            } + (layout.startDeg + layout.sweepDeg / 2f)
+            val xs = angles.map { layout.centreX + kotlin.math.sin(Math.toRadians(it.toDouble())).toFloat() * reach }
+            val ys = angles.map { layout.centreY - kotlin.math.cos(Math.toRadians(it.toDouble())).toFloat() * reach }
+            android.graphics.RectF(
+                (xs.minOrNull() ?: 0f) - half,
+                (ys.minOrNull() ?: 0f) - half,
+                (xs.maxOrNull() ?: 0f) + half,
+                (ys.maxOrNull() ?: 0f) + half,
+            )
+        }
+        val left = (box.left - margin).roundToInt().coerceIn(0, metrics.width())
+        val top = (box.top - margin).roundToInt().coerceIn(0, metrics.height())
+        val right = (box.right + margin).roundToInt().coerceIn(left, metrics.width())
+        val bottom = (box.bottom + margin).roundToInt().coerceIn(top, metrics.height())
+        val side = (right - left).coerceAtLeast(1)
+        val height = (bottom - top).coerceAtLeast(1)
 
         ringLeft = left
         ringTop = top
-        state.centreX = left + side / 2f
-        state.centreY = top + side / 2f
-        state.radiusPx = radiusPx
-        state.holePx = holePx
-        state.gapDeg = setup.gapDeg.toFloat()
         state.open = true
-        state.selected = -1
-        state.ringId = setup.primaryRingId
-
-        loadAppsIfNeeded()
 
         val params = WindowManager.LayoutParams(
             side,
-            side,
+            height,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -362,12 +421,19 @@ class OneHandedOverlay(private val service: AccessibilityService) {
                     OneHandedOverlayRing(
                         setup = setup,
                         items = state.items,
+                        outerItems = state.outerItems,
                         selected = state.selected,
+                        outerSelected = state.outerSelected,
+                        arc = arc?.copy(
+                            centreX = arc.centreX - left,
+                            centreY = arc.centreY - top,
+                        ),
+                        edgeBandPx = edgeBandPx,
                         progress = 1f,
                         colors = oneHandedRingColors(setup),
                         ringName = ringNameOf(setup),
                         live = live,
-                        form = app.uncomplace.data.OneHandedForms.expressive,
+                        form = form,
                         onRelease = { at -> ringRelease(at) },
                     )
                 }
@@ -385,48 +451,57 @@ class OneHandedOverlay(private val service: AccessibilityService) {
             closeRing()
             return
         }
-        val screenX = handleLeft + x
-        val screenY = handleTop + y
-        val index = sliceAt(screenX, screenY)
+        val pick = pickAt(handleLeft + x, handleTop + y)
         val held = state.holdReady
         closeRing()
-        if (index >= 0) run(index, held)
+        runPick(pick, held)
     }
 
     /** The ring's own gesture, once it is the one taking touches. */
     private fun ringRelease(at: Offset) {
-        val screenX = ringLeft + at.x
-        val screenY = ringTop + at.y
-        val index = sliceAt(screenX, screenY)
-        if (index < 0) {
-            closeRing()
-            return
-        }
+        val pick = pickAt(ringLeft + at.x, ringTop + at.y)
         val held = state.holdReady
         closeRing()
-        run(index, held)
+        runPick(pick, held)
+    }
+
+    /** A slice on either band runs, and a pick on neither closes the ring. */
+    private fun runPick(pick: OneHandedGeometry.OneHandedPick, held: Boolean) {
+        if (!pick.any) return
+        if (pick.outer) runOuter(pick.index, held) else run(pick.index, held)
     }
 
     private fun drag(x: Float, y: Float) {
-        val screenX = handleLeft + x
-        val screenY = handleTop + y
-        val index = sliceAt(screenX, screenY)
-        if (index != state.selected) {
-            state.selected = index
+        val pick = pickAt(handleLeft + x, handleTop + y)
+        val index = pick.index
+        val outer = pick.outer && index >= 0
+        if (index != state.selected || outer != (state.outerSelected >= 0)) {
+            state.selected = if (outer) -1 else index
+            state.outerSelected = if (outer) index else -1
             state.holdReady = false
             holdToken++
             val token = holdToken
             handler.postDelayed({
-                if (token == holdToken && state.open && state.selected == index && index >= 0) {
+                if (token == holdToken && state.open &&
+                    (state.selected == index || state.outerSelected == index)
+                ) {
                     state.holdReady = true
                 }
             }, HOLD_MS)
         }
+        if (!pick.any) return
         // A slider is written while the finger is on it, the same as on the home screen.
-        val item = state.items.getOrNull(index)
+        val list = if (pick.outer) state.outerItems else state.items
+        val item = list.getOrNull(index)
         if (item is OneHandedItem.Slider) {
-            val angle = angleOf(screenX, screenY)
-            val (start, end) = OneHandedGeometry.sliceBoundsDeg(index, state.items.size, state.gapDeg)
+            val angle = angleOf(handleLeft + x, handleTop + y)
+            val (start, end) = OneHandedGeometry.sliceBoundsDeg(
+                index,
+                list.size,
+                state.layout.gapDeg,
+                state.layout.startDeg,
+                state.layout.sweepDeg,
+            )
             OneHandedRuntime.setSlider(
                 service,
                 item.slider,
@@ -450,18 +525,17 @@ class OneHandedOverlay(private val service: AccessibilityService) {
         holdToken++
     }
 
-    /** The slice under a screen point, or -1 for the hole and the space outside the band. */
-    private fun sliceAt(screenX: Float, screenY: Float): Int {
-        val dx = screenX - state.centreX
-        val dy = screenY - state.centreY
-        val distance = OneHandedGeometry.distance(dx, dy)
-        if (distance < state.holePx / 2f || distance > state.radiusPx * 1.15f) return -1
-        if (state.items.isEmpty()) return -1
-        return OneHandedGeometry.sliceIndex(angleOf(screenX, screenY), state.items.size, state.gapDeg)
-    }
+    /** What a screen point is over: a slice on either band, or nothing. */
+    private fun pickAt(screenX: Float, screenY: Float): OneHandedGeometry.OneHandedPick =
+        OneHandedGeometry.pick(
+            state.layout,
+            screenX,
+            screenY,
+            slackPx = 6f * density,
+        )
 
     private fun angleOf(screenX: Float, screenY: Float): Float =
-        OneHandedGeometry.angleDeg(screenX - state.centreX, screenY - state.centreY)
+        OneHandedGeometry.angleDeg(screenX - state.layout.centreX, screenY - state.layout.centreY)
 
     /** What a chosen slice does. The same calls the home screen's layer makes. */
     private fun run(index: Int, held: Boolean) {
@@ -487,16 +561,54 @@ class OneHandedOverlay(private val service: AccessibilityService) {
             is OneHandedItem.Action -> OneHandedRuntime.run(service, item.action)
             is OneHandedItem.Slider -> Unit
             is OneHandedItem.Ring -> openRing(item.ringId)
-            is OneHandedItem.NowPlaying -> OneHandedLive.togglePlay()
-            is OneHandedItem.Calendar ->
-                OneHandedLive.openEvent(service, live.nextEvent?.eventId ?: 0L)
-            is OneHandedItem.CurrentApp -> {
-                val packageName = live.foreground?.packageName
-                if (packageName != null) openRing(OneHandedLive.shortcutRingId(packageName))
-            }
+            // The three live slices are doors into their own module, where the buttons that
+            // belong to them are.
+            is OneHandedItem.NowPlaying,
+            is OneHandedItem.Calendar,
+            is OneHandedItem.CurrentApp ->
+                OneHandedModuleItems.ringFor(item)?.let { openRing(it) }
+
             is OneHandedItem.SongPosition -> Unit
+            is OneHandedItem.Event,
+            is OneHandedItem.AppInfo,
+            is OneHandedItem.AppNotifications ->
+                say(OneHandedModuleItems.run(service, item, held))
+            is OneHandedItem.Note -> Unit
             is OneHandedItem.Shortcut -> OneHandedLive.launchShortcut(service, item.shortcut.info)
             is OneHandedItem.OpenApp -> OneHandedLive.launchApp(service, item.packageName)
+        }
+    }
+
+    /** A slice on the outer ring runs the same way one on the inner ring does. */
+    private fun runOuter(index: Int, held: Boolean) {
+        val item = state.outerItems.getOrNull(index) ?: return
+        val ring = setup.ring(setup.outerRingId)
+        val hold = OneHandedHolds.parse(ring?.slices?.getOrNull(index)?.hold.orEmpty())
+        if (held && hold != null) {
+            if (hold is OneHandedHold.Ring) {
+                openRing(hold.ringId)
+            } else {
+                val component = (item as? OneHandedItem.App)?.app?.componentName?.flattenToString()
+                say(OneHandedRuntime.runTarget(service, hold, component))
+            }
+            return
+        }
+        when (item) {
+            is OneHandedItem.App -> {
+                store?.recordLaunch(item.app.componentName)
+                launch(item.app.componentName)
+            }
+
+            is OneHandedItem.Action -> say(OneHandedRuntime.run(service, item.action))
+            is OneHandedItem.Ring -> openRing(item.ringId)
+            else -> {
+                val module = OneHandedModuleItems.ringFor(item)
+                if (module != null) {
+                    openRing(module)
+                } else {
+                    say(OneHandedModuleItems.run(service, item, held))
+                }
+            }
         }
     }
 
@@ -504,11 +616,36 @@ class OneHandedOverlay(private val service: AccessibilityService) {
     private fun openRing(ringId: String) {
         state.ringId = ringId
         state.selected = -1
+        state.outerSelected = -1
         state.holdReady = false
+        state.items = itemsOf()
+        state.outerItems = outerItemsOf()
+        // A different ring holds a different number of slices, and a circle's first slice starts
+        // half a slice before straight up, so the layout has to move with the count.
+        state.layout = OneHandedLayouts.recount(
+            state.layout,
+            count = state.items.size,
+            outerCount = state.outerItems.size,
+        )
+        refreshLive()
         val params = ringParams ?: return
         // The next gesture belongs to the ring, so it becomes touchable once the finger is gone.
         params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
         ringView?.let { runCatching { windowManager.updateViewLayout(it, params) } }
+    }
+
+    /** What a slice that needs a grant or cannot run says, in the one place the overlay can say it. */
+    private fun say(result: OneHandedResult?) {
+        when (result) {
+            null, OneHandedResult.Done -> Unit
+            is OneHandedResult.NeedsPermission -> {
+                Toast.makeText(service, result.message, Toast.LENGTH_SHORT).show()
+                result.intent?.let { intent -> runCatching { service.startActivity(intent) } }
+            }
+
+            is OneHandedResult.Unavailable ->
+                Toast.makeText(service, result.message, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun launch(component: ComponentName) {
@@ -547,11 +684,37 @@ class OneHandedOverlay(private val service: AccessibilityService) {
 
     private fun itemsOf(): List<OneHandedItem> {
         val store = store ?: return emptyList()
+        // A module ring is resolved from the phone, not from the setup: what is playing and what
+        // is next are not things a setup can hold.
+        OneHandedModule.of(state.ringId)?.let { module ->
+            return OneHandedModuleItems.of(service, module, live)
+        }
         val ring = setup.ring(state.ringId)
             ?: setup.ring(setup.primaryRingId)
             ?: setup.rings.firstOrNull()
             ?: return emptyList()
-        return resolve(service, setup, ring, apps, store.recent)
+        return resolve(service, setup, ring, apps, store.recent, live.recentPackages)
+    }
+
+    /** The outer ring's slices, if the setup named one. */
+    private fun outerItemsOf(): List<OneHandedItem> {
+        val store = store ?: return emptyList()
+        if (setup.outerRingId.isBlank()) return emptyList()
+        return ringItems(service, setup, setup.outerRingId, apps, store.recent, live)
+    }
+
+    /**
+     * Read whatever this ring draws, after it is open. Every source is another app's binder, so
+     * none of them is read before the ring is on screen.
+     */
+    private fun refreshLive() {
+        val needs = needsOf(setup, state.ringId) or needsOf(setup, setup.outerRingId)
+        if (!needs.any) return
+        scope.launch {
+            live.refresh(service, needs)
+            state.items = itemsOf()
+            state.outerItems = outerItemsOf()
+        }
     }
 
     private fun ringNameOf(setup: OneHandedSetup): String {
@@ -571,13 +734,24 @@ class OneHandedOverlay(private val service: AccessibilityService) {
         var open by mutableStateOf(false)
         var ringId by mutableStateOf("")
         var selected by mutableIntStateOf(-1)
+        var outerSelected by mutableIntStateOf(-1)
         var holdReady by mutableStateOf(false)
-        var centreX by mutableFloatStateOf(0f)
-        var centreY by mutableFloatStateOf(0f)
-        var radiusPx by mutableFloatStateOf(0f)
-        var holePx by mutableFloatStateOf(0f)
-        var gapDeg by mutableFloatStateOf(3f)
         var items by mutableStateOf<List<OneHandedItem>>(emptyList())
+        var outerItems by mutableStateOf<List<OneHandedItem>>(emptyList())
+
+        /** Where both bands are, which the drawing and the hit test both read. */
+        var layout by mutableStateOf(
+            OneHandedGeometry.OneHandedLayout(
+                centreX = 0f,
+                centreY = 0f,
+                pathRadiusPx = 0f,
+                bandPx = 0f,
+                startDeg = 0f,
+                sweepDeg = 360f,
+                gapDeg = 3f,
+                count = 0,
+            ),
+        )
     }
 
     /** The lifecycle a Compose view needs when there is no activity under it. */

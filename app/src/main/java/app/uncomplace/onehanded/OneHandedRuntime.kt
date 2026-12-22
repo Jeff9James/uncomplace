@@ -198,10 +198,36 @@ object OneHandedRuntime {
         val packageName = appComponent
             ?.let { ComponentName.unflattenFromString(it)?.packageName }
             ?: return OneHandedResult.Unavailable(R.string.pie_action_missing)
+        return openAppInfoPage(context, packageName)
+    }
+
+    /**
+     * The app's own settings page, by package. The current-app module offers it for whichever app
+     * is in front, which is a package name and not a component, so this is the same page reached
+     * from the other side.
+     */
+    fun openAppInfoPage(context: Context, packageName: String): OneHandedResult {
+        if (packageName.isBlank()) return OneHandedResult.Unavailable(R.string.pie_action_missing)
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.parse("package:$packageName")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        return runCatching {
+            context.startActivity(intent)
+            OneHandedResult.Done
+        }.getOrElse { OneHandedResult.Unavailable(R.string.pie_action_missing) }
+    }
+
+    /**
+     * That app's notification settings: which of its notifications are allowed, which is the page
+     * a person actually wants when an app is too loud. Public since Android 8, and the package is
+     * an extra rather than a data URI, which is why it cannot go through [openAppInfo].
+     */
+    fun openAppNotifications(context: Context, packageName: String): OneHandedResult {
+        if (packageName.isBlank()) return OneHandedResult.Unavailable(R.string.pie_action_missing)
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {
             context.startActivity(intent)
             OneHandedResult.Done
