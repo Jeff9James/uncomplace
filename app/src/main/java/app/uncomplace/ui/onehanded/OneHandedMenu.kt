@@ -90,6 +90,7 @@ import app.uncomplace.data.OneHandedTile
 import app.uncomplace.onehanded.OneHandedCatalog
 import app.uncomplace.onehanded.OneHandedGeometry
 import app.uncomplace.onehanded.OneHandedHaptics
+import app.uncomplace.onehanded.OneHandedSounds
 import app.uncomplace.onehanded.OneHandedGroup
 import app.uncomplace.onehanded.OneHandedEvent
 import app.uncomplace.onehanded.OneHandedLive
@@ -280,6 +281,7 @@ fun OneHandedLayer(
         if (!OneHandedHaptics.tick(context, setup.hapticAmplitude, level)) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         }
+        if (setup.sound) OneHandedSounds.play(setup.soundSet, level)
     }
 
     /**

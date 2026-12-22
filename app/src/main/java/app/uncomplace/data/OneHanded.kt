@@ -312,6 +312,23 @@ enum class OneHandedShape(val id: String, @StringRes val labelRes: Int) {
     PILL("pill", R.string.pie_shape_pill),
 }
 
+/**
+ * The ring's own cues. Generated rather than shipped: see [app.uncomplace.onehanded.OneHandedSounds].
+ *
+ * Off is the [OneHandedSetup.sound] switch, not a set, so a setup written before there were sets
+ * keeps meaning what it said.
+ */
+enum class OneHandedSound(val id: String, @StringRes val labelRes: Int) {
+    SOFT("soft", R.string.pie_sound_soft),
+    CLICK("click", R.string.pie_sound_click),
+    WOOD("wood", R.string.pie_sound_wood),
+    ;
+
+    companion object {
+        fun of(id: String): OneHandedSound? = entries.firstOrNull { it.id == id }
+    }
+}
+
 /** How the ring is painted. Pie's "colour styles", reduced to what this launcher's own palette can honour. */
 enum class OneHandedTheme(val id: String, @StringRes val labelRes: Int) {
     TONAL("tonal", R.string.pie_theme_tonal),
@@ -358,7 +375,9 @@ data class OneHandedSetup(
      * the ones that do not.
      */
     val hapticAmplitude: Int = 60,
-    val sound: Boolean = true,
+    val sound: Boolean = false,
+    /** Which of the three cues plays, when [sound] is on. */
+    val soundSet: OneHandedSound = OneHandedSound.SOFT,
     val theme: OneHandedTheme = OneHandedTheme.TONAL,
 
     /**
@@ -421,6 +440,7 @@ data class OneHandedSetup(
                 .put("haptic", haptic)
                 .put("hapticAmplitude", hapticAmplitude)
                 .put("sound", sound)
+                .put("soundSet", soundSet.id)
                 .put("theme", theme.id)
                 .put("ringTheme", ringTheme.id)
                 .put("edgeFill", edgeFill)
@@ -462,7 +482,7 @@ data class OneHandedSetup(
                 "gapDeg": "0-12", "speedMs": "0-400, 0 is instant",
                 "haptic": "0-3, when the ring ticks",
                 "hapticAmplitude": "1-100, how hard it ticks",
-                "sound": true,
+                "sound": false, "soundSet": "soft | click | wood",
                 "theme": "tonal | amoled | custom", "color": "ARGB int, custom only",
                 "ringTheme": "expressive | glass | monolith | retro, the ring's form"
               },
@@ -596,6 +616,8 @@ data class OneHandedSetup(
                 hapticAmplitude = (look?.optInt("hapticAmplitude") ?: fallback.hapticAmplitude)
                     .coerceIn(0, 100),
                 sound = look?.optBoolean("sound") ?: fallback.sound,
+                soundSet = OneHandedSound.of(look?.optString("soundSet").orEmpty())
+                    ?: fallback.soundSet,
                 theme = OneHandedTheme.entries.firstOrNull { it.id == look?.optString("theme") }
                     ?: fallback.theme,
                 ringTheme = OneHandedRingTheme.fromId(

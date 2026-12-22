@@ -382,6 +382,10 @@
     <string name="pie_haptic_off">Off</string>
     <string name="pie_haptic_strength">How hard it ticks</string>
     <string name="pie_ring_sound_toggle">Soft sounds</string>
+    <string name="pie_sound_set">Sound</string>
+    <string name="pie_sound_soft">Soft</string>
+    <string name="pie_sound_click">Click</string>
+    <string name="pie_sound_wood">Wood</string>
     <string name="pie_ring_sound_note">A quiet tick as the ring opens and moves between slices.</string>
     <string name="pie_ring_theme">Look</string>
     <string name="pie_ring_colour">Colour</string>

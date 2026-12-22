@@ -63,6 +63,7 @@ import app.uncomplace.data.OneHandedStepAside
 import app.uncomplace.data.OneHandedAction
 import app.uncomplace.data.OneHandedRing
 import app.uncomplace.data.OneHandedSetup
+import app.uncomplace.data.OneHandedSound
 import app.uncomplace.data.OneHandedShape
 import app.uncomplace.data.OneHandedSide
 import app.uncomplace.data.OneHandedSlider
@@ -422,6 +423,20 @@ fun OneHandedEditorScreen(
                     Text(
                         text = stringResource(R.string.pie_ring_sound_toggle),
                         style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            if (setup.sound) {
+                item {
+                    ChoiceChips(
+                        label = stringResource(R.string.pie_sound_set),
+                        options = OneHandedSound.entries.map { it.id to stringResource(it.labelRes) },
+                        selected = setup.soundSet.id,
+                        onSelect = { id ->
+                            OneHandedSound.of(id)?.let { set ->
+                                store.edit { it.copy(soundSet = set) }
+                            }
+                        },
                     )
                 }
             }
