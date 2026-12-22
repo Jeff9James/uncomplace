@@ -359,30 +359,35 @@ else
       n=$(( n + 1 ))
     done
     echo "scrolled the editor $n times looking for the step-aside row"
-    # The row is reached by focus, not by a coordinate. A tap worked out from a dump is a
-    # guess about where the row will be by the time the tap lands, and four walks showed the
-    # guess is wrong: the row moved, or its centre fell in the navigation bar. D-pad moves
-    # focus through the same tree a screen reader sees, and the dump after each move says
-    # which node has it, so the walk can stop on the row by name.
-    FOCUSED=""
+    # The row is found and tapped from one fresh dump, and only when it is comfortably on
+    # screen. Every earlier attempt failed on one of those two things: a dump that was already
+    # stale by the time the tap landed, or a row sitting so close to the bottom edge that its
+    # centre was inside the navigation bar. The d-pad scrolls, which moves the list the way a
+    # keyboard user would, and each step re-reads the row's bounds before deciding.
+    TAPPED="no"
     m=0
-    while [ "$m" -lt 24 ]; do
+    while [ "$m" -lt 30 ]; do
       adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
-      adb pull /sdcard/ui.xml shots/ui-focus.xml > /dev/null 2>&1 || true
-      FOCUSED="$(tr '<' '\n' < shots/ui-focus.xml 2>/dev/null | grep 'focused="true"' | sed -n 's/.*text="\([^"]*\)".*/\1/p' | head -n 1)"
-      echo "focus step $m is on: $FOCUSED"
-      if [ "$FOCUSED" = "Apps it stays out of" ]; then
-        break
+      adb pull /sdcard/ui.xml shots/ui-aside-step.xml > /dev/null 2>&1 || true
+      B="$(tr '<' '\n' < shots/ui-aside-step.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+      if [ -n "$B" ]; then
+        set -- $B
+        if [ "$2" -gt 60 ] && [ "$4" -lt $(( HEIGHT - 60 )) ]; then
+          echo "row is clear at [$1,$2][$3,$4] on step $m, tapping it"
+          adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+          TAPPED="yes"
+          break
+        fi
+        echo "row seen at [$1,$2][$3,$4] on step $m, not clear of the edges yet"
       fi
       adb shell input keyevent 20 > /dev/null 2>&1 || true
       sleep 0.4
       m=$(( m + 1 ))
     done
-    if [ "$FOCUSED" != "Apps it stays out of" ]; then
-      echo "focus never landed on the Apps it stays out of row; the last dump says what it did land on"
-      echo "no-step-aside-focus" > shots/step-aside-missing.txt
+    if [ "$TAPPED" = "no" ]; then
+      echo "the row never came fully on screen in $m steps; the last dump is shots/ui-aside-step.xml"
+      echo "no-step-aside-row" > shots/step-aside-missing.txt
     else
-      adb shell input keyevent 66 > /dev/null 2>&1 || true
       sleep 1
       adb exec-out screencap -p > shots/step-aside-open.png || true
       sleep 4
