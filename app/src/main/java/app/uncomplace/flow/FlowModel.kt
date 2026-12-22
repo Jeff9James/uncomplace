@@ -284,6 +284,7 @@ data class FlowAction(
             "powerDialog",
             "lockScreen",
             "screenshot",
+            "splitScreen",
         )
 
         val GLOBAL_LABELS = mapOf(
@@ -295,6 +296,7 @@ data class FlowAction(
             "powerDialog" to "Power menu",
             "lockScreen" to "Lock screen",
             "screenshot" to "Screenshot",
+            "splitScreen" to "Split screen",
         )
 
         /** The actions a person can add without writing JSON, in the order the picker lists them. */

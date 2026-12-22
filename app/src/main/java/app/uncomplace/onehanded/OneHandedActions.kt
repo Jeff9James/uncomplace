@@ -7,16 +7,22 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
+import android.widget.Toast
 import androidx.annotation.StringRes
 import app.uncomplace.R
 import app.uncomplace.capsule.CapsuleAction
 import app.uncomplace.capsule.CapsuleActions
 import app.uncomplace.data.OneHandedAction
+import app.uncomplace.filter.FilterPermissions
 import app.uncomplace.flow.FlowAction
+import app.uncomplace.lock.hasNotificationAccess
 import app.uncomplace.lock.notificationListenerComponent
+import app.uncomplace.notify.RuleService
 
 /**
  * The rest of the one handed mode's actions, and the order they are offered in.
@@ -39,11 +45,18 @@ enum class OneHandedNeed(@StringRes val labelRes: Int) {
     PolicyAccess(R.string.onehanded_need_policy_access),
     Accessibility(R.string.onehanded_need_accessibility),
     NotificationAccess(R.string.onehanded_need_notification_access),
+
+    /**
+     * Usage access, which is how the app knows which app is in front without reading the screen.
+     * The screen filter's per-app rules ask for the same grant.
+     */
+    UsageAccess(R.string.onehanded_need_usage_access),
 }
 
 /** The groups the action picker lists, in the order a thumb expects them. */
 enum class OneHandedGroup(@StringRes val labelRes: Int) {
     System(R.string.onehanded_group_system),
+    ThisApp(R.string.onehanded_group_this_app),
     Media(R.string.onehanded_group_media),
     Toggles(R.string.onehanded_group_toggles),
     Apps(R.string.onehanded_group_apps),
@@ -72,9 +85,20 @@ object OneHandedCatalog {
             OneHandedAction.SCREENSHOT,
             OneHandedAction.SCROLL_DOWN,
             OneHandedAction.SCROLL_UP,
+            OneHandedAction.PAGE_DOWN,
+            OneHandedAction.PAGE_UP,
+            OneHandedAction.SCROLL_BOTTOM,
+            OneHandedAction.SCROLL_TOP,
+            OneHandedAction.SCREEN_TIMEOUT,
+            OneHandedAction.CLEAR_NOTIFICATIONS,
             OneHandedAction.ROTATE_PORTRAIT,
             OneHandedAction.ROTATE_LANDSCAPE,
             OneHandedAction.ROTATE_AUTO,
+        ),
+        OneHandedGroup.ThisApp to listOf(
+            OneHandedAction.SPLIT_SCREEN,
+            OneHandedAction.APP_INFO_CURRENT,
+            OneHandedAction.APP_NOTIFICATIONS_CURRENT,
         ),
         OneHandedGroup.Media to listOf(
             OneHandedAction.PLAY_PAUSE,
@@ -167,7 +191,21 @@ object OneHandedCatalog {
         OneHandedAction.SCREENSHOT,
         OneHandedAction.SCROLL_DOWN,
         OneHandedAction.SCROLL_UP,
+        OneHandedAction.PAGE_DOWN,
+        OneHandedAction.PAGE_UP,
+        OneHandedAction.SCROLL_BOTTOM,
+        OneHandedAction.SCROLL_TOP,
         -> OneHandedNeed.Accessibility
+
+        OneHandedAction.SCREEN_TIMEOUT -> OneHandedNeed.WriteSettings
+
+        OneHandedAction.CLEAR_NOTIFICATIONS -> OneHandedNeed.NotificationAccess
+
+        OneHandedAction.SPLIT_SCREEN -> OneHandedNeed.Accessibility
+
+        OneHandedAction.APP_INFO_CURRENT,
+        OneHandedAction.APP_NOTIFICATIONS_CURRENT,
+        -> OneHandedNeed.UsageAccess
 
         OneHandedAction.AUTO_ROTATE,
         OneHandedAction.ADAPTIVE_BRIGHTNESS,
@@ -212,6 +250,32 @@ object OneHandedRun {
 
         OneHandedAction.SCROLL_UP ->
             OneHandedRuntime.runFlow(context, FlowAction(FlowAction.TYPE_SCROLL, target = "backward"))
+
+        // The same swipe, longer, and a run of them for the two ends of a list. FlowScroll holds
+        // what each one is; nothing here draws a path of its own.
+        OneHandedAction.PAGE_DOWN ->
+            OneHandedRuntime.runFlow(context, FlowAction(FlowAction.TYPE_SCROLL, target = "pageForward"))
+
+        OneHandedAction.PAGE_UP ->
+            OneHandedRuntime.runFlow(context, FlowAction(FlowAction.TYPE_SCROLL, target = "pageBackward"))
+
+        OneHandedAction.SCROLL_BOTTOM ->
+            OneHandedRuntime.runFlow(context, FlowAction(FlowAction.TYPE_SCROLL, target = "bottom"))
+
+        OneHandedAction.SCROLL_TOP ->
+            OneHandedRuntime.runFlow(context, FlowAction(FlowAction.TYPE_SCROLL, target = "top"))
+
+        OneHandedAction.SCREEN_TIMEOUT -> screenTimeout(context)
+        OneHandedAction.CLEAR_NOTIFICATIONS -> clearNotifications(context)
+
+        // The app in front, worked out when the slice is pressed rather than when the ring opens.
+        OneHandedAction.APP_INFO_CURRENT -> currentApp(context) { packageName ->
+            OneHandedRuntime.appInfo(context, packageName)
+        }
+
+        OneHandedAction.APP_NOTIFICATIONS_CURRENT -> currentApp(context) { packageName ->
+            OneHandedRuntime.appNotifications(context, packageName)
+        }
 
         OneHandedAction.ROTATE_PORTRAIT -> rotate(context, "portrait")
         OneHandedAction.ROTATE_LANDSCAPE -> rotate(context, "landscape")
@@ -374,6 +438,101 @@ object OneHandedRun {
             OneHandedResult.Done
         }.getOrElse { OneHandedResult.Unavailable(R.string.onehanded_action_failed) }
     }
+
+    /**
+     * The display's own timeout, stepped one place along a short ladder, and said out loud.
+     *
+     * `SCREEN_OFF_TIMEOUT` is a system setting rather than a secure one, so modify-system-settings
+     * is enough and no service is involved. The ladder is short on purpose: a press has to land on
+     * a value a person recognises, and the toast is the only way to say which one it landed on.
+     */
+    private fun screenTimeout(context: Context): OneHandedResult {
+        if (!Settings.System.canWrite(context)) {
+            return OneHandedResult.NeedsPermission(
+                OneHandedRuntime.writeSettingsIntent(context),
+                R.string.pie_needs_write_settings,
+            )
+        }
+        val resolver = context.contentResolver
+        val current = runCatching {
+            Settings.System.getInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT)
+        }.getOrNull()
+        val next = TIMEOUTS_MS.firstOrNull { current == null || it > current } ?: TIMEOUTS_MS.first()
+        return runCatching {
+            Settings.System.putInt(resolver, Settings.System.SCREEN_OFF_TIMEOUT, next)
+            toast(context, timeoutText(context, next))
+            OneHandedResult.Done
+        }.getOrElse {
+            OneHandedResult.NeedsPermission(
+                OneHandedRuntime.writeSettingsIntent(context),
+                R.string.pie_needs_write_settings,
+            )
+        }
+    }
+
+    private fun timeoutText(context: Context, millis: Int): String {
+        val seconds = millis / 1000
+        return when {
+            seconds < 60 -> context.getString(R.string.onehanded_timeout_seconds, seconds)
+            seconds == 60 -> context.getString(R.string.onehanded_timeout_one_minute)
+            else -> context.getString(R.string.onehanded_timeout_minutes, seconds / 60)
+        }
+    }
+
+    /**
+     * Every notification the phone is showing, cleared through the app's own listener.
+     *
+     * The listener is the only door Android gives an app to another app's notifications, and this
+     * app already asks for it for the rules and the capsule's music card, so this costs no new
+     * grant. Without the grant the slice opens the page that turns it on rather than doing nothing.
+     */
+    private fun clearNotifications(context: Context): OneHandedResult {
+        if (!hasNotificationAccess(context)) {
+            return OneHandedResult.NeedsPermission(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                R.string.onehanded_needs_notification_access,
+            )
+        }
+        return if (RuleService.clearAll()) {
+            toast(context, context.getString(R.string.onehanded_notifications_cleared))
+            OneHandedResult.Done
+        } else {
+            OneHandedResult.Unavailable(R.string.onehanded_notifications_failed)
+        }
+    }
+
+    /**
+     * The app in front, or the grant it takes to know.
+     *
+     * It comes from the same usage-access answer the current-app slice shows, so a slice that
+     * names an app and the ring's own idea of "here" cannot disagree. Usage access is an app-op,
+     * not a runtime permission, so the slice opens the page that grants it rather than doing
+     * nothing. On the home screen this returns no app at all, because the launcher is what is in
+     * front and acting on itself is not what the slice means.
+     */
+    private fun currentApp(context: Context, run: (String) -> OneHandedResult): OneHandedResult {
+        if (!FilterPermissions.hasUsageAccess(context)) {
+            return OneHandedResult.NeedsPermission(
+                FilterPermissions.usageAccessIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                R.string.onehanded_needs_usage_access,
+            )
+        }
+        val app = OneHandedLive.foreground(context)
+            ?: return OneHandedResult.Unavailable(R.string.onehanded_no_app_in_front)
+        return run(app.packageName)
+    }
+
+    /** A short line said on the main thread, whichever thread the action was run on. */
+    private fun toast(context: Context, text: String) {
+        if (text.isBlank()) return
+        Handler(Looper.getMainLooper()).post {
+            runCatching { Toast.makeText(context, text, Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    /** The ladder a screen-timeout press steps along, in milliseconds, shortest first. */
+    private val TIMEOUTS_MS = listOf(15_000, 30_000, 60_000, 120_000, 300_000, 600_000, 1_800_000)
 
     private fun panel(context: Context, panelAction: String, fallbackAction: String): OneHandedResult =
         page(

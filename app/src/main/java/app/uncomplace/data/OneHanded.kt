@@ -54,6 +54,24 @@ enum class OneHandedAction(
     // Scrolling and rotation, through the app's own flow runner.
     SCROLL_DOWN("scroll-down", R.string.onehanded_action_scroll_down),
     SCROLL_UP("scroll-up", R.string.onehanded_action_scroll_up),
+    // A page at a time, and the ends of a list. All four are the same swipe as the two above,
+    // only longer or repeated; FlowScroll holds the distances and FlowRunner dispatches them.
+    PAGE_DOWN("page-down", R.string.onehanded_action_page_down),
+    PAGE_UP("page-up", R.string.onehanded_action_page_up),
+    SCROLL_BOTTOM("scroll-bottom", R.string.onehanded_action_scroll_bottom),
+    SCROLL_TOP("scroll-top", R.string.onehanded_action_scroll_top),
+
+    // Two more the ring can do without reading the screen: the display's timeout, and the
+    // notifications the app's own listener can already see and cancel.
+    SCREEN_TIMEOUT("screen-timeout", R.string.onehanded_action_screen_timeout),
+    CLEAR_NOTIFICATIONS("clear-notifications", R.string.onehanded_action_clear_notifications),
+
+    // The app the ring is drawn over. Unlike an app launch, none of these carries a target: which
+    // app it means is worked out when the slice is pressed, from the same usage-access answer the
+    // current-app slice shows, so one slice works over every app instead of needing one per app.
+    SPLIT_SCREEN("split-screen", R.string.onehanded_action_split_screen, "splitScreen"),
+    APP_INFO_CURRENT("app-info-current", R.string.onehanded_action_app_info_current),
+    APP_NOTIFICATIONS_CURRENT("app-notifications-current", R.string.onehanded_action_app_notifications_current),
     ROTATE_PORTRAIT("rotate-portrait", R.string.onehanded_action_rotate_portrait),
     ROTATE_LANDSCAPE("rotate-landscape", R.string.onehanded_action_rotate_landscape),
     ROTATE_AUTO("rotate-auto", R.string.onehanded_action_rotate_auto),

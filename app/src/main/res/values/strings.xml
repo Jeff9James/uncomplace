@@ -514,6 +514,7 @@
     <!-- The one handed mode's action catalog. New code says OneHanded; the strings this
          replaces said pie, and the rename commit takes the old ones with it. -->
     <string name="onehanded_group_system">System</string>
+    <string name="onehanded_group_this_app">This app</string>
     <string name="onehanded_group_media">Media</string>
     <string name="onehanded_group_toggles">Toggles</string>
     <string name="onehanded_group_apps">Apps</string>
@@ -524,9 +525,20 @@
     <string name="onehanded_need_policy_access">Needs Do Not Disturb access</string>
     <string name="onehanded_need_accessibility">Needs the accessibility service</string>
     <string name="onehanded_need_notification_access">Needs notification access</string>
+    <string name="onehanded_need_usage_access">Needs usage access</string>
 
     <string name="onehanded_action_scroll_down">Scroll down</string>
     <string name="onehanded_action_scroll_up">Scroll up</string>
+    <string name="onehanded_action_page_down">Page down</string>
+    <string name="onehanded_action_page_up">Page up</string>
+    <string name="onehanded_action_scroll_bottom">Scroll to the bottom</string>
+    <string name="onehanded_action_scroll_top">Scroll to the top</string>
+    <string name="onehanded_action_screen_timeout">Screen timeout</string>
+    <string name="onehanded_action_clear_notifications">Clear notifications</string>
+
+    <string name="onehanded_action_split_screen">Split screen</string>
+    <string name="onehanded_action_app_info_current">App info</string>
+    <string name="onehanded_action_app_notifications_current">Notification settings</string>
     <string name="onehanded_action_rotate_portrait">Lock to portrait</string>
     <string name="onehanded_action_rotate_landscape">Lock to landscape</string>
     <string name="onehanded_action_rotate_auto">Rotate with the phone</string>
@@ -600,4 +612,11 @@
     <string name="onehanded_media_missing">Nothing is playing right now.</string>
     <string name="onehanded_needs_notification_access">Android needs you to allow notification access for media controls.</string>
     <string name="onehanded_torch_no_levels">The flash on this phone has no brightness levels.</string>
+    <string name="onehanded_timeout_seconds">Screen turns off after %1$d seconds</string>
+    <string name="onehanded_timeout_one_minute">Screen turns off after a minute</string>
+    <string name="onehanded_timeout_minutes">Screen turns off after %1$d minutes</string>
+    <string name="onehanded_notifications_cleared">Notifications cleared</string>
+    <string name="onehanded_notifications_failed">Android would not clear them.</string>
+    <string name="onehanded_no_app_in_front">No app in front to act on.</string>
+    <string name="onehanded_needs_usage_access">Android needs usage access before the ring can tell which app is in front.</string>
 </resources>

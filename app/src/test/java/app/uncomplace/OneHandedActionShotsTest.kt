@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
  *
  * The catalog test proves the list is the right list. It says nothing about whether a glyph can
  * be told from the one beside it at the size the ring draws it, which is the only thing that
- * decides whether seventy-four actions are usable or just present. These frames are the answer,
+ * decides whether eighty-three actions are usable or just present. These frames are the answer,
  * and they land in docs/screenshots with
  * `./gradlew testDebugUnitTest --tests '*OneHandedActionShotsTest*' -PrecordRoborazzi`.
  */

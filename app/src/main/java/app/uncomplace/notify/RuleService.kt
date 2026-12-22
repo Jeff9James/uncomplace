@@ -55,6 +55,23 @@ class RuleService : NotificationListenerService() {
         var instance: RuleService? = null
             private set
 
+        /**
+         * Clears every notification the phone is showing, through the one listener the app holds.
+         *
+         * It is here rather than in the ring because only the bound listener may cancel another
+         * app's notification, and this is the app's only listener. Ongoing notifications are left
+         * alone by the platform, which is right: a music player's controls are not clutter.
+         * False means the listener is not bound, so the ring says so instead of claiming it did it.
+         */
+        fun clearAll(): Boolean {
+            if (!connected) return false
+            val listener = instance ?: return false
+            return runCatching {
+                listener.cancelAllNotifications()
+                true
+            }.getOrDefault(false)
+        }
+
         fun isEnabled(context: Context): Boolean {
             val flat = android.provider.Settings.Secure.getString(
                 context.contentResolver,

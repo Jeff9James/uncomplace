@@ -117,29 +117,45 @@ class FlowRunner(
                 } else {
                     return FlowStepResult(action, false, "Screenshot needs Android 9")
                 }
+            // Puts the task in front into split screen, which is the same thing the long press on
+            // Recents does. Android 8 is this app's floor, so no version check is needed.
+            "splitScreen" -> AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN
             else -> return FlowStepResult(action, false, "Unknown system action \"$name\"")
         }
         val ok = runCatching { service.performGlobalAction(code) }.getOrDefault(false)
         return FlowStepResult(action, ok, if (ok) "" else "The system refused it")
     }
 
-    /** A swipe up or down the middle of the screen, through the accessibility gesture API. */
+    /**
+     * A swipe up or down the middle of the screen, through the accessibility gesture API.
+     *
+     * This is the app's only swipe. Scroll down and up are one flick, page down and up are a
+     * longer one, and the two "to the end" actions are a run of flicks dispatched as a single
+     * gesture: [ScrollPlan] holds the distances and the timing, and this method only turns them
+     * into a gesture, so the ring, a rule and the capsule all swipe the same way.
+     */
     private fun scroll(direction: String): FlowStepResult {
         val action = FlowAction(FlowAction.TYPE_SCROLL, target = direction)
         val service = accessibility()
             ?: return FlowStepResult(action, false, "Accessibility service is off")
+        val strokes = ScrollPlan.of(direction)
+            ?: return FlowStepResult(action, false, "Unknown scroll \"$direction\"")
         val metrics = displayMetrics()
         val x = metrics.widthPixels / 2f
-        val forward = direction != "backward"
-        val fromY = if (forward) metrics.heightPixels * 0.7f else metrics.heightPixels * 0.3f
-        val toY = if (forward) metrics.heightPixels * 0.3f else metrics.heightPixels * 0.7f
-        val path = Path().apply {
-            moveTo(x, fromY)
-            lineTo(x, toY)
+        val height = metrics.heightPixels.toFloat()
+        val builder = GestureDescription.Builder()
+        for (stroke in strokes) {
+            val path = Path().apply {
+                moveTo(x, height * stroke.from)
+                lineTo(x, height * stroke.to)
+            }
+            builder.addStroke(
+                GestureDescription.StrokeDescription(path, stroke.startMs, stroke.durationMs),
+            )
         }
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 240))
-            .build()
+        val gesture = runCatching { builder.build() }.getOrElse {
+            return FlowStepResult(action, false, "The screen is too small for that swipe")
+        }
         val ok = runCatching { service.dispatchGesture(gesture, null, null) }.getOrDefault(false)
         return FlowStepResult(action, ok, if (ok) "" else "The system refused the gesture")
     }

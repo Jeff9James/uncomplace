@@ -1777,6 +1777,25 @@ private fun DrawScope.drawOneHandedGlyph(
                 )
             }
 
+            OneHandedGroup.ThisApp -> {
+                // A screen cut in two: a tall panel over a short one, which is the shape split
+                // screen leaves behind. Deliberately not the four squares the app launches wear.
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(w * 0.14f, h * 0.12f),
+                    size = Size(w * 0.72f, h * 0.34f),
+                    cornerRadius = CornerRadius(stroke),
+                    style = Stroke(width = stroke),
+                )
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(w * 0.14f, h * 0.56f),
+                    size = Size(w * 0.72f, h * 0.32f),
+                    cornerRadius = CornerRadius(stroke),
+                    style = Stroke(width = stroke),
+                )
+            }
+
             OneHandedGroup.Media -> drawPath(mediaTriangle(w, h, 0.3f, false), color = color)
 
             OneHandedGroup.Toggles -> {

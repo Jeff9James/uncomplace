@@ -189,25 +189,15 @@ object OneHandedRuntime {
     }
 
     /**
-     * The app's own settings page, which is what "app info" means on Android and the only route
+     * An app's own settings page, which is what "app info" means on Android and the only route
      * that needs no permission and no service. Force stop is deliberately not here: it needs
      * either KILL_BACKGROUND_PROCESSES, which cannot stop a foreground app, or a click-by-text
      * step in the flow runner, which does not exist yet. See docs/ONE-HANDED.md.
+     *
+     * The one place that intent is built: a hold on an app slice passes its component, and the
+     * "app info for the app in front" action passes a package it worked out for itself.
      */
-    private fun openAppInfo(context: Context, appComponent: String?): OneHandedResult {
-        val packageName = appComponent
-            ?.let { ComponentName.unflattenFromString(it)?.packageName }
-            ?: return OneHandedResult.Unavailable(R.string.pie_action_missing)
-        return openAppInfoPage(context, packageName)
-    }
-
-    /**
-     * The app's own settings page, by package. The current-app module offers it for whichever app
-     * is in front, which is a package name and not a component, so this is the same page reached
-     * from the other side.
-     */
-    fun openAppInfoPage(context: Context, packageName: String): OneHandedResult {
-        if (packageName.isBlank()) return OneHandedResult.Unavailable(R.string.pie_action_missing)
+    fun appInfo(context: Context, packageName: String): OneHandedResult {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.parse("package:$packageName")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -218,20 +208,27 @@ object OneHandedRuntime {
         }.getOrElse { OneHandedResult.Unavailable(R.string.pie_action_missing) }
     }
 
+    private fun openAppInfo(context: Context, appComponent: String?): OneHandedResult {
+        val packageName = appComponent
+            ?.let { ComponentName.unflattenFromString(it)?.packageName }
+            ?: return OneHandedResult.Unavailable(R.string.pie_action_missing)
+        return appInfo(context, packageName)
+    }
+
     /**
-     * That app's notification settings: which of its notifications are allowed, which is the page
-     * a person actually wants when an app is too loud. Public since Android 8, and the package is
-     * an extra rather than a data URI, which is why it cannot go through [openAppInfo].
+     * That app's own notification page, which Android 8 and later answer directly.
+     *
+     * It is the same page the system shows from App info, one tap shorter, and it needs no
+     * permission: it is a settings screen, not a change.
      */
-    fun openAppNotifications(context: Context, packageName: String): OneHandedResult {
-        if (packageName.isBlank()) return OneHandedResult.Unavailable(R.string.pie_action_missing)
+    fun appNotifications(context: Context, packageName: String): OneHandedResult {
         val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {
             context.startActivity(intent)
             OneHandedResult.Done
-        }.getOrElse { OneHandedResult.Unavailable(R.string.pie_action_missing) }
+        }.getOrElse { OneHandedResult.Unavailable(R.string.onehanded_no_page) }
     }
 
     private fun toggleTorch(context: Context): OneHandedResult {
