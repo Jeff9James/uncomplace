@@ -429,8 +429,13 @@ walk_tap_text() {
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
   return 0
 }
-adb shell input keyevent 3 > /dev/null 2>&1 || true
-sleep 3
+# A fresh start, because the walks above leave the app on the one-handed editor and the key that
+# should go home does not always reach it. Force-stopped and started again, the home screen is
+# the thing in front and the gear is the gear.
+adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+sleep 1
+adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 6
 adb shell uiautomator dump --compressed /sdcard/w0.xml > /dev/null 2>&1 || true
 adb pull /sdcard/w0.xml shots/walk-home.xml > /dev/null 2>&1 || true
 GEAR2="$(tr '<' '\n' < shots/walk-home.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
