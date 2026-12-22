@@ -921,12 +921,14 @@ private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
         ),
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-            // 6.4:1 on this card measured fine, but it was set at 450 and read as dark next to
-            // a body line at 11:1. Weight carries a title better than a lighter colour does.
+            // One accent per screen, and on this card the accent is the button: it is the thing
+            // to press. The title was onSurface, which in a one-hue theme is the same saturated
+            // ink as the button, so the card carried the accent twice. It is onSurfaceVariant
+            // now, the theme's second ink, and the 600 weight is what makes it a title.
             Text(
                 text = stringResource(R.string.set_home_title),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight(600)),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
             Text(
