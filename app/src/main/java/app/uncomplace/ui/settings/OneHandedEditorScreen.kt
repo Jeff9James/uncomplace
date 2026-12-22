@@ -361,7 +361,11 @@ fun OneHandedEditorScreen(
 
             item { SectionHeader(stringResource(R.string.onehanded_section_step_aside)) }
             item {
+                // The row opens the dialog and so does its button. A row with a label, a note
+                // and no tap is the dead tap he has complained about: it looks like the other
+                // rows, so he taps it and nothing happens.
                 ListItem(
+                    modifier = Modifier.clickable { pickingStepAside = true },
                     supportingContent = {
                         Text(
                             text = stringResource(R.string.onehanded_step_aside_note),
@@ -786,6 +790,9 @@ private fun SliceEditor(
                 }
                 item {
                     ListItem(
+                        // Same shape as the step-aside row above: the whole row opens the hold
+                        // picker, and the button stays as the thing showing its value.
+                        modifier = Modifier.clickable { holdingRing = true },
                         supportingContent = {
                             Text(
                                 text = stringResource(R.string.onehanded_ring_hold_note),
