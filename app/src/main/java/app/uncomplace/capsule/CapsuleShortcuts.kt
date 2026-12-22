@@ -57,8 +57,11 @@ class CapsuleShortcuts(private val context: Context) {
         val query = LauncherApps.ShortcutQuery()
             .setPackage(packageName)
             .setQueryFlags(
+                // The same three the one-handed ring already asks for. There is no
+                // FLAG_MATCH_STATIC: a shortcut is dynamic, pinned or manifest.
                 LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
-                    LauncherApps.ShortcutQuery.FLAG_MATCH_STATIC,
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
             )
         return apps.getShortcuts(query, Process.myUserHandle())
             .orEmpty()
