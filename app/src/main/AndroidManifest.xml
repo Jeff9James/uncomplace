@@ -146,6 +146,26 @@
           Android 14 asks for.
         -->
         <service
+            android:name=".privacy.PrivacyVeilService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Draws the privacy veil stripes over the screen while the user has it on." />
+        </service>
+
+        <service
+            android:name=".privacy.PrivacyVeilTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_monochrome"
+            android:label="@string/privacy_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".filter.FilterService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

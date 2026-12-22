@@ -99,6 +99,24 @@
     <string name="theme_schema_copied">Copied. The schema is on your clipboard.</string>
     <!-- Screen filter: dimming, colour temperature, schedules, per-app rules and the veil. -->
     <string name="filter_title">Screen filter</string>
+    <string name="privacy_title">Privacy veil</string>
+    <string name="privacy_note">Fine black stripes over the screen. Straight on you read it; from the side it greys out.</string>
+    <string name="privacy_toggle">Privacy veil</string>
+    <string name="privacy_toggle_note">Off by default. It dims your own view too, and it works best between roughly 30 and 60 degrees off axis.</string>
+    <string name="privacy_angle">Blocking angle</string>
+    <string name="privacy_angle_value">%1$d degrees</string>
+    <string name="privacy_angle_note">Shallower angles hide more and dim your own view more. 45 degrees is the default.</string>
+    <string name="privacy_pitch">Stripe pitch</string>
+    <string name="privacy_pitch_value">%1$.1f dp</string>
+    <string name="privacy_opacity">Stripe strength</string>
+    <string name="privacy_opacity_value">%1$d%%</string>
+    <string name="privacy_overlay_note">The veil is a window over other apps, so it needs the draw-over-other-apps grant.</string>
+    <string name="privacy_grant">Allow drawing over other apps</string>
+    <string name="privacy_channel_name">Privacy veil</string>
+    <string name="privacy_notification_title">Privacy veil is on</string>
+    <string name="privacy_tile_label">Privacy veil</string>
+    <string name="privacy_tile_subtitle_on">On, %1$d degrees</string>
+    <string name="privacy_tile_subtitle_off">Off</string>
     <string name="filter_row">Screen filter</string>
     <string name="page_filter">Screen filter and veil</string>
     <string name="page_filter_desc">Dim the screen, warm the colour, black it out, and dim the shade too.</string>

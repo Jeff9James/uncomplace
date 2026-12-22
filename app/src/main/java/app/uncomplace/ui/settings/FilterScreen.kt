@@ -1,5 +1,11 @@
 package app.uncomplace.ui.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import app.uncomplace.privacy.PrivacyVeil
+import app.uncomplace.privacy.PrivacyVeilService
+import app.uncomplace.privacy.PrivacyVeilStore
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.permissions.Access
 import androidx.compose.foundation.clickable
@@ -345,6 +351,105 @@ fun FilterScreen(onBack: () -> Unit) {
                 }
             }
 
+            item { FilterSectionHeader(stringResource(R.string.privacy_title)) }
+            item {
+                val veil = remember { PrivacyVeilStore(context) }
+                var veilConfig by remember { mutableStateOf(veil.config) }
+                Column {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.privacy_toggle)) },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(R.string.privacy_toggle_note),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = veilConfig.enabled,
+                                onCheckedChange = { on ->
+                                    veilConfig = veil.update { it.copy(enabled = on) }
+                                    if (on) {
+                                        if (Settings.canDrawOverlays(context)) {
+                                            PrivacyVeilService.start(context)
+                                        } else {
+                                            runCatching {
+                                                context.startActivity(
+                                                    Intent(
+                                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                        Uri.parse("package:" + context.packageName),
+                                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                                )
+                                            }
+                                        }
+                                    } else {
+                                        PrivacyVeilService.stop(context)
+                                    }
+                                },
+                            )
+                        },
+                    )
+                    ValueSlider(
+                        label = stringResource(R.string.privacy_angle),
+                        value = veilConfig.blockingAngle.toFloat(),
+                        valueRange = PrivacyVeil.MIN_ANGLE.toFloat()..PrivacyVeil.MAX_ANGLE.toFloat(),
+                        steps = 15,
+                        valueLabel = stringResource(R.string.privacy_angle_value, veilConfig.blockingAngle),
+                        onChange = { value ->
+                            veilConfig = veil.update { it.copy(blockingAngle = value.toInt()) }
+                        },
+                    )
+                    Text(
+                        text = stringResource(R.string.privacy_angle_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    ValueSlider(
+                        label = stringResource(R.string.privacy_opacity),
+                        value = veilConfig.opacity * 100f,
+                        valueRange = 10f..100f,
+                        steps = 0,
+                        valueLabel = stringResource(
+                            R.string.privacy_opacity_value,
+                            (veilConfig.opacity * 100).toInt(),
+                        ),
+                        onChange = { value ->
+                            veilConfig = veil.update { it.copy(opacity = value / 100f) }
+                        },
+                    )
+                    Text(
+                        text = stringResource(R.string.privacy_pitch_value, veilConfig.pitchDp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.privacy_grant)) },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(R.string.privacy_overlay_note),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = Settings.canDrawOverlays(context),
+                                onCheckedChange = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                Uri.parse("package:" + context.packageName),
+                                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                },
+                            )
+                        },
+                    )
+                }
+            }
             item { FilterSectionHeader(stringResource(R.string.section_behaviour)) }
             item {
                 ControlRow(
