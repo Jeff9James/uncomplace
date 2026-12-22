@@ -134,7 +134,6 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
-<<<<<<< HEAD
         FilterSectionHeader(stringResource(R.string.filter_veil_clock))
         ChipRow(
             options = listOf(
@@ -165,13 +164,6 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
             trailingContent = {
                 Switch(
                     checked = veil.swipeToUnlock,
-=======
-        ControlRow(
-            headline = { Text(stringResource(R.string.filter_veil_clock)) },
-            trailing = {
-                ControlSwitch(
-                    checked = veil.showClock,
->>>>>>> origin/themeset-rebuild2
                     onCheckedChange = { on ->
                         store.update { it.copy(veil = it.veil.copy(swipeToUnlock = on)) }
                     },
