@@ -443,6 +443,7 @@ walk_find_text() {
     B="$(walk_bounds "$1")"
     if [ -n "$B" ]; then
       set -- $B
+      echo "tapping $1 at [$(($1)),$(($2))][$(($3)),$(($4))] for the row it found"
       adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
       return 0
     fi
@@ -526,6 +527,10 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   sleep 3
   if open_settings; then
     adb exec-out screencap -p > shots/settings-liquid-glass.png || true
+    # A second frame of the same screen, four seconds later and with no gesture in between: if the
+    # wash is in the capture it will not be in both, and if it is in the app it will be in both.
+    sleep 4
+    adb exec-out screencap -p > shots/settings-liquid-glass-late.png || true
     adb shell uiautomator dump --compressed /sdcard/w1.xml > /dev/null 2>&1 || true
     adb pull /sdcard/w1.xml shots/ui-settings-liquid-glass.xml > /dev/null 2>&1 || true
     echo "liquid glass settings captured"
