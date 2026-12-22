@@ -359,34 +359,30 @@ else
       n=$(( n + 1 ))
     done
     echo "scrolled the editor $n times looking for the step-aside row"
-    ASIDE="$(tr '<' '\n' < shots/ui-onehanded-editor.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
-    # Finding the text is not the same as reaching the row: the first dump that had it
-    # showed it at y 629..640 on a 640 tall screen, so its centre was inside the system
-    # navigation bar and the tap went to the system, not to the row. Scroll until the row
-    # is clear of the bottom edge before tapping it.
-    k=0
-    while [ "$k" -lt 3 ]; do
-      BOUNDS="$(tr '<' '\n' < shots/ui-onehanded-editor.xml 2>/dev/null | grep 'text="Apps it stays out of"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[[0-9]*,\([0-9]*\)\]".*/\2 \3/p' | head -n 1)"
-      if [ -z "$BOUNDS" ]; then
-        break
-      fi
-      set -- $BOUNDS
-      if [ "$2" -lt $(( HEIGHT - 40 )) ]; then
-        break
-      fi
-      adb shell input swipe "$SX" "$S_FROM" "$SX" "$S_TO" 400 || true
-      sleep 1
+    # The row is reached by focus, not by a coordinate. A tap worked out from a dump is a
+    # guess about where the row will be by the time the tap lands, and four walks showed the
+    # guess is wrong: the row moved, or its centre fell in the navigation bar. D-pad moves
+    # focus through the same tree a screen reader sees, and the dump after each move says
+    # which node has it, so the walk can stop on the row by name.
+    FOCUSED=""
+    m=0
+    while [ "$m" -lt 24 ]; do
       adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
-      adb pull /sdcard/ui.xml shots/ui-onehanded-editor.xml > /dev/null 2>&1 || true
-      k=$(( k + 1 ))
+      adb pull /sdcard/ui.xml shots/ui-focus.xml > /dev/null 2>&1 || true
+      FOCUSED="$(tr '<' '\n' < shots/ui-focus.xml 2>/dev/null | grep 'focused="true"' | sed -n 's/.*text="\([^"]*\)".*/\1/p' | head -n 1)"
+      echo "focus step $m is on: $FOCUSED"
+      if [ "$FOCUSED" = "Apps it stays out of" ]; then
+        break
+      fi
+      adb shell input keyevent 20 > /dev/null 2>&1 || true
+      sleep 0.4
+      m=$(( m + 1 ))
     done
-    echo "settled the row clear of the bottom edge after $k extra scrolls"
-    if [ -z "$ASIDE" ]; then
-      echo "could not reach the Apps it stays out of row; the dumps say where the walk stopped"
-      echo "no-step-aside-row" > shots/step-aside-missing.txt
+    if [ "$FOCUSED" != "Apps it stays out of" ]; then
+      echo "focus never landed on the Apps it stays out of row; the last dump says what it did land on"
+      echo "no-step-aside-focus" > shots/step-aside-missing.txt
     else
-      set -- $ASIDE
-      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+      adb shell input keyevent 66 > /dev/null 2>&1 || true
       sleep 1
       adb exec-out screencap -p > shots/step-aside-open.png || true
       sleep 4
@@ -396,7 +392,7 @@ else
       if grep -q 'Apps it stays out of' shots/step-aside-tree.xml 2>/dev/null; then
         echo "the step-aside dialog drew and is in the accessibility tree"
       else
-        echo "tapped Apps it stays out of and no dialog is in the tree; the frame says what happened"
+        echo "activated the row by focus and no dialog is in the tree; the frame says what happened"
       fi
       adb shell input keyevent 3 > /dev/null 2>&1 || true
     fi
