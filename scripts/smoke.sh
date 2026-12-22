@@ -471,6 +471,14 @@ open_settings() {
   sleep 3
   return 0
 }
+# Default first, before anything is chosen, so the three pages are photographed by the same walk
+# on the same build. The other two are chosen from the picker below.
+if open_settings; then
+  adb exec-out screencap -p > shots/settings-default.png || true
+  adb shell uiautomator dump --compressed /sdcard/w0s.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/w0s.xml shots/ui-settings-default.xml > /dev/null 2>&1 || true
+  echo "default settings captured"
+fi
 if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Liquid glass"; then
   sleep 3
   if open_settings; then
