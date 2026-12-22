@@ -581,6 +581,8 @@
     <string name="json_prompt_cell">The prompt</string>
     <string name="permission_banner_body">%1$s cannot work. The phone grants it.</string>
     <string name="permission_banner_action">Allow</string>
+    <string name="permission_write_settings_title">Modify system settings</string>
+    <string name="permission_usage_title">See which app is in front</string>
     <string name="permission_overlay_title">Appear on top is off</string>
     <string name="permission_notifications_title">Notification access is off</string>
     <string name="permission_accessibility_title">The accessibility service is off</string>

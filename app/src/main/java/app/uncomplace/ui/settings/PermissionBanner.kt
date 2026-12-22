@@ -130,6 +130,8 @@ private fun Access.titleRes(): Int = when (this) {
     Access.OVERLAY -> R.string.permission_overlay_title
     Access.NOTIFICATIONS -> R.string.permission_notifications_title
     Access.ACCESSIBILITY -> R.string.permission_accessibility_title
+    Access.MODIFY_SETTINGS -> R.string.permission_write_settings_title
+    Access.USAGE -> R.string.permission_usage_title
 }
 
 /** How long after a resume the grant is expected to have landed. */
