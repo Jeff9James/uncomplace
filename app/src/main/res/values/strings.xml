@@ -78,7 +78,10 @@
     <string name="theme_imported">%1$s is applied.</string>
     <string name="theme_copy_schema">Copy the schema</string>
     <string name="theme_paste_note">Paste a theme as JSON. Missing fields take their defaults, unknown fields are ignored, and it applies straight away.</string>
-    <string name="footer_app_count">%1$d apps</string>
+    <plurals name="footer_app_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="theme_validate">Check the JSON</string>
     <string name="theme_apply">Apply %1$s</string>
     <string name="theme_apply_plain">Apply</string>
@@ -182,8 +185,14 @@
     <string name="filter_action_dim_up">Dim +</string>
     <string name="filter_action_toggle">On or off</string>
     <string name="filter_action_veil">Veil</string>
-    <string name="filter_action_sleep_timer">%1$d min</string>
-    <string name="filter_minutes">%1$d min</string>
+    <plurals name="filter_action_sleep_timer">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
+    <plurals name="filter_minutes">
+        <item quantity="one">%1$d min</item>
+        <item quantity="other">%1$d min</item>
+    </plurals>
     <string name="filter_hours_minutes">%1$d h %2$d min</string>
     <string name="filter_done">Done</string>
     <string name="filter_cancel">Cancel</string>
@@ -228,7 +237,10 @@
     <string name="flow_paste_note">One rule or a {"rules": [...]} document. Missing fields take their defaults, unknown fields are kept, and a rule with no actions is refused.</string>
     <string name="flow_import">Import</string>
     <string name="flow_cancel">Cancel</string>
-    <string name="flow_imported">%1$d rules imported.</string>
+    <plurals name="flow_imported">
+        <item quantity="one">%1$d rule imported.</item>
+        <item quantity="other">%1$d rules imported.</item>
+    </plurals>
     <string name="flow_ran">Ran %1$s.</string>
     <string name="flow_copied">Copied. The rules are on your clipboard.</string>
     <string name="flow_permissions_note">What needs what: Back, Home, Recents, notifications, quick settings, the power menu, lock screen, screenshot and scroll need the accessibility service. Rotation needs Modify system settings. Shell commands need Shizuku, a separate app this build does not ship or talk to yet. Opening apps, links, app info and uninstall need nothing.</string>
@@ -394,7 +406,10 @@
     <string name="pie_ring_theme">Look</string>
     <string name="pie_ring_colour">Colour</string>
     <string name="pie_rings_note">A ring holds up to twelve slices. A slice can point at another ring, so rings can sit inside rings.</string>
-    <string name="pie_ring_slice_count">%1$d slices</string>
+    <plurals name="pie_ring_slice_count">
+        <item quantity="one">%1$d slice</item>
+        <item quantity="other">%1$d slices</item>
+    </plurals>
     <string name="pie_ring_primary_badge">Opens from the handle</string>
     <string name="pie_ring_recent_note">The apps this launcher opened, most recent first. Nothing to edit: it is whatever you last launched from here.</string>
     <string name="pie_ring_add">Add a ring</string>
@@ -429,7 +444,10 @@
     <string name="onehanded_step_aside">Apps it stays out of</string>
     <string name="onehanded_step_aside_note">The ring will not open in these apps. It takes effect wherever the ring is told which app is in front.</string>
     <string name="onehanded_step_aside_none">None</string>
-    <string name="onehanded_step_aside_count">%1$d apps</string>
+    <plurals name="onehanded_step_aside_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="onehanded_search_apps">Search apps</string>
     <string name="pie_slices_empty">This ring has no slices yet.</string>
     <string name="pie_add_app">An app</string>
@@ -629,9 +647,15 @@
     <string name="onehanded_media_missing">Nothing is playing right now.</string>
     <string name="onehanded_needs_notification_access">Android needs you to allow notification access for media controls.</string>
     <string name="onehanded_torch_no_levels">The flash on this phone has no brightness levels.</string>
-    <string name="onehanded_timeout_seconds">Screen turns off after %1$d seconds</string>
+    <plurals name="onehanded_timeout_seconds">
+        <item quantity="one">Screen turns off after %1$d second</item>
+        <item quantity="other">Screen turns off after %1$d seconds</item>
+    </plurals>
     <string name="onehanded_timeout_one_minute">Screen turns off after a minute</string>
-    <string name="onehanded_timeout_minutes">Screen turns off after %1$d minutes</string>
+    <plurals name="onehanded_timeout_minutes">
+        <item quantity="one">Screen turns off after %1$d minute</item>
+        <item quantity="other">Screen turns off after %1$d minutes</item>
+    </plurals>
     <string name="onehanded_notifications_cleared">Notifications cleared</string>
     <string name="onehanded_notifications_failed">Android would not clear them.</string>
     <string name="onehanded_no_app_in_front">No app in front to act on.</string>

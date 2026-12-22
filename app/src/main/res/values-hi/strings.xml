@@ -79,7 +79,10 @@
     <string name="theme_imported">%1$s लागू है।</string>
     <string name="theme_copy_schema">स्कीमा कॉपी करें</string>
     <string name="theme_paste_note">थीम को JSON में पेस्ट करें। छूटे फ़ील्ड अपने डिफ़ॉल्ट लेते हैं, अनजाने फ़ील्ड छोड़ दिए जाते हैं, और</string>
-    <string name="footer_app_count">%1$d ऐप</string>
+    <plurals name="footer_app_count">
+        <item quantity="one">%1$d ऐप</item>
+        <item quantity="other">%1$d ऐप</item>
+    </plurals>
     <string name="theme_validate">JSON जाँचें</string>
     <string name="theme_apply">%1$s लागू करें</string>
     <string name="theme_apply_plain">लागू करें</string>
@@ -178,8 +181,14 @@
     <string name="filter_action_dim_up">मंद +</string>
     <string name="filter_action_toggle">चालू या बंद</string>
     <string name="filter_action_veil">पर्दा</string>
-    <string name="filter_action_sleep_timer">%1$d मिनट</string>
-    <string name="filter_minutes">%1$d मिनट</string>
+    <plurals name="filter_action_sleep_timer">
+        <item quantity="one">%1$d मिनट</item>
+        <item quantity="other">%1$d मिनट</item>
+    </plurals>
+    <plurals name="filter_minutes">
+        <item quantity="one">%1$d मिनट</item>
+        <item quantity="other">%1$d मिनट</item>
+    </plurals>
     <string name="filter_hours_minutes">%1$d घं %2$d मिनट</string>
     <string name="filter_done">हो गया</string>
     <string name="filter_cancel">रद्द करें</string>
@@ -224,7 +233,10 @@
     <string name="flow_paste_note">एक नियम, या {\"rules\": [...]} दस्तावेज़। छूटे फ़ील्ड अपने डिफ़ॉल्ट लेते हैं, अनजाने फ़ील्ड रखे जाते हैं, और बिना काम वाला नियम नहीं माना जाता।</string>
     <string name="flow_import">आयात करें</string>
     <string name="flow_cancel">रद्द करें</string>
-    <string name="flow_imported">%1$d नियम आयात हुए।</string>
+    <plurals name="flow_imported">
+        <item quantity="one">%1$d नियम आयात हुए।</item>
+        <item quantity="other">%1$d नियम आयात हुए।</item>
+    </plurals>
     <string name="flow_ran">%1$s चला।</string>
     <string name="flow_copied">कॉपी हो गया। नियम आपके क्लिपबोर्ड पर हैं।</string>
     <string name="flow_permissions_note">किसको क्या चाहिए: बैक, होम, हाल के ऐप, सूचनाएँ, क्विक सेटिंग्स, पावर मेन्यू, लॉक स्क्रीन, स्क्रीनशॉट और स्क्रॉल के लिए एक्सेसिबिलिटी सेवा चाहिए। घुमाने के लिए सिस्टम सेटिंग्स बदलने की अनुमति चाहिए। शेल कमांड के लिए Shizuku चाहिए, जो अलग ऐप है और यह बिल्ड उसे न लाता है न उससे बात करता है। ऐप खोलने, लिंक खोलने, ऐप की जानकारी और अनइंस्टॉल के लिए कुछ नहीं चाहिए।</string>
@@ -391,7 +403,10 @@
     <string name="pie_ring_theme">रूप</string>
     <string name="pie_ring_colour">रंग</string>
     <string name="pie_rings_note">एक रिंग में बारह स्लाइस तक रहते हैं। कोई स्लाइस दूसरी रिंग की ओर इशारा कर सकता है, इसलिए रिंगें रिंगों के अंदर बैठ सकती हैं।</string>
-    <string name="pie_ring_slice_count">%1$d स्लाइस</string>
+    <plurals name="pie_ring_slice_count">
+        <item quantity="one">%1$d स्लाइस</item>
+        <item quantity="other">%1$d स्लाइस</item>
+    </plurals>
     <string name="pie_ring_primary_badge">हैंडल से खुलती है</string>
     <string name="pie_ring_recent_note">वे ऐप जो इस लॉन्चर ने खोले, नया सबसे पहले। बदलने को कुछ नहीं: जो आपने आख़िरी बार यहाँ से खोला, वही।</string>
     <string name="pie_ring_add">रिंग जोड़ें</string>
@@ -425,7 +440,10 @@
     <string name="onehanded_step_aside">जिन ऐप में यह नहीं खुलती</string>
     <string name="onehanded_step_aside_note">इन ऐप में रिंग नहीं खुलेगी। यह वहीं लागू होता है जहाँ रिंग को पता हो कि सामने कौन सा ऐप है।</string>
     <string name="onehanded_step_aside_none">कोई नहीं</string>
-    <string name="onehanded_step_aside_count">%1$d ऐप</string>
+    <plurals name="onehanded_step_aside_count">
+        <item quantity="one">%1$d ऐप</item>
+        <item quantity="other">%1$d ऐप</item>
+    </plurals>
     <string name="onehanded_search_apps">ऐप खोजें</string>
     <string name="pie_slices_empty">इस रिंग में अभी कोई स्लाइस नहीं।</string>
     <string name="pie_add_app">एक ऐप</string>
@@ -612,9 +630,15 @@
     <string name="onehanded_media_missing">अभी कुछ नहीं चल रहा।</string>
     <string name="onehanded_needs_notification_access">मीडिया नियंत्रणों के लिए Android को सूचनाओं की पहुँच चाहिए।</string>
     <string name="onehanded_torch_no_levels">इस फ़ोन के फ़्लैश में चमक के स्तर नहीं हैं।</string>
-    <string name="onehanded_timeout_seconds">स्क्रीन %1$d सेकंड बाद बंद हो जाएगी</string>
+    <plurals name="onehanded_timeout_seconds">
+        <item quantity="one">स्क्रीन %1$d सेकंड बाद बंद हो जाएगी</item>
+        <item quantity="other">स्क्रीन %1$d सेकंड बाद बंद हो जाएगी</item>
+    </plurals>
     <string name="onehanded_timeout_one_minute">स्क्रीन एक मिनट बाद बंद हो जाएगी</string>
-    <string name="onehanded_timeout_minutes">स्क्रीन %1$d मिनट बाद बंद हो जाएगी</string>
+    <plurals name="onehanded_timeout_minutes">
+        <item quantity="one">स्क्रीन %1$d मिनट बाद बंद हो जाएगी</item>
+        <item quantity="other">स्क्रीन %1$d मिनट बाद बंद हो जाएगी</item>
+    </plurals>
     <string name="onehanded_notifications_cleared">सूचनाएँ हट गईं</string>
     <string name="onehanded_notifications_failed">Android ने उन्हें हटने नहीं दिया।</string>
     <string name="onehanded_no_app_in_front">कुछ करने के लिए सामने कोई ऐप नहीं।</string>

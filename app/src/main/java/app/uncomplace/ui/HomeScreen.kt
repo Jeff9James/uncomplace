@@ -81,6 +81,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -921,7 +922,7 @@ internal fun FooterBand(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.footer_app_count, appCount),
+                    text = pluralStringResource(R.plurals.footer_app_count, appCount, appCount),
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

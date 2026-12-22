@@ -360,7 +360,11 @@ fun FlowScreen(onBack: () -> Unit) {
                 TextButton(onClick = {
                     store.import(pasted).fold(
                         onSuccess = { rules ->
-                            message = context.getString(R.string.flow_imported, rules.size)
+                            message = context.resources.getQuantityString(
+                                R.plurals.flow_imported,
+                                rules.size,
+                                rules.size,
+                            )
                             pasting = false
                             pasted = ""
                         },

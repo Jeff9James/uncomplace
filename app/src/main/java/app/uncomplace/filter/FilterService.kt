@@ -372,7 +372,11 @@ class FilterService : Service() {
         if (config.veil.sleepTimerMinutes > 0) {
             builder.addAction(
                 0,
-                getString(R.string.filter_action_sleep_timer, config.veil.sleepTimerMinutes),
+                resources.getQuantityString(
+                    R.plurals.filter_action_sleep_timer,
+                    config.veil.sleepTimerMinutes,
+                    config.veil.sleepTimerMinutes,
+                ),
                 serviceIntent(ACTION_SLEEP_TIMER, 5),
             )
         }

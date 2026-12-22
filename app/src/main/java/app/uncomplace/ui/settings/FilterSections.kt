@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
@@ -167,7 +168,11 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
             value = veil.sleepTimerMinutes.toFloat(),
             valueRange = 0f..FilterConfig.MAX_SLEEP_TIMER.toFloat(),
             steps = 11,
-            valueLabel = stringResource(R.string.filter_minutes, veil.sleepTimerMinutes),
+            valueLabel = pluralStringResource(
+                R.plurals.filter_minutes,
+                veil.sleepTimerMinutes,
+                veil.sleepTimerMinutes,
+            ),
             onChange = { minutes ->
                 store.update { it.copy(veil = it.veil.copy(sleepTimerMinutes = minutes.toInt())) }
             },

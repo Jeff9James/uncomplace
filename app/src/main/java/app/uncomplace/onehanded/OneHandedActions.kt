@@ -473,9 +473,17 @@ object OneHandedRun {
     private fun timeoutText(context: Context, millis: Int): String {
         val seconds = millis / 1000
         return when {
-            seconds < 60 -> context.getString(R.string.onehanded_timeout_seconds, seconds)
+            seconds < 60 -> context.resources.getQuantityString(
+                R.plurals.onehanded_timeout_seconds,
+                seconds,
+                seconds,
+            )
             seconds == 60 -> context.getString(R.string.onehanded_timeout_one_minute)
-            else -> context.getString(R.string.onehanded_timeout_minutes, seconds / 60)
+            else -> context.resources.getQuantityString(
+                R.plurals.onehanded_timeout_minutes,
+                seconds / 60,
+                seconds / 60,
+            )
         }
     }
 
