@@ -130,9 +130,9 @@ object OneHandedModuleItems {
             }
         }
 
-        is OneHandedItem.AppInfo -> OneHandedRuntime.openAppInfoPage(context, item.packageName)
+        is OneHandedItem.AppInfo -> OneHandedRuntime.appInfo(context, item.packageName)
         is OneHandedItem.AppNotifications ->
-            OneHandedRuntime.openAppNotifications(context, item.packageName)
+            OneHandedRuntime.appNotifications(context, item.packageName)
 
         else -> null
     }
