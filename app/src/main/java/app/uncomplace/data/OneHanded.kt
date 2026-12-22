@@ -332,6 +332,15 @@ data class OneHandedSetup(
     val rings: List<OneHandedRing> = defaultRings(),
     /** Packages the ring stays shut in. Read by [OneHandedStepAside]. */
     val stepAside: List<String> = emptyList(),
+
+    /**
+     * Whether the ring is drawn by the accessibility service over whatever app is in front.
+     *
+     * Off by default: the home-screen layer is what a launcher can do with no permission at all,
+     * and it keeps working when this is off or the service is not running. Turning it on is what
+     * asks for the service.
+     */
+    val overAnyApp: Boolean = false,
     val ignoredFields: List<String> = emptyList(),
 ) {
     fun ring(id: String): OneHandedRing? = rings.firstOrNull { it.id == id }
@@ -360,6 +369,7 @@ data class OneHandedSetup(
                 .also { json -> color?.let { json.put("color", it) } })
             .put("primaryRing", primaryRingId)
             .put("stepAside", JSONArray(stepAside))
+            .put("overAnyApp", overAnyApp)
             .put("rings", array)
     }
 
@@ -397,6 +407,7 @@ data class OneHandedSetup(
               },
               "primaryRing": "the id of the ring the handle opens",
               "stepAside": ["com.example.game", "the packages the ring stays shut in"],
+              "overAnyApp": "false keeps the ring on the home screen; true draws it over any app",
               "rings": [
                 { "id": "string", "kind": "static | recent", "name": "string, optional",
                   "hold": "what a hold on the ring's centre runs",
@@ -485,6 +496,7 @@ data class OneHandedSetup(
                 "look",
                 "primaryRing",
                 "stepAside",
+            "overAnyApp",
                 "rings",
             )
             json.keys().forEach { key -> if (key !in known) ignored += key }
@@ -526,6 +538,7 @@ data class OneHandedSetup(
                 primaryRingId = if (rings.any { it.id == primary }) primary else rings.first().id,
                 rings = rings,
                 stepAside = readStrings(json.optJSONArray("stepAside")),
+                overAnyApp = json.optBoolean("overAnyApp", fallback.overAnyApp),
                 ignoredFields = ignored,
             )
         }

@@ -595,9 +595,10 @@ fun HomeScreen(
                 onRecordLaunch = pie::recordLaunch,
                 hintShown = pie.hintShown,
                 onHintSeen = pie::markHintShown,
-                // The list is live; the foreground is not, because the home screen is the app in
-                // front. A host that draws the ring over other apps passes the real package and
-                // the list starts stepping aside there.
+                // On the home screen the app in front is this launcher, so that is the package
+                // the list is checked against: the list fires here as well as in the overlay,
+                // rather than only where a foreground is passed in.
+                foreground = context.packageName,
                 stepAside = pie.setup.stepAside,
             )
         }

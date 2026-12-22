@@ -27,12 +27,22 @@ class FlowAccessibilityService : AccessibilityService() {
     // only window type that can sit over the keyguard, and one service holds that capability for
     // the whole app: a second one would be a second permission grant on the phone.
     private val lockTab by lazy { app.uncomplace.lock.LockTab(this) }
+    // The one handed mode over other apps. Same service, same grant: this is the only component
+    // that may draw a window over another app without the person granting anything more.
+    private val oneHanded by lazy { app.uncomplace.onehanded.OneHandedOverlay(this) }
     private var clipboardPoll: Runnable? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> report(FlowEvent(FlowEvent.SCREEN, state = "off"))
+                Intent.ACTION_SCREEN_OFF -> {
+                    report(FlowEvent(FlowEvent.SCREEN, state = "off"))
+                    oneHanded.surroundings(
+                        FlowRuntime.foregroundPackage,
+                        keyguardUp(),
+                        fullScreenVideo(),
+                    )
+                }
                 Intent.ACTION_SCREEN_ON -> report(FlowEvent(FlowEvent.SCREEN, state = "on"))
                 Intent.ACTION_USER_PRESENT -> report(FlowEvent(FlowEvent.SCREEN, state = "unlock"))
             }
@@ -43,6 +53,8 @@ class FlowAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         FlowRuntime.attach(this)
         lockTab.attach()
+        oneHanded.attach()
+        oneHanded.surroundings(FlowRuntime.foregroundPackage, keyguardUp(), fullScreenVideo())
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -66,6 +78,7 @@ class FlowAccessibilityService : AccessibilityService() {
                 // A window change is the moment the keyguard's state may have changed, so the
                 // lock tab re-checks it then rather than polling.
                 lockTab.refresh()
+                oneHanded.surroundings(packageName, keyguardUp(), fullScreenVideo())
             }
             AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
                 // A selection changing is the moment before a copy. Waiting a beat and reading the
@@ -92,6 +105,7 @@ class FlowAccessibilityService : AccessibilityService() {
 
     private fun cleanup() {
         lockTab.detach()
+        oneHanded.detach()
         clipboardPoll?.let { handler.removeCallbacks(it) }
         clipboardPoll = null
         runCatching { unregisterReceiver(screenReceiver) }
@@ -107,6 +121,30 @@ class FlowAccessibilityService : AccessibilityService() {
         val text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
         history.record(text)
     }
+
+    private fun keyguardUp(): Boolean =
+        getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+
+    /**
+     * Whether what is in front is a video in full screen, as far as a service that cannot read the
+     * screen can tell: the window in front covers the whole display and the status bar is not
+     * drawn. Games and immersive video both look like this, which is the point: the ring steps
+     * aside for both. It is a heuristic, and it says so.
+     */
+    private fun fullScreenVideo(): Boolean = runCatching {
+        val active = windows.firstOrNull { it.isActive } ?: return false
+        val metrics = resources.displayMetrics
+        // An AccessibilityWindowInfo has no bounds property: the rect is filled in for you.
+        val rect = android.graphics.Rect()
+        active.getBoundsInScreen(rect)
+        val covers = rect.width() >= metrics.widthPixels && rect.height() >= metrics.heightPixels
+        // There is no TYPE_STATUS_BAR either; the system window is the status bar and the
+        // navigation bar, which is the thing that is missing in immersive mode.
+        val statusBar = windows.any {
+            it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM
+        }
+        covers && !statusBar
+    }.getOrDefault(false)
 
     private fun report(event: FlowEvent) {
         FlowRuntime.dispatch(this, event)

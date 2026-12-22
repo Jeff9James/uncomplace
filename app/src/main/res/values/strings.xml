@@ -326,6 +326,8 @@
     <string name="pie_handle">Handle</string>
     <string name="pie_row">One Handed Mode</string>
     <string name="pie_row_note">Apps and actions in a ring, opened from a handle on the edge.</string>
+    <string name="one_handed_over_any_app">Over any app</string>
+    <string name="one_handed_over_any_app_note">Draws the handle and the ring over whatever app is in front, through the accessibility service. Off, the ring stays on the home screen.</string>
     <string name="pie_action_flashlight">Flashlight</string>
     <string name="pie_action_auto_rotate">Auto-rotate</string>
     <string name="pie_action_do_not_disturb">Do Not Disturb</string>

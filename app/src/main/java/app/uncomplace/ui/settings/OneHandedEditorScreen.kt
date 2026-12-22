@@ -184,6 +184,43 @@ fun OneHandedEditorScreen(
                     Text(stringResource(R.string.pie_row), style = MaterialTheme.typography.bodyLarge)
                 }
             }
+            item {
+                ListItem(
+                    supportingContent = {
+                        Text(
+                            text = stringResource(R.string.one_handed_over_any_app_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = setup.overAnyApp,
+                            onCheckedChange = { on ->
+                                store.edit { it.copy(overAnyApp = on) }
+                                // Turning it on is what asks for the service. With the service
+                                // off, the home-screen layer keeps drawing and this switch
+                                // changes nothing, so it is not a switch that silently does
+                                // nothing: it opens the page that turns the service on.
+                                if (on && !app.uncomplace.lock.LockTab.isEnabled(context)) {
+                                    runCatching {
+                                        context.startActivity(
+                                            android.content.Intent(
+                                                android.provider.Settings
+                                                    .ACTION_ACCESSIBILITY_SETTINGS,
+                                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.one_handed_over_any_app),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
 
             item { SectionHeader(stringResource(R.string.pie_section_handle)) }
             item {
