@@ -481,6 +481,22 @@ if open_settings; then
   adb pull /sdcard/w0s.xml shots/ui-settings-default.xml > /dev/null 2>&1 || true
   echo "default settings captured"
 fi
+# Back to the top of the picker, so the second theme is found by the same walk the first one was
+# and the badge check has a stable list to read.
+walk_to_top() {
+  N=0
+  while [ $N -lt 6 ]; do
+    walk_dump
+    if [ -n "$(walk_bounds "Cyberpunk")" ]; then
+      return 0
+    fi
+    adb shell input swipe 160 200 160 470 400 > /dev/null 2>&1 || true
+    sleep 3
+    N=$(( N + 1 ))
+  done
+  echo "the picker never scrolled back to its first row"
+  return 0
+}
 # The picker's own APPLIED badge is the only proof that the tap chose anything. Without this a
 # frame can be a photograph of the theme that was already in force, which is what happened once.
 walk_theme_applied() {
@@ -515,7 +531,7 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     echo "liquid glass settings captured"
   fi
 fi
-if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_find_text "Hacker terminal" && sleep 2 && walk_theme_applied "Hacker terminal"; then
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Hacker terminal" && sleep 2 && walk_theme_applied "Hacker terminal"; then
   sleep 3
   if open_settings; then
     adb exec-out screencap -p > shots/settings-hacker-terminal.png || true
