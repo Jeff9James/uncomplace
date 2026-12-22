@@ -56,6 +56,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import app.uncomplace.R
+import app.uncomplace.permissions.Access
 import app.uncomplace.capsule.CapsuleAction
 import app.uncomplace.capsule.CapsuleAppRules
 import app.uncomplace.capsule.CapsuleForeground
@@ -93,7 +94,6 @@ fun CapsuleScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    var tick by remember { mutableIntStateOf(0) }
     var editingGesture by remember { mutableStateOf<CapsuleGesture?>(null) }
     var editingApp by remember { mutableStateOf<String?>(null) }
     var editingTarget by remember { mutableStateOf<CapsuleAction?>(null) }
@@ -114,19 +114,15 @@ fun CapsuleScreen(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> audioGranted = granted }
 
-    // The grants are made in Settings, outside this app, so the page reads them again while it is
-    // open rather than pretending the answer it had on the way in is still true.
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1000)
-            tick++
-        }
-    }
-
-    val overlayGranted = Settings.canDrawOverlays(context)
-    val listenerGranted = NotificationManagerCompat.getEnabledListenerPackages(context)
-        .contains(context.packageName)
-    val writeSettingsGranted = Settings.System.canWrite(context)
+    // The grants are made in Settings, outside this app, so every row re-reads its own answer
+    // when this page comes back to the front. It used to be a one second loop that incremented a
+    // value nothing read, so no row ever recomposed: the page showed whatever was true when it
+    // opened, for as long as it stayed open.
+    val overlayGranted = rememberAccessGranted(Access.OVERLAY)
+    val listenerGranted = rememberAccessGranted(Access.NOTIFICATIONS)
+    val writeSettingsGranted = rememberAccessGranted(Access.MODIFY_SETTINGS)
+    val accessibilityGranted = rememberAccessGranted(Access.ACCESSIBILITY)
+    val usageGranted = rememberAccessGranted(Access.USAGE)
 
     Scaffold(
         topBar = {
@@ -166,7 +162,7 @@ fun CapsuleScreen(
                             if (!wanted) {
                                 settings.updateEnabled(false)
                                 CapsuleService.stop(context)
-                            } else if (!Settings.canDrawOverlays(context)) {
+                            } else if (!overlayGranted) {
                                 openOverlayGrant(context)
                             } else {
                                 settings.updateEnabled(true)
@@ -217,7 +213,7 @@ fun CapsuleScreen(
             PermissionRow(
                 label = "Accessibility service",
                 note = "Back, recent apps and locking the screen go through it. Home works without it.",
-                granted = CapsuleSystem.hasService(),
+                granted = accessibilityGranted,
                 action = "Grant",
                 onAction = { CapsuleSystem.openAccessibilitySettings(context) },
             )
@@ -320,11 +316,11 @@ fun CapsuleScreen(
                 label = "See which app is in front",
                 note = "Android calls this usage access. It is how the capsule knows which app you " +
                     "are in, so it can hide itself in the ones you choose.",
-                granted = CapsuleForeground.canRead(context),
+                granted = usageGranted,
                 action = "Grant",
                 onAction = { context.startActivity(CapsuleForeground.grantIntent()) },
             )
-            if (CapsuleForeground.canRead(context)) {
+            if (usageGranted) {
                 val rules = remember { CapsuleAppRules(context) }
                 launchableApps(context).forEach { (label, packageName) ->
                     val rule = rules.ruleFor(packageName)
