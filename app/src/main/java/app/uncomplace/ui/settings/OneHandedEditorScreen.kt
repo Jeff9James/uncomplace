@@ -89,9 +89,23 @@ import androidx.compose.foundation.layout.asPaddingValues
  * ring on this page: the ring is on the home screen, and a second, smaller ring here would be a
  * second thing to keep in step.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The page in plain Material 3: settings is not a piece of the launcher. */
 @Composable
 fun OneHandedEditorScreen(
+    store: OneHandedStore,
+    apps: List<InstalledApp>,
+    onBack: () -> Unit,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        app.uncomplace.ui.components.LocalPlainMaterial provides true,
+    ) {
+        OneHandedEditorScreenBody(store, apps, onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OneHandedEditorScreenBody(
     store: OneHandedStore,
     apps: List<InstalledApp>,
     onBack: () -> Unit,

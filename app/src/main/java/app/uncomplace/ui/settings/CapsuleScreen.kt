@@ -88,9 +88,22 @@ import kotlinx.coroutines.withContext
  * The capsule's own page. The three permissions it needs are listed with their real state, because
  * a capsule that silently does nothing is worse than one that says what it is missing.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The page in plain Material 3: settings is not a piece of the launcher. */
 @Composable
 fun CapsuleScreen(
+    settings: CapsuleSettings,
+    onBack: () -> Unit,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        app.uncomplace.ui.components.LocalPlainMaterial provides true,
+    ) {
+        CapsuleScreenBody(settings, onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CapsuleScreenBody(
     settings: CapsuleSettings,
     onBack: () -> Unit,
 ) {

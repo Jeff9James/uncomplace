@@ -76,9 +76,23 @@ import kotlinx.coroutines.launch
  * it could not use, drawn as a home screen, and applied only when the user says so. Undo puts the
  * theme and the grid back the way they were.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+/** The page in plain Material 3: settings is not a piece of the launcher. */
 @Composable
 fun ThemePickerScreen(
+    store: ThemesetStore,
+    apps: List<InstalledApp> = emptyList(),
+    onBack: () -> Unit,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        app.uncomplace.ui.components.LocalPlainMaterial provides true,
+    ) {
+        ThemePickerScreenBody(store, apps, onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemePickerScreenBody(
     store: ThemesetStore,
     apps: List<InstalledApp> = emptyList(),
     onBack: () -> Unit,

@@ -78,9 +78,19 @@ import app.uncomplace.ui.systemBarsInsets
  * is live the moment it parses; the same list comes back out as JSON. The switches and the
  * delete buttons are the parts that do not need JSON to be usable.
  */
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** The page in plain Material 3: settings is not a piece of the launcher. */
 @Composable
 fun FlowScreen(onBack: () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        app.uncomplace.ui.components.LocalPlainMaterial provides true,
+    ) {
+        FlowScreenBody(onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FlowScreenBody(onBack: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val store = remember(context) { FlowStore(context) }
