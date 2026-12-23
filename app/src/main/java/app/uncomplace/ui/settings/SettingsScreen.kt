@@ -521,6 +521,9 @@ private fun LazyListScope.settingsHub(
     onOpen: (SettingsPage) -> Unit,
 ) {
     SettingsPage.values().forEach { page ->
+        item(key = "divider_${page.name}") {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
         item(key = page.name) {
             ControlRow(
                 modifier = Modifier

@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -65,25 +69,30 @@ fun SettingsChoice(
                 }
             }
         } else {
-            // Four or more: a dropdown, because four chips at his width take a second line and a
-            // choice that breaks across two lines reads as two choices.
+            // Four or more: a real exposed dropdown, with the current value, a chevron and the menu
+            // on tap. A lone chip with nothing to open it is a broken control.
             var open by remember { mutableStateOf(false) }
-            if (label.isNotBlank()) Text(label, style = MaterialTheme.typography.titleSmall)
-            if (note != null) {
-                Text(
-                    note,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ExposedDropdownMenuBox(
+                expanded = open,
+                onExpandedChange = { open = !open },
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                OutlinedTextField(
+                    value = current,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = if (label.isBlank()) null else {
+                        { Text(label) }
+                    },
+                    supportingText = if (note == null) null else {
+                        { Text(note) }
+                    },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable),
                 )
-            }
-            androidx.compose.foundation.layout.Box(modifier = Modifier.padding(top = 8.dp)) {
-                androidx.compose.material3.OutlinedButton(onClick = { open = true }) {
-                    Text(current, maxLines = 1)
-                }
-                androidx.compose.material3.DropdownMenu(
-                    expanded = open,
-                    onDismissRequest = { open = false },
-                ) {
+                ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     options.forEach { (id, text) ->
                         DropdownMenuItem(
                             text = { Text(text) },
