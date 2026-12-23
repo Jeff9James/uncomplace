@@ -96,6 +96,44 @@ object LockNotifications {
     }
 
     /** Search the history by app, sender, text or the day it arrived. */
+    /**
+     * The history, filtered the way a person looks for a message: by the app it came from, by who
+     * wrote it, by the day it arrived, and by any word in it. Each filter is the system's own
+     * fields on the entry, and an empty filter means "any".
+     */
+    fun filter(
+        query: String = "",
+        app: String? = null,
+        person: String? = null,
+        day: String? = null,
+    ): List<LockNotification> {
+        val needle = query.trim().lowercase()
+        return history.filter { entry ->
+            val inApp = app == null || entry.packageName == app
+            val inPerson = person == null || entry.person == person
+            val inDay = day == null || dayLabel(entry.postedAt) == day
+            val inText = needle.isEmpty() ||
+                entry.appLabel.lowercase().contains(needle) ||
+                entry.title.orEmpty().lowercase().contains(needle) ||
+                entry.text.orEmpty().lowercase().contains(needle) ||
+                entry.person.orEmpty().lowercase().contains(needle) ||
+                dayLabel(entry.postedAt).contains(needle)
+            inApp && inPerson && inDay && inText
+        }
+    }
+
+    /** Every app that has something in the history, by the name the panel shows. */
+    fun historyApps(): List<Pair<String, String>> = history
+        .map { it.packageName to it.appLabel }
+        .distinctBy { it.first }
+        .sortedBy { it.second.lowercase() }
+
+    /** Everyone who wrote something in the history. */
+    fun historyPeople(): List<String> = history.mapNotNull { it.person }.distinct().sorted()
+
+    /** Every day in the history, newest first, as the label the cards use. */
+    fun historyDays(): List<String> = history.map { dayLabel(it.postedAt) }.distinct()
+
     fun search(query: String): List<LockNotification> {
         val needle = query.trim().lowercase()
         if (needle.isEmpty()) return history

@@ -206,13 +206,67 @@ class LockHistoryActivity : ComponentActivity() {
     }
 }
 
+/** One history filter: a button that says what it is set to, and a menu of what it can be. */
+@Composable
+private fun HistoryFilter(
+    label: String,
+    value: String?,
+    options: List<Pair<String, String>>,
+    onSelect: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        androidx.compose.material3.OutlinedButton(
+            onClick = { open = true },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = value ?: label,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text("Any ${label.lowercase()}") },
+                onClick = {
+                    onSelect(null)
+                    open = false
+                },
+            )
+            options.forEach { (id, name) ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text(name) },
+                    onClick = {
+                        onSelect(id)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HistoryScreen(settings: LockSettingsStore) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    val entries = remember(query, LockNotifications.history) {
-        if (query.isBlank()) LockNotifications.history else LockNotifications.search(query)
+    // The three filters the list can be narrowed by, on top of the free text.
+    var appFilter by remember { mutableStateOf<String?>(null) }
+    var personFilter by remember { mutableStateOf<String?>(null) }
+    var dayFilter by remember { mutableStateOf<String?>(null) }
+    val apps = remember(LockNotifications.history) { LockNotifications.historyApps() }
+    val people = remember(LockNotifications.history) { LockNotifications.historyPeople() }
+    val days = remember(LockNotifications.history) { LockNotifications.historyDays() }
+    val entries = remember(query, appFilter, personFilter, dayFilter, LockNotifications.history) {
+        LockNotifications.filter(
+            query = query,
+            app = appFilter,
+            person = personFilter,
+            day = dayFilter,
+        )
     }
 
     Scaffold(
@@ -237,6 +291,33 @@ private fun HistoryScreen(settings: LockSettingsStore) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Three dropdowns: the app it came from, who wrote it, and the day it arrived.
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                HistoryFilter(
+                    label = "App",
+                    value = appFilter?.let { pkg -> apps.firstOrNull { it.first == pkg }?.second },
+                    options = apps.map { (pkg, name) -> pkg to name },
+                    onSelect = { appFilter = it },
+                    modifier = Modifier.weight(1f),
+                )
+                HistoryFilter(
+                    label = "Person",
+                    value = personFilter,
+                    options = people.map { it to it },
+                    onSelect = { personFilter = it },
+                    modifier = Modifier.weight(1f),
+                )
+                HistoryFilter(
+                    label = "Day",
+                    value = dayFilter,
+                    options = days.map { it to it },
+                    onSelect = { dayFilter = it },
+                    modifier = Modifier.weight(1f),
+                )
+            }
             Text(
                 text = "${entries.size} kept · history is deleted after ${settings.retentionDays} days",
                 style = MaterialTheme.typography.bodySmall,
