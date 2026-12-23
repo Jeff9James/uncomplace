@@ -5,7 +5,6 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.UserHandle
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
@@ -105,8 +104,9 @@ class LockPrivacyTest {
         null,
         1000,
         1000,
+        0,
         notification,
-        UserHandle.of(0),
+        android.os.Process.myUserHandle(),
         System.currentTimeMillis(),
     ).toLockNotification(context)
 
