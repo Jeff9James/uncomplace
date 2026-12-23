@@ -439,7 +439,7 @@ private fun NotificationsPage(
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun NotificationCard(
+internal fun NotificationCard(
     entry: LockNotification,
     settings: LockSettingsStore,
     accent: Color,
