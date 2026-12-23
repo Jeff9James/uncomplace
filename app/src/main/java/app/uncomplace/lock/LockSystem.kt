@@ -225,9 +225,79 @@ class LockStatus(private val context: Context) {
         network()?.let { lines += "Connection" to it }
         nfc()?.let { lines += "NFC" to it }
         lines += "Uptime" to uptime()
+        thermal()?.let { lines += "Thermal" to it }
+        // The two totals need usage access, which is an app-op the person grants. Without it the
+        // row says so rather than showing a zero, because a zero would be a number we invented.
+        val usage = usageToday()
+        if (usage == null) {
+            lines += "Unlocks and screen-on" to "Needs usage access"
+        } else {
+            lines += "Unlocks today" to usage.first.toString()
+            lines += "Screen on today" to usage.second
+        }
         lines += "Notifications in history" to LockNotifications.history.size.toString()
 
         return lines
+    }
+
+    /**
+     * The phone's thermal status, from the platform's own answer.
+     *
+     * This is the state the system reports, not a guess from the battery temperature: Android 10
+     * and later say whether the device is throttling and by how much.
+     */
+    private fun thermal(): String? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return null
+        val manager = context.getSystemService(android.os.PowerManager::class.java) ?: return null
+        return when (manager.currentThermalStatus) {
+            android.os.PowerManager.THERMAL_STATUS_NONE -> "Not throttling"
+            android.os.PowerManager.THERMAL_STATUS_LIGHT -> "Light throttling"
+            android.os.PowerManager.THERMAL_STATUS_MODERATE -> "Moderate throttling"
+            android.os.PowerManager.THERMAL_STATUS_SEVERE -> "Severe throttling"
+            android.os.PowerManager.THERMAL_STATUS_CRITICAL -> "Critical"
+            android.os.PowerManager.THERMAL_STATUS_EMERGENCY -> "Emergency"
+            android.os.PowerManager.THERMAL_STATUS_SHUTDOWN -> "Shutdown"
+            else -> null
+        }
+    }
+
+    /**
+     * Unlocks and screen-on time since midnight, from the usage events.
+     *
+     * Null when usage access is not granted: the counts are the system's record of the screen, and
+     * there is no way to read that record without the grant.
+     */
+    private fun usageToday(): Pair<Int, String>? {
+        if (!app.uncomplace.filter.FilterPermissions.hasUsageAccess(context)) return null
+        val usage = runCatching {
+            context.getSystemService(android.app.usage.UsageStatsManager::class.java)
+        }.getOrNull() ?: return null
+        val start = java.time.LocalDate.now().atStartOfDay()
+            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val now = System.currentTimeMillis()
+        val events = runCatching { usage.queryEvents(start, now) }.getOrNull() ?: return null
+        val event = android.app.usage.UsageEvents.Event()
+        var unlocks = 0
+        var screenOnMs = 0L
+        var screenOnAt = 0L
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            when (event.eventType) {
+                android.app.usage.UsageEvents.Event.KEYGUARD_HIDDEN -> unlocks++
+                android.app.usage.UsageEvents.Event.SCREEN_INTERACTIVE -> screenOnAt = event.timeStamp
+                android.app.usage.UsageEvents.Event.SCREEN_NON_INTERACTIVE -> {
+                    if (screenOnAt > 0L && event.timeStamp > screenOnAt) {
+                        screenOnMs += event.timeStamp - screenOnAt
+                    }
+                    screenOnAt = 0L
+                }
+            }
+        }
+        // Still on since the last screen-on: count up to now.
+        if (screenOnAt > 0L) screenOnMs += now - screenOnAt
+        val minutes = screenOnMs / 60_000L
+        val shown = if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "${minutes}m"
+        return unlocks to shown
     }
 
     private fun battery(): String? {
