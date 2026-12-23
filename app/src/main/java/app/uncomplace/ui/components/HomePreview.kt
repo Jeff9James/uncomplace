@@ -49,7 +49,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import app.uncomplace.ui.FooterBand
 import app.uncomplace.ui.WallpaperScrim
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -256,7 +255,6 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
                 // The dock is a band: the grid stops above it rather than running under it.
                 Spacer(Modifier.height(DOCK_BAND_DP.dp))
             }
-            FooterBand(themeset = themeset, appCount = apps.size, bottomInset = 0.dp)
         }
         if (glass.draws() && glass.dock && apps.isNotEmpty()) {
             GlassDock(

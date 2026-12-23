@@ -151,7 +151,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import app.uncomplace.data.ClockStyle
-import app.uncomplace.data.FooterStyle
 import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.GridStyle
 import app.uncomplace.data.Themeset
@@ -392,11 +391,11 @@ fun HomeScreen(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
                         .fillMaxSize()
-                        // The grid stops at the band rather than under it. Bottom content padding
-                        // only moves where the scroll ends, so with more rows than fit, the row at
-                        // the fold was still drawn half behind the band. This ends the viewport
-                        // where the band begins, so no row is ever under it.
-                        .padding(bottom = FooterBandHeight + navBarBottom)
+                        // The footer band is gone, so the grid runs to the bottom of the screen and
+                        // clears only the system's own bar. Bottom content padding would move where
+                        // the scroll ends, not where the viewport ends; padding the viewport is what
+                        // lets the last row sit in the space the band used to take.
+                        .padding(bottom = navBarBottom)
                         .graphicsLayer { alpha = contentAlpha.value }
                         // Empty space: a long press brings hidden widgets back, or offers the
                         // picker when they are already showing.
@@ -618,13 +617,6 @@ fun HomeScreen(
                 )
             }
         }
-
-        FooterBand(
-            themeset = themeset,
-            appCount = state.apps.size,
-            bottomInset = navBarBottom,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
 
         BackHandler(enabled = showSettings) { showSettings = false }
 
@@ -916,83 +908,6 @@ internal fun WallpaperScrim(strength: Float, color: Color = Color.Black) {
  * launcher's own status line, and it carries only what is true: how many apps are installed and
  * which theme is drawing them. A theme that asks for neither gets neither.
  */
-/**
- * The height of the status band, and therefore what the grid above it leaves room for. It was a
- * guessed 76dp before, which is taller than the band and left a gap; a number both sides read
- * cannot drift from the thing it describes.
- */
-private val FooterBandHeight = 40.dp
-
-@Composable
-internal fun FooterBand(
-    themeset: Themeset,
-    appCount: Int,
-    bottomInset: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-) {
-    when (themeset.footer.style) {
-        FooterStyle.STYLE_RULE -> Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(bottom = bottomInset)
-                .padding(horizontal = themeset.grid.edgePaddingDp.dp),
-        ) {
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-            )
-        }
-
-        // The footer sits over a grid that scrolls under it, so it carries the ground with it.
-        // Without that, the last row of icons and their names show through the text and the
-        // footer reads as a bug rather than as a band.
-        // One fixed height, used by the grid above as well, so the two cannot drift apart. The
-        // system's bottom inset is added to it rather than taken out of it: taken out, the row
-        // has less room than it needs and the band renders as an empty stripe.
-        FooterStyle.STYLE_STATUS -> Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
-                .height(FooterBandHeight + bottomInset),
-        ) {
-            // A quiet register of real data, closed by a hairline: the bottom of the screen was
-            // dead space, and a rule plus the date and the count is the smallest thing that makes
-            // it a band rather than a hole. Nothing here is invented; both values already exist.
-            HorizontalDivider(
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = themeset.grid.edgePaddingDp.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = pluralStringResource(R.plurals.footer_app_count, appCount, appCount),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                Text(
-                    text = remember { formatShortDate(LocalDateTime.now()).uppercase() },
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.08.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                Text(
-                    text = themeset.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
     Card(
