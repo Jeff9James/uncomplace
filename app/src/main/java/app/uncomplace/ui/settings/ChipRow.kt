@@ -4,14 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.uncomplace.ui.components.ControlChip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.uncomplace.data.Control
-import app.uncomplace.ui.components.ControlSurface
-import app.uncomplace.ui.components.ControlText
 
 /**
  * A row of choice chips that never squeezes one of them.
@@ -43,20 +40,13 @@ fun ChipRow(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { (id, label) ->
-            // A chip is a control the theme has a rule for: a glass pod, a bracketed terminal
-            // option, or a printed block. The row does not decide that, the theme does.
-            ControlSurface(
-                control = Control.SEGMENTED_CHIPS,
-                modifier = Modifier.clickable {
-                    if (onToggle != null) onToggle(id) else onSelect(id)
-                },
-            ) {
-                ControlText(
-                    control = Control.SEGMENTED_CHIPS,
-                    text = label,
-                    modifier = Modifier,
-                )
-            }
+            // One chip component for the whole app. In plain Material 3 it is a rounded outline
+            // with the chosen one filled; in a theme it is that theme's own chip.
+            ControlChip(
+                label = label,
+                selected = multiSelected?.contains(id) ?: (selected == id),
+                onClick = { if (onToggle != null) onToggle(id) else onSelect(id) },
+            )
         }
     }
 }
