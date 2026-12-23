@@ -38,6 +38,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -202,17 +205,17 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     Text(stringResource(R.string.flow_edge), style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ControlChip(
-                label = stringResource(R.string.flow_edge_left),
-                selected = store.edge == "left",
-                onClick = { store.updateEdge("left") },
-            )
-                        ControlChip(
-                label = stringResource(R.string.flow_edge_right),
-                selected = store.edge == "right",
-                onClick = { store.updateEdge("right") },
-            )
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = store.edge == "left",
+                            onClick = { store.updateEdge("left") },
+                            shape = SegmentedButtonDefaults.itemShape(0, 2),
+                        ) { Text(stringResource(R.string.flow_edge_left), maxLines = 1) }
+                        SegmentedButton(
+                            selected = store.edge == "right",
+                            onClick = { store.updateEdge("right") },
+                            shape = SegmentedButtonDefaults.itemShape(1, 2),
+                        ) { Text(stringResource(R.string.flow_edge_right), maxLines = 1) }
                     }
                 }
             }
@@ -466,7 +469,7 @@ private fun FlowSlider(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        ControlSlider(
+        androidx.compose.material3.Slider(
             value = value.toFloat(),
             onValueChange = { onChange(it.toInt()) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
@@ -477,7 +480,7 @@ private fun FlowSlider(
 @Composable
 private fun FlowSectionHeader(text: String) {
     Text(
-        text = text.uppercase(),
+        text = text,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
