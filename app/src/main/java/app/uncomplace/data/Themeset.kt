@@ -856,6 +856,11 @@ data class GlassStyle(
 }
 
 /** The band at the bottom of the screen: nothing, a rule, or the launcher's own status line. */
+/**
+ * A theme's footer setting, kept so a saved theme's JSON still parses. Nothing draws it: the home
+ * screen has no footer band in any theme, and the grid runs to the bottom of the screen. This is a
+ * standing rule, not a default, so a theme that asks for a band gets nothing rather than a band.
+ */
 data class FooterStyle(val style: String = STYLE_NONE) {
     companion object {
         const val STYLE_NONE = "none"

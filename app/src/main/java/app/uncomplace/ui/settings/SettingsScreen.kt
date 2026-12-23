@@ -109,43 +109,39 @@ fun SettingsScreen(
     val navBarBottom = barsPadding.calculateBottomPadding()
 
     if (showFilter) {
-        PlainSettings { FilterScreen(onBack = { showFilter = false }) }
+        FilterScreen(onBack = { showFilter = false })
         return
     }
 
     if (showFlow) {
-        PlainSettings { FlowScreen(onBack = { showFlow = false }) }
+        FlowScreen(onBack = { showFlow = false })
         return
     }
 
     if (showIsland) {
-        PlainSettings {
-            CapsuleScreen(
-                settings = CapsuleRuntime.settings(context),
-                onBack = { showIsland = false },
-            )
-        }
+        CapsuleScreen(
+            settings = CapsuleRuntime.settings(context),
+            onBack = { showIsland = false },
+        )
         return
     }
 
     if (showRules) {
-        PlainSettings { RulesScreen(onBack = { showRules = false }) }
+        RulesScreen(onBack = { showRules = false })
         return
     }
 
     if (showThemes && themesetStore != null) {
-        PlainSettings {
-            ThemePickerScreen(
-                store = themesetStore,
-                apps = previewApps,
-                onBack = { showThemes = false },
-            )
-        }
+        ThemePickerScreen(
+            store = themesetStore,
+            apps = previewApps,
+            onBack = { showThemes = false },
+        )
         return
     }
 
     if (showOneHanded && pie != null) {
-        PlainSettings { OneHandedEditorScreen(store = pie, apps = apps, onBack = { showOneHanded = false }) }
+        OneHandedEditorScreen(store = pie, apps = apps, onBack = { showOneHanded = false })
         return
     }
 
@@ -173,19 +169,17 @@ fun SettingsScreen(
     // screen's glass is made of the wallpaper, which is right there and wrong here: a glass top bar
     // on a settings page has to be made of the page, not of the phone's lock screen. Both of these
     // belong to the page rather than to the home screen, so any page themed later gets them too.
-    CompositionLocalProvider(
-        LocalGlassBackdrop provides pageBackdrop,
-        // Settings is plain Material 3, all of it. The themesets keep the home screen.
-        app.uncomplace.ui.components.LocalPlainMaterial provides true,
-    ) {
+    CompositionLocalProvider(LocalGlassBackdrop provides pageBackdrop) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(surface),
         ) {
-            // No theme ground here: settings is plain Material 3 on the theme's own surface.
+            // The theme's ground, printed behind the page and edge to edge, so the launcher is not
+            // showing under the last row.
+            TextureLayer(texture = themeset.texture, color = ink)
             Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = Color.Transparent,
         // The insets are applied explicitly here for the same reason as on the home screen:
         // nothing on this page may sit under the status bar or the gesture bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -521,9 +515,6 @@ private fun LazyListScope.settingsHub(
     onOpen: (SettingsPage) -> Unit,
 ) {
     SettingsPage.values().forEach { page ->
-        item(key = "divider_${page.name}") {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
         item(key = page.name) {
             ControlRow(
                 modifier = Modifier
@@ -628,14 +619,6 @@ private fun ValueRow(label: String, value: String) {
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight(600)),
             color = MaterialTheme.colorScheme.onSurface,
         )
-    }
-}
-
-/** Settings, in plain Material 3: the theme keeps the home screen, not this. */
-@Composable
-private fun PlainSettings(content: @Composable () -> Unit) {
-    CompositionLocalProvider(app.uncomplace.ui.components.LocalPlainMaterial provides true) {
-        content()
     }
 }
 

@@ -77,19 +77,9 @@ import java.util.Locale
  * the kelvin is the tint's temperature, the brightness is what the system reports, and the sun
  * times are the ones the schedule will use.
  */
-/** The page in plain Material 3: settings is not a piece of the launcher. */
-@Composable
-fun FilterScreen(onBack: () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(
-        app.uncomplace.ui.components.LocalPlainMaterial provides true,
-    ) {
-        FilterScreenBody(onBack)
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FilterScreenBody(onBack: () -> Unit) {
+fun FilterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val store = remember(context) { FilterStore(context) }
     val config = store.config

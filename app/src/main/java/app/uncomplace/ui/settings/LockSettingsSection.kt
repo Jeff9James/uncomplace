@@ -41,14 +41,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSwitch
+import app.uncomplace.lock.AccentSource
+import app.uncomplace.lock.LockTabShape
+import app.uncomplace.lock.WallpaperAccent
 import app.uncomplace.lock.HiddenPart
 import app.uncomplace.lock.LockNotifications
 import app.uncomplace.lock.LockPage
 import app.uncomplace.lock.LockPanelActivity
-import app.uncomplace.lock.AccentSource
-import app.uncomplace.lock.LockTabShape
 import app.uncomplace.lock.LockSettingsStore
-import app.uncomplace.lock.WallpaperAccent
 import app.uncomplace.lock.LockTab
 import app.uncomplace.lock.TabEdge
 import app.uncomplace.lock.hasNotificationAccess
@@ -180,31 +180,48 @@ fun LockScreenSettings() {
             onChange = settings::updateTabLengthDp,
         )
 
-        SettingsChoice(
-            label = "Tab shape",
-            options = LockTabShape.entries.map { it.name to it.label },
-            selected = settings.tabShape.name,
-            onSelect = { id -> settings.updateTabShape(LockTabShape.valueOf(id)) },
-        )
+        Label("Tab shape", "A bar, a rounded bar, or a pill at the end of it.")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LockTabShape.entries.forEach { shape ->
+                ControlChip(
+                    label = shape.label,
+                    selected = settings.tabShape == shape,
+                    onClick = { settings.updateTabShape(shape) },
+                )
+            }
+        }
 
         Label(stringResource(R.string.lock_accent), stringResource(R.string.lock_accent_note))
-        // Where the accent comes from: a picked colour, the wallpaper, or a photo.
-        SettingsChoice(
-            label = "",
-            options = AccentSource.entries.map { it.name to it.label },
-            selected = settings.accentSource.name,
-            onSelect = { id ->
-                val source = AccentSource.valueOf(id)
-                when (source) {
-                    AccentSource.FIXED -> settings.updateAccentSource(source)
-                    AccentSource.WALLPAPER -> settings.updateAccentSource(
-                        source,
-                        WallpaperAccent.colour(context),
-                    )
-                    AccentSource.PHOTO -> photoPick.launch(arrayOf("image/*"))
-                }
-            },
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AccentSource.entries.forEach { source ->
+                ControlChip(
+                    label = source.label,
+                    selected = settings.accentSource == source,
+                    onClick = {
+                        when (source) {
+                            // The picked colour is the one already on screen; choosing it again
+                            // must not throw it away.
+                            AccentSource.FIXED -> settings.updateAccentSource(source)
+                            AccentSource.WALLPAPER -> settings.updateAccentSource(
+                                source,
+                                WallpaperAccent.colour(context),
+                            )
+                            AccentSource.PHOTO -> photoPick.launch(arrayOf("image/*"))
+                        }
+                    },
+                )
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()

@@ -56,8 +56,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import app.uncomplace.R
-import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.permissions.Access
+import app.uncomplace.ui.settings.rememberAccessGranted
 import app.uncomplace.capsule.CapsuleAction
 import app.uncomplace.capsule.CapsuleAppRules
 import app.uncomplace.capsule.CapsuleForeground
@@ -88,22 +88,9 @@ import kotlinx.coroutines.withContext
  * The capsule's own page. The three permissions it needs are listed with their real state, because
  * a capsule that silently does nothing is worse than one that says what it is missing.
  */
-/** The page in plain Material 3: settings is not a piece of the launcher. */
-@Composable
-fun CapsuleScreen(
-    settings: CapsuleSettings,
-    onBack: () -> Unit,
-) {
-    androidx.compose.runtime.CompositionLocalProvider(
-        app.uncomplace.ui.components.LocalPlainMaterial provides true,
-    ) {
-        CapsuleScreenBody(settings, onBack)
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CapsuleScreenBody(
+fun CapsuleScreen(
     settings: CapsuleSettings,
     onBack: () -> Unit,
 ) {
@@ -130,8 +117,7 @@ private fun CapsuleScreenBody(
 
     // The grants are made in Settings, outside this app, so every row re-reads its own answer
     // when this page comes back to the front. It used to be a one second loop that incremented a
-    // value nothing read, so no row ever recomposed: the page showed whatever was true when it
-    // opened, for as long as it stayed open.
+    // value nothing read, so no row ever recomposed and the page kept the answer it opened with.
     val overlayGranted = rememberAccessGranted(Access.OVERLAY)
     val listenerGranted = rememberAccessGranted(Access.NOTIFICATIONS)
     val writeSettingsGranted = rememberAccessGranted(Access.MODIFY_SETTINGS)
@@ -170,7 +156,7 @@ private fun CapsuleScreenBody(
                     )
                 },
                 trailingContent = {
-                    ControlSwitch(
+                    Switch(
                         checked = settings.enabled,
                         onCheckedChange = { wanted ->
                             if (!wanted) {
@@ -354,7 +340,7 @@ private fun CapsuleScreenBody(
                                 TextButton(onClick = { editingApp = packageName }) {
                                     Text("Gestures")
                                 }
-                                ControlSwitch(
+                                Switch(
                                     checked = rule?.hidden == true,
                                     onCheckedChange = { hidden ->
                                         rules.setHidden(packageName, hidden)
@@ -429,7 +415,7 @@ private fun CapsuleScreenBody(
                     )
                 },
                 trailingContent = {
-                    ControlSwitch(
+                    Switch(
                         checked = settings.showHalo,
                         onCheckedChange = settings::updateShowHalo,
                     )
@@ -618,7 +604,7 @@ private fun openOverlayGrant(context: Context) {
 @Composable
 private fun Header(text: String) {
     Text(
-        text = text,
+        text = text.uppercase(),
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
@@ -653,8 +639,18 @@ private fun Chips(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    // Two or three values are a segmented row; four or more are a dropdown. Nothing wraps.
-    SettingsChoice(label = "", options = options, selected = selected, onSelect = onSelect)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp),
+    ) {
+        options.forEach { (id, label) ->
+            FilterChip(
+                selected = selected == id,
+                onClick = { onSelect(id) },
+                label = { Text(label) },
+            )
+        }
+    }
 }
 
 @Composable
@@ -679,7 +675,7 @@ private fun SliderRow(label: String, value: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    ListItem(trailingContent = { ControlSwitch(checked = checked, onCheckedChange = onChange) }) {
+    ListItem(trailingContent = { Switch(checked = checked, onCheckedChange = onChange) }) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

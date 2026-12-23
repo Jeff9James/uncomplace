@@ -136,6 +136,9 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
     if (look.ground != CapsuleGround.Outline) {
         FillRow(look)
     }
+
+    // The tuning a person rarely touches stays behind one row. What the page opens with is the
+    // shape, the corners and the background: the three things a capsule is judged on.
     AdvancedRow(open = advanced, onToggle = { advanced = !advanced })
     if (advanced) {
         LookChips(
