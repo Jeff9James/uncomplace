@@ -653,10 +653,8 @@ private fun Chips(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
-    // The page's own Row of Material FilterChips was the one place that still did its own chips:
-    // a Row squeezes the last chip, so "Notch bar" broke into two lines and the row was taller than
-    // the rest. The shared row wraps and keeps every label on one line.
-    ChipRow(options = options, selected = selected, onSelect = onSelect)
+    // Two or three values are a segmented row; four or more are a dropdown. Nothing wraps.
+    SettingsChoice(label = "", options = options, selected = selected, onSelect = onSelect)
 }
 
 @Composable
