@@ -494,6 +494,31 @@ private fun NotificationCard(
                     color = Color.White.copy(alpha = 0.5f),
                 )
             }
+            // A withheld notification is a neutral row. The app's name and the fact that
+            // something arrived, and nothing else: no title, no sender, no text, no picture, and
+            // no action that would open or answer it while the phone is locked.
+            if (entry.withheld) {
+                Text(
+                    text = "Notification",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Text(
+                    text = "Unlock to see it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                if (entry.canDismiss) {
+                    Row(modifier = Modifier.padding(top = 6.dp)) {
+                        TextButton(onClick = { LockNotificationActions.cancel(entry.key) }) {
+                            Text("Dismiss", color = accent)
+                        }
+                    }
+                }
+                return@Column
+            }
             val heading = when {
                 hideSender -> null
                 entry.person != null -> entry.person

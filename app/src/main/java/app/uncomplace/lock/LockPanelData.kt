@@ -36,6 +36,13 @@ data class LockNotification(
     val canOpen: Boolean,
     /** Whether the app attached a quick reply, which is the only way a panel may answer one. */
     val canReply: Boolean = false,
+    /**
+     * Whether the notification's own content is withheld because the phone is locked and the
+     * notification is not public. A withheld entry is a neutral row: the app's name and nothing
+     * else. It is not an empty notification and it is not a hidden one; the person still sees
+     * that something arrived, which is what the lock screen is for.
+     */
+    val withheld: Boolean = false,
 )
 
 /**
@@ -274,6 +281,44 @@ object LockNotificationActions {
 }
 
 /**
+ * Whether a notification's content may be shown on a locked screen.
+ *
+ * The panel is a lock surface, so this is the question it has to ask for every notification it
+ * draws, and it has to ask it against the same rules the system uses for the lock screen:
+ *
+ * - a notification the app marked public is content its own app chose to show anywhere;
+ * - one it marked secret is content its app chose to keep off a locked screen;
+ * - one it marked private, or did not mark at all, follows the phone's own setting for private
+ *   notifications on the lock screen.
+ *
+ * Every unknown answers "withhold". A notification whose visibility this code cannot read, a
+ * setting that cannot be read, and a keyguard state that cannot be read all end in a neutral row
+ * rather than in content on a locked phone. Content shown on a lock screen cannot be unshown.
+ */
+internal fun contentWithheld(context: Context, notification: android.app.Notification): Boolean {
+    val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
+    // Unknown keyguard state counts as locked: the panel exists for the locked phone, and a
+    // wrong "unlocked" is the expensive direction.
+    val locked = keyguard?.let {
+        runCatching { it.isKeyguardLocked || it.isDeviceLocked }.getOrNull()
+    } ?: true
+    if (!locked) return false
+
+    when (notification.visibility) {
+        android.app.Notification.VISIBILITY_PUBLIC -> return false
+        android.app.Notification.VISIBILITY_SECRET -> return true
+    }
+    // Private, or a value this version of Android did not name. The phone's own setting decides.
+    val allowPrivate = runCatching {
+        android.provider.Settings.Secure.getInt(
+            context.contentResolver,
+            "lock_screen_allow_private_notifications",
+        )
+    }.getOrNull()
+    return allowPrivate != 1
+}
+
+/**
  * One system notification as the panel's own shape.
  *
  * A notification that is a group summary is not a card of its own: it repeats what its children
@@ -289,12 +334,16 @@ internal fun StatusBarNotification.toLockNotification(context: Context): LockNot
         return null
     }
 
+    val withheld = contentWithheld(context, notification)
+
     val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
     val text = (
         extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT)
         )?.toString()?.trim()
-    if (title.isNullOrEmpty() && text.isNullOrEmpty()) return null
+    // A withheld notification is a row even when its content is empty, because the row is the
+    // whole point: the person sees that something arrived, and nothing about what it says.
+    if (!withheld && title.isNullOrEmpty() && text.isNullOrEmpty()) return null
 
     val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
     val lastSender = messages
@@ -311,16 +360,19 @@ internal fun StatusBarNotification.toLockNotification(context: Context): LockNot
         key = key,
         packageName = packageName,
         appLabel = appLabelOf(context, packageName),
-        title = title?.takeIf { it.isNotEmpty() },
-        text = text?.takeIf { it.isNotEmpty() },
-        person = lastSender,
+        title = if (withheld) null else title?.takeIf { it.isNotEmpty() },
+        text = if (withheld) null else text?.takeIf { it.isNotEmpty() },
+        person = if (withheld) null else lastSender,
         postedAt = postTime,
-        hasPicture = hasPicture,
+        hasPicture = !withheld && hasPicture,
         canDismiss = isClearable,
-        canOpen = notification.contentIntent != null,
-        canReply = notification.actions.orEmpty().any { action ->
+        // Opening carries the notification's content onto the screen, and replying sends words
+        // from a locked phone. Both wait for the unlock. Dismissing carries neither, so it stays.
+        canOpen = !withheld && notification.contentIntent != null,
+        canReply = !withheld && notification.actions.orEmpty().any { action ->
             action.remoteInputs?.isNotEmpty() == true
         },
+        withheld = withheld,
     )
 }
 

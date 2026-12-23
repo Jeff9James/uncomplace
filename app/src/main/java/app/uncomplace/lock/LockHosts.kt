@@ -148,6 +148,24 @@ class LockPanelActivity : ComponentActivity() {
         runCatching { host.startListening() }
     }
 
+    /**
+     * The rows are re-read every time the panel comes to the front. A notification that was
+     * withheld because the phone was locked a moment ago is readable once it is not, and the
+     * reverse: a panel opened on a locked phone must not keep rows it read while it was unlocked.
+     * The listener holds the live notifications, so this is a re-map of what it already has.
+     */
+    override fun onResume() {
+        super.onResume()
+        val listener = app.uncomplace.notify.RuleService.instance ?: return
+        runCatching {
+            LockNotifications.replaceAll(
+                listener.activeNotifications.orEmpty().mapNotNull {
+                    it.toLockNotification(this)
+                },
+            )
+        }
+    }
+
     override fun onStop() {
         runCatching { host.stopListening() }
         super.onStop()
