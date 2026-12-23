@@ -18,6 +18,20 @@ enum class LockPage {
     STATUS,
 }
 
+/** Where the panel's accent colour comes from. */
+enum class AccentSource(val label: String) {
+    FIXED("Picked"),
+    WALLPAPER("From the wallpaper"),
+    PHOTO("From a photo"),
+}
+
+/** The edge tab's shape. */
+enum class LockTabShape(val label: String) {
+    BAR("Bar"),
+    ROUNDED("Rounded"),
+    PILL("Pill"),
+}
+
 /** The parts of a notification that can be hidden before the phone is unlocked, one by one. */
 enum class HiddenPart {
     SENDER,
@@ -65,6 +79,34 @@ class LockSettingsStore(context: Context) {
     /** The panel's accent, as ARGB. Zero means "the launcher's own accent", not "black". */
     var accentArgb by mutableIntStateOf(prefs.getInt(KEY_ACCENT, 0))
         private set
+
+    /** Where the accent comes from: a colour picked here, the wallpaper, or a photo. */
+    var accentSource by mutableStateOf(
+        runCatching { AccentSource.valueOf(prefs.getString(KEY_ACCENT_SOURCE, "FIXED").orEmpty()) }
+            .getOrDefault(AccentSource.FIXED),
+    )
+        private set
+
+    /** The shape of the edge tab: a plain bar, a rounded bar, or a pill. */
+    var tabShape by mutableStateOf(
+        runCatching { LockTabShape.valueOf(prefs.getString(KEY_TAB_SHAPE, "ROUNDED").orEmpty()) }
+            .getOrDefault(LockTabShape.ROUNDED),
+    )
+        private set
+
+    fun updateAccentSource(value: AccentSource, colour: Int? = null) {
+        accentSource = value
+        if (colour != null) accentArgb = colour
+        prefs.edit()
+            .putString(KEY_ACCENT_SOURCE, value.name)
+            .putInt(KEY_ACCENT, accentArgb)
+            .apply()
+    }
+
+    fun updateTabShape(value: LockTabShape) {
+        tabShape = value
+        prefs.edit().putString(KEY_TAB_SHAPE, value.name).apply()
+    }
 
     /** The pages, in the user's order. At least one is always on. */
     var pages by mutableStateOf(readPages())
@@ -248,7 +290,9 @@ class LockSettingsStore(context: Context) {
         private const val KEY_TAB_EDGE = "lockTabEdge"
         private const val KEY_TAB_THICKNESS = "lockTabThickness"
         private const val KEY_TAB_LENGTH = "lockTabLength"
-        private const val KEY_ACCENT = "lockAccent"
+        private const val KEY_ACCENT_SOURCE = "lockAccentSource"
+    private const val KEY_TAB_SHAPE = "lockTabShape"
+    private const val KEY_ACCENT = "lockAccent"
         private const val KEY_PAGES = "lockPages"
         private const val KEY_GROUP_BY_PERSON = "lockGroupByPerson"
         private const val KEY_RETENTION = "lockRetentionDays"

@@ -60,6 +60,7 @@ class LockTab(private val service: AccessibilityService) {
         if (showing) {
             // A size or colour change in settings reaches the drawn tab without a restart.
             tab?.accent = accentOf(settings)
+            tab?.shape = settings.tabShape
             tab?.invalidate()
             return
         }
@@ -90,6 +91,7 @@ class LockTab(private val service: AccessibilityService) {
 
         val view = LockTabView(service).apply {
             accent = accentOf(settings)
+            shape = settings.tabShape
             this.inset = inset
             contentDescription = "Open the lock panel"
             setOnClickListener { openPanel() }
@@ -169,6 +171,9 @@ class LockTabView(context: Context) : View(context) {
 
     var accent: Int = LockTab.DEFAULT_ACCENT
 
+    /** The shape the tab is drawn in, from the person's choice. */
+    var shape: LockTabShape = LockTabShape.ROUNDED
+
     /**
      * How far the drawn tab sits inside the window, in px, on the window's thin axis. The window is
      * the touch target, so this is what keeps a thin tab drawn thin and still hit at 48dp.
@@ -192,7 +197,13 @@ class LockTabView(context: Context) : View(context) {
         val top = insetY
         val right = width - insetX
         val bottom = height - insetY
-        val radius = minOf(right - left, bottom - top) / 2f
+        // The tab's shape is the person's choice: a bar, a rounded bar, or a pill.
+        val shortest = minOf(right - left, bottom - top)
+        val radius = when (shape) {
+            LockTabShape.BAR -> 0f
+            LockTabShape.ROUNDED -> shortest * 0.22f
+            LockTabShape.PILL -> shortest / 2f
+        }
         canvas.drawRoundRect(RectF(left, top, right, bottom), radius, radius, fill)
         val horizontal = (right - left) > (bottom - top)
         val centerX = (left + right) / 2f

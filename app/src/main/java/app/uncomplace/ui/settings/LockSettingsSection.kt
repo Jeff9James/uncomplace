@@ -45,7 +45,10 @@ import app.uncomplace.lock.HiddenPart
 import app.uncomplace.lock.LockNotifications
 import app.uncomplace.lock.LockPage
 import app.uncomplace.lock.LockPanelActivity
+import app.uncomplace.lock.AccentSource
+import app.uncomplace.lock.LockTabShape
 import app.uncomplace.lock.LockSettingsStore
+import app.uncomplace.lock.WallpaperAccent
 import app.uncomplace.lock.LockTab
 import app.uncomplace.lock.TabEdge
 import app.uncomplace.lock.hasNotificationAccess
@@ -64,6 +67,15 @@ fun LockScreenSettings() {
     val settings = remember { LockSettingsStore(context) }
     // Re-queried on every resume and on focus gain, so a grant made in the system settings app
     // shows here the moment the user comes back.
+    // A photo, read once, reduced to one colour and written to the accent.
+    val photoPick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val colour = WallpaperAccent.fromPhoto(context, uri)
+            if (colour != null) settings.updateAccentSource(AccentSource.PHOTO, colour)
+        }
+    }
     val accessibilityOn = rememberAccessGranted(Access.ACCESSIBILITY)
     val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
@@ -168,7 +180,31 @@ fun LockScreenSettings() {
             onChange = settings::updateTabLengthDp,
         )
 
+        SettingsChoice(
+            label = "Tab shape",
+            options = LockTabShape.entries.map { it.name to it.label },
+            selected = settings.tabShape.name,
+            onSelect = { id -> settings.updateTabShape(LockTabShape.valueOf(id)) },
+        )
+
         Label(stringResource(R.string.lock_accent), stringResource(R.string.lock_accent_note))
+        // Where the accent comes from: a picked colour, the wallpaper, or a photo.
+        SettingsChoice(
+            label = "",
+            options = AccentSource.entries.map { it.name to it.label },
+            selected = settings.accentSource.name,
+            onSelect = { id ->
+                val source = AccentSource.valueOf(id)
+                when (source) {
+                    AccentSource.FIXED -> settings.updateAccentSource(source)
+                    AccentSource.WALLPAPER -> settings.updateAccentSource(
+                        source,
+                        WallpaperAccent.colour(context),
+                    )
+                    AccentSource.PHOTO -> photoPick.launch(arrayOf("image/*"))
+                }
+            },
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
