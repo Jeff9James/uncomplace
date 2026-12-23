@@ -53,8 +53,8 @@ line this page draws.
 | A tap on a handle that does not open the pie passes through to the app underneath | A tap on the handle opens the ring | There is no app underneath on the home screen; passing a tap through to the grid below would be a silent miss |
 | Recent apps are the apps that were in front | Recent apps are the apps this launcher launched | Android never tells a launcher which app is in front; the honest source is our own launch history |
 | Haptics as strong as you like | Four levels: off, on open, on open and on each slice, on open, each slice and the choice | Compose exposes haptic *types*, not amplitude |
-| Now playing, calendar and current app in the ring (Pro in Pie) | Not built | Each needs a service or a permission that is its own project: a notification listener, READ_MEDIA/READ_CALENDAR, and the accessibility service respectively |
-| Flashlight strength as a slider | Not built | `FLASH_INFO_STRENGTH_MAXIMUM_LEVEL` exists, but almost no phone exposes a usable level range; the torch is a switch |
+| Now playing, calendar and current app in the ring (Pro in Pie) | Built, from the sources the app already holds | Now playing and the song position come from the media session the capsule already reads through the notification listener; the current app comes from usage access; the calendar needs `READ_CALENDAR`, which is asked for when a ring first carries a calendar slice, and a ring with no grant shows the row that asks rather than an empty slice |
+| Flashlight strength as a slider | Built | `FLASH_INFO_STRENGTH_MAXIMUM_LEVEL` exists; where a phone exposes no usable level range the slider says so and the torch stays a switch |
 
 ## Reproduced through the accessibility service
 
