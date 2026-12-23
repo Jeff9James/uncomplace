@@ -2,6 +2,7 @@ package app.uncomplace.ui.onehanded
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Rect as AndroidRect
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
@@ -52,6 +53,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -71,6 +73,7 @@ import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.OneHandedHold
 import app.uncomplace.data.OneHandedHolds
 import app.uncomplace.data.OneHandedRings
+import app.uncomplace.onehanded.OneHandedAside
 import app.uncomplace.data.OneHandedStepAside
 import app.uncomplace.data.OneHandedAction
 import app.uncomplace.data.OneHandedNeeds
@@ -211,6 +214,25 @@ fun OneHandedLayer(
     val haptics = LocalHapticFeedback.current
     val reducedMotion = LocalReducedMotion.current
     val layoutDirection = LocalLayoutDirection.current
+    // The reasons the ring keeps out of the way, decided once per composition from sources that
+    // are readable here: the app in front (when the host knows it), the keyguard, and the phone's
+    // own orientation. Full-screen video is the one Sensu reads and this cannot: a launcher sees
+    // no other app's window state, so that answer stays with the overlay host and is passed as
+    // false rather than guessed.
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // Re-read whenever the screen comes back to the front: a keyguard answer taken once at
+    // composition would outlive the lock and leave the ring dead, or open it on a locked phone.
+    var keyguard by remember { mutableStateOf(context.isKeyguardLocked()) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        keyguard = context.isKeyguardLocked()
+    }
+    val aside = OneHandedAside.of(
+        foreground = foreground,
+        chosen = stepAside,
+        landscape = landscape,
+        keyguard = keyguard,
+        fullScreenVideo = false,
+    )
     val bars = systemBarsInsets().asPaddingValues()
     val gestureEnd = systemGestureInsets().asPaddingValues()
         .calculateRightPadding(layoutDirection)
@@ -725,9 +747,17 @@ fun OneHandedLayer(
             // Applied inside the handle, after the offset and the size, so the gesture's area is
             // the box that is drawn. Outside them it is a pointer node on a box that has not been
             // sized yet, and the touch is not routed to the mark at all.
-            gesture = Modifier.pointerInput(setup.side, radiusPx, holePx, foreground, stepAside) {
-                // Steps aside in the apps it was told to: the handle draws, and does nothing.
-                if (OneHandedStepAside.blocks(stepAside, foreground)) return@pointerInput
+            gesture = Modifier.pointerInput(
+                setup.side,
+                radiusPx,
+                holePx,
+                foreground,
+                stepAside,
+                aside,
+            ) {
+                // Steps aside where it should: in the apps it was told to, on the lock screen, and
+                // on a phone held sideways. The handle still draws; the gesture does nothing.
+                if (aside != null) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val origin = Offset(handleX, handleTop)
@@ -2096,3 +2126,12 @@ private const val HOLD_MS = 500L
 
 /** A degree in radians, as a Float: the tile positions are a rotation and nothing else. */
 private const val DEGREES_TO_RADIANS = 0.017453292f
+
+/**
+ * Whether the phone is locked right now. An unreadable answer counts as unlocked: the ring shows
+ * nothing private, so the wrong "locked" would only take the ring away from the person.
+ */
+private fun Context.isKeyguardLocked(): Boolean {
+    val keyguard = getSystemService(android.app.KeyguardManager::class.java) ?: return false
+    return runCatching { keyguard.isKeyguardLocked || keyguard.isDeviceLocked }.getOrDefault(false)
+}

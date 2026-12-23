@@ -73,16 +73,18 @@ feature, so it can be edited, renamed, or deleted like any other.
 
 ## Not built, and why
 
-- Page up / page down, scroll to top / bottom, act on the current app: these need the service to
-  read or drive the screen's content, which `canRetrieveWindowContent=false` deliberately does not
-  do.
-- Steps aside in full-screen video, in landscape and on the lock screen. The list and the gate
-  exist (see below); those three triggers are separate work, and a launcher is not on screen in
-  two of them.
+- Steps aside in full-screen video. The list, the gate and the other two triggers are built (see
+  below); video is the one Sensu reads from its own overlay and a launcher cannot see: no other
+  app's window state is readable here, so that answer stays with the overlay host rather than
+  being guessed at from "a media session is playing".
 - Force stop, for the app a slice points at. It needs either `KILL_BACKGROUND_PROCESSES`, which
   cannot stop a foreground app and which this app does not hold, or a click-by-text step in the
   flow runner, which does not exist yet. App info is built; force stop is the one row left open.
 - The Shizuku/adb actions: Night Light, grayscale, animation speed, show taps.
+
+Page up and page down, scroll to the top and to the bottom, and acting on the app in front were
+on this list until the action catalog was rebuilt; all eight are built now, through the service's
+gestures and through usage access, and `docs/ONE-HANDED-ACTIONS.md` says how each one runs.
 
 ## Second actions, rings inside rings, and stepping aside
 
@@ -101,12 +103,16 @@ of the apps you choose.
   treatment, so a ring is a group with a second action of its own. Both use the same 500 ms the
   slice hold already used, so there is one hold threshold in the app, not two.
 - **Step-aside is a list, a rule and a gate.** `stepAside` holds package names; `OneHandedStepAside`
-  decides whether the ring stays shut; the handle asks it before it opens, and the settings page
-  lists every app with a switch. Honest status: the home screen is the app in front, so it passes
-  no foreground and the list never fires there. It takes effect the moment a host that draws the
-  ring over other apps passes the real package, which is the accessibility-overlay host and not
-  this work. The gate is in place and tested rather than left out, so that host only has to hand
-  the package over.
+  decides whether a package is on it; `OneHandedAside` decides whether the ring stays shut, and in
+  what order the reasons win: the lock screen first, then a chosen app, then full-screen video,
+  then landscape. The handle asks before it opens, the settings page lists every app with a
+  switch, and the two answers it can read itself are read on every resume rather than once:
+  `KeyguardManager` for the lock screen and the phone's own orientation for landscape. An
+  unreadable keyguard answer counts as unlocked, because the ring shows nothing private and a
+  wrong "locked" would only take the ring away. The chosen-app list fires the moment a host that
+  draws the ring over other apps passes the real package; the home screen is itself the app in
+  front, so it passes nothing and the list stays quiet there. That is the honest status: the gate
+  is built and tested, and it needs the overlay host to hand over the package.
 
 The two surfaces a person sets this on are captured from the same composables the app draws, so a
 row that loses its switch or a picker that flattens seventy actions into one list shows up in a
