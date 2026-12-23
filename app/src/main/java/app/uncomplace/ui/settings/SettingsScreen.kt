@@ -109,39 +109,43 @@ fun SettingsScreen(
     val navBarBottom = barsPadding.calculateBottomPadding()
 
     if (showFilter) {
-        FilterScreen(onBack = { showFilter = false })
+        PlainSettings { FilterScreen(onBack = { showFilter = false }) }
         return
     }
 
     if (showFlow) {
-        FlowScreen(onBack = { showFlow = false })
+        PlainSettings { FlowScreen(onBack = { showFlow = false }) }
         return
     }
 
     if (showIsland) {
-        CapsuleScreen(
-            settings = CapsuleRuntime.settings(context),
-            onBack = { showIsland = false },
-        )
+        PlainSettings {
+            CapsuleScreen(
+                settings = CapsuleRuntime.settings(context),
+                onBack = { showIsland = false },
+            )
+        }
         return
     }
 
     if (showRules) {
-        RulesScreen(onBack = { showRules = false })
+        PlainSettings { RulesScreen(onBack = { showRules = false }) }
         return
     }
 
     if (showThemes && themesetStore != null) {
-        ThemePickerScreen(
-            store = themesetStore,
-            apps = previewApps,
-            onBack = { showThemes = false },
-        )
+        PlainSettings {
+            ThemePickerScreen(
+                store = themesetStore,
+                apps = previewApps,
+                onBack = { showThemes = false },
+            )
+        }
         return
     }
 
     if (showOneHanded && pie != null) {
-        OneHandedEditorScreen(store = pie, apps = apps, onBack = { showOneHanded = false })
+        PlainSettings { OneHandedEditorScreen(store = pie, apps = apps, onBack = { showOneHanded = false }) }
         return
     }
 
@@ -169,17 +173,19 @@ fun SettingsScreen(
     // screen's glass is made of the wallpaper, which is right there and wrong here: a glass top bar
     // on a settings page has to be made of the page, not of the phone's lock screen. Both of these
     // belong to the page rather than to the home screen, so any page themed later gets them too.
-    CompositionLocalProvider(LocalGlassBackdrop provides pageBackdrop) {
+    CompositionLocalProvider(
+        LocalGlassBackdrop provides pageBackdrop,
+        // Settings is plain Material 3, all of it. The themesets keep the home screen.
+        app.uncomplace.ui.components.LocalPlainMaterial provides true,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(surface),
         ) {
-            // The theme's ground, printed behind the page and edge to edge, so the launcher is not
-            // showing under the last row.
-            TextureLayer(texture = themeset.texture, color = ink)
+            // No theme ground here: settings is plain Material 3 on the theme's own surface.
             Scaffold(
-                containerColor = Color.Transparent,
+                containerColor = MaterialTheme.colorScheme.background,
         // The insets are applied explicitly here for the same reason as on the home screen:
         // nothing on this page may sit under the status bar or the gesture bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -619,6 +625,14 @@ private fun ValueRow(label: String, value: String) {
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight(600)),
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/** Settings, in plain Material 3: the theme keeps the home screen, not this. */
+@Composable
+private fun PlainSettings(content: @Composable () -> Unit) {
+    CompositionLocalProvider(app.uncomplace.ui.components.LocalPlainMaterial provides true) {
+        content()
     }
 }
 

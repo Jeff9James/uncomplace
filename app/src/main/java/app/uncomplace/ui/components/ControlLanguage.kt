@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.uncomplace.R
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.uncomplace.data.Control
@@ -77,6 +78,22 @@ fun ControlTopBar(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    if (LocalPlainMaterial.current) {
+        androidx.compose.material3.TopAppBar(
+            modifier = modifier,
+            title = { Text(title) },
+            navigationIcon = {
+                androidx.compose.material3.IconButton(onClick = onBack) {
+                    androidx.compose.material3.Icon(
+                        painter = androidx.compose.ui.res.painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = backLabel,
+                    )
+                }
+            },
+            actions = actions,
+        )
+        return
+    }
     val rule = controlRule(Control.TOP_BAR)
     val ink = MaterialTheme.colorScheme.onSurface
     val terminal = rule.surface == ControlRule.SURFACE_TERMINAL
@@ -605,6 +622,15 @@ fun ControlSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    if (LocalPlainMaterial.current) {
+        androidx.compose.material3.Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            modifier = modifier,
+        )
+        return
+    }
     val rule = controlRule(Control.TOGGLE)
     val accent = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface
@@ -687,6 +713,17 @@ fun ControlSlider(
     steps: Int = 0,
     enabled: Boolean = true,
 ) {
+    if (LocalPlainMaterial.current) {
+        androidx.compose.material3.Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps,
+            enabled = enabled,
+            modifier = modifier,
+        )
+        return
+    }
     val rail = controlRule(Control.SLIDER_RAIL)
     val knobRule = controlRule(Control.SLIDER_KNOB)
     val accent = MaterialTheme.colorScheme.primary
@@ -781,6 +818,15 @@ fun ControlSlider(
     }
 }
 
+/**
+ * Whether the shared controls draw the theme's own surfaces or plain Material 3.
+ *
+ * Settings is a list of settings, not a piece of the launcher: he asked for Material 3 there and
+ * for the themesets to keep the home screen. Every control below asks this first, so a page turns
+ * the theme off for itself with one provider and nothing in the page has to change.
+ */
+val LocalPlainMaterial = androidx.compose.runtime.compositionLocalOf { false }
+
 /** A segmented chip in the theme's language: a capsule, a terminal cell or a printed block. */
 @Composable
 fun ControlChip(
@@ -789,6 +835,15 @@ fun ControlChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalPlainMaterial.current) {
+        androidx.compose.material3.FilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = { Text(label, maxLines = 1) },
+            modifier = modifier,
+        )
+        return
+    }
     val rule = controlRule(Control.SEGMENTED_CHIPS)
     val accent = MaterialTheme.colorScheme.primary
     val onAccent = MaterialTheme.colorScheme.onPrimary
@@ -895,6 +950,19 @@ fun ControlRow(
     onClick: (() -> Unit)? = null,
     headline: @Composable () -> Unit,
 ) {
+    if (LocalPlainMaterial.current) {
+        androidx.compose.material3.ListItem(
+            modifier = modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            overlineContent = overline,
+            headlineContent = headline,
+            supportingContent = supporting,
+            leadingContent = leading,
+            trailingContent = trailing,
+        )
+        return
+    }
     val control = if (supporting == null) Control.SETTINGS_HUB_ROW else Control.SETTINGS_ROW
     val rule = controlRule(control)
     ControlSurface(
@@ -952,6 +1020,12 @@ fun ControlRowAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalPlainMaterial.current) {
+        androidx.compose.material3.Button(onClick = onClick, modifier = modifier) {
+            Text(label, maxLines = 1)
+        }
+        return
+    }
     val rule = controlRule(Control.ROW_ACTION)
     val ink = MaterialTheme.colorScheme.onSurface
     val accent = MaterialTheme.colorScheme.primary
@@ -1023,6 +1097,34 @@ fun ControlPermissionRow(
     onGrant: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalPlainMaterial.current) {
+        androidx.compose.material3.ListItem(
+            modifier = modifier.fillMaxWidth(),
+            headlineContent = { Text(title) },
+            supportingContent = {
+                Column {
+                    Text(note, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        text = if (granted) grantedLabel else notGrantedLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (granted) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+            },
+            trailingContent = if (granted) {
+                null
+            } else {
+                {
+                    androidx.compose.material3.Button(onClick = onGrant) { Text(actionLabel) }
+                }
+            },
+        )
+        return
+    }
     val rule = controlRule(Control.PERMISSION_ROW)
     val accent = MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurface

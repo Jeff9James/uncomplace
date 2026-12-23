@@ -76,6 +76,12 @@ fun ControlSurface(
     fill: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (app.uncomplace.ui.components.LocalPlainMaterial.current) {
+        // Plain Material 3: the surface is the page, and the control is whatever M3 component the
+        // caller put inside it. No ground, no edge, no theme texture.
+        androidx.compose.foundation.layout.Box(modifier = modifier, content = content)
+        return
+    }
     val rule = controlRule(control)
     val themeset = LocalThemeset.current
     val shape = rule.asShape()
