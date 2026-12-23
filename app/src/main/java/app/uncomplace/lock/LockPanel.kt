@@ -832,6 +832,9 @@ private fun CalendarPage(calendar: LocalCalendarStore, accent: Color) {
     var month by remember { mutableStateOf(YearMonth.from(today)) }
     var selected by remember { mutableStateOf(today) }
     var draft by remember { mutableStateOf("") }
+    // Three views of the same calendar: a year of months, a month of days, and the day's entries.
+    var yearView by remember { mutableStateOf(false) }
+    val year = month.year
 
     Column(
         modifier = Modifier
@@ -840,17 +843,68 @@ private fun CalendarPage(calendar: LocalCalendarStore, accent: Color) {
             .padding(horizontal = 20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { month = month.minusMonths(1) }) {
+            TextButton(onClick = {
+                if (yearView) {
+                    month = month.minusYears(1)
+                } else {
+                    month = month.minusMonths(1)
+                }
+            }) {
                 Text("Previous", color = accent)
             }
             Text(
-                text = month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
+                text = if (yearView) {
+                    year.toString()
+                } else {
+                    month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()))
+                },
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { month = month.plusMonths(1) }) {
+            TextButton(onClick = {
+                if (yearView) {
+                    month = month.plusYears(1)
+                } else {
+                    month = month.plusMonths(1)
+                }
+            }) {
                 Text("Next", color = accent)
             }
+            TextButton(onClick = { yearView = !yearView }) {
+                Text(if (yearView) "Month" else "Year", color = accent)
+            }
+        }
+        if (yearView) {
+            // Twelve months as a grid of three, each one tappable to open it.
+            Column {
+                (1..12).chunked(3).forEach { row ->
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { index ->
+                            val shown = YearMonth.of(year, index)
+                            val isThisMonth = shown == YearMonth.from(today)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .clickable {
+                                        month = shown
+                                        yearView = false
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = shown.month.getDisplayName(
+                                        java.time.format.TextStyle.SHORT,
+                                        Locale.getDefault(),
+                                    ),
+                                    color = if (isThisMonth) accent else Color.White.copy(alpha = 0.8f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            return@Column
         }
         // A week of seven cells, drawn as rows so the month grid needs no layout library.
         val firstOfMonth = month.atDay(1)
