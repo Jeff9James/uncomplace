@@ -22,7 +22,6 @@ enum class LockPage {
 enum class AccentSource(val label: String) {
     FIXED("Picked"),
     WALLPAPER("From the wallpaper"),
-    PHOTO("From a photo"),
 }
 
 /** The edge tab's shape. */
@@ -80,7 +79,7 @@ class LockSettingsStore(context: Context) {
     var accentArgb by mutableIntStateOf(prefs.getInt(KEY_ACCENT, 0))
         private set
 
-    /** Where the accent comes from: a colour picked here, the wallpaper, or a photo. */
+    /** Where the accent comes from: a colour picked here, or the wallpaper. */
     var accentSource by mutableStateOf(
         runCatching { AccentSource.valueOf(prefs.getString(KEY_ACCENT_SOURCE, "FIXED").orEmpty()) }
             .getOrDefault(AccentSource.FIXED),

@@ -67,15 +67,6 @@ fun LockScreenSettings() {
     val settings = remember { LockSettingsStore(context) }
     // Re-queried on every resume and on focus gain, so a grant made in the system settings app
     // shows here the moment the user comes back.
-    // A photo, read once, reduced to one colour and written to the accent.
-    val photoPick = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            val colour = WallpaperAccent.fromPhoto(context, uri)
-            if (colour != null) settings.updateAccentSource(AccentSource.PHOTO, colour)
-        }
-    }
     val accessibilityOn = rememberAccessGranted(Access.ACCESSIBILITY)
     val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
@@ -216,7 +207,6 @@ fun LockScreenSettings() {
                                 source,
                                 WallpaperAccent.colour(context),
                             )
-                            AccentSource.PHOTO -> photoPick.launch(arrayOf("image/*"))
                         }
                     },
                 )
