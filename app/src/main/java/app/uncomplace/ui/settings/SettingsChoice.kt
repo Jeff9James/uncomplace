@@ -92,7 +92,7 @@ fun SettingsChoice(
                         .fillMaxWidth()
                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                 )
-                ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     options.forEach { (id, text) ->
                         DropdownMenuItem(
                             text = { Text(text) },
