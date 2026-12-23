@@ -451,6 +451,9 @@ private fun NotificationCard(
     val hideMedia = settings.isHidden(entry.packageName, HiddenPart.MEDIA)
     val pinned = entry.key in settings.pinnedKeys
     val kept = entry.key in settings.keptKeys
+    // Which card is being answered, if any. One at a time: two open reply fields on a lock screen
+    // is two messages half written.
+    var replying by remember { mutableStateOf<String?>(null) }
 
     Card(
         modifier = Modifier
@@ -530,6 +533,38 @@ private fun NotificationCard(
                 if (entry.canDismiss) {
                     TextButton(onClick = { LockNotificationActions.cancel(entry.key) }) {
                         Text("Dismiss", color = accent)
+                    }
+                }
+                if (entry.canReply) {
+                    TextButton(onClick = { replying = if (replying == entry.key) null else entry.key }) {
+                        Text(if (replying == entry.key) "Cancel" else "Reply", color = accent)
+                    }
+                }
+            }
+            // The reply field only exists for a notification whose own app attached a reply, and
+            // it writes through that action: a panel cannot answer a message any other way.
+            if (replying == entry.key && entry.canReply) {
+                var draft by remember(entry.key) { mutableStateOf("") }
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        placeholder = { Text("Reply") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            if (LockNotificationActions.reply(entry.key, draft)) {
+                                draft = ""
+                                replying = null
+                            }
+                        },
+                    ) {
+                        Text("Send", color = accent)
                     }
                 }
             }

@@ -34,6 +34,8 @@ data class LockNotification(
     val hasPicture: Boolean,
     val canDismiss: Boolean,
     val canOpen: Boolean,
+    /** Whether the app attached a quick reply, which is the only way a panel may answer one. */
+    val canReply: Boolean = false,
 )
 
 /**
@@ -193,6 +195,33 @@ object LockNotificationActions {
         }.getOrDefault(false)
     }
 
+    /**
+     * Answers a notification, through the reply action its own app attached.
+     *
+     * A reply is a RemoteInput on an action: the text goes into the intent the app supplied and
+     * the action is sent with it. There is no other way for a panel to answer somebody's message,
+     * and a notification without a reply action gets no reply button rather than a dead one.
+     */
+    fun reply(key: String, text: String): Boolean {
+        if (text.isBlank()) return false
+        val listener = app.uncomplace.notify.RuleService.instance ?: return false
+        val active = runCatching {
+            listener.activeNotifications?.firstOrNull { it.key == key }
+        }.getOrNull() ?: return false
+        val action = active.notification.actions.orEmpty().firstOrNull { candidate ->
+            candidate.remoteInputs?.isNotEmpty() == true
+        } ?: return false
+        val inputs = action.remoteInputs ?: return false
+        val intent = android.content.Intent()
+        val results = android.os.Bundle()
+        inputs.forEach { input -> results.putCharSequence(input.resultKey, text) }
+        android.app.RemoteInput.addResultsToIntent(inputs, intent, results)
+        return runCatching {
+            action.actionIntent.send(listener, 0, intent)
+            true
+        }.getOrDefault(false)
+    }
+
     fun open(key: String): Boolean {
         val listener = app.uncomplace.notify.RuleService.instance ?: return false
         val active = runCatching {
@@ -251,6 +280,9 @@ internal fun StatusBarNotification.toLockNotification(context: Context): LockNot
         hasPicture = hasPicture,
         canDismiss = isClearable,
         canOpen = notification.contentIntent != null,
+        canReply = notification.actions.orEmpty().any { action ->
+            action.remoteInputs?.isNotEmpty() == true
+        },
     )
 }
 
