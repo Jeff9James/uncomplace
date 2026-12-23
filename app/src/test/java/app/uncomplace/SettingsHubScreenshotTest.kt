@@ -11,7 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.OneHandedStore
@@ -45,6 +47,42 @@ class SettingsHubScreenshotTest {
     val composeRule = createComposeRule()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    /**
+     * The appearance page, which is the page he compares against his own reference: caps section
+     * headers, roomy rows, the switch, the slider with its tick marks, and chips as rounded
+     * outlines with the chosen one filled. The hub is opened by tapping its first row, so the
+     * frame comes from the same code path the phone runs.
+     */
+    @Test
+    fun theAppearancePage() {
+        val settings = SettingsStore(context)
+        val pie = OneHandedStore(context)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    Frame {
+                        Surface(modifier = Modifier.fillMaxSize()) {
+                            SettingsScreen(
+                                settings = settings,
+                                frameStats = FrameStats(),
+                                onBack = {},
+                                pie = pie,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        val appearance = composeRule.onAllNodesWithText("Appearance").fetchSemanticsNodes()
+        if (appearance.isNotEmpty()) {
+            composeRule.onAllNodesWithText("Appearance")[0].performClick()
+            composeRule.mainClock.advanceTimeBy(1_000)
+        }
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/settings-appearance.png")
+    }
 
     @Test
     fun theHub() {
