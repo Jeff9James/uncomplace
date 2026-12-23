@@ -713,17 +713,9 @@ fun ControlSlider(
     steps: Int = 0,
     enabled: Boolean = true,
 ) {
-    if (LocalPlainMaterial.current) {
-        androidx.compose.material3.Slider(
-            value = value,
-            onValueChange = onValueChange,
-            valueRange = valueRange,
-            steps = steps,
-            enabled = enabled,
-            modifier = modifier,
-        )
-        return
-    }
+    // The slider is the app's own in every mode, plain or themed: its rail, its tick marks and its
+    // bar knob are the look settings is judged against. Material 3's slider draws a thin rail with
+    // no ticks, which is not what the page is supposed to be.
     val rail = controlRule(Control.SLIDER_RAIL)
     val knobRule = controlRule(Control.SLIDER_KNOB)
     val accent = MaterialTheme.colorScheme.primary

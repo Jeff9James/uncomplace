@@ -222,6 +222,7 @@ fun SettingsScreen(
                 }
             } else {
             if (page == SettingsPage.APPEARANCE) {
+            item { SectionHeader(stringResource(R.string.section_appearance)) }
             item {
                 val themesetStore = LocalThemesetStore.current
                 ControlRow(
