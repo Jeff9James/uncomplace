@@ -49,8 +49,15 @@ likely swept into the 001 to 009 commits. Re-cutting them would duplicate the ch
 `WidgetPickerSheet.kt`, which had only ever used it fully qualified inside a helper, so the import
 was missing. 013 adds it. Any later patch that touches that sheet starts from 013's state.
 
-Still open, waiting on a render: 11 (the two stacked red banners on the lock page) and 12 (the
-spacing scale). Withdrawn: 7, with its reason recorded above.
+Both of the findings that were waiting on a render now have one, and both images are current:
+`docs/screenshots/settings-hub.png` and `docs/screenshots/settings-appearance.png` come from
+`SettingsHubScreenshotTest`, and `docs/screenshots/lock-settings.png` (360dp) and
+`docs/screenshots/lock-settings-320.png` (320dp) come from `LockSettingsScreenshotTest`. The
+lock renders are drawn inside plain Material 3, which is how settings is actually drawn; the
+older images were taken before that was true, so they showed outline boxes the phone does not
+have.
+
+Status of the two: 11 is shipped, 12 is open. Withdrawn: 7, with its reason recorded above.
 
 ## Findings, in the order a person would feel them
 
@@ -193,6 +200,13 @@ spacing scale). Withdrawn: 7, with its reason recorded above.
 - Change: one banner at most per page, in a neutral container unless the feature is actually
   broken, and let the permission rows be the only place a grant is stated. On the lock page, the
   two grants belong in one banner that names both.
+- Shipped, and what the render shows: the banners are gone from the lock page and from the filter
+  page, so the permission rows are the only place a grant is stated. `lock-settings.png` is taken
+  from a fresh `LockSettingsStore`, which is both grants missing, and it opens on the feature's
+  own switch, then two plain rows: "Accessibility service, Not granted, Allow" and "Notification
+  access, Not granted, Allow", each with one line saying what the grant is for. No red, no second
+  description of the same grant, and nothing on the page competes with the switch for the first
+  look. The 320dp render says the same thing in the same order at the narrow width.
 
 ### 12. 45 spacing values, and one of them does two jobs
 - Where: `ui/` (all files)
@@ -204,6 +218,18 @@ spacing scale). Withdrawn: 7, with its reason recorded above.
   two different kinds of relationship.
 - Change: one scale for gaps (4, 8, 12, 16, 24, 32), with section gaps at least one step above
   inside-row gaps. Component sizes can stay off-scale.
+- Counted again against the current tree: `ui/` holds 49 distinct `dp` values, up from 45 when
+  this was first written. `16.dp` appears 103 times, `8.dp` 89, `4.dp` 52, `12.dp` 45, `24.dp` 19,
+  and the rest tail off through 2, 3, 5, 6, 7, 9, 10, 14, 18, 20, 28, 30, 32, 40 and 46. The
+  double duty is unchanged: `SectionHeader` sets `top = 24.dp, bottom = 8.dp` and `ChoiceRow`
+  sets `vertical = 8.dp`, so the gap that says "a new section starts here" is the same 8dp as the
+  gap between a label and the chips it labels.
+- What the render shows: `settings-appearance.png` is the page where this is easiest to see,
+  because it has two kinds of grouping on one screen. Under APPEARANCE the Theme row, the Blur
+  row and the Icon size label with its slider are separated by the same 8dp that separates the
+  LAYOUT header from Grid columns, so the eye gets one rhythm for two different relationships.
+  The page reads cleanly and no single gap looks wrong; the cost is that proximity stops being
+  information, which is exactly the chapter 20 point. Open.
 
 ### 13. The Performance page is written for the person who built it
 - Where: `res/values/strings.xml` `perf_*`, rendered at `SettingsScreen.kt:411-441` (on the
