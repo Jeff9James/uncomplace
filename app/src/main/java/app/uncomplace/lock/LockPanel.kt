@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -548,7 +549,7 @@ internal fun NotificationCard(
                     modifier = Modifier
                         .padding(top = 6.dp)
                         .size(36.dp)
-                        .clip(androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.CircleShape)),
+                        .clip(androidx.compose.foundation.shape.CircleShape),
                 )
             }
             val heading = when {
@@ -583,7 +584,7 @@ internal fun NotificationCard(
                         .padding(top = 8.dp)
                         .fillMaxWidth()
                         .height(160.dp)
-                        .clip(androidx.compose.ui.draw.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))),
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
                 )
             }
             if (entry.hasPicture && !hideMedia) {
