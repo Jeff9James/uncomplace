@@ -209,25 +209,36 @@ fun RulesScreen(onBack: () -> Unit) {
                 }
             }
 
-            items(store.rules, key = { it.id }) { rule ->
-                ControlRow(
-                    headline = { Text(rule.name) },
-                    supporting = { Text(summary(rule), style = MaterialTheme.typography.bodySmall) },
-                    trailing = {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            ControlDialogButton(onClick = { editing = rule }) {
-                                Text(stringResource(R.string.rules_json))
-                            }
-                            ControlSwitch(
-                                checked = rule.isOn(System.currentTimeMillis()),
-                                onCheckedChange = { on -> store.setEnabled(rule.id, on) },
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                HorizontalDivider()
+            // Folders, in the order their first rule appears, then the rules with no folder.
+            // The field has been written by the model since rules existed and the screen ignored
+            // it, so a rule could belong to a folder nobody could see. A folder is a heading over
+            // its own rules, not a second screen: the list is short and hiding rules behind a tap
+            // would be a worse answer than a line of text.
+            val folded = store.rules.groupBy { it.folder.trim() }
+            val folderNames = folded.keys.filter { it.isNotEmpty() }
+            folderNames.forEach { folder ->
+                item(key = "folder_$folder") {
+                    Text(
+                        text = folder.uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp),
+                    )
+                }
+                items(folded.getValue(folder), key = { it.id }) { rule -> RuleRow(rule, store, onEdit = { editing = rule }) }
             }
+            val loose = folded[""].orEmpty()
+            if (loose.isNotEmpty() && folderNames.isNotEmpty()) {
+                item(key = "folder_none") {
+                    Text(
+                        text = "NO FOLDER",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp),
+                    )
+                }
+            }
+            items(loose, key = { it.id }) { rule -> RuleRow(rule, store, onEdit = { editing = rule }) }
 
             item {
                 ControlRow(
@@ -420,6 +431,32 @@ private fun summary(rule: Rule): String {
 private fun phraseSummary(filter: Filter): String = when (filter) {
     is Filter.Text -> "\"${filter.text}\""
     is Filter.Words -> filter.op.json + "(" + filter.children.joinToString(", ") { phraseSummary(it) } + ")"
+}
+
+/** One rule in the list: its name, what it does in a line, its JSON and its switch. */
+@Composable
+private fun RuleRow(
+    rule: app.uncomplace.rules.Rule,
+    store: app.uncomplace.rules.RuleStore,
+    onEdit: () -> Unit,
+) {
+    ControlRow(
+        headline = { Text(rule.name) },
+        supporting = { Text(summary(rule), style = MaterialTheme.typography.bodySmall) },
+        trailing = {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                ControlDialogButton(onClick = onEdit) {
+                    Text(stringResource(R.string.rules_json))
+                }
+                ControlSwitch(
+                    checked = rule.isOn(System.currentTimeMillis()),
+                    onCheckedChange = { on -> store.setEnabled(rule.id, on) },
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    HorizontalDivider()
 }
 
 @Composable
