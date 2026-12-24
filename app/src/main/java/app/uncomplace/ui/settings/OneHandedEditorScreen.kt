@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.theme.PixelType
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.OneHandedHold
@@ -699,7 +700,7 @@ fun OneHandedEditorScreen(
                         onValueChange = { pasted = it },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 260.dp),
                         textStyle = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PixelType.family,
                         ),
                         placeholder = { Text("{ \"enabled\": true }") },
                     )
@@ -738,7 +739,7 @@ fun OneHandedEditorScreen(
                     Text(
                         text = OneHandedSetup.SCHEMA_DOC,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = PixelType.family,
                         ),
                     )
                 }

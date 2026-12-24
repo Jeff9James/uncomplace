@@ -220,6 +220,32 @@ class ThemeRenderTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/clocks-all-styles.png")
     }
 
+    /**
+     * The home screen with a phone's worth of apps.
+     *
+     * The theme renders above use a twelve-app fixture. On a 360x780dp screen at four columns
+     * that is three rows, so the bottom quarter of the picture is bare and the canon's dead-space
+     * ruler reads the fixture rather than the phone. This render is the same code path with forty
+     * apps, which is what a launcher actually holds, so the ruler has something honest to score.
+     */
+    @Test
+    fun aFullGridAtTheDefaultTheme() {
+        val base = theme("default")
+        val many = (0 until 40).map { index ->
+            val sample = SampleApps[index % SampleApps.size]
+            sample.copy(label = sample.label + " " + (index / SampleApps.size + 1))
+        }
+        composeRule.setContent {
+            HomePreview(
+                themeset = base,
+                apps = many,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        composeRule.waitForIdle()
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-default-full.png")
+    }
+
     private fun render(id: String, file: String = id) {
         val themeset = theme(id)
         composeRule.setContent {

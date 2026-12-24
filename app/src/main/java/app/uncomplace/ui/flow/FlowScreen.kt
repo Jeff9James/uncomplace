@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.theme.PixelType
 import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.flow.ClipboardHistory
@@ -407,7 +408,7 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                     OutlinedTextField(
                         value = pasted,
                         onValueChange = { pasted = it },
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = PixelType.family),
                         modifier = Modifier.fillMaxWidth().height(220.dp),
                     )
                 }
@@ -443,7 +444,7 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                     value = store.schema(),
                     onValueChange = {},
                     readOnly = true,
-                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = PixelType.family),
                     modifier = Modifier.fillMaxWidth().height(320.dp),
                 )
             },

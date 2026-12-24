@@ -1,7 +1,8 @@
 # Type scale
 
-One design family, three axes. Every text style in the interface comes from Allo. The single
-exception is the editor face, a monospace that appears only inside code and JSON blocks.
+One design family, three axes. Every text style in the interface comes from Allo or, on the
+instrument themes, from the shipped dot-matrix face. The single exception is a crash log, which is
+shell output rather than interface type.
 
 ## The font
 
@@ -23,13 +24,15 @@ Axes, read out of the `fvar` table of the file itself, not from documentation:
 
 ## The rules
 
-1. **Only these three axes and tracking vary in the design type.** There is one design family, Allo,
-   and one alternate face, Silkscreen, which the instrument themes use for their whole scale. The
-   platform monospace is the **editor face** and appears only inside code and JSON text blocks: the
-   JSON library, the JSON prompt, the Flow editor, the Pie editor and the JSON renderer. It is never
-   used for labels, headings, buttons or data in the UI, and never above 16sp. In code, the editor
-   face is `FontFamily.Monospace` and nothing else is: every Material slot in the interface is still
-   filled with Allo or Silkscreen, so no component can fall back to Roboto.
+1. **Only these three axes and tracking vary in the design type.** There are two faces in the app,
+   both shipped: Allo for the design scale, and Silkscreen, the dot-matrix face, which the
+   instrument and pixelated themes use for their whole scale. There is no third face and no
+   platform fallback. The editor face used inside code and JSON blocks is `PixelType.family`, the
+   same Silkscreen file, so the JSON library, the JSON prompt, the Flow editor, the Pie editor and
+   the JSON renderer all set their code in the one family the app ships.
+   The one place the platform's monospace stays is the crash report (`CrashReportScreen.kt`): a
+   crash log is shell output, not interface type, and a stack trace set in a display face is
+   harder to read. That exception is deliberate and it is the only one in the app.
 2. **`opsz` is the render size, clamped to 32.** Above 32sp it stays at 32 because that is the
    display master; the render size is never passed straight through. In code:
    `FontVariation.Setting("opsz", min(sizeSp, 32f))`.
@@ -41,8 +44,8 @@ Axes, read out of the `fvar` table of the file itself, not from documentation:
 6. **`case` on section headers only**, which is what makes an uppercase label look drawn rather
    than shifted.
 7. **One Font resource.** Roles differ by `FontVariation.Settings` on that single resource, never
-   by a second file or a second family. The editor face in rule 1 is the one exception, and it is
-   scoped to code and JSON blocks rather than to any role in the scale.
+   by a second file or a second family. The crash log in rule 1 is the one exception, and it is
+   scoped to one screen rather than to any role in the scale.
 
 ## Role scale
 

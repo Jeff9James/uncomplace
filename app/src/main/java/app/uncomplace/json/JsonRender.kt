@@ -54,7 +54,7 @@ fun JsonContent(
                 modifier = modifier,
                 fontSize = node.size.sp,
                 fontWeight = if (node.bold) FontWeight.Bold else FontWeight.Normal,
-                fontFamily = if (node.mono) FontFamily.Monospace else FontFamily.Default,
+                fontFamily = if (node.mono) app.uncomplace.ui.theme.PixelType.family else FontFamily.Default,
                 color = textColor(node.color),
                 textAlign = when (node.align) {
                     "center" -> TextAlign.Center

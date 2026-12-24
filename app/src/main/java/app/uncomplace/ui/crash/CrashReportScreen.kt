@@ -75,6 +75,9 @@ fun CrashReportScreen(
                         text = report,
                         softWrap = false,
                         style = MaterialTheme.typography.bodySmall.copy(
+                            // The one place the platform monospace stays: this is a crash log,
+                            // shell output rather than UI type, and a log set in a display face
+                            // is harder to read, not more of the theme. Documented in TYPE-SCALE.md.
                             fontFamily = FontFamily.Monospace,
                         ),
                     )

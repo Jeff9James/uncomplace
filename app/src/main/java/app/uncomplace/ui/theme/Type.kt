@@ -187,7 +187,8 @@ object PixelType {
 
     const val FAMILY_NAME = "Silkscreen"
 
-    private val family = FontFamily(Font(R.font.pixel, FontWeight.Normal, FontStyle.Normal))
+    /** The one face the app draws text in, so anything that needs a family takes this one. */
+    val family = FontFamily(Font(R.font.pixel, FontWeight.Normal, FontStyle.Normal))
 
     private fun role(sizeSp: Float, trackingEm: Float, lineHeightRatio: Float = 1.2f) = TextStyle(
         fontFamily = family,
@@ -223,16 +224,17 @@ object PixelType {
 }
 
 /**
- * One fixed-width face for the whole app.
+ * The fixed-width face the terminal themes draw in.
  *
  * A terminal is not a launcher with a green palette: its rows, its dialogs and its labels are set
- * in a monospaced face, because a column that does not line up is not a terminal. The platform's
- * own monospace is the face, since a launcher that ships a second font file for one theme pays for
- * it in every other theme's download.
+ * in a monospaced face, because a column that does not line up is not a terminal. It used to be the
+ * platform's own monospace, which put a second family in the app on every phone and resolved to a
+ * different face on each one. It is the shipped dot-matrix face now, the same file the pixelated
+ * themes already use, so the app has one family everywhere and it looks the same on every phone.
  */
 object MonoType {
 
-    private val family = FontFamily.Monospace
+    private val family = PixelType.family
 
     private fun role(sizeSp: Float, trackingEm: Float, lineHeightRatio: Float = 1.35f) = TextStyle(
         fontFamily = family,
