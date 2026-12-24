@@ -60,6 +60,7 @@ object CardKinds {
         register(ShortcutKind)
         register(ContactKind)
         register(WidgetKind)
+        register(TogglesKind)
     }
 
     fun register(kind: CardKind) {
@@ -150,3 +151,38 @@ object WidgetKind : CardKind {
             null
         }
 }
+
+/**
+ * The toggles card: the phone's quick settings, in the capsule.
+ *
+ * Sensu's row asked for quick settings as a capsule card, and the capsule had shortcut, contact
+ * and widget cards but no way to reach a toggle from it. Each toggle here runs the one-handed
+ * mode's own action, so there is no second implementation of "turn the flashlight on" anywhere in
+ * the app, and a toggle that needs a grant says which one instead of doing nothing.
+ *
+ * The card has no target: a toggles card is the same six switches on every phone.
+ */
+object TogglesKind : CardKind {
+
+    override val id: String = "toggles"
+    override val label: String = "Toggles"
+    override val blurb: String = "Six switches: flashlight, Do Not Disturb, Bluetooth, Wi-Fi, " +
+        "airplane mode and auto-rotate."
+    override val needsTarget: Boolean = false
+    override val cardHeightDp: Int = 96
+    override val face: (@Composable (CapsuleCard, Modifier) -> Unit)? =
+        { card, modifier -> TogglesFace(card, modifier) }
+    override val run: ((Context, CapsuleCard) -> Boolean)? = null
+
+    override fun targetProblem(draft: CardDraft): CardProblem? = null
+}
+
+/** The six toggles, in the order the card draws them, each one an action that already exists. */
+val CapsuleToggles: List<Pair<String, app.uncomplace.data.OneHandedAction>> = listOf(
+    "Flashlight" to app.uncomplace.data.OneHandedAction.FLASHLIGHT,
+    "Do Not Disturb" to app.uncomplace.data.OneHandedAction.DO_NOT_DISTURB,
+    "Bluetooth" to app.uncomplace.data.OneHandedAction.BLUETOOTH,
+    "Wi-Fi" to app.uncomplace.data.OneHandedAction.WIFI,
+    "Airplane" to app.uncomplace.data.OneHandedAction.AIRPLANE,
+    "Rotate" to app.uncomplace.data.OneHandedAction.AUTO_ROTATE,
+)

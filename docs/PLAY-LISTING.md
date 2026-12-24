@@ -152,4 +152,4 @@ Everything else - the copy, the answers, the screenshots, the graphic, the AAB -
 
 ## Version in this kit
 
-Built from 0.9.66, versionCode 92. Update this line with every release.
+Built from 0.9.67, versionCode 93. Update this line with every release.

@@ -2,6 +2,8 @@ package app.uncomplace.capsule.cards
 
 import android.content.Context
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -164,3 +166,47 @@ internal fun appIconBitmap(context: Context, packageName: String): ImageBitmap? 
         .toBitmap(width = 96, height = 96)
         .asImageBitmap()
 }.getOrNull()
+
+/**
+ * The toggles card's face: six switches, three to a row.
+ *
+ * Each chip is the whole target rather than the word inside it, and each one runs the one-handed
+ * mode's own action, so a toggle that needs a grant reports it in that action's words instead of
+ * looking broken here.
+ */
+@Composable
+fun TogglesFace(card: CapsuleCard, modifier: Modifier) {
+    val context = LocalContext.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (card.title.isNotBlank()) {
+            Text(
+                text = card.title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        CapsuleToggles.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { (label, action) ->
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { app.uncomplace.onehanded.OneHandedRun.run(context, action) },
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

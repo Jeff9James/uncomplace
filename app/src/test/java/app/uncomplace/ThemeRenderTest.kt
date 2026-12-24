@@ -231,9 +231,14 @@ class ThemeRenderTest {
     @Test
     fun aFullGridAtTheDefaultTheme() {
         val base = theme("default")
+        // Each copy needs its own component name: the grid keys its tiles by it, and forty copies
+        // of one package name is a duplicate key, which the grid refuses.
         val many = (0 until 40).map { index ->
             val sample = SampleApps[index % SampleApps.size]
-            sample.copy(label = sample.label + " " + (index / SampleApps.size + 1))
+            sample.copy(
+                componentName = android.content.ComponentName("app.sample", "App$index"),
+                label = sample.label + " " + (index / SampleApps.size + 1),
+            )
         }
         composeRule.setContent {
             HomePreview(
