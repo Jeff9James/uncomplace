@@ -1,0 +1,41 @@
+# uncomplace privacy policy
+
+uncomplace is a launcher for Android. It has no server, no account and no analytics.
+
+## What the app reads, and where it stays
+
+- Your installed apps, so it can draw them.
+- Your notifications, if you grant notification access: the lock panel, the capsule and the rules
+  read them to show them and to run the rules you wrote.
+- Which app is in front, if you grant usage access: so the capsule can hide itself in the apps you
+  choose.
+- Your wallpaper, if you ask for a wallpaper colour.
+- Any picture you pick, for the theme artwork or for an accent colour. It is read into memory and
+  never uploaded.
+
+All of it stays on your phone, in the app's own storage. Nothing is sent anywhere, because the app
+has no server to send it to. There is no advertising, no tracking and no crash reporting service.
+
+## What you can delete
+
+- Notification history: Forget, in the app, or clearing the app's data.
+- Notes, calendar entries and settings: clearing the app's data, or uninstalling.
+- The theme artwork: Clear on the Appearance page.
+
+## Permissions, and why each is asked for
+
+- Accessibility service: drawing the one-handed ring, the capsule and the filter over the shade,
+  and running system actions such as back, home and recents. The service is declared without the
+  ability to read window contents.
+- Notification access: the lock panel, the capsule and the notification rules.
+- Usage access: the app in front, for the capsule's per-app hiding and for ring actions that act on
+  the app in front.
+- Display over other apps: the filter, the veil and the ring.
+- Modify system settings: brightness, rotation and screen timeout from the ring.
+- Post notifications: the app's own status notifications.
+
+## Contact
+
+Open an issue at https://github.com/Jeff9James/uncomplace/issues.
+
+Last updated: 25 December 2026.
