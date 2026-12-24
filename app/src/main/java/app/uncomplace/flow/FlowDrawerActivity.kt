@@ -309,6 +309,28 @@ fun FlowDrawerScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             },
+                            trailing = {
+                                // Opening a recent picture was the only thing the drawer could
+                                // do with it. Sharing is the other half, and it is the phone's own
+                                // chooser rather than a list this app keeps.
+                                TextButton(
+                                    onClick = {
+                                        val share = Intent(Intent.ACTION_SEND).apply {
+                                            type = "image/*"
+                                            putExtra(Intent.EXTRA_STREAM, item.uri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent.createChooser(share, item.name),
+                                            )
+                                        }
+                                        onDismiss()
+                                    },
+                                ) {
+                                    Text("Share")
+                                }
+                            },
                         ) { }
                     }
                 }
