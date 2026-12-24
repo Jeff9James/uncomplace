@@ -224,7 +224,16 @@ Status of the two: 11 is shipped, 12 is open. Withdrawn: 7, with its reason reco
   double duty is unchanged: `SectionHeader` sets `top = 24.dp, bottom = 8.dp` and `ChoiceRow`
   sets `vertical = 8.dp`, so the gap that says "a new section starts here" is the same 8dp as the
   gap between a label and the chips it labels.
-- What the render shows: `settings-appearance.png` is the page where this is easiest to see,
+- Shipped: a section boundary has its own step. Every section header in settings now sets
+  `top = 32.dp, bottom = 8.dp` (the six headers: the hub's `SectionHeader`, the one handed
+  editor's, the capsule page's `Header`, the filter's `FilterSectionHeader`, the capsule look
+  sections' `LookHeader` and the action centre's), while `ChoiceRow` keeps `vertical = 8.dp` and
+  the row rhythm stays at 16dp. Nothing else moved: the 4dp and 12dp call sites are untouched, and
+  no page was redesigned. After it, `ui/` still holds 49 distinct dp values, `16.dp` 103 times,
+  `8.dp` 89, `24.dp` 13 and `32.dp` 12. So "a new section starts here" is now 32dp against 8dp
+  inside a control group, and proximity says two different things for two different
+  relationships.
+- What the render showed before the change: `settings-appearance.png` is the page where this is easiest to see,
   because it has two kinds of grouping on one screen. Under APPEARANCE the Theme row, the Blur
   row and the Icon size label with its slider are separated by the same 8dp that separates the
   LAYOUT header from Grid columns, so the eye gets one rhythm for two different relationships.
