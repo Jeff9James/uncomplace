@@ -66,6 +66,11 @@ fun GestureRecorderDialog(
     var normalised by remember { mutableStateOf<List<FlowPoint>>(emptyList()) }
     var chosenGlobal by remember { mutableStateOf("back") }
     var chosenApp by remember { mutableStateOf<InstalledApp?>(null) }
+    // Beyond a system action and opening an app, the runner already has the rest of these. The
+    // recorder only ever offered two of them, so a rule could be written by hand for a URL or a
+    // scroll and never recorded.
+    var chosenExtra by remember { mutableStateOf<String?>(null) }
+    var extraValue by remember { mutableStateOf("") }
     var pickingApp by remember { mutableStateOf(false) }
 
     val apps by produceState(initialValue = emptyList<InstalledApp>()) {
@@ -74,6 +79,15 @@ fun GestureRecorderDialog(
 
     val action: FlowAction? = when {
         chosenApp != null -> FlowAction(FlowAction.TYPE_LAUNCH, target = chosenApp!!.packageName)
+        chosenExtra != null -> when (chosenExtra) {
+            "url" -> extraValue.takeIf { it.isNotBlank() }
+                ?.let { FlowAction(FlowAction.TYPE_URL, target = it) }
+            "scroll" -> FlowAction(FlowAction.TYPE_SCROLL, target = extraValue.ifBlank { "down" })
+            "rotate" -> FlowAction(FlowAction.TYPE_ROTATE, target = extraValue.ifBlank { "auto" })
+            "copy" -> FlowAction(FlowAction.TYPE_COPY, target = extraValue)
+            "wait" -> FlowAction(FlowAction.TYPE_WAIT, value = extraValue.ifBlank { "1" })
+            else -> null
+        }
         else -> FlowAction(FlowAction.TYPE_GLOBAL, target = chosenGlobal)
     }
     val canSave = normalised.size > 1 && action != null
@@ -145,8 +159,46 @@ fun GestureRecorderDialog(
                     ControlChip(
                 label = chosenApp?.label ?: "Open an app",
                 selected = chosenApp != null,
-                onClick = { pickingApp = true },
+                onClick = { pickingApp = true; chosenExtra = null },
             )
+                    ControlChip(
+                label = chosenExtra?.let { EXTRA_LABELS[it] } ?: "More",
+                selected = chosenExtra != null,
+                onClick = { chosenExtra = if (chosenExtra == null) "url" else null; chosenApp = null },
+            )
+                }
+                if (chosenExtra != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        EXTRA_LABELS.keys.forEach { key ->
+                            ControlChip(
+                                label = EXTRA_LABELS.getValue(key),
+                                selected = chosenExtra == key,
+                                onClick = { chosenExtra = key },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = extraValue,
+                        onValueChange = { extraValue = it },
+                        label = {
+                            Text(
+                                when (chosenExtra) {
+                                    "url" -> "The link to open"
+                                    "scroll" -> "up, down, top or bottom"
+                                    "rotate" -> "auto, portrait or landscape"
+                                    "copy" -> "The text to copy"
+                                    else -> "Seconds to wait"
+                                },
+                            )
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
                 if (chosenApp == null) {
                     LazyColumn(modifier = Modifier.heightIn(max = 180.dp)) {
@@ -209,3 +261,12 @@ fun GestureRecorderDialog(
         },
     )
 }
+
+/** The actions the recorder offers beyond a system action and opening an app. */
+private val EXTRA_LABELS = linkedMapOf(
+    "url" to "Open a link",
+    "scroll" to "Scroll",
+    "rotate" to "Rotate",
+    "copy" to "Copy text",
+    "wait" to "Wait",
+)
