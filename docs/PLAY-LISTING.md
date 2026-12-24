@@ -133,10 +133,14 @@ mockups:
 - `feature-graphic.png`: 1024x500, the mark, the name and one line, no transparency.
 - `icon-512.png`: 512x512, the launcher's own mark.
 
-Still to add as versions ship: a frame of the lock panel itself (the notification list, not only
-its settings) and one of the capsule. Both need a screenshot test that draws the panel with
-synthetic notifications, which is the next asset job. The release AAB is the `uncomplace-aab`
-artifact of the release workflow.
+- `lock-panel-list.png`: the lock panel's notification list, drawn by the panel's own card with
+  synthetic notifications, five cards plus the withheld "Unlock to see it" row.
+- `capsule-music.png`: the capsule over the home screen, the timer card with its tabs, slider and
+  Close.
+
+All fourteen frames come from the app's own components through the screenshot tests, so a frame
+cannot drift from what the app draws. The release AAB is the `uncomplace-release.aab` asset of the
+release page.
 
 ## The one-time steps only he can do
 
