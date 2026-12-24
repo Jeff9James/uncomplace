@@ -121,14 +121,22 @@ Permissions, and why each is asked for
 Contact: (his developer email)
 ```
 
-## Assets the kit still needs
+## Assets
 
-- Phone screenshots of every main surface, from a real build: home, themes, settings hub, the lock
-  panel, the capsule, the ring, the filter, the notes page. Play wants at least 2, 16:9 or 9:16,
-  minimum 320 px on the short side, maximum 3840 px.
-- Feature graphic: 1024 x 500, no transparency.
-- App icon: 512 x 512, no transparency. The launcher icon already exists; export it at that size.
-- The release AAB, from the release workflow's `uncomplace-aab` artifact.
+In `docs/play/`, taken from the renders of the build named at the bottom of this file, not from
+mockups:
+
+- `screenshots/`: twelve phone frames at 720x1600, the real 9:20 shape of a phone. Home in four
+  themes (default, TUI retro, cyberpunk, Material You), the settings hub, the Appearance page, the
+  lock settings page, the one-handed editor, a ring in the glass theme, the filter on, and the
+  action centre. Play wants at least two; these twelve cover every main surface.
+- `feature-graphic.png`: 1024x500, the mark, the name and one line, no transparency.
+- `icon-512.png`: 512x512, the launcher's own mark.
+
+Still to add as versions ship: a frame of the lock panel itself (the notification list, not only
+its settings) and one of the capsule. Both need a screenshot test that draws the panel with
+synthetic notifications, which is the next asset job. The release AAB is the `uncomplace-aab`
+artifact of the release workflow.
 
 ## The one-time steps only he can do
 
