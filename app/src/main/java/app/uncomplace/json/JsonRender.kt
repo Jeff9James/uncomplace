@@ -17,6 +17,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +76,44 @@ fun JsonContent(
                     modifier = modifier.size(node.size.dp),
                 )
             }
+        }
+
+        is UiNode.WebText -> {
+            // Read once per url, on the IO dispatcher, and never on the frame that draws it. A
+            // failure shows the label the widget gave, not an error, because a widget is a
+            // glance and a stack trace is not.
+            val ink = textColor(node.color)
+            val text by produceState(initialValue = "", node.url) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        val connection = java.net.URL(node.url).openConnection()
+                            as java.net.HttpURLConnection
+                        connection.connectTimeout = 4000
+                        connection.readTimeout = 4000
+                        connection.requestMethod = "GET"
+                        connection.setRequestProperty("Accept", "text/plain, text/html")
+                        val body = connection.inputStream.bufferedReader().use { reader ->
+                            val buffer = CharArray(4096)
+                            val read = reader.read(buffer)
+                            if (read <= 0) "" else String(buffer, 0, read)
+                        }
+                        connection.disconnect()
+                        body
+                            .replace(Regex("<[^>]*>"), " ")
+                            .replace(Regex("\\s+"), " ")
+                            .trim()
+                            .take(node.maxChars)
+                    }.getOrDefault("")
+                }
+            }
+            Text(
+                text = text.ifBlank { node.label },
+                modifier = modifier,
+                fontSize = node.size.sp,
+                color = ink,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         is UiNode.Progress -> {

@@ -145,6 +145,8 @@ object PromptBook {
             NODE is one of:
               {"type":"text","text":"...","size":8-96,"bold":true,"mono":true,
                "color":${colorList()},"align":"start|center|end","maxLines":1-4,"weight":0-4}
+              {"type":"web","url":"https://...","label":"shown until it loads","maxChars":20-400,
+               "size":8-48,"color":${colorList()},"weight":0-4}
               {"type":"icon","app":"package name","size":12-96}
               {"type":"progress","bind":${numericList()},"max":1-1000,"height":2-32}
               {"type":"divider"}

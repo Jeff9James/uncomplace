@@ -152,6 +152,21 @@ sealed interface UiNode {
         val weight: Float = 1f,
     ) : UiNode
 
+    /**
+     * A line of text read from the web at draw time: the one thing a JSON widget could not do
+     * before, and the reason "widgets that fetch data from other apps" was only half true. It is
+     * a GET, it is https only, and it shows text: no request body, no headers, no cookies, so a
+     * pasted widget cannot post anything anywhere.
+     */
+    data class WebText(
+        val url: String,
+        val label: String = "",
+        val maxChars: Int = 120,
+        val size: Int = 13,
+        val color: String = "onSurfaceVariant",
+        val weight: Float = 0f,
+    ) : UiNode
+
     data class Divider(val color: String = "outline") : UiNode
 
     data class Spacer(val size: Int = 8) : UiNode
@@ -671,6 +686,21 @@ object JsonDocs {
                     height = json.optInt("height", 6).coerceIn(2, 32),
                     color = json.optString("color", "primary").takeIf { it in TEXT_COLORS } ?: "primary",
                     weight = if (weight == 0f) 1f else weight,
+                )
+            }
+            "web" -> {
+                val url = json.optString("url").trim()
+                if (!url.startsWith("https://")) {
+                    errors += JsonIssue("$path.url", "a web node needs an https url")
+                }
+                UiNode.WebText(
+                    url = url,
+                    label = json.optString("label"),
+                    maxChars = json.optInt("maxChars", 120).coerceIn(20, 400),
+                    size = json.optInt("size", 13).coerceIn(8, 48),
+                    color = json.optString("color", "onSurfaceVariant").takeIf { it in TEXT_COLORS }
+                        ?: "onSurfaceVariant",
+                    weight = weight,
                 )
             }
             "divider" -> UiNode.Divider(
