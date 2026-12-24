@@ -22,6 +22,7 @@ enum class LockPage {
 enum class AccentSource(val label: String) {
     FIXED("Picked"),
     WALLPAPER("From the wallpaper"),
+    PHOTO("From a photo"),
 }
 
 /** The edge tab's shape. */
@@ -111,6 +112,14 @@ class LockSettingsStore(context: Context) {
     var pages by mutableStateOf(readPages())
         private set
 
+    /**
+     * On the lock screen, a calendar row shows the time and the event's title, or the time alone.
+     * Sillby offers both because a title on a locked screen can be the one thing someone does not
+     * want read over their shoulder.
+     */
+    var calendarTimeOnly by mutableStateOf(prefs.getBoolean(KEY_CALENDAR_TIME_ONLY, false))
+        private set
+
     /** Group the notifications page by who wrote, rather than by which app carried it. */
     var groupByPerson by mutableStateOf(prefs.getBoolean(KEY_GROUP_BY_PERSON, false))
         private set
@@ -184,6 +193,11 @@ class LockSettingsStore(context: Context) {
         reordered.removeAt(index)
         reordered.add(target, page)
         updatePages(reordered)
+    }
+
+    fun updateCalendarTimeOnly(value: Boolean) {
+        calendarTimeOnly = value
+        prefs.edit().putBoolean(KEY_CALENDAR_TIME_ONLY, value).apply()
     }
 
     fun updateGroupByPerson(value: Boolean) {
@@ -294,6 +308,7 @@ class LockSettingsStore(context: Context) {
     private const val KEY_ACCENT = "lockAccent"
         private const val KEY_PAGES = "lockPages"
         private const val KEY_GROUP_BY_PERSON = "lockGroupByPerson"
+        private const val KEY_CALENDAR_TIME_ONLY = "lockCalendarTimeOnly"
         private const val KEY_RETENTION = "lockRetentionDays"
         private const val KEY_EXCLUDED = "lockExcludedApps"
         private const val KEY_HIDDEN = "lockHiddenParts"

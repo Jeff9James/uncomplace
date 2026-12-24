@@ -269,6 +269,46 @@ fun SettingsScreen(
                 }
             }
             item {
+                // The person's own artwork, in place of a store: no paid tier, no download.
+                val pickArtwork = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    if (uri != null) {
+                        runCatching {
+                            context.contentResolver.takePersistableUriPermission(
+                                uri,
+                                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                            )
+                        }
+                        settings.updateArtwork(uri.toString())
+                    }
+                }
+                ControlRow(
+                    supporting = {
+                        Text(
+                            text = if (settings.artworkUri == null) {
+                                "A picture of your own behind the grid. No store, nothing bought."
+                            } else {
+                                "Your picture is behind the grid."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailing = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (settings.artworkUri != null) {
+                                TextButton(onClick = { settings.updateArtwork(null) }) { Text("Clear") }
+                            }
+                            TextButton(onClick = { pickArtwork.launch(arrayOf("image/*")) }) {
+                                Text(if (settings.artworkUri == null) "Choose" else "Change")
+                            }
+                        }
+                    },
+                ) {
+                    Text("Theme artwork", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

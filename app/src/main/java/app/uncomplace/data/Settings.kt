@@ -46,6 +46,14 @@ class SettingsStore(context: Context) {
     var wallpaperBlur by mutableStateOf(prefs.getBoolean(KEY_WALLPAPER_BLUR, true))
         private set
 
+    /**
+     * A picture the person supplies as the theme's artwork, drawn behind the home screen's grid.
+     * Empty means none. It is their own image, held as a URI this app has read access to, so no
+     * store, no download and no payment is involved anywhere.
+     */
+    var artworkUri by mutableStateOf(prefs.getString(KEY_ARTWORK_URI, null))
+        private set
+
     fun updateIconSizeDp(value: Int) {
         iconSizeDp = value.coerceIn(MIN_ICON_SIZE, MAX_ICON_SIZE)
         prefs.edit().putInt(KEY_ICON_SIZE, iconSizeDp).apply()
@@ -78,6 +86,11 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KEY_WALLPAPER_BLUR, value).apply()
     }
 
+    fun updateArtwork(uri: String?) {
+        artworkUri = uri
+        prefs.edit().putString(KEY_ARTWORK_URI, uri).apply()
+    }
+
     fun updateLabelLines(value: Int) {
         labelLines = value.coerceIn(1, 2)
         prefs.edit().putInt(KEY_LABEL_LINES, labelLines).apply()
@@ -94,6 +107,7 @@ class SettingsStore(context: Context) {
         private const val KEY_ICON_SIZE = "iconSizeDp"
         private const val KEY_COLUMNS = "gridColumns"
         private const val KEY_LABEL_LINES = "labelLines"
+        private const val KEY_ARTWORK_URI = "artworkUri"
         private const val KEY_WALLPAPER_BLUR = "wallpaperBlur"
         private const val KEY_WIDGETS_ON_HOME = "widgetsOnHome"
         private const val KEY_WIDGET_HINT_SEEN = "widgetHintSeen"

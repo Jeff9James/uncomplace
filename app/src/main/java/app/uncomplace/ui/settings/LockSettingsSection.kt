@@ -67,6 +67,16 @@ fun LockScreenSettings() {
     val settings = remember { LockSettingsStore(context) }
     // Re-queried on every resume and on focus gain, so a grant made in the system settings app
     // shows here the moment the user comes back.
+    // A photo, read once, reduced to one colour and written to the accent.
+    val photoPick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            WallpaperAccent.fromPhoto(context, uri)?.let { colour ->
+                settings.updateAccentSource(AccentSource.PHOTO, colour)
+            }
+        }
+    }
     val accessibilityOn = rememberAccessGranted(Access.ACCESSIBILITY)
     val notificationsOn = rememberAccessGranted(Access.NOTIFICATIONS)
 
@@ -207,6 +217,7 @@ fun LockScreenSettings() {
                                 source,
                                 WallpaperAccent.colour(context),
                             )
+                            AccentSource.PHOTO -> photoPick.launch(arrayOf("image/*"))
                         }
                     },
                 )
@@ -232,6 +243,24 @@ fun LockScreenSettings() {
                     onClick = { settings.updateAccentArgb(accent) },
                 )
             }
+        }
+
+        ControlRow(
+            supporting = {
+                Text(
+                    text = "On the calendar page, show the event's title with its time, or the " +
+                        "time alone.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            },
+            trailing = {
+                ControlSwitch(
+                    checked = settings.calendarTimeOnly,
+                    onCheckedChange = settings::updateCalendarTimeOnly,
+                )
+            },
+        ) {
+            Text("Calendar shows time only", style = MaterialTheme.typography.bodyLarge)
         }
 
         ControlRow(

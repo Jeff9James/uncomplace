@@ -106,6 +106,7 @@ import app.uncomplace.json.JsonAppScreen
 import app.uncomplace.json.ModOverlay
 import app.uncomplace.json.rememberJsonFacts
 import app.uncomplace.perf.FrameStats
+import app.uncomplace.ui.components.ArtworkBackdrop
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppGlyph
 import app.uncomplace.ui.components.AppTile
@@ -638,6 +639,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.surface,
             ) {
+                ArtworkBackdrop(uri = settings.artworkUri)
                 TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
                 SettingsScreen(
                     settings = settings,

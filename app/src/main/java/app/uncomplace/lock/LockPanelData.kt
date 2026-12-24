@@ -8,6 +8,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,6 +46,12 @@ data class LockNotification(
      * that something arrived, which is what the lock screen is for.
      */
     val withheld: Boolean = false,
+    /**
+     * The notification's own picture and its avatar, when it published them. Held as images so the
+     * card can draw them, and dropped the moment the content is withheld: a picture is content.
+     */
+    val avatar: androidx.compose.ui.graphics.ImageBitmap? = null,
+    val picture: androidx.compose.ui.graphics.ImageBitmap? = null,
 )
 
 /**
@@ -356,6 +365,21 @@ internal fun StatusBarNotification.toLockNotification(context: Context): LockNot
     val hasPicture = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         extras.getParcelable(Notification.EXTRA_PICTURE, android.graphics.Bitmap::class.java) != null
 
+    val avatar = runCatching {
+        notification.getLargeIcon()
+            ?.loadDrawable(context)
+            ?.toBitmap(width = 96, height = 96)
+            ?.asImageBitmap()
+    }.getOrNull()
+    val picture = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        runCatching {
+            extras.getParcelable(Notification.EXTRA_PICTURE, android.graphics.Bitmap::class.java)
+                ?.asImageBitmap()
+        }.getOrNull()
+    } else {
+        null
+    }
+
     return LockNotification(
         key = key,
         packageName = packageName,
@@ -373,6 +397,8 @@ internal fun StatusBarNotification.toLockNotification(context: Context): LockNot
             action.remoteInputs?.isNotEmpty() == true
         },
         withheld = withheld,
+        avatar = if (withheld) null else avatar,
+        picture = if (withheld) null else picture,
     )
 }
 

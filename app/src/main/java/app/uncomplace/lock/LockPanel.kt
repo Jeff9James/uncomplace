@@ -132,7 +132,11 @@ fun LockPanel(
 
                     LockPage.CONTROLS -> ControlsPage(accent = accent)
                     LockPage.NOTES -> NotesPage(notes = notes, accent = accent)
-                    LockPage.CALENDAR -> CalendarPage(calendar = calendar, accent = accent)
+                    LockPage.CALENDAR -> CalendarPage(
+                        calendar = calendar,
+                        accent = accent,
+                        timeOnly = settings.calendarTimeOnly,
+                    )
                     LockPage.STATUS -> StatusPage(accent = accent)
                 }
             }
@@ -376,6 +380,20 @@ private fun NotificationsPage(
     val visible = LockNotifications.ordered(settings.pinnedKeys)
         .filter { settings.isVisible(it) }
         .filter { filterPackage == null || it.packageName == filterPackage }
+        // Grouping by person is a real regroup, not a label: pinned first, then one person's
+        // notifications together, in the order they arrived. An entry with no sender keeps its
+        // place at the end of its own group rather than being dropped.
+        .let { list ->
+            if (!settings.groupByPerson) {
+                list
+            } else {
+                list.sortedWith(
+                    compareByDescending<LockNotification> { it.key in settings.pinnedKeys }
+                        .thenBy { it.person?.lowercase() ?: "\uFFFF" }
+                        .thenByDescending { it.postedAt },
+                )
+            }
+        }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -449,6 +467,7 @@ internal fun NotificationCard(
     val hideSender = settings.isHidden(entry.packageName, HiddenPart.SENDER)
     val hideText = settings.isHidden(entry.packageName, HiddenPart.TEXT)
     val hideMedia = settings.isHidden(entry.packageName, HiddenPart.MEDIA)
+    val hideAvatar = settings.isHidden(entry.packageName, HiddenPart.AVATAR)
     val pinned = entry.key in settings.pinnedKeys
     val kept = entry.key in settings.keptKeys
     // Which card is being answered, if any. One at a time: two open reply fields on a lock screen
@@ -519,6 +538,19 @@ internal fun NotificationCard(
                 }
                 return@Column
             }
+            // The avatar the app published, drawn only when the person has not hidden avatars for
+            // this app. It is the app's own image, not one this app made up.
+            if (entry.avatar != null && !hideAvatar) {
+                androidx.compose.foundation.Image(
+                    bitmap = entry.avatar,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .size(36.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape),
+                )
+            }
             val heading = when {
                 hideSender -> null
                 entry.person != null -> entry.person
@@ -538,6 +570,20 @@ internal fun NotificationCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            // The picture itself, when the app published one and pictures are not hidden for this
+            // app. Before this the card only said a picture had arrived; a preview is the point.
+            if (entry.picture != null && !hideMedia) {
+                androidx.compose.foundation.Image(
+                    bitmap = entry.picture,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .fillMaxWidth()
+                        .height(160.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
                 )
             }
             if (entry.hasPicture && !hideMedia) {
@@ -852,7 +898,7 @@ private fun NotesPage(notes: NotesStore, accent: Color) {
  * ------------------------------------------------------------------------------------------- */
 
 @Composable
-private fun CalendarPage(calendar: LocalCalendarStore, accent: Color) {
+private fun CalendarPage(calendar: LocalCalendarStore, accent: Color, timeOnly: Boolean) {
     val today = remember { LocalDate.now() }
     var month by remember { mutableStateOf(YearMonth.from(today)) }
     var selected by remember { mutableStateOf(today) }
@@ -976,7 +1022,14 @@ private fun CalendarPage(calendar: LocalCalendarStore, accent: Color) {
         )
         calendar.on(selected.toEpochDay()).forEach { entry ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(entry.text, color = Color.White, modifier = Modifier.weight(1f))
+                // On a locked phone the entry can be the one line someone does not want read over
+                // their shoulder, so the page can show the time and nothing else. An entry with no
+                // time in it has nothing to show in that mode, and says so rather than inventing one.
+                Text(
+                    text = if (timeOnly) timeOf(entry.text) else entry.text,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
+                )
                 TextButton(onClick = { calendar.remove(entry.id) }) {
                     Text("Delete", color = accent)
                 }
@@ -1039,4 +1092,13 @@ private fun StatusPage(accent: Color) {
         )
         Spacer(modifier = Modifier.height(24.dp))
     }
+}
+
+/**
+ * The time an entry starts with, for the lock screen's time-only mode, or a dash when the entry
+ * carries no time. It reads the text the person wrote; it does not guess one.
+ */
+private fun timeOf(text: String): String {
+    val match = Regex("^\\s*(\\d{1,2}[:.]\\d{2}\\s*(?:[AaPp][Mm])?)").find(text)
+    return match?.groupValues?.getOrNull(1)?.trim() ?: "—"
 }
