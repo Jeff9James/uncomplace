@@ -79,7 +79,12 @@ class PlayFramesScreenshotTest {
         withheld = withheld,
     )
 
+    /**
+     * Taller than the class default: five cards plus the withheld row need the room, and a cut-off
+     * withheld row is the one thing this frame exists to show.
+     */
     @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h860dp-xhdpi")
     fun theLockPanelNotificationList() {
         val settings = LockSettingsStore(context)
         composeRule.setContent {
