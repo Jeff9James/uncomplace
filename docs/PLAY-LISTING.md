@@ -1,0 +1,147 @@
+# Play submission kit
+
+Everything Play asks for, written from what the app actually does. Keep this current as versions
+ship: the version line at the bottom is the one the AAB in the release is built from.
+
+Package: `app.uncomplace`. Licence: Apache 2.0. Price: free, no ads, no paid tier, no account.
+
+## Store listing
+
+**App name (30 characters max)**
+`uncomplace`
+
+**Short description (80 characters max)**
+`A free, open launcher: themes in JSON, a lock panel, a capsule, one-handed ring.`
+
+**Full description (4000 characters max)**
+
+```
+uncomplace is a launcher, free and open source, with no ads, no paid tier and no account.
+
+THEMES ARE JSON
+A theme is one JSON object: the icon pack, the grid, the colours, the type, the texture. Copy the
+schema out of the app, hand it to any model, paste the object back. The app shows you what it
+found, draws it as a home screen, and applies it when you say so. Undo puts the last one back.
+Twelve themes ship with it.
+
+A LOCK PANEL
+A slim tab at the edge of the lock screen opens a panel without unlocking: your notifications,
+controls, notes, a calendar and your phone's status. Read and reply to a notification, pin one to
+the top, keep it so "clear all" leaves it, hide the sender, the text, the avatar or the picture
+for any app. A notification the phone marks private or secret shows nothing until you unlock.
+
+A CAPSULE
+The camera cutout becomes a capsule: what is playing, what is downloading, timers, charging, and
+your notifications with a reply field. Tap, double tap, hold and swipe do different things, and
+what each one does is yours to set.
+
+ONE-HANDED MODE
+A ring at the edge of the screen, opened with your thumb: 83 actions, rings inside rings, sliders
+that bend round the arc, apps with their own icons, and a hold on any slice for a second action.
+It stays out of the way on the lock screen, in landscape, and in the apps you choose.
+
+A SCREEN FILTER
+Dim the screen and the notification shade, tint it to any colour or temperature, schedule it at set
+times or with the sun, and lift it with your fingerprint. A separate veil blacks the screen out
+completely while the sound carries on.
+
+ONE HANDED, ONE PLACE
+Widgets on the home screen and on the lock screen, stacked like a deck. A hidden widget comes back
+when you hold an empty space.
+
+WHAT IT ASKS FOR, AND WHY
+- Accessibility service: to draw the ring, the capsule and the filter's shade dimming, and to run
+  back, home, recents and the other system actions. It does not read your screen's contents.
+- Notification access: for the lock panel, the capsule and the notification rules.
+- Usage access: so the capsule knows which app is in front and can hide itself in the ones you
+  choose.
+- Draw over other apps: for the filter and the ring.
+- Modify system settings: for brightness, rotation and screen timeout from the ring.
+Nothing leaves your phone. There is no analytics, no crash reporting service and no server.
+
+NO PAID TIER
+Every feature is in the free build. The source is public: github.com/Jeff9James/uncomplace
+```
+
+**Category:** Personalisation. **Tags:** launcher, customisation, themes.
+
+**Contact email:** (his developer account email)
+**Privacy policy URL:** (the published policy, text below)
+
+## Data safety answers
+
+- Does your app collect or share any of the required user data types? **No.**
+- Is all of the user data collected by your app encrypted in transit? **Not applicable: no data is
+  collected or transmitted.**
+- Do you provide a way for users to request that their data is deleted? **Not applicable: no data
+  leaves the device.** Notification history, notes, calendar entries and settings live in the app's
+  own storage and are deleted by clearing the app's data or uninstalling it. The lock panel's
+  history has a Forget action in the app.
+- Data types: none collected, none shared. No location, no personal info, no financial info, no
+  messages, no photos, no files, no contacts, no app activity, no device identifiers.
+- The one permission that reads other apps' content is notification access, and it is used on the
+  device only.
+
+## Privacy policy text
+
+```
+uncomplace privacy policy
+
+uncomplace is a launcher for Android. It has no server, no account and no analytics.
+
+What the app reads, and where it stays
+- Your installed apps, so it can draw them.
+- Your notifications, if you grant notification access: the panel, the capsule and the rules read
+  them to show them and to run the rules you wrote.
+- Which app is in front, if you grant usage access: so the capsule can hide itself in the apps you
+  choose.
+- Your wallpaper, if you ask for a wallpaper colour.
+- Any picture you pick, for the theme artwork or for an accent colour. It is read into memory and
+  never uploaded.
+
+All of it stays on your phone, in the app's own storage. Nothing is sent anywhere, because the app
+has no server to send it to. There is no advertising, no tracking and no crash reporting service.
+
+What you can delete
+- Notification history: Forget, in the app, or clearing the app's data.
+- Notes, calendar entries and settings: clearing the app's data, or uninstalling.
+- The theme artwork: Clear on the Appearance page.
+
+Permissions, and why each is asked for
+- Accessibility service: drawing the one-handed ring, the capsule and the filter over the shade,
+  and running system actions such as back, home and recents. The service is declared without the
+  ability to read window contents.
+- Notification access: the lock panel, the capsule and the notification rules.
+- Usage access: the app in front, for the capsule's per-app hiding and for ring actions that act on
+  the app in front.
+- Display over other apps: the filter, the veil and the ring.
+- Modify system settings: brightness, rotation and screen timeout from the ring.
+- Post notifications: the app's own status notifications.
+
+Contact: (his developer email)
+```
+
+## Assets the kit still needs
+
+- Phone screenshots of every main surface, from a real build: home, themes, settings hub, the lock
+  panel, the capsule, the ring, the filter, the notes page. Play wants at least 2, 16:9 or 9:16,
+  minimum 320 px on the short side, maximum 3840 px.
+- Feature graphic: 1024 x 500, no transparency.
+- App icon: 512 x 512, no transparency. The launcher icon already exists; export it at that size.
+- The release AAB, from the release workflow's `uncomplace-aab` artifact.
+
+## The one-time steps only he can do
+
+1. Create the Play Console developer account (one-time fee, ID check, his name and address).
+2. Create the app in the console: name `uncomplace`, default language, "App", free.
+3. Upload the first AAB to Internal testing, not Production, and add himself as a tester.
+4. Fill the listing from this file, paste the privacy policy, and publish the policy at a URL he
+   controls (a GitHub Pages page in the repo works).
+5. Complete the Data safety form with the answers above, and the content rating questionnaire.
+6. After the internal test installs and works on his phone, promote to Production.
+
+Everything else - the copy, the answers, the screenshots, the graphic, the AAB - comes from here.
+
+## Version in this kit
+
+Built from 0.9.57, versionCode 83. Update this line with every release.
