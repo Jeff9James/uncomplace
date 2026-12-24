@@ -143,9 +143,13 @@ object Engine {
                         // 30 minute interval comes back at 10:30, which is what a person means by
                         // "every half hour", and never later than the window's own end.
                         val until = if (action.everyMinutes > 0) {
-                            val step = action.everyMinutes.coerceAtLeast(1) * 60_000L
-                            val next = ((clock.now / step) + 1) * step
-                            minOf(next, endOfWindow(clock, window))
+                            // Aligned to the clock, not to the epoch: 12:07 with a 30 minute
+                            // interval comes back at 12:30, because that is what "every half
+                            // hour" means to a person. Dividing the epoch instead would land it
+                            // on an arbitrary minute that drifts with the timezone.
+                            val every = action.everyMinutes.coerceAtLeast(1)
+                            val minutesLeft = every - (clock.minuteOfDay % every)
+                            minOf(clock.now + minutesLeft * 60_000L, endOfWindow(clock, window))
                         } else {
                             endOfWindow(clock, window)
                         }
