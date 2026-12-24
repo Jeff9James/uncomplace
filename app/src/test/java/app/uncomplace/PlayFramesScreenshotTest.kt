@@ -227,13 +227,58 @@ private fun sampleApps(): List<InstalledApp> = listOf(
     InstalledApp(
         componentName = android.content.ComponentName("app.sample", "App" + index),
         label = label,
-        icon = plate(colour),
+        icon = monogram(label, colour),
         isSystemApp = false,
         artworkCoverage = 1f,
     )
 }
 
-/** One flat plate: the fixture icons are colour blocks, never artwork that is not ours. */
+/**
+ * An icon that reads as an app: the theme's rounded plate with the app's own initial on it.
+ *
+ * A flat colour tile is a fixture, and a store screenshot full of flat colour tiles reads as a
+ * launcher that cannot draw icons. A monogram is drawn, not borrowed, so nothing here is artwork
+ * that belongs to someone else, and at a glance the row looks like a phone's home screen.
+ */
+private fun monogram(label: String, colour: Long) = android.graphics.Bitmap
+    .createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888)
+    .also { bitmap ->
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawRoundRect(
+            0f,
+            0f,
+            144f,
+            144f,
+            34f,
+            34f,
+            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = colour.toInt()
+            },
+        )
+        // Ink that reads on the plate: white on a dark one, near-black on a light one.
+        val luminance = (0.299 * ((colour shr 16) and 0xFF) +
+            0.587 * ((colour shr 8) and 0xFF) +
+            0.114 * (colour and 0xFF)) / 255.0
+        val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (luminance > 0.6) 0xFF1A1A1A.toInt() else 0xFFFFFFFF.toInt()
+            textSize = 78f
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.create(
+                android.graphics.Typeface.SANS_SERIF,
+                android.graphics.Typeface.BOLD,
+            )
+        }
+        val metrics = ink.fontMetrics
+        canvas.drawText(
+            label.take(1).uppercase(),
+            72f,
+            72f - (metrics.ascent + metrics.descent) / 2f,
+            ink,
+        )
+    }
+    .asImageBitmap()
+
+/** One flat plate, kept for anything that needs a plate without a mark. */
 private fun plate(colour: Long) = android.graphics.Bitmap
     .createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888)
     .also { bitmap ->
