@@ -295,7 +295,7 @@ fun SettingsScreen(
                         )
                     },
                     trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             if (settings.artworkUri != null) {
                                 TextButton(onClick = { settings.updateArtwork(null) }) { Text("Clear") }
                             }
