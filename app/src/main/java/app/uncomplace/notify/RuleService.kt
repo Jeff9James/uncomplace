@@ -206,6 +206,19 @@ class RuleService : NotificationListenerService() {
         }.getOrDefault(sbn.packageName)
 
         val actions = notification.actions.orEmpty()
+        // "Is urgent" is the app's own claim: on Android that is a high or max importance
+        // notification, so it is read from the notification's priority rather than judged here.
+        val urgent = notification.priority >= Notification.PRIORITY_HIGH
+        // A countdown, when the notification carries one. Android's chronometer extras say when it
+        // ends; a notification without them has no timer, which is different from a timer at zero.
+        val timerMs = runCatching {
+            // Android's countdown is a boolean flag plus the moment it ends, which lives in
+            // EXTRA_SHOW_WHEN. Reading the flag as a number is what a first pass gets wrong.
+            val counting = extras.getBoolean("android.chronometerCountDown", false)
+            val endsAt = extras.getLong(Notification.EXTRA_SHOW_WHEN, 0L)
+            if (!counting || endsAt <= 0L) null
+            else (endsAt - System.currentTimeMillis()).coerceAtLeast(0L)
+        }.getOrNull()
         return NotificationEvent(
             packageName = sbn.packageName,
             appLabel = appLabel,
@@ -218,6 +231,8 @@ class RuleService : NotificationListenerService() {
             category = notification.category,
             ongoing = sbn.isOngoing,
             clearable = sbn.isClearable,
+            urgent = urgent,
+            timerMs = timerMs,
             groupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             hasReply = actions.any { it.remoteInputs?.isNotEmpty() == true },
             actionCount = actions.size,

@@ -162,4 +162,25 @@ class MatcherTest {
     fun `a rule with no conditions matches everything`() {
         assertTrue(Matcher.matches(Conditions(), event(title = "anything"), clock, DeviceState()))
     }
+
+    @Test
+    fun `is urgent reads the app's own claim, and a notification without one is not urgent`() {
+        val onlyUrgent = Conditions(urgent = true)
+        val plain = NotificationEvent(packageName = "com.example.chat", appLabel = "Chat", id = 1)
+        val claimed = plain.copy(urgent = true)
+        assertTrue(Matcher.matches(onlyUrgent, claimed, clock, DeviceState()))
+        assertFalse(Matcher.matches(onlyUrgent, plain, clock, DeviceState()))
+    }
+
+    @Test
+    fun `a timer below a minute matches only a countdown that is really below it`() {
+        val below = Conditions(timerBelowMs = 60_000L)
+        val base = NotificationEvent(packageName = "com.example.timer", appLabel = "Timer", id = 1)
+        assertTrue(Matcher.matches(below, base.copy(timerMs = 30_000L), clock, DeviceState()))
+        assertFalse(Matcher.matches(below, base.copy(timerMs = 90_000L), clock, DeviceState()))
+        // A notification with no countdown is not a timer at zero: it does not match either way.
+        assertFalse(Matcher.matches(below, base, clock, DeviceState()))
+        assertFalse(Matcher.matches(Conditions(timerAboveMs = 60_000L), base, clock, DeviceState()))
+        assertTrue(Matcher.matches(Conditions(timerAboveMs = 60_000L), base.copy(timerMs = 90_000L), clock, DeviceState()))
+    }
 }

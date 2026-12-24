@@ -33,6 +33,15 @@ object Matcher {
         conditions.groupSummary?.let { if (it != event.groupSummary) return false }
         conditions.hasReply?.let { if (it != event.hasReply) return false }
         conditions.onlyOnUpdate?.let { if (it != event.isUpdate) return false }
+        conditions.urgent?.let { if (it != event.urgent) return false }
+        conditions.timerBelowMs?.let { limit ->
+            val left = event.timerMs ?: return false
+            if (left >= limit) return false
+        }
+        conditions.timerAboveMs?.let { limit ->
+            val left = event.timerMs ?: return false
+            if (left <= limit) return false
+        }
 
         if (conditions.contacts.isNotEmpty() && !fromOneOf(conditions.contacts, event)) return false
 

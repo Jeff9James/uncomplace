@@ -105,6 +105,9 @@ object RuleJson {
         groupSummary = json.optBooleanOrNull("groupSummary"),
         hasReply = json.optBooleanOrNull("hasReply"),
         onlyOnUpdate = json.optBooleanOrNull("onlyOnUpdate"),
+        urgent = json.optBooleanOrNull("urgent"),
+        timerBelowMs = json.optLongOrNull("timerBelowMs"),
+        timerAboveMs = json.optLongOrNull("timerAboveMs"),
     )
 
     fun conditionsTo(conditions: Conditions): JSONObject = JSONObject().apply {
@@ -131,6 +134,9 @@ object RuleJson {
         conditions.groupSummary?.let { put("groupSummary", it) }
         conditions.hasReply?.let { put("hasReply", it) }
         conditions.onlyOnUpdate?.let { put("onlyOnUpdate", it) }
+        conditions.urgent?.let { put("urgent", it) }
+        conditions.timerBelowMs?.let { put("timerBelowMs", it) }
+        conditions.timerAboveMs?.let { put("timerAboveMs", it) }
     }
 
     fun actionFrom(json: JSONObject): Action? {
@@ -208,7 +214,10 @@ object RuleJson {
             "clearable": true,
             "groupSummary": false,
             "hasReply": true,
-            "onlyOnUpdate": false
+            "onlyOnUpdate": false,
+            "urgent": false,
+            "timerBelowMs": 0,
+            "timerAboveMs": 0
           },
           "actions": [
             { "type": "cooldown", "seconds": 600, "dismissToo": true },
@@ -236,4 +245,7 @@ object RuleJson {
 
     private fun JSONObject.optBooleanOrNull(name: String): Boolean? =
         if (has(name)) optBoolean(name) else null
+
+    private fun JSONObject.optLongOrNull(name: String): Long? =
+        if (has(name) && !isNull(name)) optLong(name) else null
 }

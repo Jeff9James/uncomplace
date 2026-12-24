@@ -167,6 +167,18 @@ data class Conditions(
     val hasReply: Boolean? = null,
     /** True only when this notification replaced an earlier one with the same key. */
     val onlyOnUpdate: Boolean? = null,
+    /**
+     * BuzzKill's "is urgent": the app asked the system to treat this as important, which on
+     * Android is a high or max importance notification. It is the app's own claim, read from the
+     * notification, not a judgement made here.
+     */
+    val urgent: Boolean? = null,
+    /**
+     * A countdown the notification carries, in milliseconds remaining, when it carries one. The
+     * timer extras BuzzKill offers read this: "a timer below a minute" is [timerBelowMs] = 60000.
+     */
+    val timerBelowMs: Long? = null,
+    val timerAboveMs: Long? = null,
 )
 
 /** Every action BuzzKill offers, as its help pages list them. */
@@ -295,6 +307,10 @@ data class NotificationEvent(
     val postedAt: Long = 0L,
     /** True when this replaced an earlier notification with the same key. */
     val isUpdate: Boolean = false,
+    /** The app asked for this to be treated as important: high or max importance. */
+    val urgent: Boolean = false,
+    /** Milliseconds left on a countdown this notification carries, when it carries one. */
+    val timerMs: Long? = null,
     /** The app's own grouping key, which is what says two notifications belong together. */
     val groupKey: String = "",
 ) {
