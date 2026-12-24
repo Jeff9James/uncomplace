@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.hypot
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.theme.UncomplaceTheme
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +78,12 @@ class FlowDrawerActivity : ComponentActivity() {
                     onStroke = { points ->
                         FlowRuntime.dispatch(this, FlowEvent(FlowEvent.STROKE, stroke = points))
                     },
+                    onHold = { millis ->
+                        FlowRuntime.dispatch(this, FlowEvent(FlowEvent.HOLD, heldMillis = millis))
+                    },
+                    onSwipe = { direction ->
+                        FlowRuntime.dispatch(this, FlowEvent(FlowEvent.SWIPE, direction = direction))
+                    },
                 )
             }
         }
@@ -92,6 +100,8 @@ fun FlowDrawerScreen(
     onDismiss: () -> Unit,
     onRun: (FlowRule) -> Unit,
     onStroke: (List<FlowPoint>) -> Unit,
+    onHold: (Int) -> Unit = {},
+    onSwipe: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -100,6 +110,7 @@ fun FlowDrawerScreen(
         value = withContext(Dispatchers.IO) { recentMedia(context) }
     }
     var strokePoints by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    var dragStartedAt by remember { mutableStateOf(0L) }
 
     Box(
         modifier = Modifier
@@ -187,15 +198,36 @@ fun FlowDrawerScreen(
                                 RoundedCornerShape(16.dp),
                             )
                             .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onLongPress = { _ ->
+                                        // The hold length is Compose's own long-press timeout,
+                                        // which is what the gesture actually waited for.
+                                        onHold(android.view.ViewConfiguration.getLongPressTimeout())
+                                        onDismiss()
+                                    },
+                                )
+                            }
+                            .pointerInput(Unit) {
                                 detectDragGestures(
-                                    onDragStart = { strokePoints = listOf(it) },
+                                    onDragStart = {
+                                        strokePoints = listOf(it)
+                                        dragStartedAt = System.currentTimeMillis()
+                                    },
                                     onDragEnd = {
                                         val points = strokePoints
                                         strokePoints = emptyList()
                                         if (points.size > 1) {
                                             val width = size.width.toFloat().coerceAtLeast(1f)
                                             val height = size.height.toFloat().coerceAtLeast(1f)
-                                            onStroke(points.map { FlowPoint(it.x / width, it.y / height) })
+                                            // A straight short drag is a swipe, and it is offered
+                                            // as one: the first and last points say the direction
+                                            // and nothing in between wandered far from the line.
+                                            val direction = swipeDirection(points, width, height)
+                                            if (direction != null) {
+                                                onSwipe(direction)
+                                            } else {
+                                                onStroke(points.map { FlowPoint(it.x / width, it.y / height) })
+                                            }
                                             onDismiss()
                                         }
                                     },
@@ -323,3 +355,37 @@ private fun recentMedia(context: android.content.Context, limit: Int = 6): List<
         }.orEmpty()
     }.getOrDefault(emptyList())
 }
+
+/**
+ * Which way a drag went, or null when it is not a straight swipe.
+ *
+ * A swipe is a short, straight line: the last point is far enough from the first to mean it, and
+ * no point strays far from the line between them. Anything else is a drawn stroke, which is a
+ * different trigger and must not be mistaken for one.
+ */
+private fun swipeDirection(points: List<Offset>, width: Float, height: Float): String? {
+    if (points.size < 2) return null
+    val first = points.first()
+    val last = points.last()
+    val dx = (last.x - first.x) / width
+    val dy = (last.y - first.y) / height
+    if (hypot(dx, dy) < SWIPE_MIN_FRACTION) return null
+    val straight = points.all { point ->
+        val px = (point.x - first.x) / width
+        val py = (point.y - first.y) / height
+        // Distance from the straight line, in fractions of the pad.
+        kotlin.math.abs(px * dy - py * dx) / hypot(dx, dy) < SWIPE_STRAIGHTNESS
+    }
+    if (!straight) return null
+    return if (kotlin.math.abs(dx) > kotlin.math.abs(dy)) {
+        if (dx > 0) "right" else "left"
+    } else {
+        if (dy > 0) "down" else "up"
+    }
+}
+
+/** How far a drag has to go, in fractions of the pad, before it is a swipe. */
+private const val SWIPE_MIN_FRACTION = 0.18f
+
+/** How far a point may stray from the straight line and still count as a swipe. */
+private const val SWIPE_STRAIGHTNESS = 0.12f

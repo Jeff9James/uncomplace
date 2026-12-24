@@ -122,6 +122,22 @@ sealed interface FlowTrigger {
             })
     }
 
+    /**
+     * A press and hold on the drawer's pad. BuzzKill's gesture set has it and Flow Actions offers
+     * it as a gesture type; it is a duration, so a rule can say "held for half a second" and a
+     * shorter press does not fire it.
+     */
+    data class Hold(val millis: Int) : FlowTrigger {
+        override fun label() = "Held for ${millis}ms"
+        override fun toJson() = JSONObject().put("type", "hold").put("millis", millis)
+    }
+
+    /** A straight swipe on the pad, in one of the four directions. */
+    data class Swipe(val direction: String) : FlowTrigger {
+        override fun label() = "Swipe $direction"
+        override fun toJson() = JSONObject().put("type", "swipe").put("direction", direction)
+    }
+
     data class App(val packageName: String) : FlowTrigger {
         override fun label() = "When $packageName opens"
         override fun toJson() = JSONObject().put("type", "app").put("package", packageName)
@@ -147,6 +163,8 @@ sealed interface FlowTrigger {
                         FlowPoint(pair.optDouble(0, 0.0).toFloat(), pair.optDouble(1, 0.0).toFloat())
                     },
                 )
+                "hold" -> Hold(json.optInt("millis", 500))
+                "swipe" -> Swipe(json.optString("direction", "up"))
                 "app" -> App(json.optString("package"))
                 "screen" -> Screen(json.optString("state", "off"))
                 "boot" -> Boot

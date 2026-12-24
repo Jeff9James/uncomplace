@@ -8,9 +8,15 @@ data class FlowEvent(
     val packageName: String = "",
     val state: String = "",
     val stroke: List<FlowPoint> = emptyList(),
+    /** How long the press lasted, for a hold trigger. */
+    val heldMillis: Int = 0,
+    /** Which way a swipe went: up, down, left or right. */
+    val direction: String = "",
 ) {
     companion object {
         const val DRAWER = "drawer"
+        const val HOLD = "hold"
+        const val SWIPE = "swipe"
         const val STROKE = "stroke"
         const val APP = "app"
         const val SCREEN = "screen"
@@ -64,6 +70,10 @@ class FlowEngine(private val strokeMatcher: StrokeMatcher = StrokeMatcher()) {
             is FlowTrigger.Screen -> event.kind == FlowEvent.SCREEN && event.state == trigger.state
             is FlowTrigger.Stroke ->
                 event.kind == FlowEvent.STROKE && strokeMatcher.matches(trigger.points, event.stroke)
+            is FlowTrigger.Hold ->
+                event.kind == FlowEvent.HOLD && event.heldMillis >= trigger.millis
+            is FlowTrigger.Swipe ->
+                event.kind == FlowEvent.SWIPE && event.direction == trigger.direction
         }
 
     private fun conditionsHold(
