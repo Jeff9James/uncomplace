@@ -41,6 +41,14 @@ class JsonRunner(
             toast("Not granted: " + needed.title.lowercase())
             return
         }
+        // The second gate. A capability can be granted to the app and still be impossible,
+        // because Android has not given uncomplace the permission behind it. Say which one,
+        // rather than doing nothing and letting the app look broken.
+        val permission = needed?.osPermission
+        if (permission != null && !held(permission)) {
+            toast("Android has not allowed " + needed.title.lowercase() + " yet")
+            return
+        }
         when (action) {
             is JsonAction.Launch -> launch(action.packageName)
             is JsonAction.Open -> open(action.url)
@@ -56,9 +64,95 @@ class JsonRunner(
             is JsonAction.SetSetting -> applySetting(action.key, action.value)
             is JsonAction.Toast -> toast(action.text)
             is JsonAction.Notify -> notify(action.title, action.body)
+            is JsonAction.Vibrate -> vibrate(action.ms)
+            is JsonAction.Flashlight -> flashlight(action.on)
+            is JsonAction.Copy -> copy(action.text)
+            is JsonAction.Brightness -> brightness(action.percent)
             is JsonAction.SetState -> onState(action.key, action.value)
             is JsonAction.Navigate -> onNavigate(action.screen)
             JsonAction.Close -> onClose()
+        }
+    }
+
+    private fun held(permission: String): Boolean = runCatching {
+        androidx.core.content.ContextCompat.checkSelfPermission(context, permission) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false)
+
+    private fun vibrate(ms: Int) {
+        val vibrator = runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                val manager = context.getSystemService(android.os.VibratorManager::class.java)
+                manager?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+            }
+        }.getOrNull() ?: return
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                vibrator.vibrate(
+                    android.os.VibrationEffect.createOneShot(
+                        ms.toLong(),
+                        android.os.VibrationEffect.DEFAULT_AMPLITUDE,
+                    ),
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(ms.toLong())
+            }
+        }
+    }
+
+    /**
+     * The torch, through the camera service. No state is kept here: the app says on or off, and
+     * the camera service is what remembers it, so two widgets cannot disagree about the torch.
+     */
+    private fun flashlight(on: Boolean) {
+        val manager = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+        if (manager == null) {
+            toast("This phone has no flashlight")
+            return
+        }
+        val id = runCatching {
+            manager.cameraIdList.firstOrNull { candidate ->
+                val characteristics = manager.getCameraCharacteristics(candidate)
+                characteristics.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) ==
+                    true &&
+                    characteristics.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING) ==
+                    android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK
+            }
+        }.getOrNull()
+        if (id == null) {
+            toast("This phone has no flashlight")
+            return
+        }
+        runCatching { manager.setTorchMode(id, on) }
+    }
+
+    private fun copy(text: String) {
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        if (clipboard == null) {
+            toast("No clipboard on this phone")
+            return
+        }
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("uncomplace", text))
+        toast("Copied")
+    }
+
+    /** Screen brightness, in the system setting the phone's own slider writes. */
+    private fun brightness(percent: Int) {
+        if (!android.provider.Settings.System.canWrite(context)) {
+            toast("Android has not allowed changing the brightness yet")
+            return
+        }
+        val value = (percent.coerceIn(0, 100) * 255) / 100
+        runCatching {
+            android.provider.Settings.System.putInt(
+                context.contentResolver,
+                android.provider.Settings.System.SCREEN_BRIGHTNESS,
+                value,
+            )
         }
     }
 

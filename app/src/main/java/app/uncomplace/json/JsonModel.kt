@@ -219,6 +219,10 @@ sealed interface JsonAction {
     data class SetSetting(val key: String, val value: String) : JsonAction
     data class Toast(val text: String) : JsonAction
     data class Notify(val title: String, val body: String) : JsonAction
+    data class Vibrate(val ms: Int) : JsonAction
+    data class Flashlight(val on: Boolean) : JsonAction
+    data class Copy(val text: String) : JsonAction
+    data class Brightness(val percent: Int) : JsonAction
     data class SetState(val key: String, val value: String) : JsonAction
     data class Navigate(val screen: String) : JsonAction
     data object Close : JsonAction
@@ -231,6 +235,10 @@ sealed interface JsonAction {
             is OpenSettings, is SetSetting -> Capability.LAUNCHER_SETTINGS
             is ApplyTheme -> Capability.LAUNCHER_THEMES
             is Notify -> Capability.NOTIFY
+            is Vibrate -> Capability.VIBRATE
+            is Flashlight -> Capability.FLASHLIGHT
+            is Copy -> Capability.CLIPBOARD
+            is Brightness -> Capability.BRIGHTNESS
             is SetState, is Navigate, Close -> Capability.APP_STATE
             is Toast -> null
         }
@@ -264,6 +272,29 @@ enum class Capability(
         "Post notifications",
         "Show a notification. uncomplace asks Android for this once; the app never holds it.",
         osPermission = "android.permission.POST_NOTIFICATIONS",
+    ),
+    VIBRATE(
+        "device.vibrate",
+        "Vibrate",
+        "Buzz the phone for a moment. uncomplace holds this permission already.",
+        osPermission = "android.permission.VIBRATE",
+    ),
+    FLASHLIGHT(
+        "device.flashlight",
+        "Flashlight",
+        "Switch the torch on or off. This needs no Android permission of its own.",
+    ),
+    BRIGHTNESS(
+        "device.brightness",
+        "Change screen brightness",
+        "Set the screen brightness. Android grants this from the phone's settings, and uncomplace " +
+            "asks for it before the first change.",
+        osPermission = "android.permission.WRITE_SETTINGS",
+    ),
+    CLIPBOARD(
+        "clipboard.write",
+        "Copy text",
+        "Put a piece of text on the clipboard, where it can be pasted in another app.",
     );
 
     companion object {
@@ -838,6 +869,34 @@ object JsonDocs {
             title.takeIf { it.isNotBlank() }?.let {
                 JsonAction.Notify(it, entry.optString("body"))
             }
+        }
+        "vibrate" -> {
+            val ms = entry.optInt("ms", 200).coerceIn(20, 2000)
+            JsonAction.Vibrate(ms)
+        }
+        "flashlight" -> {
+            val raw = entry.optString("on", "on").trim()
+            val on = when (raw) {
+                "on", "true" -> true
+                "off", "false" -> false
+                else -> {
+                    errors += JsonIssue("$path.on", "on must be on or off")
+                    null
+                }
+            }
+            on?.let { JsonAction.Flashlight(it) }
+        }
+        "brightness" -> {
+            val percent = entry.optInt("percent", 50)
+            if (percent !in 0..100) {
+                errors += JsonIssue("$path.percent", "percent must be 0-100")
+            }
+            JsonAction.Brightness(percent.coerceIn(0, 100))
+        }
+        "copy" -> {
+            val text = entry.optString("text").trim()
+            if (text.isBlank()) errors += JsonIssue("$path.text", "copy needs text")
+            text.takeIf { it.isNotBlank() }?.let { JsonAction.Copy(it) }
         }
         "state" -> {
             if (!allowAppOnly) {

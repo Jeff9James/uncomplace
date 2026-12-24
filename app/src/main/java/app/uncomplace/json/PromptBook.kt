@@ -132,6 +132,10 @@ object PromptBook {
               {"type":"setting","key":${settingList()},"value":"..."}
               {"type":"toast","text":"..."}
               {"type":"notify","title":"...","body":"..."}
+              {"type":"vibrate","ms":20-2000}
+              {"type":"flashlight","on":"on|off"}
+              {"type":"brightness","percent":0-100}
+              {"type":"copy","text":"..."}
         """.trimIndent()
 
         JsonKind.WIDGET -> """

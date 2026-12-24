@@ -237,4 +237,72 @@ class JsonValidatorTest {
             assertNotNull("$binding did not resolve", facts.resolve(binding))
         }
     }
+
+    @Test
+    fun aWebNodeMustBeHttps() {
+        val ok = validate(
+            """
+            {"kind":"widget","id":"w","name":"W","content":
+              {"type":"web","url":"https://example.com/now","label":"reading"}}
+            """.trimIndent(),
+        )
+        assertTrue(ok.errors.toString(), ok.ok)
+        val node = (ok.model as JsonModel.Widget).content as UiNode.WebText
+        assertEquals("https://example.com/now", node.url)
+        assertEquals("reading", node.label)
+
+        val bad = validate(
+            """
+            {"kind":"widget","id":"w","name":"W","content":
+              {"type":"web","url":"http://example.com/now"}}
+            """.trimIndent(),
+        )
+        assertFalse(bad.ok)
+        assertTrue(bad.errors.toString(), bad.errors.any { it.message.contains("https") })
+    }
+
+    @Test
+    fun theDeviceActionsEachAskForTheirCapability() {
+        for ((action, capability) in listOf(
+            """{"type":"vibrate","ms":120}""" to "device.vibrate",
+            """{"type":"flashlight","on":"on"}""" to "device.flashlight",
+            """{"type":"brightness","percent":40}""" to "device.brightness",
+            """{"type":"copy","text":"hello"}""" to "clipboard.write",
+        )) {
+            val without = validate(
+                """
+                {"kind":"app","id":"a","name":"A","capabilities":[],"start":"main",
+                 "screens":[{"id":"main","content":{"type":"column","tap":[$action],
+                   "children":[{"type":"text","text":"hi"}]}}]}
+                """.trimIndent(),
+            )
+            assertFalse(action, without.ok)
+            assertTrue(
+                action + " " + without.errors,
+                without.errors.any { it.message.contains(capability) },
+            )
+
+            val with = validate(
+                """
+                {"kind":"app","id":"a","name":"A","capabilities":["$capability"],"start":"main",
+                 "screens":[{"id":"main","content":{"type":"column","tap":[$action],
+                   "children":[{"type":"text","text":"hi"}]}}]}
+                """.trimIndent(),
+            )
+            assertTrue(action + " " + with.errors, with.ok)
+        }
+    }
+
+    @Test
+    fun aFlashlightThatSaysNeitherOnNorOffIsRefused() {
+        val result = validate(
+            """
+            {"kind":"app","id":"a","name":"A","capabilities":["device.flashlight"],"start":"main",
+             "screens":[{"id":"main","content":{"type":"column","tap":[
+               {"type":"flashlight","on":"maybe"}],"children":[{"type":"text","text":"hi"}]}}]}
+            """.trimIndent(),
+        )
+        assertFalse(result.ok)
+        assertTrue(result.errors.toString(), result.errors.any { it.message.contains("on or off") })
+    }
 }
