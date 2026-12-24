@@ -179,6 +179,7 @@ private fun ThemedGround(
                 ),
             ),
         contentAlignment = contentAlignment,
-        content = content,
-    )
+    ) {
+        content()
+    }
 }
