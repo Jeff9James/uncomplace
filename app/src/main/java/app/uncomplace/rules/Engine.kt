@@ -138,7 +138,17 @@ object Engine {
                             skipped += Skip(rule.id, rule.name, "outside the batch window")
                             continue
                         }
-                        val until = endOfWindow(clock, window)
+                        // "Batch every": the batch is let out on the next multiple of the
+                        // interval, not at the window's end. A notification held at 10:07 with a
+                        // 30 minute interval comes back at 10:30, which is what a person means by
+                        // "every half hour", and never later than the window's own end.
+                        val until = if (action.everyMinutes > 0) {
+                            val step = action.everyMinutes.coerceAtLeast(1) * 60_000L
+                            val next = ((clock.now / step) + 1) * step
+                            minOf(next, endOfWindow(clock, window))
+                        } else {
+                            endOfWindow(clock, window)
+                        }
                         runtime = runtime.copy(
                             held = runtime.held.filterNot { it.event.key == event.key } +
                                 Held(event, rule.id, until),
@@ -148,7 +158,11 @@ object Engine {
                             rule.name,
                             rule.priority,
                             action,
-                            "batch until ${TimeWindow.hhmm(window.endMinute)}",
+                            if (action.everyMinutes > 0) {
+                                "batch for up to ${action.everyMinutes} minutes"
+                            } else {
+                                "batch until ${TimeWindow.hhmm(window.endMinute)}"
+                            },
                         )
                     }
 

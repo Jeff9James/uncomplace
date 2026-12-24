@@ -148,6 +148,7 @@ object RuleJson {
             dismissToo = json.optBoolean("dismissToo", false),
             sameDescription = json.optBoolean("sameDescription", false),
             window = json.optString("window", "").takeIf { it.isNotBlank() }?.let { TimeWindow.parse(it) },
+            everyMinutes = json.optInt("everyMinutes", 0),
             text = json.optString("text", ""),
             buttonIndex = json.optInt("buttonIndex", 0),
             sound = json.optBoolean("sound", true),
@@ -168,6 +169,7 @@ object RuleJson {
         if (action.dismissToo) put("dismissToo", true)
         if (action.sameDescription) put("sameDescription", true)
         action.window?.let { put("window", it.describe().replace(" to ", "-")) }
+        if (action.everyMinutes > 0) put("everyMinutes", action.everyMinutes)
         if (action.text.isNotEmpty()) put("text", action.text)
         if (action.buttonIndex != 0) put("buttonIndex", action.buttonIndex)
         if (!action.sound) put("sound", false)
@@ -221,7 +223,7 @@ object RuleJson {
           },
           "actions": [
             { "type": "cooldown", "seconds": 600, "dismissToo": true },
-            { "type": "batch", "window": "09:00-17:00" },
+            { "type": "batch", "window": "09:00-17:00", "everyMinutes": 30 },
             { "type": "reply", "text": "Driving, will reply soon", "seconds": 30 },
             { "type": "setRinger", "ringer": "silent", "dnd": true }
           ]

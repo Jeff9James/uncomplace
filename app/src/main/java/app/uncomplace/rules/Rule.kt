@@ -249,6 +249,12 @@ data class Action(
     val sameDescription: Boolean = false,
     /** Batch: the window it holds notifications in. */
     val window: TimeWindow? = null,
+    /**
+     * Batch: how often the held notifications are let out, in minutes. Zero means at the end of
+     * the window, which is the plain batch. BuzzKill's "batch every" is this number: the held
+     * notifications come back on the next multiple of the interval rather than all at the end.
+     */
+    val everyMinutes: Int = 0,
     /** Reply text, the phrase to speak, the title a secret notification shows. */
     val text: String = "",
     /** Which action button to press, 0-based. */

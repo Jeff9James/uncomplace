@@ -228,4 +228,30 @@ class EngineTest {
         val state = RuntimeState(lastAlert = mapOf("a" to 1L), latest = mapOf("r" to "k"))
         assertTrue(state.toJson().containsKey("lastAlert"))
     }
+
+    @Test
+    fun `batch every lets the held notifications out on the interval, not at the window's end`() {
+        val batch = rule(
+            actions = listOf(
+                Action(
+                    ActionType.Batch,
+                    window = TimeWindow(9 * 60, 17 * 60),
+                    everyMinutes = 30,
+                ),
+            ),
+        )
+        // 12:07 in the window: the next half hour is 12:30, which is when it comes back.
+        val at1207 = Clock(1_000_000L, 12 * 60 + 7, 3)
+        val held = Engine.evaluate(event(), listOf(batch), at1207, DeviceState())
+        assertEquals(1, held.state.held.size)
+        val releaseAt = held.state.held.single().until
+        val minutes = (releaseAt - at1207.now) / 60_000L
+        assertEquals(23L, minutes)
+
+        // Before the interval is up it stays held; at the interval it is due.
+        val (notYet, _) = Engine.due(at1207.copy(now = releaseAt - 60_000L), held.state)
+        assertTrue(notYet.isEmpty())
+        val (due, _) = Engine.due(at1207.copy(now = releaseAt), held.state)
+        assertEquals(1, due.size)
+    }
 }
