@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -23,6 +24,9 @@ import app.uncomplace.capsule.CapsuleMirror
 import app.uncomplace.lock.LockNotification
 import app.uncomplace.lock.LockSettingsStore
 import app.uncomplace.lock.NotificationCard
+import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.ThemesetStore
+import app.uncomplace.ui.components.HomePreview
 import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -96,8 +100,10 @@ class PlayFramesScreenshotTest {
                             entry("mail", "Gmail", "Play Console", "Your release is live on internal testing.", null),
                             entry("music", "Spotify", "Midnight City", "M83, Hurry Up, We're Dreaming", null, picture = true),
                             entry("bank", "HDFC Bank", "Card alert", "2,499.00 spent at Blue Tokai Coffee.", null),
-                            entry("calendar", "Calendar", "Design review", "In 30 minutes, with the two of you.", null),
                             entry("keep", "Keep Notes", "Groceries", "Coffee, oats, olive oil.", null),
+                            // The row no other launcher in the listing can show: a notification the
+                            // phone keeps to itself until it is unlocked.
+                            entry("locked", "Bank", null, null, null, withheld = true),
                         ).forEach { item ->
                             NotificationCard(
                                 entry = item,
@@ -122,8 +128,22 @@ class PlayFramesScreenshotTest {
         val now = System.currentTimeMillis()
         composeRule.setContent {
             UncomplaceTheme {
-                ThemedGround(contentAlignment = Alignment.TopCenter) {
-                    Box(modifier = Modifier.padding(top = 24.dp)) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    HomePreview(
+                        themeset = ThemesetStore(context).builtIns.first { it.id == "default" },
+                        apps = sampleApps(),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.35f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 300.dp),
+                    ) {
                         CapsuleCard(
                             activity = CapsuleActivity.Timer(
                                 label = "Focus session",
@@ -183,3 +203,43 @@ private fun ThemedGround(
         content()
     }
 }
+
+/** Twelve icons for the home screen behind the capsule, drawn the way the app draws a fixture. */
+private fun sampleApps(): List<InstalledApp> = listOf(
+    "Lightroom" to 0xFF001E36,
+    "Amazon" to 0xFFFF9900,
+    "Maps" to 0xFF34A853,
+    "Photos" to 0xFF4285F4,
+    "Keep" to 0xFFFBBC04,
+    "Obsidian" to 0xFF7C3AED,
+    "PhonePe" to 0xFF5F259F,
+    "WhatsApp" to 0xFF25D366,
+    "Instagram" to 0xFFE1306C,
+    "Play Store" to 0xFF34A853,
+    "Settings" to 0xFF9AA0A6,
+    "Mail" to 0xFFEA4335,
+).mapIndexed { index, (label, colour) ->
+    InstalledApp(
+        componentName = android.content.ComponentName("app.sample", "App" + index),
+        label = label,
+        icon = plate(colour),
+        isSystemApp = false,
+        artworkCoverage = 1f,
+    )
+}
+
+/** One flat plate: the fixture icons are colour blocks, never artwork that is not ours. */
+private fun plate(colour: Long) = android.graphics.Bitmap
+    .createBitmap(144, 144, android.graphics.Bitmap.Config.ARGB_8888)
+    .also { bitmap ->
+        android.graphics.Canvas(bitmap).drawRect(
+            0f,
+            0f,
+            144f,
+            144f,
+            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = colour.toInt()
+            },
+        )
+    }
+    .asImageBitmap()
