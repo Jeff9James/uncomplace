@@ -241,6 +241,35 @@ fun RulesScreen(onBack: () -> Unit) {
             items(loose, key = { it.id }) { rule -> RuleRow(rule, store, onEdit = { editing = rule }) }
 
             item {
+                // BuzzKill keeps its own exports; here every rule write leaves one behind, so a
+                // set of rules can be got back after a reinstall or a mistake. This row is the
+                // one place a person can see that the backups exist and put one back.
+                val backups = remember(store.rules) { store.backups() }
+                ControlRow(
+                    headline = { Text("Rule backups") },
+                    supporting = {
+                        Text(
+                            text = if (backups.isEmpty()) {
+                                "None yet. One is written every time a rule changes."
+                            } else {
+                                "${backups.size} kept, newest ${backups.last().name}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailing = {
+                        if (backups.isNotEmpty()) {
+                            TextButton(onClick = { store.restore(backups.last()) }) {
+                                Text("Restore newest")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                HorizontalDivider()
+            }
+
+            item {
                 ControlRow(
                     headline = { Text(stringResource(R.string.rules_activity)) },
                     supporting = {

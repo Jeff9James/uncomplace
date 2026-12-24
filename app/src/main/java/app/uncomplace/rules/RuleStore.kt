@@ -34,8 +34,9 @@ data class SkipEntry(
  */
 class RuleStore(context: Context) {
 
-    private val prefs = context.applicationContext
-        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val context: Context = context.applicationContext
+
+    private val prefs = this.context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     var rules by mutableStateOf(readRules())
         private set
@@ -106,6 +107,18 @@ class RuleStore(context: Context) {
         writeRules()
         incoming
     }
+
+    /**
+     * Puts a backup back. The rules it holds replace the current set, and the set it replaced is
+     * itself backed up first, so a restore is not the one action that cannot be undone.
+     */
+    fun restore(file: java.io.File): Boolean = runCatching {
+        val restored = RuleJson.rulesFrom(file.readText())
+        backup()
+        rules = restored
+        writeRules()
+        true
+    }.getOrDefault(false)
 
     fun exportJson(): String = RuleJson.rulesTo(rules).toString(2)
 
@@ -210,7 +223,34 @@ class RuleStore(context: Context) {
 
     private fun writeRules() {
         prefs.edit().putString(KEY_RULES, RuleJson.rulesTo(rules).toString()).apply()
+        backup()
     }
+
+    /**
+     * BuzzKill exports its rules to a file on its own; here the same thing happens on every write,
+     * so a set of rules can always be got back after a reinstall or a mistake. Three files are
+     * kept, newest last, and the oldest is dropped: a backup that grows forever is a leak, and one
+     * file is a backup that is overwritten the first time a mistake is saved.
+     */
+    private fun backup() {
+        runCatching {
+            val dir = java.io.File(context.filesDir, "rule-backups").apply { mkdirs() }
+            val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+                .format(java.util.Date())
+            java.io.File(dir, "rules-$stamp.json").writeText(exportJson())
+            dir.listFiles()
+                ?.sortedBy { it.name }
+                ?.dropLast(BACKUPS_KEPT)
+                ?.forEach { it.delete() }
+        }
+    }
+
+    /** The backups on disk, newest last, as files the settings page can hand to anyone. */
+    fun backups(): List<java.io.File> =
+        java.io.File(context.filesDir, "rule-backups")
+            .listFiles()
+            ?.sortedBy { it.name }
+            .orEmpty()
 
     private fun readHistory(): List<HistoryEntry> {
         val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
@@ -231,6 +271,10 @@ class RuleStore(context: Context) {
     }
 
     companion object {
+
+        /** How many automatic backups are kept. */
+        private const val BACKUPS_KEPT = 3
+
         const val MUTE_LOW = "low"
         const val MUTE_DEFAULT = "default"
         const val MUTE_HIGH = "high"
