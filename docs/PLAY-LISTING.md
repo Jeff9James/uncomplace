@@ -66,7 +66,9 @@ Every feature is in the free build. The source is public: github.com/Jeff9James/
 **Category:** Personalisation. **Tags:** launcher, customisation, themes.
 
 **Contact email:** (his developer account email)
-**Privacy policy URL:** (the published policy, text below)
+**Privacy policy URL:** https://raw.githubusercontent.com/Jeff9James/uncomplace/main/docs/PRIVACY.md
+(published from docs/PRIVACY.md on the public repo's main branch; fetched and checked on 25 Dec 2026,
+HTTP 200, returns the policy text).
 
 ## Data safety answers
 
@@ -126,10 +128,19 @@ Contact: (his developer email)
 In `docs/play/`, taken from the renders of the build named at the bottom of this file, not from
 mockups:
 
-- `screenshots/`: twelve phone frames at 720x1600, the real 9:20 shape of a phone. Home in four
-  themes (default, TUI retro, cyberpunk, Material You), the settings hub, the Appearance page, the
-  lock settings page, the one-handed editor, a ring in the glass theme, the filter on, and the
-  action centre. Play wants at least two; these twelve cover every main surface.
+**The eight screenshots to upload, in this order** (Play takes 2 to 8; these are the eight, and the
+other renders in `docs/screenshots/` are not for upload):
+
+1. `home-default.png` - the home screen in the default theme.
+2. `home-tui-retro.png` - the same screen in the TUI retro theme, which is the point: one app, whole looks.
+3. `pie-ring-0.png` - the one-handed ring open.
+4. `lock-panel-list.png` - the lock panel's notification list, with the withheld row.
+5. `capsule-music.png` - the capsule over the home screen.
+6. `theme-picker.png` - a themeset pasted as JSON, before it is applied.
+7. `rules-list.png` - the notification rules.
+8. `filter-on.png` - the screen filter on.
+
+The other renders are working frames for us, not listing art.
 - `feature-graphic.png`: 1024x500, the mark, the name and one line, no transparency.
 - `icon-512.png`: 512x512, the launcher's own mark.
 
@@ -153,6 +164,19 @@ release page.
 6. After the internal test installs and works on his phone, promote to Production.
 
 Everything else - the copy, the answers, the screenshots, the graphic, the AAB - comes from here.
+
+## What the release page carries
+
+- `app-release.apk` and `uncomplace-release.aab` from the same gradle run, so the same code.
+- Both carry the same signing certificate: subject `CN = uncomplace test key`, SHA-256
+  `27:9B:94:27:E8:0A:CB:05:57:DE:EE:88:C8:EA:B7:C8:36:0C:83:22:C1:DE:6C:9C:16:D1:E2:B2:D9:8C:B4:C6`.
+  Checked by pulling the certificate out of the AAB's signature and finding those exact bytes in the
+  APK. It is the repo's committed test key, not an upload key; with Play App Signing, which is the
+  default for a new app, that is what the console expects for the first upload, and a private
+  upload key can replace it afterwards.
+- The AAB's own manifest carries versionName `0.9.67`; `app/build.gradle.kts` at tag `v0.9.67` sets
+  versionCode 93. The integer is not readable out of the protobuf manifest by hand, so the console's
+  own upload check is the final word on it.
 
 ## Version in this kit
 
