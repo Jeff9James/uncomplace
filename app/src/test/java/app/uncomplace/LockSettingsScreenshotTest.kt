@@ -53,7 +53,13 @@ class LockSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 wherever it is drawn. Without this the section
+                    // renders in the theme's control language, and the frame shows outline boxes
+                    // and dividers that the page does not have on the phone.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     Frame {
                         Surface(modifier = Modifier.fillMaxSize()) {
                             // The page opens under the title bar, so the render starts with the
@@ -83,7 +89,13 @@ class LockSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 wherever it is drawn. Without this the section
+                    // renders in the theme's control language, and the frame shows outline boxes
+                    // and dividers that the page does not have on the phone.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     Frame {
                         Surface(modifier = Modifier.fillMaxSize()) {
                             Box(
