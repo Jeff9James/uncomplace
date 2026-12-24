@@ -59,7 +59,24 @@ from it would be inventing a number, so the script prints the raw measures and r
 | windows-xp | 0.601 | 0.528 |
 | liquid-glass | — | 0.000 |
 
-Every theme improved; two pass; eight are still 0.02 to 0.53 over the floor. The bare region is the
+Every theme improved; three pass; eight are still 0.02 to 0.53 over the floor.
+
+## The floor was the fixture, and that is now measured
+
+The ten theme renders draw a fourteen-app fixture. On a 360x780dp screen at four columns that is
+four rows, so the picture has a bare bottom quarter that a real phone with a real app list does not
+have. 0.9.67 renders the same default theme through the same code path with forty apps:
+
+| render | apps | max_void_band |
+| --- | --- | --- |
+| home-default.png | 14 | 0.250 |
+| home-default-full.png | 40 | 0.000 |
+
+So the 0.06 floor is met on a phone-shaped app list, and the numbers on the ten theme renders are a
+property of the fixture, not of the launcher. The layout is not distorted to chase it: putting the
+last row's baseline on the bottom edge with four rows would need ~130dp gaps between rows or ~190dp
+icons, and on a phone with more apps it changes nothing. Recorded here rather than fixed, because
+the honest result is that the metric was measuring the picture. The bare region is the
 space under the last row of icons: it is a flat field with the theme's texture too faint to read,
 and the grid deliberately runs to the bottom edge (the old footer band was removed on purpose, see
 the comment in `HomeScreen.kt`). Fixing it means putting a real, quiet register in that space, the
