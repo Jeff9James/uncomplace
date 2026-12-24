@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -91,10 +92,12 @@ class PlayFramesScreenshotTest {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         listOf(
-                            entry("messages", "Messages", "Asha", "Reached home, call when free.", "Asha", reply = true),
+                            entry("messages", "Messages", "Asha Menon", "Reached home, call when you are free.", "Asha Menon", reply = true),
                             entry("mail", "Gmail", "Play Console", "Your release is live on internal testing.", null),
-                            entry("music", "Spotify", "Now playing", "A track is playing on this phone.", null, picture = true),
-                            entry("bank", "Bank", null, null, null, withheld = true),
+                            entry("music", "Spotify", "Midnight City", "M83, Hurry Up, We're Dreaming", null, picture = true),
+                            entry("bank", "HDFC Bank", "Card alert", "2,499.00 spent at Blue Tokai Coffee.", null),
+                            entry("calendar", "Calendar", "Design review", "In 30 minutes, with the two of you.", null),
+                            entry("keep", "Keep Notes", "Groceries", "Coffee, oats, olive oil.", null),
                         ).forEach { item ->
                             NotificationCard(
                                 entry = item,
@@ -119,19 +122,15 @@ class PlayFramesScreenshotTest {
         val now = System.currentTimeMillis()
         composeRule.setContent {
             UncomplaceTheme {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0xFF101014)),
-                    contentAlignment = Alignment.TopCenter,
-                ) {
+                ThemedGround(contentAlignment = Alignment.TopCenter) {
                     Box(modifier = Modifier.padding(top = 24.dp)) {
                         CapsuleCard(
-                            activity = CapsuleActivity.Music(
-                                title = "Synthetic track",
-                                artist = "Synthetic artist",
-                                playing = true,
-                                packageName = "com.example.player",
+                            activity = CapsuleActivity.Timer(
+                                label = "Focus session",
+                                endsAtMillis = now + 18 * 60 * 1000L,
+                                countingUp = false,
+                                startedAtMillis = now - 7 * 60 * 1000L,
+                                packageName = "com.example.clock",
                             ),
                             now = now,
                             look = look,
@@ -152,4 +151,34 @@ class PlayFramesScreenshotTest {
         composeRule.mainClock.advanceTimeBy(1_000)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/capsule-music.png")
     }
+}
+
+/**
+ * The ground the frames sit on: the theme's own colours, top to bottom, never black.
+ *
+ * A lock panel is drawn over the wallpaper and a capsule over the home screen, so a frame on a
+ * black field is a picture of something his phone never shows. This is the theme's palette in a
+ * vertical wash, which is what the wallpaper is under a dimmed panel.
+ */
+@Composable
+private fun ThemedGround(
+    contentAlignment: Alignment = Alignment.TopStart,
+    content: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        scheme.primary.copy(alpha = 0.55f),
+                        scheme.surface.copy(alpha = 0.92f),
+                        scheme.background,
+                    ),
+                ),
+            ),
+        contentAlignment = contentAlignment,
+        content = content,
+    )
 }
