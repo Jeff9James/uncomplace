@@ -168,9 +168,27 @@ screen and the permission flow are compiled but unexercised. Specifically unveri
 whether the quiet copy really stops sound on a given OEM, the full-screen alarm over the lock
 screen, torch blinking, quick-reply filling, and Tasker/MacroDroid broadcasts.
 
-## Not built
+## Built since this page was written
 
-- BuzzKill's "batch every", which restores at fixed times of day rather than at the window's end.
-- Folders in the UI (the `folder` field exists and is written, the screen does not group by it).
-- Notification-timer extras ("timer below or above"), "is urgent", and the wording-based category.
-- Backups: BuzzKill auto-exports; here the JSON export is manual.
+All four rows that used to sit here are closed, and each is in a shipped version:
+
+- **"Batch every"** (0.9.61): a batch action can carry `everyMinutes`. The held notifications come
+  back on the next multiple of that interval rather than at the window's end, and never later than
+  the window's own end. `EngineTest` holds the arithmetic: a notification held at 12:07 with a 30
+  minute interval comes back at 12:30, is not due a minute before, and is due at the mark.
+- **Folders in the UI** (0.9.58): the rules list groups by the rule's `folder`, in the order each
+  folder first appears, and rules with no folder follow under their own heading.
+- **Timer extras and "is urgent"** (0.9.59): conditions `timerBelowMs`, `timerAboveMs` and `urgent`.
+  A countdown is read from Android's own chronometer extras, and a notification without one does
+  not match either timer condition, which is not the same as a timer at zero. "Is urgent" is the
+  app's own claim, read from the notification's priority.
+- **Backups** (0.9.60): every rule change writes a JSON backup, three are kept, and the rules page
+  shows the newest and can put it back. A restore backs up what it replaces first.
+
+## The wording-based category
+
+BuzzKill classifies a notification's wording into a fixed set of categories. Here the phrase
+filters do the same job and say what they mean: a rule can match any words in the title, the text,
+the subtext, the app name or the people, combined with all-of, any-of, not-all-of and none-of, and
+read them case-sensitively when the rule says so. A fixed category is a guess about someone else's
+words; a phrase is their own. So this row is met by a better tool rather than copied.
