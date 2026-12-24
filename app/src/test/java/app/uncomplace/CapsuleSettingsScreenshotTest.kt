@@ -59,7 +59,13 @@ class CapsuleSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 on the phone, so the frame has to be drawn the
+                    // same way: without this the pages render in the theme's control language and
+                    // the pictures show outline boxes the app does not have.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     CompositionLocalProvider(
                         LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
                         LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
@@ -90,7 +96,13 @@ class CapsuleSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 on the phone, so the frame has to be drawn the
+                    // same way: without this the pages render in the theme's control language and
+                    // the pictures show outline boxes the app does not have.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     CompositionLocalProvider(
                         LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
                         LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
@@ -117,7 +129,13 @@ class CapsuleSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 on the phone, so the frame has to be drawn the
+                    // same way: without this the pages render in the theme's control language and
+                    // the pictures show outline boxes the app does not have.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     CompositionLocalProvider(
                         LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
                         LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
@@ -143,7 +161,13 @@ class CapsuleSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 on the phone, so the frame has to be drawn the
+                    // same way: without this the pages render in the theme's control language and
+                    // the pictures show outline boxes the app does not have.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     CompositionLocalProvider(
                         LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
                         LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
@@ -169,7 +193,13 @@ class CapsuleSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 on the phone, so the frame has to be drawn the
+                    // same way: without this the pages render in the theme's control language and
+                    // the pictures show outline boxes the app does not have.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     CompositionLocalProvider(
                         LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
                         LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
@@ -195,7 +225,13 @@ class CapsuleSettingsScreenshotTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             UncomplaceTheme {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    // Settings is plain Material 3 on the phone, so the frame has to be drawn the
+                    // same way: without this the pages render in the theme's control language and
+                    // the pictures show outline boxes the app does not have.
+                    app.uncomplace.ui.components.LocalPlainMaterial provides true,
+                ) {
                     CompositionLocalProvider(
                         LocalSystemBars provides WindowInsets(top = 24.dp, bottom = 24.dp),
                         LocalSystemGestures provides WindowInsets(left = 24.dp, right = 24.dp, bottom = 24.dp),
