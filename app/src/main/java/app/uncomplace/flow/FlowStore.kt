@@ -2,6 +2,7 @@ package app.uncomplace.flow
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
@@ -38,6 +39,15 @@ class FlowStore(context: Context) {
         private set
 
     var handleWidthDp by mutableStateOf(prefs.getInt(KEY_HANDLE_WIDTH, 14))
+
+    /**
+     * How the drawer's own ground is drawn: how dark it is, how much it blurs what is behind it,
+     * and how much it dims the app underneath. The scrim was fixed at 45% before this, which is a
+     * decision made for the person rather than by them.
+     */
+    var drawerOpacity by mutableIntStateOf(prefs.getInt(KEY_DRAWER_OPACITY, 45))
+    var drawerBlur by mutableIntStateOf(prefs.getInt(KEY_DRAWER_BLUR, 0))
+    var drawerDim by mutableIntStateOf(prefs.getInt(KEY_DRAWER_DIM, 0))
         private set
 
     fun updateEnabled(value: Boolean) {
@@ -138,6 +148,21 @@ class FlowStore(context: Context) {
         prefs.edit().putString(KEY_RULES, array.toString()).apply()
     }
 
+    fun updateDrawerOpacity(value: Int) {
+        drawerOpacity = value.coerceIn(0, 100)
+        prefs.edit().putInt(KEY_DRAWER_OPACITY, drawerOpacity).apply()
+    }
+
+    fun updateDrawerBlur(value: Int) {
+        drawerBlur = value.coerceIn(0, 60)
+        prefs.edit().putInt(KEY_DRAWER_BLUR, drawerBlur).apply()
+    }
+
+    fun updateDrawerDim(value: Int) {
+        drawerDim = value.coerceIn(0, 100)
+        prefs.edit().putInt(KEY_DRAWER_DIM, drawerDim).apply()
+    }
+
     companion object {
         const val MIN_HANDLE_HEIGHT = 40
         const val MAX_HANDLE_HEIGHT = 200
@@ -150,6 +175,9 @@ class FlowStore(context: Context) {
         private const val KEY_EDGE = "edge"
         private const val KEY_OFFSET = "offset"
         private const val KEY_HANDLE_HEIGHT = "handleHeight"
+        private const val KEY_DRAWER_OPACITY = "drawerOpacity"
+        private const val KEY_DRAWER_BLUR = "drawerBlur"
+        private const val KEY_DRAWER_DIM = "drawerDim"
         private const val KEY_HANDLE_WIDTH = "handleWidth"
     }
 }

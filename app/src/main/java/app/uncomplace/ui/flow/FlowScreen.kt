@@ -245,6 +245,37 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                 )
             }
 
+            // The drawer's own ground: how dark it is, how much it blurs what is behind it, and
+            // how far it dims the app underneath. Three numbers the person owns now.
+            item { FlowSectionHeader("The drawer's ground") }
+            item {
+                FlowSlider(
+                    label = "Darkness",
+                    value = store.drawerOpacity,
+                    range = 0..100,
+                    suffix = "%",
+                    onChange = store::updateDrawerOpacity,
+                )
+            }
+            item {
+                FlowSlider(
+                    label = "Blur behind it",
+                    value = store.drawerBlur,
+                    range = 0..60,
+                    suffix = " dp",
+                    onChange = store::updateDrawerBlur,
+                )
+            }
+            item {
+                FlowSlider(
+                    label = "Dim the app behind it",
+                    value = store.drawerDim,
+                    range = 0..100,
+                    suffix = "%",
+                    onChange = store::updateDrawerDim,
+                )
+            }
+
             item { FlowSectionHeader(stringResource(R.string.flow_rules)) }
             item {
                 // Four actions on one line squeezed the last label until it broke one letter

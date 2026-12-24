@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -103,7 +104,17 @@ fun FlowDrawerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f))
+            // The drawer's own ground, as the person set it: how dark, how much it blurs what is
+            // behind it, and how far it dims the app underneath. All three were fixed numbers
+            // before this, which is a decision made for them rather than by them.
+            .background(Color.Black.copy(alpha = store.drawerOpacity / 100f))
+            .then(
+                if (store.drawerBlur > 0) {
+                    Modifier.blur(store.drawerBlur.dp)
+                } else {
+                    Modifier
+                },
+            )
             .clickable(onClick = onDismiss),
     ) {
         Surface(
