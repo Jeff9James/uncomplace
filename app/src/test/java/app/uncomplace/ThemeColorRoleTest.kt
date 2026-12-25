@@ -28,16 +28,18 @@ import org.robolectric.annotation.Config
  * it is caught here before anyone has to look at a screenshot.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
 class ThemeColorRoleTest {
 
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
-    fun theAccentIsTheBrandOrange() {
+    fun theAccentIsTheRed() {
+        // The instrument reference is black and paper with one red accent; his ruling of 25 Dec
+        // keeps the brand orange for the store assets and the Play icon, never in the app.
         val scheme = captureScheme()
-        assertEquals(Color(0xFFFF9E64), scheme.primary)
+        assertEquals(Color(0xFFE2523B), scheme.primary)
     }
 
     @Test
@@ -56,7 +58,9 @@ class ThemeColorRoleTest {
     }
 
     @Test
-    fun everySurfaceRoleIsDarkAndEachOneStepsAboveTheLast() {
+    fun everySurfaceRoleIsDarkOnTheBlackGroundAndEachOneStepsAboveTheLast() {
+        // Measured on the black ground. The paper ground is the same theme following the phone's
+        // light setting, and its surfaces are proved by the proof renders rather than here.
         val scheme = captureScheme()
         // Dark, but not all the same dark: every container role used to be the surface colour
         // itself, which made anything drawn with one of them invisible on it. The roles are

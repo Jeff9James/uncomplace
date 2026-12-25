@@ -57,7 +57,7 @@ class ThemeBlockTest {
         assertTrue(paste.block is ThemeBlock.Delete)
         store.commit(paste).getOrThrow()
         assertTrue(store.userThemes.none { it.id == "gone" })
-        assertEquals("default", store.current.id)
+        assertEquals("instrument", store.current.id)
     }
 
     @Test

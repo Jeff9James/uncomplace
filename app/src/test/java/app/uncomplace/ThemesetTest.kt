@@ -103,7 +103,7 @@ class ThemesetTest {
         assertEquals(imported.palette.background, again.palette.background)
 
         assertTrue(store.delete(imported.id))
-        assertEquals("default", store.current.id)
+        assertEquals("instrument", store.current.id)
     }
 
     @Test

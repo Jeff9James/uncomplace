@@ -73,11 +73,11 @@ class InstrumentProofTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h800dp-480dpi-night")
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
     fun homeDark() = home("home-dark")
 
     @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h800dp-480dpi-notnight")
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
     fun homePaper() = home("home-paper")
 }
 

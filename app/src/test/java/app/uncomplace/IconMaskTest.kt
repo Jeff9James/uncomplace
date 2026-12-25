@@ -63,6 +63,9 @@ class IconMaskTest {
      */
     @Test
     fun fullBleedArtworkReachesTheMaskEdge() {
+        // The artwork's own colour is what this measures, so it runs on a theme that draws the
+        // artwork as it is rather than on the instrument's thresholded ink.
+        app.uncomplace.data.ThemesetStore(context).select("default")
         val artwork = squareBitmap(144).asImageBitmap()
         composeRule.setContent {
             UncomplaceTheme {
