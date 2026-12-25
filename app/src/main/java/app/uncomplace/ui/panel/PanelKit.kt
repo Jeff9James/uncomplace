@@ -56,26 +56,21 @@ fun PanelBlock(
 ) {
     val ink = hairline
     Box(modifier = modifier.fillMaxWidth()) {
-        Surface(
-            modifier = Modifier.matchParentSize(),
-            shape = RectangleShape,
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, ink),
-        ) {}
+        // Corner brackets, not a box: four Ls at the corners and nothing between them, which is
+        // how every block in the references is framed.
         Canvas(modifier = Modifier.matchParentSize()) {
-            val tick = 7.dp.toPx()
+            val arm = 12.dp.toPx()
             val stroke = 1.dp.toPx()
             val right = size.width
             val bottom = size.height
-            // Each corner gets an L: a horizontal and a vertical tick inside the frame.
-            drawLine(ink, Offset(0f, 0f), Offset(tick, 0f), stroke)
-            drawLine(ink, Offset(0f, 0f), Offset(0f, tick), stroke)
-            drawLine(ink, Offset(right, 0f), Offset(right - tick, 0f), stroke)
-            drawLine(ink, Offset(right, 0f), Offset(right, tick), stroke)
-            drawLine(ink, Offset(0f, bottom), Offset(tick, bottom), stroke)
-            drawLine(ink, Offset(0f, bottom), Offset(0f, bottom - tick), stroke)
-            drawLine(ink, Offset(right, bottom), Offset(right - tick, bottom), stroke)
-            drawLine(ink, Offset(right, bottom), Offset(right, bottom - tick), stroke)
+            drawLine(ink, Offset(0f, 0f), Offset(arm, 0f), stroke)
+            drawLine(ink, Offset(0f, 0f), Offset(0f, arm), stroke)
+            drawLine(ink, Offset(right, 0f), Offset(right - arm, 0f), stroke)
+            drawLine(ink, Offset(right, 0f), Offset(right, arm), stroke)
+            drawLine(ink, Offset(0f, bottom), Offset(arm, bottom), stroke)
+            drawLine(ink, Offset(0f, bottom), Offset(0f, bottom - arm), stroke)
+            drawLine(ink, Offset(right, bottom), Offset(right - arm, bottom), stroke)
+            drawLine(ink, Offset(right, bottom), Offset(right, bottom - arm), stroke)
         }
         Box(modifier = Modifier.padding(contentPadding)) {
             content()
@@ -134,7 +129,7 @@ fun PanelHeaderBlock(
 @Composable
 fun PanelLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text = "[ $text ]",
+        text = text.uppercase() + " //",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,

@@ -5,29 +5,29 @@
  "icon": {
   "shape": "square",
   "insetDp": 6,
-  "style": "threshold",
+  "style": "dither",
   "tint": false,
   "plate": "none",
   "shadow": false
  },
  "palette": {
   "mode": "static",
-  "background": "#000000",
-  "surface": "#000000",
-  "onSurface": "#FFFFFF",
-  "primary": "#C22E52",
-  "onPrimary": "#000000",
-  "secondary": "#C22E52",
-  "tertiary": "#FFFFFF",
+  "background": "#241012",
+  "surface": "#241012",
+  "onSurface": "#D8D2C6",
+  "primary": "#D8D2C6",
+  "onPrimary": "#241012",
+  "secondary": "#D8D2C6",
+  "tertiary": "#D8D2C6",
   "light": {
    "mode": "static",
-   "background": "#BFB2A1",
-   "surface": "#BFB2A1",
-   "onSurface": "#000000",
-   "primary": "#C22E52",
-   "onPrimary": "#BFB2A1",
-   "secondary": "#C22E52",
-   "tertiary": "#000000"
+   "background": "#BCB0A0",
+   "surface": "#BCB0A0",
+   "onSurface": "#241012",
+   "primary": "#241012",
+   "onPrimary": "#BCB0A0",
+   "secondary": "#241012",
+   "tertiary": "#241012"
   }
  },
  "type": {
@@ -77,9 +77,9 @@
   "style": "status"
  },
  "texture": {
-  "style": "dots",
+  "style": "grid",
   "alpha": 0.1,
-  "scaleDp": 8
+  "scaleDp": 6
  },
  "surfaces": {
   "cornerRadiusDp": 0,

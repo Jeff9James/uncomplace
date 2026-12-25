@@ -593,6 +593,13 @@ data class IconStyle(
         const val STYLE_THRESHOLD = "threshold"
 
         /**
+         * The artwork printed as a dithered bitmap: an ordered 4x4 screen turns the icon's own
+         * tones into dots of ink on the ground, which is how every object in the references is
+         * drawn. The mark stays readable and it stops being a flat shape.
+         */
+        const val STYLE_DITHER = "dither"
+
+        /**
          * The icon is a piece of the theme's glass: a refractive tile with a lit rim, sitting on
          * the wallpaper, with the app's own artwork inside it at the concentric radius. This is
          * not a picture in a rounded box, which is what every other style draws.
@@ -600,7 +607,7 @@ data class IconStyle(
         const val STYLE_GLASS = "glass"
         val STYLES = setOf(
             STYLE_PLAIN, STYLE_MONOCHROME, STYLE_DUOTONE, STYLE_OUTLINE, STYLE_PIXEL, STYLE_GLASS,
-            STYLE_THRESHOLD,
+            STYLE_THRESHOLD, STYLE_DITHER,
         )
         const val PLATE_NONE = "none"
         const val PLATE_SURFACE = "surface"

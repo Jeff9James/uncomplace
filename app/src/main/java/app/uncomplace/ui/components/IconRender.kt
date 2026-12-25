@@ -158,6 +158,12 @@ object IconRender {
                 }
             }
 
+            IconStyle.STYLE_DITHER -> {
+                val bit = dithered(src, sizePx, ink)
+                canvas.drawBitmap(bit, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+                bit.recycle()
+            }
+
             IconStyle.STYLE_THRESHOLD -> {
                 val bit = thresholded(src, sizePx, ink)
                 canvas.drawBitmap(bit, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
@@ -202,6 +208,51 @@ object IconRender {
             }
         }
         return out.asImageBitmap()
+    }
+
+    /**
+     * The artwork as a dither: each pixel is inked when its own tone beats the ordered screen's
+     * threshold for that cell, so a light mark prints as sparse dots and a heavy one as a dense
+     * field. The icon's alpha is the mask, so the shape is the app's own.
+     */
+    private fun dithered(source: Bitmap, sizePx: Int, ink: Color): Bitmap {
+        val scaled = if (source.width == sizePx && source.height == sizePx) {
+            source
+        } else {
+            Bitmap.createScaledBitmap(source, sizePx, sizePx, true)
+        }
+        val w = scaled.width
+        val h = scaled.height
+        val pixels = IntArray(w * h)
+        scaled.getPixels(pixels, 0, w, 0, 0, w, h)
+        val bayer = arrayOf(
+            intArrayOf(0, 8, 2, 10),
+            intArrayOf(12, 4, 14, 6),
+            intArrayOf(3, 11, 1, 9),
+            intArrayOf(15, 7, 13, 5),
+        )
+        val inkArgb = ink.toArgb()
+        val outPixels = IntArray(pixels.size)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val index = y * w + x
+                val pixel = pixels[index]
+                val alpha = (pixel ushr 24) and 0xFF
+                if (alpha < 40) continue
+                val r = (pixel shr 16) and 0xFF
+                val g = (pixel shr 8) and 0xFF
+                val b = pixel and 0xFF
+                val luma = (r * 299 + g * 587 + b * 114) / 1000
+                val threshold = (bayer[y % 4][x % 4] + 0.5f) * 255f / 16f
+                if (luma > threshold) {
+                    outPixels[index] = (alpha shl 24) or (inkArgb and 0x00FFFFFF)
+                }
+            }
+        }
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        out.setPixels(outPixels, 0, w, 0, 0, w, h)
+        if (scaled !== source) scaled.recycle()
+        return out
     }
 
     /**
