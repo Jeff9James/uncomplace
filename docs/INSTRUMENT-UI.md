@@ -83,3 +83,13 @@ through the real home screen. What they show, and what is still wrong:
 - Wrong: app names are missing under the icons.
 
 The next pass fixes those in that order, then takes the rest of the surfaces.
+
+### Why the clock is missing, found in the code
+
+`ui/HomeScreen.kt` draws `ThemeClock` in exactly one place: an item added only when
+`themeset.clock.placement == ClockStyle.PLACEMENT_BOTTOM`. There is no top-clock item at all, so
+every theme with a top clock (the instrument among them) draws no clock, no date and therefore no
+header. That is the whole reason the panel has no information in it. The header has to be built,
+not restored: one grid item at the top, spanning the full width, carrying the big pixel clock with
+dot separators, the date on the same baseline grid, the two-column readout block under it, a
+hairline rule closing it, ticks at its corners, and the bracket around the app-grid label.
