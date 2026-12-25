@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.ui.theme.PixelType
 import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSwitch
+import app.uncomplace.data.SettingsStore
 import app.uncomplace.flow.ClipboardHistory
 import app.uncomplace.flow.FlowAccessibilityService
 import app.uncomplace.flow.FlowRule
@@ -140,6 +141,15 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                         ControlSwitch(
                             checked = store.enabled,
                             onCheckedChange = { on ->
+                                // Turning Flow on is the moment the service is first needed, so
+                                // the disclosure is shown here if it has not been answered. The
+                                // switch does not move until the person has answered it.
+                                val answered = SettingsStore(context).accessibilityConsent !=
+                                    SettingsStore.CONSENT_UNASKED
+                                if (on && !answered) {
+                                    app.uncomplace.ui.AccessibilityDisclosureRequest.request()
+                                    return@ControlSwitch
+                                }
                                 store.updateEnabled(on)
                                 if (on && overlayGranted) {
                                     FlowOverlayService.start(context)

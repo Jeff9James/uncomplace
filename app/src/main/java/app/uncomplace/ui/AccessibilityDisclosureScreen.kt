@@ -41,6 +41,24 @@ import app.uncomplace.ui.theme.LocalThemeset
  * Everything below is written to be true of this app's code and nothing more: the service reads no
  * screen content, sends nothing anywhere, and the launcher works with it off.
  */
+/**
+ * A feature that is about to need the service asks for the disclosure here, so the ask happens on
+ * the first tap of that feature as well as on first launch. The root of the app watches [pending]
+ * and shows the screen; a feature never enables the service before the question is answered.
+ */
+object AccessibilityDisclosureRequest {
+    var pending by androidx.compose.runtime.mutableStateOf(false)
+        private set
+
+    fun request() {
+        pending = true
+    }
+
+    fun clear() {
+        pending = false
+    }
+}
+
 @Composable
 fun AccessibilityDisclosureScreen(
     onConsent: () -> Unit,
@@ -92,21 +110,36 @@ fun AccessibilityDisclosureScreen(
 
                 Band("WHAT IT CAN SEE") {
                     Text(
-                        "Which app came to the front, that text was selected (the moment a copy " +
-                            "probably happened, so the clipboard can be read once), and the size " +
-                            "and position of windows, which is how the edge handle knows where " +
-                            "the keyboard ends. It does not read what is on the screen: reading " +
-                            "window content is switched off in the service's own configuration.",
+                        "Which app came to the front. That text was selected in another app, " +
+                            "which is the moment a copy probably happened. The size and position " +
+                            "of windows, which is how the edge handle knows where the keyboard " +
+                            "ends. It does not read what is on the screen: reading window " +
+                            "content is switched off in the service's own configuration.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = ink,
                     )
                 }
 
-                Band("WHAT IT DOES WITH IT") {
+                Band("THE CLIPBOARD") {
                     Text(
-                        "It presses the three system buttons you ask it to press, it draws the " +
-                            "lock tab, the one handed handle and the filter's shade layer, and " +
-                            "it runs the actions you set up yourself. Rules are fixed scripts you " +
+                        "After a copy, the clipboard is read once and the text is kept in a " +
+                            "local history so you can paste it again later. That history stays " +
+                            "on this phone: it is not uploaded, shared or sent anywhere, and " +
+                            "there is no network call in this app. It is off by default. When it " +
+                            "is off nothing is read and nothing is stored; you can turn it on " +
+                            "and off, and clear it, on the Flow page in Settings.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ink,
+                    )
+                }
+
+                Band("WHAT IT DOES") {
+                    Text(
+                        "It presses Back, Home and Recents. It opens the shade, locks the " +
+                            "screen, takes a screenshot and scrolls, when you ask for one of " +
+                            "those. It draws over other apps: the edge handle, the lock screen " +
+                            "tab, the one handed handle and the screen filter's shade layer. It " +
+                            "runs the actions you set up yourself. Those are fixed steps you " +
                             "write: the service does not plan, decide or act on its own.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = ink,

@@ -125,6 +125,8 @@ class MainActivity : ComponentActivity() {
                 // The accessibility disclosure is a screen in normal use, not a note in settings:
                 // it is the first thing a fresh install shows, and it comes back from the Flow
                 // page whenever the person wants to read it again.
+                // A feature asking for the disclosure on its first tap opens the same screen.
+                val disclosureRequested = app.uncomplace.ui.AccessibilityDisclosureRequest.pending
                 var showDisclosure by remember {
                     mutableStateOf(
                         viewModel.settings.accessibilityConsent ==
@@ -133,6 +135,12 @@ class MainActivity : ComponentActivity() {
                 }
                 val accessibilityOn = remember(showDisclosure) {
                     app.uncomplace.permissions.Access.ACCESSIBILITY.isGranted(this@MainActivity)
+                }
+                androidx.compose.runtime.LaunchedEffect(disclosureRequested) {
+                    if (disclosureRequested) {
+                        app.uncomplace.ui.AccessibilityDisclosureRequest.clear()
+                        showDisclosure = true
+                    }
                 }
                 if (showDisclosure) {
                     app.uncomplace.ui.AccessibilityDisclosureScreen(

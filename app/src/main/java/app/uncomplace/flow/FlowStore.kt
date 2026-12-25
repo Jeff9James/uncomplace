@@ -225,7 +225,10 @@ class ClipboardHistory(context: Context) {
     var entries by mutableStateOf(read())
         private set
 
-    var enabled by mutableStateOf(prefs.getBoolean(KEY_ENABLED, true))
+    // Off until a person turns it on. Reading the clipboard off the back of an accessibility
+    // event is the pattern review looks at hardest, so the app does not do it by default; the
+    // switch that turns it on sits on the Flow page and the disclosure says what it then does.
+    var enabled by mutableStateOf(prefs.getBoolean(KEY_ENABLED, false))
         private set
 
     fun updateEnabled(value: Boolean) {
