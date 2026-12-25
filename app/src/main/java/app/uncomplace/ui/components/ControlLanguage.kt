@@ -943,16 +943,24 @@ fun ControlRow(
     headline: @Composable () -> Unit,
 ) {
     if (LocalPlainMaterial.current) {
-        androidx.compose.material3.ListItem(
-            modifier = modifier
-                .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-            overlineContent = overline,
-            headlineContent = headline,
-            supportingContent = supporting,
-            leadingContent = leading,
-            trailingContent = trailing,
-        )
+        androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxWidth()) {
+            androidx.compose.material3.ListItem(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+                overlineContent = overline,
+                headlineContent = headline,
+                supportingContent = supporting,
+                leadingContent = leading,
+                trailingContent = trailing,
+            )
+            // Every row closes on a hairline: a panel's rows are separated by rules, not by gaps
+            // and never by cards.
+            androidx.compose.material3.HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
+            )
+        }
         return
     }
     val control = if (supporting == null) Control.SETTINGS_HUB_ROW else Control.SETTINGS_ROW

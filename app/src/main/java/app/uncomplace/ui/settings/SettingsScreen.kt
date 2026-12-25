@@ -188,6 +188,20 @@ fun SettingsScreen(
             // The theme's ground, printed behind the page and edge to edge, so the launcher is not
             // showing under the last row.
             TextureLayer(texture = themeset.texture, color = ink)
+            // The instrument's status line, on every page of the app: what the page is on the
+            // left, what the app is on the right.
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = navBarBottom + 4.dp),
+                contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
+            ) {
+                app.uncomplace.ui.panel.InstrumentStatusLine(
+                    left = (page?.labelRes?.let { context.getString(it) } ?: context.getString(R.string.settings_title))
+                        .uppercase(),
+                    right = "UNCOMPLACE " + app.uncomplace.BuildInfo.VERSION_LABEL,
+                )
+            }
             Scaffold(
                 containerColor = Color.Transparent,
         // The insets are applied explicitly here for the same reason as on the home screen:

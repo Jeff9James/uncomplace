@@ -342,6 +342,39 @@ fun PanelStatusLine(readings: PanelReadings, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * The same status line on a surface that is not the home screen: a left cluster and a right
+ * cluster, dot separated, in the ink, with no ground of its own behind it.
+ */
+@Composable
+fun InstrumentStatusLine(
+    left: String,
+    right: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = left,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        Text(
+            text = right,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 12.dp),
+        )
+    }
+}
+
 /** The readouts block: battery, memory and storage, each a bar with its value beside it. */
 @Composable
 fun PanelReadoutBlock(readings: PanelReadings, modifier: Modifier = Modifier) {

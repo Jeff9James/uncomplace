@@ -1,9 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The row mark: two hairlines meeting at a point, square ends, no curve. A panel prints a direction
+  as a corner, not as a rounded arrow.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z" />
+        android:pathData="M9,4 L17,12 L9,20"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2"
+        android:strokeLineCap="butt" />
 </vector>
