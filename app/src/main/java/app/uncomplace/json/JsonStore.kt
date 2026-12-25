@@ -281,6 +281,7 @@ class JsonStore(context: Context) {
         const val PREFS = "uncomplace.json"
         const val KEY_ITEMS = "items"
         const val KEY_GRANTS = "grants"
+        const val KEY_CONFIRMED = "confirmations"
         const val KEY_APP_STATE = "appState"
         const val KEY_UNDO = "undo"
         const val KEY_UNDO_LABEL = "undoLabel"
