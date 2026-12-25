@@ -3,6 +3,7 @@ package app.uncomplace
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -46,7 +47,7 @@ class InstrumentProofTest {
         val frames = FrameStats()
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            SimulatedDevice {
+            Frame {
                 UncomplaceTheme {
                     CompositionLocalProvider(LocalReducedMotion provides true) {
                         HomeScreen(
@@ -78,6 +79,19 @@ class InstrumentProofTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-480dpi-notnight")
     fun homePaper() = home("home-paper")
+}
+
+/** The screen the phone draws into: the system bars as insets, nothing else around it. */
+@androidx.compose.runtime.Composable
+private fun Frame(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val status = with(density) { 24.dp.roundToPx() }
+    val nav = with(density) { 16.dp.roundToPx() }
+    val bars = androidx.compose.foundation.layout.WindowInsets(0, status, 0, nav)
+    androidx.compose.runtime.CompositionLocalProvider(
+        app.uncomplace.ui.LocalSystemBars provides bars,
+        app.uncomplace.ui.LocalSystemGestures provides bars,
+    ) { content() }
 }
 
 /** A phone's app list: forty marks on different grounds, which is what a launcher actually holds. */
