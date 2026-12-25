@@ -118,6 +118,10 @@ import app.uncomplace.ui.panel.PanelFooter
 import app.uncomplace.ui.panel.PanelHeader
 import app.uncomplace.ui.panel.PanelHeaderBlock
 import app.uncomplace.ui.panel.PanelBand
+import app.uncomplace.ui.panel.PanelBlock
+import app.uncomplace.ui.panel.PanelCodeBlock
+import app.uncomplace.ui.panel.SteppedChart
+import app.uncomplace.ui.panel.DitheredBars
 import app.uncomplace.ui.panel.PanelDotPlot
 import app.uncomplace.ui.panel.PanelGlyphRow
 import app.uncomplace.ui.panel.PanelSpectrum
@@ -520,12 +524,15 @@ fun HomeScreen(
                         }
                         // Band 2: what the phone is doing, drawn as squares and brackets.
                         item(key = "panel-glyphs", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelBand {
-                                PanelGlyphRow(
-                                    batteryPercent = readings.batteryPercent,
-                                    charging = readings.charging,
-                                    network = readings.network,
-                                )
+                            PanelBlock {
+                                Column {
+                                    PanelLabel("STATUS")
+                                    PanelGlyphRow(
+                                        batteryPercent = readings.batteryPercent,
+                                        charging = readings.charging,
+                                        network = readings.network,
+                                    )
+                                }
                             }
                         }
                         // Band 3: the dot plot, from real frame samples. An empty band does not
@@ -534,27 +541,46 @@ fun HomeScreen(
                         if (samples.isNotEmpty()) {
                             val ceiling = (samples.maxOrNull() ?: 16f).coerceAtLeast(16f)
                             item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
-                                PanelBand {
-                                    PanelDotPlot(samples = samples.map { (it / ceiling).coerceIn(0f, 1f) })
+                                PanelBlock {
+                                    Column {
+                                        PanelLabel("FRAME")
+                                        SteppedChart(
+                                            values = samples.map { (it / ceiling).coerceIn(0f, 1f) },
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
                             }
                         }
                         // Band 4: the tick spectrum, the same samples read as a shape.
                         if (samples.isNotEmpty()) {
                             item(key = "panel-spectrum", span = { GridItemSpan(maxLineSpan) }) {
-                                PanelBand {
-                                    PanelSpectrum(
-                                        values = samples.takeLast(24).map {
-                                            (it / (samples.maxOrNull() ?: 16f)).coerceIn(0f, 1f)
-                                        },
-                                    )
+                                PanelBlock {
+                                    Column {
+                                        PanelLabel("LOAD")
+                                        DitheredBars(
+                                            values = samples.takeLast(24).map {
+                                                (it / (samples.maxOrNull() ?: 16f)).coerceIn(0f, 1f)
+                                            },
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
                             }
                         }
                         // Band 5's label.
                         item(key = "panel-apps", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelBand {
-                                PanelLabel("APPS", Modifier.padding(start = 14.dp, bottom = 2.dp))
+                            PanelBlock {
+                                Column {
+                                    PanelLabel("APPS")
+                                    PanelCodeBlock(
+                                        numbers = listOfNotNull(
+                                            readings.memoryUsedBytes,
+                                            readings.storageUsedBytes,
+                                            readings.appCount.toLong(),
+                                        ),
+                                    )
+                                }
                             }
                         }
                     }

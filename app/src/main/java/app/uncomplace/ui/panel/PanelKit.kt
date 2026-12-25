@@ -469,6 +469,30 @@ fun PanelFooter(readings: PanelReadings, modifier: Modifier = Modifier) {
 }
 
 /**
+ * A code block: real readings printed the way the references print a payload, as groups of three
+ * digits separated by dots. Every group comes from a number the launcher actually knows, so the
+ * block is a reading rather than decoration.
+ */
+@Composable
+fun PanelCodeBlock(numbers: List<Long>, modifier: Modifier = Modifier, groupsPerLine: Int = 5) {
+    val digits = numbers.flatMap { value ->
+        value.toString().padStart(9, '0').chunked(3)
+    }
+    if (digits.isEmpty()) return
+    val lines = digits.chunked(groupsPerLine).map { it.joinToString(".") }
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)) {
+        lines.forEach { line ->
+            Text(
+                text = line,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
  * One band: its content, closed by a single hairline. Every band on the screen is wrapped in this,
  * which is what makes the screen read as a stack of bands rather than as a list of widgets.
  */
