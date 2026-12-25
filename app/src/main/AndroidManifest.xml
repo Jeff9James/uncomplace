@@ -66,6 +66,7 @@
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <!-- The capsule's torch action turns the camera LED on and off. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
     <!--
       The equalizer in the music card. RECORD_AUDIO is what a visualizer needs to read the phone's
       output mix; MODIFY_AUDIO_SETTINGS (a normal permission, granted at install) is what lets it
