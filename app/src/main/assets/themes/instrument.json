@@ -12,22 +12,22 @@
  },
  "palette": {
   "mode": "static",
-  "background": "#080808",
-  "surface": "#111110",
-  "onSurface": "#E8E3D3",
-  "primary": "#E2523B",
-  "onPrimary": "#080808",
-  "secondary": "#E2523B",
-  "tertiary": "#8FA88B",
+  "background": "#000000",
+  "surface": "#000000",
+  "onSurface": "#FFFFFF",
+  "primary": "#C22E52",
+  "onPrimary": "#000000",
+  "secondary": "#C22E52",
+  "tertiary": "#FFFFFF",
   "light": {
    "mode": "static",
-   "background": "#DCD5C1",
-   "surface": "#D3CCB6",
-   "onSurface": "#141410",
-   "primary": "#B03A22",
-   "onPrimary": "#DCD5C1",
-   "secondary": "#B03A22",
-   "tertiary": "#4A5F45"
+   "background": "#BFB2A1",
+   "surface": "#BFB2A1",
+   "onSurface": "#000000",
+   "primary": "#C22E52",
+   "onPrimary": "#BFB2A1",
+   "secondary": "#C22E52",
+   "tertiary": "#000000"
   }
  },
  "type": {
@@ -52,13 +52,13 @@
  },
  "grid": {
   "columns": 4,
-  "iconSizeDp": 52,
-  "labelLines": 2,
+  "iconSizeDp": 48,
+  "labelLines": 1,
   "tileCornerRadiusDp": 0,
-  "columnSpacingDp": 8,
-  "rowSpacingDp": 16,
+  "columnSpacingDp": 10,
+  "rowSpacingDp": 14,
   "edgePaddingDp": 14,
-  "labelGapDp": 8
+  "labelGapDp": 6
  },
  "clock": {
   "style": "panel",
@@ -67,6 +67,7 @@
   "rule": true
  },
  "label": {
+  "show": true,
   "shadow": false,
   "plate": "none",
   "align": "center"
@@ -76,7 +77,7 @@
  },
  "texture": {
   "style": "dots",
-  "alpha": 0.09,
+  "alpha": 0.1,
   "scaleDp": 8
  },
  "surfaces": {

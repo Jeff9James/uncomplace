@@ -1,6 +1,7 @@
 package app.uncomplace.ui.panel
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +38,7 @@ import kotlin.math.roundToInt
 
 /** The ink a panel's hairlines are drawn in. */
 private val hairline: Color
-    @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+    @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
 
 /** The ink of a block that is not filled. */
 private val faintInk: Color
@@ -78,6 +79,48 @@ fun PanelBlock(
         }
         Box(modifier = Modifier.padding(contentPadding)) {
             content()
+        }
+    }
+}
+
+/**
+ * The panel's header: the clock at display size, the date on the same baseline grid under it, and
+ * the readouts under that, all inside one corner-ticked frame with a hairline closing the clock off
+ * from the readings.
+ *
+ * This is the block that makes the screen an instrument. The clock is the biggest thing on the
+ * screen on purpose; the date is small and tracked, because a reading is only read once.
+ */
+@Composable
+fun PanelHeaderBlock(
+    time: String,
+    date: String,
+    readings: PanelReadings,
+    modifier: Modifier = Modifier,
+) {
+    PanelBlock(modifier = modifier.padding(top = 4.dp), contentPadding = 12.dp) {
+        Column {
+            Text(
+                text = time,
+                style = MaterialTheme.typography.displayLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = date.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
+                    .height(1.dp)
+                    .background(hairline),
+            )
+            PanelReadoutBlock(readings)
         }
     }
 }

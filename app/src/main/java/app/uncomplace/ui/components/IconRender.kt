@@ -242,6 +242,21 @@ object IconRender {
         val isGlyph = opaque * 100 < pixels.size * 60
         val midpoint = (minLuma + maxLuma) / 2
 
+        // The mark is the minority tone: an icon that is a dark plate with a light glyph would
+        // otherwise threshold into one solid block of ink, which is a plate, not a mark.
+        var above = 0
+        var below = 0
+        if (!isGlyph) {
+            for (pixel in pixels) {
+                if (((pixel ushr 24) and 0xFF) < 40) continue
+                val r = (pixel shr 16) and 0xFF
+                val g = (pixel shr 8) and 0xFF
+                val b = pixel and 0xFF
+                if (((r * 299 + g * 587 + b * 114) / 1000) >= midpoint) above++ else below++
+            }
+        }
+        val paintAbove = !isGlyph && above <= below
+
         val outPixels = IntArray(pixels.size)
         for (index in pixels.indices) {
             val pixel = pixels[index]
@@ -253,7 +268,7 @@ object IconRender {
                 val r = (pixel shr 16) and 0xFF
                 val g = (pixel shr 8) and 0xFF
                 val b = pixel and 0xFF
-                ((r * 299 + g * 587 + b * 114) / 1000) >= midpoint
+                (((r * 299 + g * 587 + b * 114) / 1000) >= midpoint) == paintAbove
             }
             if (keep) {
                 outPixels[index] = (alpha * inkAlpha / 255 shl 24) or (inkArgb and 0x00FFFFFF)

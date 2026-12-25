@@ -8,6 +8,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -60,11 +64,32 @@ fun SettingsRing(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_settings_cog),
-            contentDescription = null,
-            tint = foreground.copy(alpha = alpha),
-            modifier = Modifier.size(24.dp),
-        )
+        // Drawn, not an icon font: a three by three field of small squares with the middle one
+        // filled, which is the mark a panel would print rather than a Material glyph.
+        Canvas(modifier = Modifier.size(20.dp)) {
+            val cell = size.minDimension / 3f
+            val gap = cell * 0.28f
+            val side = cell - gap
+            for (row in 0 until 3) {
+                for (col in 0 until 3) {
+                    val left = col * cell + gap / 2f
+                    val top = row * cell + gap / 2f
+                    if (row == 1 && col == 1) {
+                        drawRect(
+                            color = foreground.copy(alpha = alpha),
+                            topLeft = Offset(left, top),
+                            size = Size(side, side),
+                        )
+                    } else {
+                        drawRect(
+                            color = foreground.copy(alpha = alpha),
+                            topLeft = Offset(left, top),
+                            size = Size(side, side),
+                            style = Stroke(width = 1.5f),
+                        )
+                    }
+                }
+            }
+        }
     }
 }

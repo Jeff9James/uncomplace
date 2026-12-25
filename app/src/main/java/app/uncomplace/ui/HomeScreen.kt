@@ -116,6 +116,7 @@ import app.uncomplace.ui.components.LATTICE_ALPHA
 import app.uncomplace.ui.components.LATTICE_SPACING
 import app.uncomplace.ui.panel.PanelFooter
 import app.uncomplace.ui.panel.PanelHeader
+import app.uncomplace.ui.panel.PanelHeaderBlock
 import app.uncomplace.ui.panel.PanelLabel
 import app.uncomplace.ui.panel.PanelPlotBlock
 import app.uncomplace.ui.panel.PanelReadoutBlock
@@ -258,7 +259,7 @@ fun HomeScreen(
     } else {
         overlay.gridColumns
             ?: if (settings.gridColumns == SettingsStore.COLUMNS_AUTO) {
-                autoColumns
+                if (themeset.grid.columns in 3..6) themeset.grid.columns else autoColumns
             } else {
                 settings.gridColumns
             }
@@ -492,10 +493,17 @@ fun HomeScreen(
                             )
                         }
                     }
-                    if (panel) {
-                        item(key = "panel-status", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelStatusLine(readings)
+                    if (panel && themeset.clock.placement != ClockStyle.PLACEMENT_BOTTOM) {
+                        item(key = "panel-header", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelHeaderBlock(
+                                time = timeText,
+                                date = dateText,
+                                readings = readings,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
                         }
+                    }
+                    if (panel) {
                         // A block with nothing to show is not added at all: an empty item still
                         // costs the grid its row spacing, which is what left a gap under the
                         // status line when there were no readings yet.
@@ -619,6 +627,18 @@ fun HomeScreen(
             }
         }
 
+        // The instrument status line: pinned to the foot of the screen above the gesture bar, a left
+        // cluster and a right cluster, dot separated. It has no ground of its own and nothing behind it,
+        // so it is not the footer band he had removed.
+        if (panel && !showSettings) {
+            PanelStatusLine(
+                readings = readings,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = navBarBottom + 4.dp),
+            )
+        }
+        
         BackHandler(enabled = showSettings) { showSettings = false }
 
         AnimatedVisibility(
