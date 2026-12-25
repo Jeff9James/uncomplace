@@ -77,7 +77,7 @@
   "style": "status"
  },
  "texture": {
-  "style": "grid",
+  "style": "speckle",
   "alpha": 0.1,
   "scaleDp": 6
  },

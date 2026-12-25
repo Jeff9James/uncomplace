@@ -903,7 +903,15 @@ data class TextureStyle(
         const val STYLE_GRID = "grid"
         const val STYLE_SCANLINES = "scanlines"
         const val STYLE_CHECKER = "checker"
-        val STYLES = setOf(STYLE_NONE, STYLE_DOTS, STYLE_GRID, STYLE_SCANLINES, STYLE_CHECKER)
+
+        /**
+         * The paper's own grain: a deterministic speckle, denser than the dot screen and uneven,
+         * which is what the references' paper carries under everything it prints.
+         */
+        const val STYLE_SPECKLE = "speckle"
+        val STYLES = setOf(
+            STYLE_NONE, STYLE_DOTS, STYLE_GRID, STYLE_SCANLINES, STYLE_CHECKER, STYLE_SPECKLE,
+        )
     }
 }
 

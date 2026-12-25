@@ -36,7 +36,34 @@ fun TextureLayer(
             TextureStyle.STYLE_GRID -> grid(ink, step)
             TextureStyle.STYLE_SCANLINES -> scanlines(ink, step)
             TextureStyle.STYLE_CHECKER -> checker(ink, step)
+            TextureStyle.STYLE_SPECKLE -> speckle(ink, step)
         }
+    }
+}
+
+/**
+ * Grain: one pixel per cell, inked on a fixed pseudo-random pattern, so the ground reads as paper
+ * rather than as a flat fill. The pattern is a pure function of the cell's position, so it never
+ * shimmers between frames and never costs an image.
+ */
+private fun DrawScope.speckle(ink: Color, step: Float) {
+    val cell = (step / 3f).coerceAtLeast(1.5f)
+    var y = 0f
+    var row = 0
+    while (y < size.height) {
+        var x = 0f
+        var column = 0
+        while (x < size.width) {
+            // A cheap deterministic hash: no allocation, no state, same picture every frame.
+            val hash = (column * 73856093) xor (row * 19349663)
+            if ((hash and 0x7) == 0) {
+                drawRect(color = ink, topLeft = Offset(x, y), size = Size(cell, cell))
+            }
+            x += cell
+            column++
+        }
+        y += cell
+        row++
     }
 }
 
@@ -138,6 +165,25 @@ fun groundBackdrop(
                         column++
                     }
                     y += step
+                    row++
+                }
+            }
+            TextureStyle.STYLE_SPECKLE -> {
+                val cell = (step / 3f).coerceAtLeast(1.5f)
+                var row = 0
+                var y = 0f
+                while (y < h) {
+                    var column = 0
+                    var x = 0f
+                    while (x < w) {
+                        val hash = (column * 73856093) xor (row * 19349663)
+                        if ((hash and 0x7) == 0) {
+                            canvas.drawRect(x, y, x + cell, y + cell, paint)
+                        }
+                        x += cell
+                        column++
+                    }
+                    y += cell
                     row++
                 }
             }
