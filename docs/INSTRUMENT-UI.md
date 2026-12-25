@@ -93,3 +93,33 @@ header. That is the whole reason the panel has no information in it. The header 
 not restored: one grid item at the top, spanning the full width, carrying the big pixel clock with
 dot separators, the date on the same baseline grid, the two-column readout block under it, a
 hairline rule closing it, ticks at its corners, and the bracket around the app-grid label.
+
+## The real reference, measured (26 Dec)
+
+The pin he sent (`pin.it/5Jy3NZe2i`, the LayTheDesigner / NewForm carousel) is the target, and it
+replaces the earlier black-and-white reading of it. Four slides are in the workspace as
+`pin-1090785972288274554-slide-0{1..4}-poster-*.jpg`.
+
+**Palette, four values and no accent.** Paper ground `#BCB0A0`, ink on paper `#241012`. Oxblood
+ground `#241012`, ink on oxblood `#D8D2C6`. There is no accent colour anywhere: a screen is two
+tones. No pure black and no pure white.
+
+**Dithering is half the design.** Objects, icons and charts are printed as dots, not filled flat.
+The renderer is `ui/panel/Dither.kt`: an ordered Bayer screen at 2x2 and 4x4 (`DitherField`), a
+halftone dot screen (`HalftoneField`), a crosshatch (`CrosshatchField`), a stepped pixel chart
+(`SteppedChart`), thick dithered bars (`DitheredBars`), a dithered object whose core density is a
+reading (`DitherObject`), and a segment meter (`SegmentMeter`). Icons print through the ordered
+screen too: the icon style is `dither`.
+
+**Marks and type.** Monospace, all caps, small. `//` is the separator everywhere. Blocks are framed
+by L-shaped corner brackets, never a full box. Data appears as long dotted digit strings and as
+three-letter code groups. Charts are stepped lines, thick dithered bars, and segment meters with the
+percentage at the right.
+
+**Structure.** Four to six blocks per screen, separated by hairlines and brackets, with a small
+label strip at the top and a footer line. A block that would be empty does not ship.
+
+The home screen's blocks, in order: `CORE //` (dithered object, density = battery), `STATUS //`
+(bracketed glyph strip), `FRAME //` (stepped chart of frame times), `LOAD //` (dithered bars), a
+code block of real readings, the numbered five-column app grid, the two-column readout table, and
+the footer. Everything below the header is drawn from a reading the launcher actually has.
