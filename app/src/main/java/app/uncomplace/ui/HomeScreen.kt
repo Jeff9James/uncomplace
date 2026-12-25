@@ -117,6 +117,7 @@ import app.uncomplace.ui.components.LATTICE_SPACING
 import app.uncomplace.ui.panel.PanelFooter
 import app.uncomplace.ui.panel.PanelHeader
 import app.uncomplace.ui.panel.PanelHeaderBlock
+import app.uncomplace.ui.panel.PanelBand
 import app.uncomplace.ui.panel.PanelDotPlot
 import app.uncomplace.ui.panel.PanelGlyphRow
 import app.uncomplace.ui.panel.PanelSpectrum
@@ -519,11 +520,13 @@ fun HomeScreen(
                         }
                         // Band 2: what the phone is doing, drawn as squares and brackets.
                         item(key = "panel-glyphs", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelGlyphRow(
-                                batteryPercent = readings.batteryPercent,
-                                charging = readings.charging,
-                                network = readings.network,
-                            )
+                            PanelBand {
+                                PanelGlyphRow(
+                                    batteryPercent = readings.batteryPercent,
+                                    charging = readings.charging,
+                                    network = readings.network,
+                                )
+                            }
                         }
                         // Band 3: the dot plot, from real frame samples. An empty band does not
                         // ship, so it is only here when there are samples to draw.
@@ -531,22 +534,28 @@ fun HomeScreen(
                         if (samples.isNotEmpty()) {
                             val ceiling = (samples.maxOrNull() ?: 16f).coerceAtLeast(16f)
                             item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
-                                PanelDotPlot(samples = samples.map { (it / ceiling).coerceIn(0f, 1f) })
+                                PanelBand {
+                                    PanelDotPlot(samples = samples.map { (it / ceiling).coerceIn(0f, 1f) })
+                                }
                             }
                         }
                         // Band 4: the tick spectrum, the same samples read as a shape.
                         if (samples.isNotEmpty()) {
                             item(key = "panel-spectrum", span = { GridItemSpan(maxLineSpan) }) {
-                                PanelSpectrum(
-                                    values = samples.takeLast(24).map {
-                                        (it / (samples.maxOrNull() ?: 16f)).coerceIn(0f, 1f)
-                                    },
-                                )
+                                PanelBand {
+                                    PanelSpectrum(
+                                        values = samples.takeLast(24).map {
+                                            (it / (samples.maxOrNull() ?: 16f)).coerceIn(0f, 1f)
+                                        },
+                                    )
+                                }
                             }
                         }
                         // Band 5's label.
                         item(key = "panel-apps", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelLabel("APPS", Modifier.padding(start = 14.dp, bottom = 2.dp))
+                            PanelBand {
+                                PanelLabel("APPS", Modifier.padding(start = 14.dp, bottom = 2.dp))
+                            }
                         }
                     }
                     if (state.isLoading) {

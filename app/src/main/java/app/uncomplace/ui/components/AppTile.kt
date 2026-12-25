@@ -292,6 +292,16 @@ fun AppTile(
             // clipped by its own cell stops being the mask's shape (a 58dp icon in a 53dp cell
             // draws as an oval), so the cell's width is the ceiling.
             AppIcon(app = app, side = minOf(iconSizeDp.dp, maxWidth), selected = selected)
+            // A panel numbers its cells, so a reading can be called out by position.
+            if (index >= 0) {
+                Text(
+                    text = (index + 1).toString().padStart(2, '0'),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 6.sp),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopStart),
+                )
+            }
         }
         if (!themeset.label.show) return@Column
         Spacer(Modifier.height(themeset.grid.labelGapDp.dp))

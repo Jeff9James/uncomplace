@@ -58,7 +58,8 @@
   "columnSpacingDp": 4,
   "rowSpacingDp": 10,
   "edgePaddingDp": 12,
-  "labelGapDp": 3
+  "labelGapDp": 3,
+  "listIndex": true
  },
  "clock": {
   "style": "panel",

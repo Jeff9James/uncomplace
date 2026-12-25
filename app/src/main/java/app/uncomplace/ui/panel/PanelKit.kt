@@ -474,6 +474,24 @@ fun PanelFooter(readings: PanelReadings, modifier: Modifier = Modifier) {
 }
 
 /**
+ * One band: its content, closed by a single hairline. Every band on the screen is wrapped in this,
+ * which is what makes the screen read as a stack of bands rather than as a list of widgets.
+ */
+@Composable
+fun PanelBand(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        content()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 3.dp)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
+        )
+    }
+}
+
+/**
  * The status glyph row: small squares and brackets that state what the phone is doing, drawn
  * rather than iconed. Battery as a segmented bar inside brackets, then a square per live state.
  */

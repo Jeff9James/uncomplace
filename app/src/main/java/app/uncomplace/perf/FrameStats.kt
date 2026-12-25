@@ -35,6 +35,14 @@ class FrameStats {
     var recentFrameMs: List<Double> by mutableStateOf(emptyList())
         private set
 
+    /**
+     * Samples for a preview or a test, which have no Choreographer to measure. The panel draws the
+     * same bands from them that it draws from real frames, so the proof shows the real thing.
+     */
+    fun seedSamples(samples: List<Double>) {
+        recentFrameMs = samples
+    }
+
     private val window = LongArray(WINDOW)
     private var windowCount = 0
     private var windowIndex = 0
