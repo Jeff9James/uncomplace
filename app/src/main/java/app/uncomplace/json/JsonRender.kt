@@ -125,14 +125,14 @@ fun JsonContent(
         }
 
         is UiNode.Preview -> {
-            var surface by androidx.compose.runtime.remember {
+            val surface = androidx.compose.runtime.remember {
                 androidx.compose.runtime.mutableStateOf<android.view.TextureView?>(null)
             }
             val context = LocalContext.current
             val live = LiveOps.active?.verb == "camera.preview"
             androidx.compose.ui.viewinterop.AndroidView(
                 factory = { ctx ->
-                    android.view.TextureView(ctx).also { view -> surface = view }
+                    android.view.TextureView(ctx).also { view -> surface.value = view }
                 },
                 modifier = modifier
                     .fillMaxWidth()
@@ -142,7 +142,7 @@ fun JsonContent(
                         if (live) {
                             LiveOps.stop()
                         } else {
-                            surface?.let { view -> LiveOps.preview(context, view) }
+                            surface.value?.let { view -> LiveOps.preview(context, view) }
                         }
                     },
             )
