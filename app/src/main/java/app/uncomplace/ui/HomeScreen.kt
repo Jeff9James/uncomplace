@@ -122,6 +122,7 @@ import app.uncomplace.ui.panel.PanelBlock
 import app.uncomplace.ui.panel.PanelCodeBlock
 import app.uncomplace.ui.panel.SteppedChart
 import app.uncomplace.ui.panel.DitheredBars
+import app.uncomplace.ui.panel.DitherObject
 import app.uncomplace.ui.panel.PanelDotPlot
 import app.uncomplace.ui.panel.PanelGlyphRow
 import app.uncomplace.ui.panel.PanelSpectrum
@@ -526,6 +527,18 @@ fun HomeScreen(
                         }
                         // Band 2: what the phone is doing, drawn as squares and brackets.
                         item(key = "panel-glyphs", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelBlock {
+                                Column {
+                                    PanelLabel("CORE")
+                                    DitherObject(
+                                        level = (readings.batteryPercent ?: 0) / 100f,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                                    )
+                                }
+                            }
+                        }
+                        item(key = "panel-status-block", span = { GridItemSpan(maxLineSpan) }) {
                             PanelBlock {
                                 Column {
                                     PanelLabel("STATUS")

@@ -215,3 +215,39 @@ fun SegmentMeter(
         }
     }
 }
+
+/**
+ * A dithered object: a ring and a core printed as a dither, the way the references draw every
+ * object on the panel. The density of the core is a real level, so the object is a reading.
+ */
+@Composable
+fun DitherObject(
+    level: Float,
+    modifier: Modifier = Modifier,
+    color: Color,
+    cell: Dp = 2.dp,
+) {
+    Canvas(modifier = modifier) {
+        val step = cell.toPx()
+        val centre = Offset(size.width / 2f, size.height / 2f)
+        val radius = minOf(size.width, size.height) / 2f - step
+        val inner = radius * 0.45f
+        val columns = (size.width / step).toInt()
+        val rows = (size.height / step).toInt()
+        for (y in 0 until rows) {
+            for (x in 0 until columns) {
+                val px = x * step + step / 2f
+                val py = y * step + step / 2f
+                val distance = kotlin.math.hypot(px - centre.x, py - centre.y)
+                if (distance > radius) continue
+                // The ring is solid, the core is dithered at the level: a filled object reads as a
+                // printed shape rather than as a flat disc.
+                val inRing = distance > inner
+                val threshold = if (inRing) 0.15f else level
+                if (threshold > bayer(x, y, 4)) {
+                    drawRect(color = color, topLeft = Offset(x * step, y * step), size = Size(step, step))
+                }
+            }
+        }
+    }
+}

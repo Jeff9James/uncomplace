@@ -527,8 +527,11 @@ private const val PLATE_BLUR_DP = 4f
 /** The size every app's name is set at on the grid. One size, whatever the name is. */
 private const val GRID_LABEL_SP = 12f
 
-/** The smallest a label is allowed to shrink to before it is cut with an ellipsis. */
-private const val MIN_LABEL_SP = 8f
+/**
+ * The smallest a label is allowed to shrink to before it is cut. A panel's names are small to
+ * begin with, so the floor is low: a name that fits at six is better than a name cut at eight.
+ */
+private const val MIN_LABEL_SP = 6f
 
 /** How much the label shrinks per attempt while it is being fitted to its cell. */
 private const val LABEL_STEP_SP = 0.5f
