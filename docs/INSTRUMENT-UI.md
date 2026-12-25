@@ -64,3 +64,22 @@ looked at.
 - 1080x2400 renders of every surface in the list, dark and paper, one image per surface.
 - The home screen side by side with the references.
 - A release ships when the surfaces hold together, reported with the version and the render paths.
+
+## Where it stands (25 Dec, first proof renders)
+
+The proof renders are `docs/screenshots/proof-home-dark.png` and `proof-home-paper.png`, 1080x2400,
+through the real home screen. What they show, and what is still wrong:
+
+- Working: both grounds, black and paper, with the ink swapping correctly; the dot grid; the
+  threshold icon path, which draws the app's mark in the ink on either ground.
+- Wrong: the panel chrome does not draw. No clock, no date, no two-column readouts, no frame-time
+  plot, no status line content, no bracket frame. The same absence is in `home-panel-dark.png`, so
+  it is the home screen's panel path, not the proof test.
+- Wrong: an icon whose artwork is a dark ground thresholds into a solid ink block. The rule needs
+  to paint the minority tone (the mark) rather than the ground: whichever side of the midpoint
+  covers less area is the ink.
+- Wrong: the tiles are rounded and there are three columns where the theme asks for four squares.
+- Wrong: the settings mark in the top right is a Material icon font glyph, which is banned.
+- Wrong: app names are missing under the icons.
+
+The next pass fixes those in that order, then takes the rest of the surfaces.
