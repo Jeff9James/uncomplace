@@ -598,11 +598,12 @@ private fun openOverlayGrant(context: Context) {
 
 @Composable
 private fun Header(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp),
+    // The island's sections open the way every band in the app opens: a bracketed strip with the
+    // label in the panel's voice, closed by a hairline.
+    PanelSectionStrip(
+        label = text,
+        strong = true,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
     )
 }
 
