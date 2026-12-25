@@ -123,6 +123,9 @@ import app.uncomplace.ui.panel.PanelCodeBlock
 import app.uncomplace.ui.panel.SteppedChart
 import app.uncomplace.ui.panel.DitheredBars
 import app.uncomplace.ui.panel.DitherObject
+import app.uncomplace.ui.panel.HalftoneField
+import app.uncomplace.ui.panel.CrosshatchField
+import app.uncomplace.ui.panel.PanelMeters
 import app.uncomplace.ui.panel.PanelDotPlot
 import app.uncomplace.ui.panel.PanelGlyphRow
 import app.uncomplace.ui.panel.PanelSpectrum
@@ -533,7 +536,7 @@ fun HomeScreen(
                                     DitherObject(
                                         level = (readings.batteryPercent ?: 0) / 100f,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.fillMaxWidth().height(92.dp),
+                                        modifier = Modifier.fillMaxWidth().height(74.dp),
                                     )
                                 }
                             }
@@ -578,6 +581,47 @@ fun HomeScreen(
                                                 (it / (samples.maxOrNull() ?: 16f)).coerceIn(0f, 1f)
                                             },
                                             color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        // The meter table: three readings with their meters and percentages.
+                        item(key = "panel-meters", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelBlock {
+                                Column {
+                                    PanelLabel("SEGMENT")
+                                    PanelMeters(
+                                        rows = listOfNotNull(
+                                            readings.batteryPercent?.let {
+                                                Triple("BATT", it / 100f, "$it%")
+                                            },
+                                            readings.memoryFraction?.let {
+                                                Triple("MEM", it, percent(it).orEmpty())
+                                            },
+                                            readings.storageFraction?.let {
+                                                Triple("STORE", it, percent(it).orEmpty())
+                                            },
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        // The field: a halftone whose density is the storage in use, ruled by a
+                        // crosshatch. A dithered object with a reading behind it.
+                        item(key = "panel-field", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelBlock {
+                                Column {
+                                    PanelLabel("FIELD")
+                                    Box(modifier = Modifier.fillMaxWidth().height(46.dp)) {
+                                        HalftoneField(
+                                            level = readings.storageFraction ?: 0f,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                        CrosshatchField(
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                                            modifier = Modifier.fillMaxSize(),
                                         )
                                     }
                                 }

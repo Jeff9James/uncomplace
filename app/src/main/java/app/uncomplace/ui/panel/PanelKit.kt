@@ -469,6 +469,51 @@ fun PanelFooter(readings: PanelReadings, modifier: Modifier = Modifier) {
 }
 
 /**
+ * A segment-meter block: one row per reading, label left, a meter across the middle, the value at
+ * the right. This is the reference's `STRESS / OFFSET / ANCHOR / MEMORY` table, and every row is a
+ * reading the launcher has.
+ */
+@Composable
+fun PanelMeters(
+    rows: List<Triple<String, Float, String>>,
+    modifier: Modifier = Modifier,
+) {
+    if (rows.isEmpty()) return
+    val ink = MaterialTheme.colorScheme.onSurface
+    val faint = ink.copy(alpha = 0.18f)
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp)) {
+        rows.forEach { (label, fraction, value) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ink,
+                    maxLines = 1,
+                    modifier = Modifier.width(64.dp),
+                )
+                SegmentMeter(
+                    fraction = fraction,
+                    color = ink,
+                    faint = faint,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ink,
+                    maxLines = 1,
+                    modifier = Modifier.width(40.dp),
+                    textAlign = TextAlign.End,
+                )
+            }
+        }
+    }
+}
+
+/**
  * A code block: real readings printed the way the references print a payload, as groups of three
  * digits separated by dots. Every group comes from a number the launcher actually knows, so the
  * block is a reading rather than decoration.
