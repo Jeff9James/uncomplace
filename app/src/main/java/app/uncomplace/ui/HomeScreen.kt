@@ -533,7 +533,7 @@ fun HomeScreen(
                                     DitherObject(
                                         level = (readings.batteryPercent ?: 0) / 100f,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                                        modifier = Modifier.fillMaxWidth().height(92.dp),
                                     )
                                 }
                             }
