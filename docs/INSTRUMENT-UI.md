@@ -43,8 +43,14 @@ gate, permission sheet, dialogs, toasts, empty states.
 
 ## App icons
 
-Monochrome, dithered or thresholded, square in the grid. His call, 25 Dec: it overrides the earlier
-rounded-icon rule, because the references have no rounded tiles.
+Monochrome, square in the grid. His call, 25 Dec: it overrides the earlier rounded-icon rule,
+because the references have no rounded tiles.
+
+Threshold, not dither. Dither turns to mush at 48dp. Threshold each icon at its own luminance
+midpoint, so a light icon does not vanish, and keep one alpha mask, so a white glyph on a dark icon
+still reads on both grounds. A photographic icon may keep a light ordered dither, and only if
+threshold destroys it. Proof before either ships: eight real icons rendered both ways at 48dp,
+looked at.
 
 ## How it is built
 
