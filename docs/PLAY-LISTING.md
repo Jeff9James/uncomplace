@@ -175,8 +175,13 @@ release page.
   controlled substances, no gambling, no user-generated content or social features, no ads, no
   in-app purchases, no data sharing. Expect "Everyone" / PEGI 3. Nothing in the app needs a higher
   band.
-- **Data safety:** the answers above, unchanged by the JSON capability work, because nothing leaves
-  the phone through us.
+- **Data safety:** the app's only outbound traffic is two things, and both need declaring.
+  (a) The capsule's network-speed readout downloads a test payload from `speed.cloudflare.com`; it
+  sends nothing about the user. (b) The JSON `post` verb sends whatever the user's own JSON app
+  tells it to, to the URL the user typed, after a first-use confirm that shows that URL. Declare
+  "app activity, user-provided content" as transmitted, not stored by us and not shared with third
+  parties by us, encrypted in transit when the destination is https. Nothing else leaves the phone:
+  contacts, calendar, messages, location, camera and audio are read and acted on locally only.
 - **Declarations the console will ask for, because of what the app does:** accessibility service use
   (the capsule, the ring and the filter draw through it), display over other apps, usage access,
   notification access, and the recording permission. Each needs the disclosure text the console
