@@ -475,8 +475,12 @@ fun PanelFooter(readings: PanelReadings, modifier: Modifier = Modifier) {
  */
 @Composable
 fun PanelCodeBlock(numbers: List<Long>, modifier: Modifier = Modifier, groupsPerLine: Int = 5) {
+    // Groups of three from the right, the way the references print a payload: 3400 reads 3.400,
+    // and nothing is padded with zeros that the reading does not have.
     val digits = numbers.flatMap { value ->
-        value.toString().padStart(9, '0').chunked(3)
+        val text = value.toString()
+        val padded = if (text.length % 3 == 0) text else "0".repeat(3 - text.length % 3) + text
+        padded.chunked(3)
     }
     if (digits.isEmpty()) return
     val lines = digits.chunked(groupsPerLine).map { it.joinToString(".") }

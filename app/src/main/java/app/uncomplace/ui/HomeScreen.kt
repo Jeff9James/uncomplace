@@ -414,7 +414,9 @@ fun HomeScreen(
                         // clears only the system's own bar. Bottom content padding would move where
                         // the scroll ends, not where the viewport ends; padding the viewport is what
                         // lets the last row sit in the space the band used to take.
-                        .padding(bottom = navBarBottom)
+                        // The pinned bands are drawn over the bottom of the screen, so the grid's
+                        // own viewport ends above them rather than scrolling under them.
+                        .padding(bottom = navBarBottom + if (panel) 96.dp else 0.dp)
                         .graphicsLayer { alpha = contentAlpha.value }
                         // Empty space: a long press brings hidden widgets back, or offers the
                         // picker when they are already showing.
