@@ -53,6 +53,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.panel.PanelSectionStrip
 import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.ThemeBlock
@@ -128,6 +129,7 @@ fun ThemePickerScreen(
                 bottom = barsPadding.calculateBottomPadding() + 24.dp,
             ),
         ) {
+            item { Strip("Current") }
             item {
                 ControlRow(
                     supporting = {
@@ -143,6 +145,7 @@ fun ThemePickerScreen(
                     )
                 }
             }
+            item { Strip("Theme JSON") }
             item {
                 // Three actions on one line broke "Schema" into "Sche / ma" on a 360dp
                 // screen: a word never breaks in this app, so the row scrolls instead and every
@@ -184,7 +187,7 @@ fun ThemePickerScreen(
                     }
                 }
             }
-            item { HorizontalDivider() }
+            item { Strip("Themes") }
             items(store.all(), key = { it.id }) { theme ->
                 val applied = theme.id == store.current.id
                 ControlRow(
@@ -488,3 +491,13 @@ private fun signatureOf(theme: Themeset, builtInIds: Set<String>): String {
 /** A theme row's preview: tall enough to show two rows of icons at any theme's density. */
 private const val PREVIEW_WIDTH_DP = 78
 private const val PREVIEW_HEIGHT_DP = 104
+
+/** The strip a picker's bands open with: the panel's own label, bracketed. */
+@Composable
+private fun Strip(label: String) {
+    PanelSectionStrip(
+        label = label,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+        strong = true,
+    )
+}

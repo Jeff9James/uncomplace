@@ -77,6 +77,7 @@ fun AccessibilityDisclosureScreen(
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .testTag("disclosure_body")
                     .verticalScroll(rememberScrollState())
                     // The status line is drawn over the bottom of the page, so the last lines of
                     // the disclosure have to be able to scroll clear of it.
@@ -173,45 +174,47 @@ fun AccessibilityDisclosureScreen(
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = onConsent,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp)
-                        .testTag("disclosure_consent"),
-                ) {
-                    Text(
-                        text = "I AGREE - TURN FLOW ON",
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                Spacer(Modifier.height(8.dp))
+            }
+            // The two answers are pinned under the text rather than sitting at the end of it: a
+            // disclosure whose consent button is below the fold is a disclosure a reviewer has to
+            // hunt for, and the footer can never cover either button.
+            Button(
+                onClick = onConsent,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp)
+                    .testTag("disclosure_consent"),
+            ) {
+                Text(
+                    text = "I AGREE - TURN FLOW ON",
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            TextButton(
+                onClick = onDecline,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp)
+                    .testTag("disclosure_decline"),
+            ) {
+                Text(
+                    text = "NOT NOW",
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (onBack != null) {
                 TextButton(
-                    onClick = onDecline,
+                    onClick = onBack,
                     shape = MaterialTheme.shapes.small,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp)
-                        .testTag("disclosure_decline"),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = "NOT NOW",
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = TextAlign.Center,
-                    )
+                    Text("BACK", style = MaterialTheme.typography.labelLarge)
                 }
-                if (onBack != null) {
-                    TextButton(
-                        onClick = onBack,
-                        shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("BACK", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),

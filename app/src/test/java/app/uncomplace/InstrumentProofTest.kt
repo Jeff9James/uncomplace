@@ -6,6 +6,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.SettingsStore
 import app.uncomplace.data.ThemesetStore
@@ -103,6 +107,42 @@ class InstrumentProofTest {
         composeRule.mainClock.advanceTimeBy(600)
         composeRule.onRoot().captureRoboImage("../docs/screenshots/proof-$file.png")
     }
+
+    /**
+     * The disclosure scrolled to its end. The question this answers is not "does the text look
+     * nice" but "can the last line and both buttons be seen at once, with the footer clear of
+     * them", which is what a reviewer watching the video has to be able to answer.
+     */
+    private fun disclosureEnd(file: String) {
+        ThemesetStore(context).select("instrument")
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            Frame {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        app.uncomplace.ui.AccessibilityDisclosureScreen(
+                            onConsent = {},
+                            onDecline = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(600)
+        repeat(4) {
+            composeRule.onNodeWithTag("disclosure_body").performTouchInput { swipeUp() }
+            composeRule.mainClock.advanceTimeBy(200)
+        }
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/proof-$file.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun disclosureEndDark() = disclosureEnd("disclosure-end-dark")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
+    fun disclosureEndPaper() = disclosureEnd("disclosure-end-paper")
 
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
