@@ -222,6 +222,17 @@ sealed interface UiNode {
      * pasted document: uncomplace never holds a camera session open, so nothing here can watch
      * through the lens, and the person sees the camera app they already trust.
      */
+    /**
+     * A live preview from the camera, drawn in the document and alive only while the strip is
+     * showing: tapping it opens the session, Stop or leaving the page closes it.
+     */
+    data class Preview(
+        val label: String = "Tap to see the camera",
+        val height: Int = 180,
+        val corner: Int = 12,
+        val weight: Float = 0f,
+    ) : UiNode
+
     data class Camera(
         val stateKey: String,
         val label: String = "Take a photo",
@@ -951,6 +962,12 @@ object JsonDocs {
                     weight = weight,
                 )
             }
+            "preview" -> UiNode.Preview(
+                label = json.optString("label", "Tap to see the camera"),
+                height = json.optInt("height", 180).coerceIn(80, 400),
+                corner = json.optInt("corner", 12).coerceIn(0, 48),
+                weight = weight,
+            )
             "camera" -> {
                 val key = json.optString("stateKey").trim().ifBlank { "camera" }
                 UiNode.Camera(

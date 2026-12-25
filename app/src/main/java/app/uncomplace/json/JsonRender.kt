@@ -124,6 +124,40 @@ fun JsonContent(
             )
         }
 
+        is UiNode.Preview -> {
+            var surface by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf<android.view.TextureView?>(null)
+            }
+            val context = LocalContext.current
+            val live = LiveOps.active?.verb == "camera.preview"
+            androidx.compose.ui.viewinterop.AndroidView(
+                factory = { ctx ->
+                    android.view.TextureView(ctx).also { view -> surface = view }
+                },
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(node.height.dp)
+                    .clip(RoundedCornerShape(node.corner.dp))
+                    .clickable {
+                        if (live) {
+                            LiveOps.stop()
+                        } else {
+                            surface?.let { view -> LiveOps.preview(context, view) }
+                        }
+                    },
+            )
+            if (!live) {
+                Text(
+                    text = node.label,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         is UiNode.Camera -> {
             val capture = LocalCameraCapture.current
             val resolver = LocalContext.current.contentResolver

@@ -2,7 +2,7 @@
 
 Every verb a pasted document can use, what it reaches on the phone, the grant the person gives that document, and the Android permission behind it. Generated from `json/JsonRegistry.kt`, which is the one table apps, widgets, themesets and mods all read.
 
-**47 built, 0 partial, 2 not buildable, out of 49 verbs.**
+**48 built, 0 partial, 1 not buildable, out of 49 verbs.**
 
 A document is refused at paste if it uses a verb that is not in this table. The prompt the app hands the person lists only the built ones, so a generated document can only reach what exists.
 
@@ -13,7 +13,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
 | `camera` | Take a photo | MediaStore.ACTION_IMAGE_CAPTURE, handed to the phone's camera app | `CAMERA` | built |
-| `camera.preview` | A live camera preview in the document | Camera2 preview surface inside the node | `CAMERA` | not buildable: A preview holds the camera open inside a widget that can sit on the home screen, and  |
+| `preview` | A live preview, alive only while the strip shows | Camera2 preview on a TextureView, opened by a tap and closed by Stop or by leaving the page | `CAMERA` | built |
 
 ## Audio out
 

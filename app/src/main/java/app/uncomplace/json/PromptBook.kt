@@ -153,6 +153,7 @@ object PromptBook {
               {"type":"watch","on":true|false}
               {"type":"file","key":"read"}
               {"type":"biometric","key":"unlocked"}
+              {"type":"preview","label":"Tap to see the camera","height":80-400}
         """.trimIndent()
 
         JsonKind.WIDGET -> """

@@ -71,11 +71,9 @@ object JsonRegistry {
             Capability.CAMERA, permissionsOf(Capability.CAMERA),
         ),
         Verb(
-            "camera.preview", Area.Camera, "A live camera preview in the document",
-            "Camera2 preview surface inside the node",
-            Capability.CAMERA, permissionsOf(Capability.CAMERA), Status.NotBuildable,
-            "A preview holds the camera open inside a widget that can sit on the home screen, and " +
-                "it fails silently when it fails; it cannot be verified without a device in hand.",
+            "preview", Area.Camera, "A live preview, alive only while the strip shows",
+            "Camera2 preview on a TextureView, opened by a tap and closed by Stop or by leaving the page",
+            Capability.CAMERA, permissionsOf(Capability.CAMERA),
         ),
 
         // Audio out

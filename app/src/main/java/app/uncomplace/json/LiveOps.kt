@@ -156,6 +156,92 @@ object LiveOps {
         return true
     }
 
+    /**
+     * A camera preview, alive only while the strip says it is.
+     *
+     * The session is opened when the person taps the node and closed by Stop or by leaving the
+     * page, so a widget that is not on screen never holds the camera. Every step is wrapped: a
+     * phone that refuses the session leaves the node blank rather than taking the launcher down.
+     */
+    fun preview(context: Context, view: android.view.TextureView): Boolean {
+        if (active != null) return false
+        val manager = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+            ?: return false
+        val id = runCatching {
+            manager.cameraIdList.firstOrNull { candidate ->
+                manager.getCameraCharacteristics(candidate).get(
+                    android.hardware.camera2.CameraCharacteristics.LENS_FACING,
+                ) == android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK
+            } ?: manager.cameraIdList.firstOrNull()
+        }.getOrNull() ?: return false
+        var device: android.hardware.camera2.CameraDevice? = null
+        var session: android.hardware.camera2.CameraCaptureSession? = null
+        val start = {
+            runCatching {
+                val surfaceTexture = view.surfaceTexture
+                if (surfaceTexture == null) {
+                    false
+                } else {
+                    surfaceTexture.setDefaultBufferSize(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1))
+                    val surface = android.view.Surface(surfaceTexture)
+                    val request = device!!.createCaptureRequest(
+                        android.hardware.camera2.CameraDevice.TEMPLATE_PREVIEW,
+                    )
+                    request.addTarget(surface)
+                    device!!.createCaptureSession(
+                        listOf(surface),
+                        object : android.hardware.camera2.CameraCaptureSession.StateCallback() {
+                            override fun onConfigured(configured: android.hardware.camera2.CameraCaptureSession) {
+                                session = configured
+                                runCatching {
+                                    configured.setRepeatingRequest(request.build(), null, null)
+                                }
+                            }
+
+                            override fun onConfigureFailed(failed: android.hardware.camera2.CameraCaptureSession) =
+                                Unit
+                        },
+                        null,
+                    )
+                    true
+                }
+            }.getOrDefault(false)
+        }
+        val opened = runCatching {
+            manager.openCamera(
+                id,
+                object : android.hardware.camera2.CameraDevice.StateCallback() {
+                    override fun onOpened(camera: android.hardware.camera2.CameraDevice) {
+                        device = camera
+                        start()
+                    }
+
+                    override fun onDisconnected(camera: android.hardware.camera2.CameraDevice) {
+                        runCatching { camera.close() }
+                        device = null
+                        active = null
+                    }
+
+                    override fun onError(camera: android.hardware.camera2.CameraDevice, error: Int) {
+                        runCatching { camera.close() }
+                        device = null
+                        active = null
+                    }
+                },
+                null,
+            )
+            true
+        }.getOrDefault(false)
+        if (!opened) return false
+        active = Live("camera.preview", "Camera") {
+            runCatching { session?.close() }
+            runCatching { device?.close() }
+            session = null
+            device = null
+        }
+        return true
+    }
+
     /** The stop control, and what the page's strip calls. */
     fun stop() {
         active?.stop?.invoke()
