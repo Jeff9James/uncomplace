@@ -2,7 +2,7 @@
 
 Every verb a pasted document can use, what it reaches on the phone, the grant the person gives that document, and the Android permission behind it. Generated from `json/JsonRegistry.kt`, which is the one table apps, widgets, themesets and mods all read.
 
-**41 built, 1 partial, 7 not buildable, out of 49 verbs.**
+**42 built, 1 partial, 6 not buildable, out of 49 verbs.**
 
 A document is refused at paste if it uses a verb that is not in this table. The prompt the app hands the person lists only the built ones, so a generated document can only reach what exists.
 
@@ -155,5 +155,5 @@ A verb that sends something out of the phone, or reads something in, also needs 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `listen` | Listen once for what the person says | SpeechRecognizer, with a strip and a Stop while it listens | `SPEECH_IN` | not buildable:  |
+| `listen` | Listen once for what the person says | SpeechRecognizer, with a strip and a Stop while it listens | `SPEECH_IN` | built |
 
