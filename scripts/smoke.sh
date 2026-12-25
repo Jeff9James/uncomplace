@@ -180,6 +180,17 @@ if [ ! -s shots/placement.txt ]; then
 fi
 echo "captured the home screen"
 
+# The launcher's settings page is a state inside the home activity, not a separate activity, so a
+# HOME press returns to whatever page was open. The handle lives on the home grid, and a dump of
+# the settings page says nothing about it, so close the page first: BACK out of the sheet, then
+# HOME, then check that what is in front is the grid.
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 3
+
 # The pie: the handle's bounds come from the app's own accessibility tree, so the swipe starts on
 # the mark the person can actually see. It used to start at a coordinate worked out by hand from a
 # 28 dp hit box and a 24 dp gesture inset, which is not evidence that a finger on the handle does

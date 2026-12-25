@@ -204,7 +204,7 @@ service. Keep it one continuous take with no cuts around the disclosure text.
 - **Package name:** `app.uncomplace`. It is final: Play locks the package name once an app record
   exists, so this is the one that ships. It is not Twent's and cannot collide with it.
 - **App name:** uncomplace.
-- **Build:** the AAB on the release page, versionCode 116 at 0.9.90. Every release raises it by one,
+- **Build:** the AAB on the release page, versionCode 117 at 0.9.91. Every release raises it by one,
   so the console's "version code already used" check is satisfied by using the newest AAB.
 - **Target API level:** `targetSdk = 36`, `minSdk = 26`. Play requires new apps and updates to target
   Android 16 (API level 36) from 31 August 2026, so 36 meets the current cycle with no change.
