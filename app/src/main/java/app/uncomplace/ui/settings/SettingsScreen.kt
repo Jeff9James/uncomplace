@@ -188,25 +188,21 @@ fun SettingsScreen(
             // The theme's ground, printed behind the page and edge to edge, so the launcher is not
             // showing under the last row.
             TextureLayer(texture = themeset.texture, color = ink)
-            // The instrument's status line, on every page of the app: what the page is on the
-            // left, what the app is on the right.
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = navBarBottom + 4.dp),
-                contentAlignment = androidx.compose.ui.Alignment.BottomCenter,
-            ) {
-                app.uncomplace.ui.panel.InstrumentStatusLine(
-                    left = (page?.labelRes?.let { context.getString(it) } ?: context.getString(R.string.settings_title))
-                        .uppercase(),
-                    right = "UNCOMPLACE " + app.uncomplace.BuildInfo.VERSION_LABEL,
-                )
-            }
             Scaffold(
                 containerColor = Color.Transparent,
         // The insets are applied explicitly here for the same reason as on the home screen:
         // nothing on this page may sit under the status bar or the gesture bar.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        // The instrument's status line, on every page: what the page is on the left, what the app
+        // is on the right. It is the Scaffold's own bottom bar, so no page can draw over it.
+        bottomBar = {
+            app.uncomplace.ui.panel.InstrumentStatusLine(
+                left = (page?.labelRes?.let { context.getString(it) }
+                    ?: context.getString(R.string.settings_title)).uppercase(),
+                right = "UNCOMPLACE " + app.uncomplace.BuildInfo.VERSION_LABEL,
+                modifier = Modifier.padding(bottom = navBarBottom + 4.dp),
+            )
+        },
         topBar = {
             // The theme's own top bar, not Material's in a different colour: a glass slab, a
             // terminal header or a printed band, whichever this theme says a top bar is.
