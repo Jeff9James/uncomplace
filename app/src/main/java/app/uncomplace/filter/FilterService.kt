@@ -493,6 +493,7 @@ class FilterService : Service() {
     private fun notificationControls(config: FilterConfig): android.widget.RemoteViews {
         val views = android.widget.RemoteViews(packageName, R.layout.filter_notification)
         views.setProgressBar(R.id.filter_notification_level, 100, config.dimPercent.coerceIn(0, 100), false)
+        views.setTextViewText(R.id.filter_notification_percent, config.dimPercent.coerceIn(0, 100).toString() + "%")
         views.setOnClickPendingIntent(R.id.filter_notification_down_big, serviceIntent(ACTION_DIM_DOWN_BIG, 11))
         views.setOnClickPendingIntent(R.id.filter_notification_down_small, serviceIntent(ACTION_DIM_DOWN, 12))
         views.setOnClickPendingIntent(R.id.filter_notification_power, serviceIntent(ACTION_TOGGLE, 13))

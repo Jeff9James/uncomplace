@@ -8,6 +8,7 @@
   and the bar under them is the same number the notification text says.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -16,12 +17,34 @@
     android:paddingTop="2dp"
     android:paddingBottom="2dp">
 
-    <ProgressBar
-        android:id="@+id/filter_notification_level"
-        style="?android:attr/progressBarStyleHorizontal"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:max="100" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ProgressBar
+            android:id="@+id/filter_notification_level"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="100" />
+
+        <!-- The number itself, in the shade row: a bar alone asks the person to guess what the
+             filter is at, and the whole point of this row is changing it without opening the app. -->
+        <TextView
+            android:id="@+id/filter_notification_percent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:minWidth="44dp"
+            android:gravity="end"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            tools:ignore="RtlSymmetry" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
