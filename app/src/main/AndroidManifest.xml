@@ -347,6 +347,18 @@
             android:exported="false"
             android:label="Cards"
             android:theme="@style/Theme.Uncomplace" />
+
+        <!-- A JSON document's camera photo lands in a cache file this provider hands to the camera
+             app, so no storage permission is needed on any version the app supports. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.jsonfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/json_file_paths" />
+        </provider>
     </application>
 
 </manifest>

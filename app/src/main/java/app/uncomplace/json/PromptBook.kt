@@ -154,6 +154,7 @@ object PromptBook {
               {"type":"web","url":"https://api.example/v1/now","path":"main.temp","label":"--"}
                (path takes one value out of a JSON answer: main.temp, items.0.name)
               {"type":"photo","stateKey":"chosen","label":"Choose a photo","height":60-400,"corner":0-48}
+              {"type":"camera","stateKey":"shot","label":"Take a photo","height":60-400,"corner":0-48}
               {"type":"icon","app":"package name","size":12-96}
               {"type":"progress","bind":${numericList()},"max":1-1000,"height":2-32}
               {"type":"divider"}

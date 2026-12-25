@@ -193,6 +193,21 @@ sealed interface UiNode {
      * [stateKey] is where the picked picture's uri is kept, so the choice survives a redraw; a
      * photo node with nothing picked yet draws the label and opens the picker on a tap.
      */
+    /**
+     * A photo taken with the phone's own camera app.
+     *
+     * It hands off to the camera and shows what came back, which is the honest shape for a
+     * pasted document: uncomplace never holds a camera session open, so nothing here can watch
+     * through the lens, and the person sees the camera app they already trust.
+     */
+    data class Camera(
+        val stateKey: String,
+        val label: String = "Take a photo",
+        val height: Int = 140,
+        val corner: Int = 12,
+        val weight: Float = 0f,
+    ) : UiNode
+
     data class Photo(
         val stateKey: String,
         val label: String = "Choose a photo",
@@ -343,6 +358,13 @@ enum class Capability(
         "Show the accelerometer and the phone's step count. Steps need Android's activity " +
             "recognition permission.",
         osPermissions = listOf("android.permission.ACTIVITY_RECOGNITION"),
+    ),
+    CAMERA(
+        "device.camera",
+        "Camera",
+        "Take a photo with the phone's camera app and show it on a screen. uncomplace never holds " +
+            "the camera open itself, so a pasted app cannot watch through it.",
+        osPermission = "android.permission.CAMERA",
     ),
     PHOTOS(
         "device.photos",
@@ -791,6 +813,16 @@ object JsonDocs {
                     size = json.optInt("size", 13).coerceIn(8, 48),
                     color = json.optString("color", "onSurfaceVariant").takeIf { it in TEXT_COLORS }
                         ?: "onSurfaceVariant",
+                    weight = weight,
+                )
+            }
+            "camera" -> {
+                val key = json.optString("stateKey").trim().ifBlank { "camera" }
+                UiNode.Camera(
+                    stateKey = key,
+                    label = json.optString("label", "Take a photo"),
+                    height = json.optInt("height", 140).coerceIn(60, 400),
+                    corner = json.optInt("corner", 12).coerceIn(0, 48),
                     weight = weight,
                 )
             }

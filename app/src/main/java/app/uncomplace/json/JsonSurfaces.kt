@@ -108,6 +108,12 @@ private fun live(
  */
 val LocalPhotoPicker = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Unit)?> { null }
 
+/**
+ * The camera, as the node layer sees it: give it a state key and it opens the phone's camera app
+ * and stores what came back under that key. Null means no camera path is available here.
+ */
+val LocalCameraCapture = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Unit)?> { null }
+
 /** One JSON widget, drawn at the width it is given. */
 @Composable
 fun JsonWidgetView(
@@ -275,6 +281,21 @@ fun JsonAppScreen(
     val granted = store.granted(model.id).mapNotNull { Capability.of(it) }.toSet()
     val facts = rememberJsonFacts(appsCount, state, granted.map { it.id }.toSet())
     var photoKey by remember(item.id) { mutableStateOf<String?>(null) }
+    var cameraKey by remember(item.id) { mutableStateOf<String?>(null) }
+    var cameraFile by remember(item.id) { mutableStateOf<java.io.File?>(null) }
+    val camera = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val key = cameraKey
+        val file = cameraFile
+        if (result.resultCode == android.app.Activity.RESULT_OK && key != null && file != null &&
+            file.length() > 0
+        ) {
+            store.setState(model.id, key, android.net.Uri.fromFile(file).toString())
+        }
+        cameraKey = null
+        cameraFile = null
+    }
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
@@ -298,6 +319,26 @@ fun JsonAppScreen(
     // under the status bar and its Close button under the gesture strip.
     val bars = systemBarsInsets()
     CompositionLocalProvider(
+        LocalCameraCapture provides { key: String ->
+            cameraKey = key
+            runCatching {
+                val directory = java.io.File(context.cacheDir, "json-camera").apply { mkdirs() }
+                val file = java.io.File.createTempFile("shot-", ".jpg", directory)
+                cameraFile = file
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    context,
+                    context.packageName + ".jsonfiles",
+                    file,
+                )
+                val intent = android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                    .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
+                    .addFlags(android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                camera.launch(intent)
+            }.onFailure {
+                cameraKey = null
+                cameraFile = null
+            }
+        },
         LocalPhotoPicker provides { key: String ->
             photoKey = key
             picker.launch(

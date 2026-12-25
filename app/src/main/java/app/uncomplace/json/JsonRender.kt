@@ -124,6 +124,52 @@ fun JsonContent(
             )
         }
 
+        is UiNode.Camera -> {
+            val capture = LocalCameraCapture.current
+            val resolver = LocalContext.current.contentResolver
+            val uri = facts.state[node.stateKey]
+            val shot by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                initialValue = null,
+                uri,
+            ) {
+                value = uri?.let { stored ->
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            val stream = resolver.openInputStream(android.net.Uri.parse(stored))
+                            stream?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                                ?.asImageBitmap()
+                        }.getOrNull()
+                    }
+                }
+            }
+            val taken = shot
+            if (taken != null) {
+                Image(
+                    bitmap = taken,
+                    contentDescription = node.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .height(node.height.dp)
+                        .clip(RoundedCornerShape(node.corner.dp))
+                        .clickable(enabled = capture != null) { capture?.invoke(node.stateKey) },
+                )
+            } else {
+                Text(
+                    text = node.label,
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .height(node.height.dp)
+                        .clip(RoundedCornerShape(node.corner.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(enabled = capture != null) { capture?.invoke(node.stateKey) }
+                        .padding(12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         is UiNode.Photo -> {
             val picker = LocalPhotoPicker.current
             val resolver = LocalContext.current.contentResolver
