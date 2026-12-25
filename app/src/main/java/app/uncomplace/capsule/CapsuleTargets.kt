@@ -1,9 +1,7 @@
 package app.uncomplace.capsule
 
-import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 
 /** Where a target-taking action points: a package name, a phone number, or a link. */
@@ -50,15 +48,12 @@ class CapsuleTargets(context: Context) {
     }
 
     /**
-     * Calls the contact the action points at. With the call permission it dials; without it the
-     * dialer opens with the number already in it, which is one tap more and no new prompt.
+     * Opens the dialler with the contact's number in it. The app holds no call permission, which a
+     * launcher is not allowed to hold: the green button is one tap, and it is the person's tap.
      */
     fun callContact(context: Context): Boolean {
         val uri = telUri(targetFor(CapsuleAction.Call).value) ?: return false
-        val canCall = context.checkSelfPermission(Manifest.permission.CALL_PHONE) ==
-            PackageManager.PERMISSION_GRANTED
-        val intent = Intent(if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL, uri)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(Intent.ACTION_DIAL, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching { context.startActivity(intent) }.isSuccess
     }
 

@@ -179,12 +179,6 @@ private fun ContactPicker(action: CapsuleAction, targets: CapsuleTargets, onDism
     val current = targets.targetFor(action)
     var typed by remember { mutableStateOf(current.value) }
 
-    // Direct calling is one permission more than dialling, so it is asked for only once a contact
-    // has actually been chosen.
-    val askCall = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { }
-
     val pick = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -192,7 +186,6 @@ private fun ContactPicker(action: CapsuleAction, targets: CapsuleTargets, onDism
         val read = uri?.let { readContact(context, it) }
         if (read != null) {
             targets.setTarget(action, read)
-            askCall.launch(Manifest.permission.CALL_PHONE)
             onDismiss()
         }
     }
@@ -242,7 +235,6 @@ private fun ContactPicker(action: CapsuleAction, targets: CapsuleTargets, onDism
                 onClick = {
                     val number = CapsuleTargets.cleanNumber(typed) ?: return@TextButton
                     targets.setTarget(action, CapsuleTarget(number, current.label.ifBlank { number }))
-                    askCall.launch(Manifest.permission.CALL_PHONE)
                     onDismiss()
                 },
             ) { Text("Save") }

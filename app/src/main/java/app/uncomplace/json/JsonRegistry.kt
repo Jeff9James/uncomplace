@@ -110,7 +110,7 @@ object JsonRegistry {
 
         // Telephony and SMS
         Verb("dial", Area.Telephony, "Open the dialler with a number", "ACTION_DIAL", Capability.LINKS),
-        Verb("sms", Area.Telephony, "Send a message to a number", "SmsManager", Capability.SMS, permissionsOf(Capability.SMS)),
+        Verb("sms", Area.Telephony, "Write a message in the phone's own messaging app", "ACTION_SENDTO with sms_body", Capability.SMS, permissionsOf(Capability.SMS)),
 
         // Notifications
         Verb("clear", Area.Notifications, "Clear every notification the phone is showing", "NotificationListenerService.cancelAllNotifications, through the launcher's own listener", Capability.NOTIFICATIONS_CLEAR),

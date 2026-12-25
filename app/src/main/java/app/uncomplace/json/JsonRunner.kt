@@ -249,7 +249,8 @@ class JsonRunner(
         is JsonAction.Post -> "Send data to " + action.url + "."
         is JsonAction.Paste -> "Read what is on the clipboard."
         JsonAction.ClearNotifications -> "Clear the notifications this launcher can see."
-        is JsonAction.Sms -> "Send a message to " + action.number + "."
+        is JsonAction.Sms -> "Open your messaging app with a message to " + action.number +
+            " already written, for you to send."
         is JsonAction.RecordAudio -> "Record from the microphone until you press Stop."
         is JsonAction.Listen -> "Listen to what you say, once."
         is JsonAction.Schedule -> "Fire a reminder after the app is closed, in " +
@@ -385,12 +386,16 @@ class JsonRunner(
         runCatching { alarm.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pending) }
     }
 
+    /**
+     * Hands the message to the phone's own messaging app with the number and the text already in
+     * it. Nothing is sent from here: the app cannot send a text without the SMS permission, which
+     * a launcher is not allowed to hold, and the send button belongs to the person anyway.
+     */
     private fun sms(number: String, text: String) {
-        runCatching {
-            val manager = context.getSystemService(android.telephony.SmsManager::class.java)
-                ?: android.telephony.SmsManager.getDefault()
-            manager.sendTextMessage(number, null, text, null, null)
-        }.onFailure { toast("The message could not be sent") }
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)))
+            .putExtra("sms_body", text)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        start(intent)
     }
 
     private fun launch(packageName: String) {

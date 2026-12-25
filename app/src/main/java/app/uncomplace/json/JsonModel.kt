@@ -498,9 +498,9 @@ enum class Capability(
     ),
     SMS(
         "sms.send",
-        "Send a message",
-        "Send a text message to a number you confirm.",
-        osPermission = "android.permission.SEND_SMS",
+        "Write a message",
+        "Open your own messaging app with a text to the number you confirm already written, so you " +
+            "press send there.",
     ),
     CLIPBOARD(
         "clipboard.write",

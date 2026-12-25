@@ -166,7 +166,7 @@ release page.
 - **Package name:** `app.uncomplace`. It is final: Play locks the package name once an app record
   exists, so this is the one that ships. It is not Twent's and cannot collide with it.
 - **App name:** uncomplace.
-- **Build:** the AAB on the release page, versionCode 101 at 0.9.75. Every release raises it by one,
+- **Build:** the AAB on the release page, versionCode 102 at 0.9.76. Every release raises it by one,
   so the console's "version code already used" check is satisfied by using the newest AAB.
 - **Target API level:** `targetSdk = 36`, `minSdk = 26`. Play requires new apps and updates to target
   Android 16 (API level 36) from 31 August 2026, so 36 meets the current cycle with no change.
@@ -187,16 +187,16 @@ release page.
   notification access, and the recording permission. Each needs the disclosure text the console
   asks for; the policy at the URL above covers all of them in plain words.
 
-### Two permissions that will fail an upload check as they stand
+### The two restricted permissions are gone, and both capabilities stayed
 
-- **SEND_SMS.** Play restricts SMS permissions to apps whose core function is messaging. uncomplace
-  is a launcher, and the permission was added on 25 Dec only so a pasted JSON app could send a
-  message. Expect the SMS declaration to be refused. The fix is either to drop the `sms` verb and the
-  permission, or to route messages through the share sheet, which needs no permission. Not changed
-  yet, because it is his call whether the verb stays.
-- **CALL_PHONE.** The capsule's call action asks for it. Play restricts it the same way. The capsule
-  already has a dial path that needs no permission; the call path is the one to drop if the console
-  refuses it.
+- **SEND_SMS.** Removed from the manifest in 0.9.76. The `sms` verb now opens the user's own
+  messaging app with the number and the text already in it, behind the same confirm, which says it
+  opens their messaging app. Nothing is sent by uncomplace.
+- **CALL_PHONE.** Removed in 0.9.76. The capsule's call action opens the dialler with the number in
+  it. The green button is the person's tap.
+
+Neither permission is declared by the 0.9.76 manifest, which is read back out of the shipped APK
+before every release is reported.
 
 ## The one-time steps only he can do
 

@@ -73,7 +73,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
 | `dial` | Open the dialler with a number | ACTION_DIAL | `LINKS` | built |
-| `sms` | Send a message to a number | SmsManager | `SMS` | built |
+| `sms` | Write a message in the phone's own messaging app | ACTION_SENDTO with sms_body, so the send button stays in that app | `SMS` | built |
 
 ## Notifications
 
