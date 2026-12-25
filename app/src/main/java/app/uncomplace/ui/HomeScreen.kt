@@ -536,7 +536,7 @@ fun HomeScreen(
                                     DitherObject(
                                         level = (readings.batteryPercent ?: 0) / 100f,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.fillMaxWidth().height(74.dp),
+                                        modifier = Modifier.fillMaxWidth().height(58.dp),
                                     )
                                 }
                             }
@@ -613,7 +613,7 @@ fun HomeScreen(
                             PanelBlock {
                                 Column {
                                     PanelLabel("FIELD")
-                                    Box(modifier = Modifier.fillMaxWidth().height(46.dp)) {
+                                    Box(modifier = Modifier.fillMaxWidth().height(30.dp)) {
                                         HalftoneField(
                                             level = readings.storageFraction ?: 0f,
                                             color = MaterialTheme.colorScheme.onSurface,
