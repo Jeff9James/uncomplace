@@ -32,6 +32,9 @@ each one is granted per app, in the launcher, by you:
 - From 0.9.68: show the phone's last known position (location permission), show the accelerometer
   and the step count (activity recognition permission), and open the system photo picker to show a
   picture you choose.
+- From 0.9.74: record from the microphone, listen once for what you say, and schedule a reminder
+  that fires after the app is closed. Recording and listening show a strip at the top of the app's
+  page while they are live, with a Stop beside it, and each needs the app's grant and a confirmation.
 - From 0.9.73: send a body to one https address, read the clipboard, clear the notifications the
   launcher can see, and send a message to a number. Each one needs the app's own grant and a
   confirmation that names the address or the number before it runs for the first time.
