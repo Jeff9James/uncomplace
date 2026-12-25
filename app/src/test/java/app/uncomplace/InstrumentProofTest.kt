@@ -69,7 +69,7 @@ class InstrumentProofTest {
             }
         }
         composeRule.mainClock.advanceTimeBy(600)
-        composeRule.onRoot().captureRoboImage("../docs/proof/$file.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/proof-$file.png")
     }
 
     @Test
