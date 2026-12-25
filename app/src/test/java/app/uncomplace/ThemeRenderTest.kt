@@ -229,8 +229,24 @@ class ThemeRenderTest {
      * apps, which is what a launcher actually holds, so the ruler has something honest to score.
      */
     @Test
-    fun aFullGridAtTheDefaultTheme() {
-        val base = theme("default")
+    fun aFullGridAtTheDefaultTheme() = renderFull("default")
+
+    /**
+     * Every theme on a phone's worth of apps, one render each, so the canon's dead-space ruler can
+     * be read for the whole theme set instead of the default alone. Same code path, same fixture
+     * as [aFullGridAtTheDefaultTheme].
+     */
+    @Test
+    fun aFullGridAtEveryTheme() {
+        listOf(
+            "material-you", "cyberpunk", "glassmorphism", "hacker-terminal", "tui-retro",
+            "pixelated", "instrument-dark", "instrument-light", "windows-xp", "liquid-glass",
+        ).forEach { renderFull(it) }
+    }
+
+    /** A phone's worth of apps: the fixture the canon ruler is honest on. */
+    private fun renderFull(id: String) {
+        val themeset = theme(id)
         // Each copy needs its own component name: the grid keys its tiles by it, and forty copies
         // of one package name is a duplicate key, which the grid refuses.
         val many = (0 until 40).map { index ->
@@ -242,13 +258,13 @@ class ThemeRenderTest {
         }
         composeRule.setContent {
             HomePreview(
-                themeset = base,
+                themeset = themeset,
                 apps = many,
                 modifier = Modifier.fillMaxSize(),
             )
         }
         composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-default-full.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-$id-full.png")
     }
 
     private fun render(id: String, file: String = id) {
