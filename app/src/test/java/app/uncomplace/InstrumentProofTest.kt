@@ -95,6 +95,12 @@ private fun Frame(content: @androidx.compose.runtime.Composable () -> Unit) {
     ) { content() }
 }
 
+/** Twelve names, the way a phone's first screen reads. */
+private val ProofNames = listOf(
+    "Maps", "Wallet", "Camera", "Photos", "Signal", "Tasks",
+    "Notes", "Drive", "Radio", "Bank", "Keys", "Games",
+)
+
 /** A phone's app list: forty marks on different grounds, which is what a launcher actually holds. */
 private val ProofApps: List<app.uncomplace.data.InstalledApp> = run {
     val grounds = listOf(
@@ -128,18 +134,18 @@ private fun proofIcon(
     val canvas = android.graphics.Canvas(bitmap)
     canvas.drawColor(ground.toInt())
     val luma = (((ground shr 16 and 0xFF) * 299 + (ground shr 8 and 0xFF) * 587 + (ground and 0xFF) * 114) / 1000)
-    val mark = if (luma > 140) 0xFF101010.toInt() else 0xFFF4F4F4.toInt()
+    val markColor = if (luma > 140) 0xFF101010.toInt() else 0xFFF4F4F4.toInt()
     val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = mark
+        color = markColor
         style = android.graphics.Paint.Style.STROKE
         strokeWidth = 14f
     }
-    val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = mark }
+    val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = markColor }
     when (seed % 3) {
         0 -> {
             // A plate with a glyph on it, the way a real icon is drawn.
             val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = mark
+                color = markColor
                 textSize = 96f
                 textAlign = android.graphics.Paint.Align.CENTER
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -155,7 +161,7 @@ private fun proofIcon(
             // A glyph alone on transparency, so the mask is the mark and the ground shows through.
             canvas.drawColor(0x00000000)
             val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = mark
+                color = markColor
                 style = android.graphics.Paint.Style.STROKE
                 strokeWidth = 16f
             }
@@ -176,10 +182,4 @@ private val ProofReadings = app.uncomplace.ui.panel.PanelReadings(
     storageTotalBytes = 256_000_000_000L,
     network = "5G",
     appCount = 40,
-)
-
-/** Twelve names, the way a phone's first screen reads. */
-private val ProofNames = listOf(
-    "Maps", "Wallet", "Camera", "Photos", "Signal", "Tasks",
-    "Notes", "Drive", "Radio", "Bank", "Keys", "Games",
 )
