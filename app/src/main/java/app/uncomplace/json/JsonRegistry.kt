@@ -85,9 +85,7 @@ object JsonRegistry {
         Verb("speak", Area.AudioOut, "Speak text out loud", "TextToSpeech", null),
 
         // Audio in
-        Verb("microphone.record", Area.AudioIn, "Record from the microphone", "MediaRecorder", null, listOf("android.permission.RECORD_AUDIO"), Status.NotBuildable,
-            "A recording needs a foreground service and a visible stop control; a pasted document " +
-                "holding the microphone is the one thing this layer should not allow without that."),
+        Verb("record", Area.AudioIn, "Record from the microphone", "MediaRecorder, with a strip and a Stop on the app page", Capability.MICROPHONE, permissionsOf(Capability.MICROPHONE)),
 
         // Location
         Verb("location.lat", Area.Location, "Latitude of the last known fix", "LocationManager.getLastKnownLocation", Capability.LOCATION, permissionsOf(Capability.LOCATION)),
@@ -126,8 +124,7 @@ object JsonRegistry {
 
         // Alarms and jobs
         Verb("alarm", Area.Alarms, "Set an alarm", "AlarmClock.ACTION_SET_ALARM", null),
-        Verb("job.schedule", Area.Alarms, "Run something later", "WorkManager / AlarmManager", null, emptyList(), Status.NotBuildable,
-            "A scheduled action outlives the document that asked for it; not allowed yet."),
+        Verb("schedule", Area.Alarms, "Fire one reminder after the app is closed", "AlarmManager plus a broadcast receiver", Capability.BACKGROUND_WORK),
 
         // Connectivity
         Verb("network.type", Area.Connectivity, "Network type", "ConnectivityManager", null),
@@ -174,8 +171,7 @@ object JsonRegistry {
         Verb("state", Area.DeviceState, "The document's own stored values", "JsonStore", Capability.APP_STATE),
 
         // Speech
-        Verb("speech.listen", Area.Speech, "Listen for speech", "SpeechRecognizer", null, listOf("android.permission.RECORD_AUDIO"), Status.NotBuildable,
-            "Holding the microphone open from a pasted document is the same problem as recording."),
+        Verb("listen", Area.Speech, "Listen once for what the person says", "SpeechRecognizer, with a strip and a Stop while it listens", Capability.SPEECH_IN, permissionsOf(Capability.SPEECH_IN)),
     )
 
     /** Only the verbs a generated document may use. */

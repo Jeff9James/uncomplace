@@ -2,11 +2,11 @@
 
 Every verb a pasted document can use, what it reaches on the phone, the grant the person gives that document, and the Android permission behind it. Generated from `json/JsonRegistry.kt`, which is the one table apps, widgets, themesets and mods all read.
 
-**39 built, 1 partial, 9 not buildable, out of 49 verbs.**
+**41 built, 1 partial, 7 not buildable, out of 49 verbs.**
 
 A document is refused at paste if it uses a verb that is not in this table. The prompt the app hands the person lists only the built ones, so a generated document can only reach what exists.
 
-A verb that sends something out of the phone, or reads something in, also needs a confirmation: the first time it runs, the person is shown a sentence naming the action and its target, and nothing behind that gate runs before they accept it.
+A verb that sends something out of the phone, or reads something in, also needs a confirmation: the first time it runs, the person is shown a sentence naming the action and its target, and nothing behind that gate runs before they accept it. A verb that stays live draws a strip at the top of the app page with a Stop beside it.
 
 ## Camera
 
@@ -28,7 +28,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `microphone.record` | Record from the microphone | MediaRecorder | `-` | not buildable: android.permission.RECORD_AUDIO |
+| `record` | Record from the microphone | MediaRecorder, with a strip and a Stop on the app page | `MICROPHONE` | built |
 
 ## Location
 
@@ -86,7 +86,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
 | `alarm` | Set an alarm | AlarmClock.ACTION_SET_ALARM | `-` | built |
-| `job.schedule` | Run something later | WorkManager / AlarmManager | `-` | not buildable: A scheduled action outlives the document that asked for it; not allowed yet. |
+| `schedule` | Fire one reminder after the app is closed | AlarmManager plus a broadcast receiver | `BACKGROUND_WORK` | built |
 
 ## Connectivity and network
 
@@ -155,5 +155,5 @@ A verb that sends something out of the phone, or reads something in, also needs 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `speech.listen` | Listen for speech | SpeechRecognizer | `-` | not buildable: android.permission.RECORD_AUDIO |
+| `listen` | Listen once for what the person says | SpeechRecognizer, with a strip and a Stop while it listens | `SPEECH_IN` | not buildable:  |
 

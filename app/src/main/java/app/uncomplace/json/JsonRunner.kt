@@ -91,6 +91,9 @@ class JsonRunner(
             is JsonAction.Paste -> paste(action.key)
             JsonAction.ClearNotifications -> clearNotifications()
             is JsonAction.Sms -> sms(action.number, action.text)
+            is JsonAction.RecordAudio -> recordAudio(action.on)
+            is JsonAction.Listen -> listen(action.key)
+            is JsonAction.Schedule -> schedule(action.label, action.minutes)
             is JsonAction.SetState -> onState(action.key, action.value)
             is JsonAction.Navigate -> onNavigate(action.screen)
             JsonAction.Close -> onClose()
@@ -229,6 +232,9 @@ class JsonRunner(
         is JsonAction.Paste -> "clipboard.read"
         JsonAction.ClearNotifications -> "notifications.clear"
         is JsonAction.Sms -> "sms.send"
+        is JsonAction.RecordAudio -> "microphone.record"
+        is JsonAction.Listen -> "speech.listen"
+        is JsonAction.Schedule -> "work.schedule"
         else -> null
     }
 
@@ -238,6 +244,10 @@ class JsonRunner(
         is JsonAction.Paste -> "Read what is on the clipboard."
         JsonAction.ClearNotifications -> "Clear the notifications this launcher can see."
         is JsonAction.Sms -> "Send a message to " + action.number + "."
+        is JsonAction.RecordAudio -> "Record from the microphone until you press Stop."
+        is JsonAction.Listen -> "Listen to what you say, once."
+        is JsonAction.Schedule -> "Fire a reminder after the app is closed, in " +
+            action.minutes + " minutes."
         else -> null
     }
 
@@ -277,6 +287,36 @@ class JsonRunner(
         runCatching {
             context.getSystemService(android.app.NotificationManager::class.java)?.cancelAll()
         }
+    }
+
+    private fun recordAudio(on: Boolean) {
+        if (!on) {
+            LiveOps.stop()
+            return
+        }
+        val started = LiveOps.record(context) { file ->
+            if (file != null) onState("recording", file.absolutePath)
+        }
+        if (!started) toast("Nothing else can be recorded while something is live")
+    }
+
+    private fun listen(key: String) {
+        val started = LiveOps.listen(context) { heard -> onState(key, heard) }
+        if (!started) toast("Listening is not available here")
+    }
+
+    private fun schedule(label: String, minutes: Int) {
+        val alarm = context.getSystemService(android.app.AlarmManager::class.java) ?: return
+        val intent = android.content.Intent(context, JsonScheduleReceiver::class.java)
+            .putExtra(JsonScheduleReceiver.EXTRA_LABEL, label)
+        val pending = android.app.PendingIntent.getBroadcast(
+            context,
+            label.hashCode(),
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        val at = System.currentTimeMillis() + minutes * 60_000L
+        runCatching { alarm.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pending) }
     }
 
     private fun sms(number: String, text: String) {

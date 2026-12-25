@@ -349,6 +349,10 @@
             android:label="Cards"
             android:theme="@style/Theme.Uncomplace" />
 
+        <receiver
+            android:name=".json.JsonScheduleReceiver"
+            android:exported="false" />
+
         <!-- A JSON document's camera photo lands in a cache file this provider hands to the camera
              app, so no storage permission is needed on any version the app supports. -->
         <provider

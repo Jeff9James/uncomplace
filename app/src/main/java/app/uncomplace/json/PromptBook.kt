@@ -146,6 +146,9 @@ object PromptBook {
               {"type":"paste","key":"clipboard"}
               {"type":"clear"}
               {"type":"sms","number":"+...","text":"..."}
+              {"type":"record","on":true|false}
+              {"type":"listen","key":"heard"}
+              {"type":"schedule","label":"...","minutes":1-10080}
         """.trimIndent()
 
         JsonKind.WIDGET -> """

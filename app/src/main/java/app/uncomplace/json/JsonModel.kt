@@ -302,6 +302,9 @@ sealed interface JsonAction {
     data class Paste(val key: String) : JsonAction
     data object ClearNotifications : JsonAction
     data class Sms(val number: String, val text: String) : JsonAction
+    data class RecordAudio(val on: Boolean) : JsonAction
+    data class Listen(val key: String) : JsonAction
+    data class Schedule(val label: String, val minutes: Int) : JsonAction
     data class SetState(val key: String, val value: String) : JsonAction
     data class Navigate(val screen: String) : JsonAction
     data object Close : JsonAction
@@ -326,6 +329,9 @@ sealed interface JsonAction {
             is Paste -> Capability.CLIPBOARD_READ
             is ClearNotifications -> Capability.NOTIFICATIONS_CLEAR
             is Sms -> Capability.SMS
+            is RecordAudio -> Capability.MICROPHONE
+            is Listen -> Capability.SPEECH_IN
+            is Schedule -> Capability.BACKGROUND_WORK
             is SetState, is Navigate, Close -> Capability.APP_STATE
             is Toast -> null
         }
@@ -436,6 +442,24 @@ enum class Capability(
         "notifications.clear",
         "Clear notifications",
         "Clear the notifications this launcher can see.",
+    ),
+    MICROPHONE(
+        "microphone.record",
+        "Record audio",
+        "Record from the microphone while a strip on the app's page says it is recording, with Stop " +
+            "beside it.",
+        osPermission = "android.permission.RECORD_AUDIO",
+    ),
+    SPEECH_IN(
+        "speech.listen",
+        "Listen for speech",
+        "Listen once for what you say, with a strip on the page while it is listening.",
+        osPermission = "android.permission.RECORD_AUDIO",
+    ),
+    BACKGROUND_WORK(
+        "work.schedule",
+        "Schedule a reminder",
+        "Fire one reminder after the app is closed.",
     ),
     SMS(
         "sms.send",
@@ -1094,6 +1118,23 @@ object JsonDocs {
             val text = entry.optString("text").trim()
             if (text.isBlank()) errors += JsonIssue("$path.text", "share needs text")
             text.takeIf { it.isNotBlank() }?.let { JsonAction.Share(it) }
+        }
+        "record" -> JsonAction.RecordAudio(entry.optBoolean("on", true))
+        "listen" -> {
+            if (!allowAppOnly) {
+                errors += JsonIssue(path, "listen only exists inside an app")
+                null
+            } else {
+                JsonAction.Listen(entry.optString("key").trim().ifBlank { "heard" })
+            }
+        }
+        "schedule" -> {
+            val minutes = entry.optInt("minutes", 15)
+            if (minutes !in 1..10080) errors += JsonIssue("$path.minutes", "minutes must be 1-10080")
+            JsonAction.Schedule(
+                entry.optString("label").trim().ifBlank { "Reminder" },
+                minutes.coerceIn(1, 10080),
+            )
         }
         "post" -> {
             val url = entry.optString("url").trim()

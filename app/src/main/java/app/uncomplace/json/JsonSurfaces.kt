@@ -419,6 +419,27 @@ fun JsonAppScreen(
         },
     ) {
     Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(bars)) {
+        // What is live, at the top of the page, with the control that ends it. A verb that holds
+        // the phone open is never invisible while it does.
+        LiveOps.active?.let { live ->
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(androidx.compose.material3.MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Text(
+                    text = live.label,
+                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f),
+                )
+                androidx.compose.material3.TextButton(onClick = { LiveOps.stop() }) {
+                    androidx.compose.material3.Text("Stop")
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
