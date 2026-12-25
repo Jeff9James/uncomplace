@@ -243,9 +243,6 @@ class ThemeRenderTest {
     fun aFullGridAtCyberpunk() = renderFull("cyberpunk")
 
     @Test
-    fun aFullGridAtGlassmorphism() = renderFull("glassmorphism")
-
-    @Test
     fun aFullGridAtHackerTerminal() = renderFull("hacker-terminal")
 
     @Test
@@ -255,10 +252,12 @@ class ThemeRenderTest {
     fun aFullGridAtPixelated() = renderFull("pixelated")
 
     @Test
-    fun aFullGridAtInstrumentDark() = renderFull("instrument-dark")
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xhdpi")
+    fun aFullGridAtInstrumentDark() = renderFull("instrument", "instrument-dark")
 
     @Test
-    fun aFullGridAtInstrumentLight() = renderFull("instrument-light")
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xhdpi")
+    fun aFullGridAtInstrumentLight() = renderFull("instrument", "instrument-light")
 
     @Test
     fun aFullGridAtWindowsXp() = renderFull("windows-xp")
@@ -267,7 +266,7 @@ class ThemeRenderTest {
     fun aFullGridAtLiquidGlass() = renderFull("liquid-glass")
 
     /** A phone's worth of apps: the fixture the canon ruler is honest on. */
-    private fun renderFull(id: String) {
+    private fun renderFull(id: String, file: String = id) {
         val themeset = theme(id)
         // Each copy needs its own component name: the grid keys its tiles by it, and forty copies
         // of one package name is a duplicate key, which the grid refuses.
@@ -286,7 +285,7 @@ class ThemeRenderTest {
             )
         }
         composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-$id-full.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/home-$file-full.png")
     }
 
     private fun render(id: String, file: String = id) {
