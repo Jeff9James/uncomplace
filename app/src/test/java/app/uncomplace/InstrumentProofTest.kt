@@ -52,7 +52,7 @@ class InstrumentProofTest {
                     CompositionLocalProvider(LocalReducedMotion provides true) {
                         HomeScreen(
                             state = HomeUiState(
-                                apps = ProofApps,
+                                apps = proofApps(),
                                 isLoading = false,
                                 isDefaultLauncher = true,
                             ),
@@ -102,7 +102,7 @@ private val ProofNames = listOf(
 )
 
 /** A phone's app list: forty marks on different grounds, which is what a launcher actually holds. */
-private val ProofApps: List<app.uncomplace.data.InstalledApp> = run {
+private fun proofApps(): List<app.uncomplace.data.InstalledApp> = run {
     val grounds = listOf(
         0xFF1B1B1B, 0xFFF2F2F2, 0xFFE2523B, 0xFF2F6FEB, 0xFF1E7A3C,
         0xFF7A2FBF, 0xFFF2B01E, 0xFF9AA0A6, 0xFF0B3D5C, 0xFFB0306E,
