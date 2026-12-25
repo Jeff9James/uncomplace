@@ -83,6 +83,11 @@ HTTP 200, returns the policy text).
   messages, no photos, no files, no contacts, no app activity, no device identifiers.
 - The one permission that reads other apps' content is notification access, and it is used on the
   device only.
+- Location, motion and photos, from 0.9.68: a JSON app the person pasted can ask for the last known
+  position, the accelerometer, the step count, or a photo through the system picker. Every one of
+  them is granted per app, inside the launcher, and every reading stays on the phone; nothing is
+  collected and nothing is transmitted by the app itself. A JSON document that fetches a URL does
+  so directly from the phone with a plain GET, and no value it reads is sent anywhere by us.
 
 ## Privacy policy text
 
@@ -119,6 +124,9 @@ Permissions, and why each is asked for
 - Display over other apps: the filter, the veil and the ring.
 - Modify system settings: brightness, rotation and screen timeout from the ring.
 - Post notifications: the app's own status notifications.
+- Precise and approximate location, and activity recognition: only if a JSON app the person pasted
+  asks for them, granted per app. Without that grant the app's location and step bindings draw
+  empty rather than a value.
 
 Contact: (his developer email)
 ```

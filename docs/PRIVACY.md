@@ -22,6 +22,22 @@ has no server to send it to. There is no advertising, no tracking and no crash r
 - Notes, calendar entries and settings: clearing the app's data, or uninstalling.
 - The theme artwork: Clear on the Appearance page.
 
+## JSON apps you paste in
+
+uncomplace can run a small app written as JSON. A pasted app can ask for a set of capabilities, and
+each one is granted per app, in the launcher, by you:
+
+- Open apps, open links, change the launcher's own settings and theme, keep its own data, post a
+  notification, vibrate, switch the flashlight, set the brightness, copy text.
+- From 0.9.68: show the phone's last known position (location permission), show the accelerometer
+  and the step count (activity recognition permission), and open the system photo picker to show a
+  picture you choose.
+- A JSON document can read a web address with a plain GET over https and show a value from the
+  answer. It cannot post, send headers, or use cookies, and nothing it reads is sent anywhere by us.
+
+A pasted app never gets a capability you did not grant, and the launcher says which permission is
+missing instead of silently doing nothing.
+
 ## Permissions, and why each is asked for
 
 - Accessibility service: drawing the one-handed ring, the capsule and the filter over the shade,
