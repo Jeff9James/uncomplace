@@ -50,7 +50,7 @@ class JsonRunner(
         }
         val missing = permissions.firstOrNull { !held(it) }
         if (missing != null) {
-            toast("Android has not allowed " + needed.title.lowercase() + " yet")
+            toast("Android has not allowed " + (needed?.title?.lowercase() ?: "that") + " yet")
             return
         }
         when (action) {
