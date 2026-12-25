@@ -438,7 +438,10 @@ fun HomeScreen(
                         start = themeset.grid.edgePaddingDp.dp + 8.dp,
                         end = themeset.grid.edgePaddingDp.dp,
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 8.dp,
+                        // The panel's readout table and footer are pinned at the foot of the
+                        // screen, so the grid ends above them instead of scrolling under them.
+                        bottom = innerPadding.calculateBottomPadding() +
+                            if (panel) 74.dp else 8.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.

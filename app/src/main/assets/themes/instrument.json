@@ -35,7 +35,7 @@
   "roundness": 0,
   "labelStyle": "upper",
   "weightShift": 0,
-  "trackingEm": 0,
+  "trackingEm": 0.0,
   "scale": 1,
   "ramp": {
    "display": 40,
@@ -44,7 +44,7 @@
    "search": 9,
    "row": 9,
    "body": 9,
-   "label": 8,
+   "label": 7,
    "caption": 7,
    "section": 8,
    "state": 8

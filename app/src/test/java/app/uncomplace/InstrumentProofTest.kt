@@ -44,7 +44,12 @@ class InstrumentProofTest {
         val settings = SettingsStore(context)
         val widgets = WidgetStore(context)
         widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
+        // Real samples, so the plot and spectrum bands draw: a band with nothing in it does not
+        // ship, and a proof that leaves them out proves nothing about them.
         val frames = FrameStats()
+        repeat(34) { index ->
+            frames.recentFrameMs = frames.recentFrameMs + (9.0 + (index * 7 % 11) + (index % 3) * 2.5)
+        }
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             Frame {
