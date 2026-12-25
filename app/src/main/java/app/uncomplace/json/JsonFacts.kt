@@ -1,6 +1,9 @@
 package app.uncomplace.json
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.CalendarContract
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
@@ -106,25 +109,25 @@ class FactsReader(private val context: Context) {
     fun nextEvent(): String? = runCatching {
         if (androidx.core.content.ContextCompat.checkSelfPermission(
                 context,
-                android.permission.READ_CALENDAR,
-            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                Manifest.permission.READ_CALENDAR,
+            ) != PackageManager.PERMISSION_GRANTED
         ) {
             return null
         }
         val now = System.currentTimeMillis()
         val projection = arrayOf(
-            android.provider.CalendarContract.Instances.TITLE,
-            android.provider.CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.TITLE,
+            CalendarContract.Instances.BEGIN,
         )
         val cursor = context.contentResolver.query(
-            android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
+            CalendarContract.Instances.CONTENT_URI.buildUpon()
                 .appendPath(now.toString())
                 .appendPath((now + 7L * 24 * 60 * 60 * 1000).toString())
                 .build(),
             projection,
             null,
             null,
-            android.provider.CalendarContract.Instances.BEGIN + " ASC",
+            CalendarContract.Instances.BEGIN + " ASC",
         ) ?: return null
         cursor.use {
             if (!it.moveToFirst()) return null
