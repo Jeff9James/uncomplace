@@ -237,12 +237,34 @@ class ThemeRenderTest {
      * as [aFullGridAtTheDefaultTheme].
      */
     @Test
-    fun aFullGridAtEveryTheme() {
-        listOf(
-            "material-you", "cyberpunk", "glassmorphism", "hacker-terminal", "tui-retro",
-            "pixelated", "instrument-dark", "instrument-light", "windows-xp", "liquid-glass",
-        ).forEach { renderFull(it) }
-    }
+    fun aFullGridAtMaterialYou() = renderFull("material-you")
+
+    @Test
+    fun aFullGridAtCyberpunk() = renderFull("cyberpunk")
+
+    @Test
+    fun aFullGridAtGlassmorphism() = renderFull("glassmorphism")
+
+    @Test
+    fun aFullGridAtHackerTerminal() = renderFull("hacker-terminal")
+
+    @Test
+    fun aFullGridAtTuiRetro() = renderFull("tui-retro")
+
+    @Test
+    fun aFullGridAtPixelated() = renderFull("pixelated")
+
+    @Test
+    fun aFullGridAtInstrumentDark() = renderFull("instrument-dark")
+
+    @Test
+    fun aFullGridAtInstrumentLight() = renderFull("instrument-light")
+
+    @Test
+    fun aFullGridAtWindowsXp() = renderFull("windows-xp")
+
+    @Test
+    fun aFullGridAtLiquidGlass() = renderFull("liquid-glass")
 
     /** A phone's worth of apps: the fixture the canon ruler is honest on. */
     private fun renderFull(id: String) {
