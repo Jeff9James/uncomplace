@@ -2,7 +2,7 @@
 
 Every verb a pasted document can use, what it reaches on the phone, the grant the person gives that document, and the Android permission behind it. Generated from `json/JsonRegistry.kt`, which is the one table apps, widgets, themesets and mods all read.
 
-**48 built, 0 partial, 1 not buildable, out of 49 verbs.**
+**48 built, 0 partial, 0 not buildable, out of 48 verbs.**
 
 A document is refused at paste if it uses a verb that is not in this table. The prompt the app hands the person lists only the built ones, so a generated document can only reach what exists.
 
@@ -101,7 +101,6 @@ A verb that sends something out of the phone, or reads something in, also needs 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
 | `bluetooth.panel` | Open the Bluetooth panel | Settings.ACTION_BLUETOOTH_SETTINGS | `LAUNCHER_SETTINGS` | built |
-| `bluetooth.toggle` | Turn Bluetooth on or off | BluetoothAdapter.enable | `-` | not buildable: android.permission.BLUETOOTH_CONNECT |
 
 ## Media playback
 

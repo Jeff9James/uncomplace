@@ -126,9 +126,6 @@ object JsonRegistry {
 
         // Bluetooth
         Verb("bluetooth.panel", Area.Bluetooth, "Open the Bluetooth panel", "Settings.ACTION_BLUETOOTH_SETTINGS", Capability.LAUNCHER_SETTINGS),
-        Verb("bluetooth.toggle", Area.Bluetooth, "Turn Bluetooth on or off", "BluetoothAdapter.enable", null, listOf("android.permission.BLUETOOTH_CONNECT"), Status.NotBuildable,
-            "Android 13 and later refuse programmatic Bluetooth toggling to apps; the panel is the " +
-                "honest route."),
 
         // Media playback
         Verb("media", Area.Media, "Play, pause, next, previous, stop", "MediaSessionManager over the launcher's notification listener", Capability.MEDIA),

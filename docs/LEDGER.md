@@ -5,9 +5,8 @@ it, for rows that shipped before the version numbers in this repo begin at 0.9.2
 reason. Nothing here is scored and nothing is estimated.
 
 ## 1. A toggle that removes the homescreen, so the app drawer is the home
-- OPEN. There is no app drawer to toggle: uncomplace has one surface and it is already the full app
-  list (`ui/HomeScreen.kt`, the grid over `state.apps`). A switch for this would be a switch that
-  does nothing, which is the class of control he has already rejected.
+- DROPPED as moot, his ruling 25 Dec. There is no app drawer to toggle: uncomplace has one surface
+  and it is already the full app list (`ui/HomeScreen.kt`, the grid over `state.apps`).
 
 ## 2. Blur or no blur of the wallpaper on that surface
 - BUILT. `SettingsStore.wallpaperBlur`, read at `ui/HomeScreen.kt`, switch on the Appearance page.
@@ -34,10 +33,9 @@ reason. Nothing here is scored and nothing is estimated.
 ## 8. Every feature of Sensu (Pie), including Pro. 33 rows, full audit in `docs/PIE-AUDIT.md`
 - BUILT, 31 rows, with the file named for each in that document.
 - BUILT in 0.9.55: stepping aside on the lock screen and in landscape.
-- PARTIAL: force stop of the current app. App info and the app's notification page are built; force
-  stop needs root, Shizuku or accessibility screen reading.
-- OPEN: Night Light as a toggle, grayscale, animation speed, show taps. All four need secure
-  settings, which means Shizuku or adb, which he ruled out.
+- DROPPED, his ruling 25 Dec, and not to be chased or mentioned again: force stop of the current
+  app (needs root, Shizuku or accessibility screen reading), and the four secure-settings rows
+  (Night Light as a toggle, grayscale, animation speed, show taps).
 
 ## 9. Every feature of Screen Dimmer and ScreenVeil, including Pro
 - BUILT. `docs/FILTER.md` lists the parity rows; the only limits named there are platform ones (a
@@ -81,7 +79,7 @@ reason. Nothing here is scored and nothing is estimated.
 - BUILT 0.9.63: hold and swipe as gesture triggers, with a pad that tells a swipe from a scroll.
 - BUILT 0.9.63: the recorder's link, scroll, rotate, copy and wait steps.
 - BUILT 0.9.63: sharing media from the drawer.
-- OPEN: `shell` steps. A stub that reports Shizuku is not installed, because he ruled Shizuku out.
+- DROPPED, his ruling 25 Dec: `shell` steps. The stub reports Shizuku is not installed.
 - The rest of Flow Actions shipped before 0.9.62; `docs/FLOW.md` carries the row list.
 
 ## 14. The whole app is raw JSON
@@ -90,10 +88,15 @@ reason. Nothing here is scored and nothing is estimated.
   over https with a GET (`UiNode.WebText`), no body, no headers, no cookies.
 - c) A themeset by JSON: BUILT, same as point 7.
 - d) Modifications that touch only the installed copy: BUILT. `JsonKind.MOD`, `json/JsonStore.kt`.
+- The Bluetooth toggle verb is dropped from the registry by his ruling of 25 Dec; the Bluetooth
+  panel verb stays, so the registry is 48 verbs, all built.
 - e) Any app remade in JSON, with the Android permissions it needs: BUILT 0.9.65 for the device
   capabilities (vibrate, flashlight, brightness, clipboard, notifications), each behind its own
-  per-app grant and the Android permission behind it. A JSON app still cannot run a service, use
-  the camera, read location or talk to an arbitrary API.
+  per-app grant and the Android permission behind it. By 0.9.76 that covers the camera and its
+  preview, live location, a file read, the biometric prompt, media transport, POST to a URL the
+  person confirms, and a message written into their own messaging app: 48 verbs, each behind the
+  app's own grant and, where it reaches a person or leaves the phone, a first-use confirm that
+  names the action and its target.
 - f) The prompt the app hands him for his model: BUILT. `json/PromptBook.kt`, per kind.
 
 ## 15. The tastelikeme canon eval
