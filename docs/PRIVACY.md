@@ -32,6 +32,9 @@ each one is granted per app, in the launcher, by you:
 - From 0.9.68: show the phone's last known position (location permission), show the accelerometer
   and the step count (activity recognition permission), and open the system photo picker to show a
   picture you choose.
+- From 0.9.73: send a body to one https address, read the clipboard, clear the notifications the
+  launcher can see, and send a message to a number. Each one needs the app's own grant and a
+  confirmation that names the address or the number before it runs for the first time.
 - From 0.9.70: take a photo. The launcher hands off to the phone's own camera app and shows what
   came back; it never holds the camera open itself.
 - A JSON document can read a web address with a plain GET over https and show a value from the
