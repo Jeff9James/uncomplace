@@ -72,8 +72,7 @@ fun CardEditorDialog(
     val problem = draft.problem()
     val kind = CardKinds.find(draft.kind)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
         title = { Text(if (initial.id == null) "New card" else "Edit card") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -374,8 +373,7 @@ private fun AppPickerDialog(
         apps = withContext(Dispatchers.IO) { LaunchableApps.load(context) }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
         title = { Text("Pick an app") },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {

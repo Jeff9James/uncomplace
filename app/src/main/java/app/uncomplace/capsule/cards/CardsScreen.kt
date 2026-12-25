@@ -156,8 +156,7 @@ fun CardsScreen(store: CardStore, onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TemplateTile(template: CardTemplate, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
+    Card(shape = MaterialTheme.shapes.small, onClick = onClick,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),

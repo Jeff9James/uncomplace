@@ -135,16 +135,14 @@ private fun CardTile(card: CapsuleCard, onClick: (() -> Unit)?) {
         }
     }
     if (onClick == null) {
-        Card(
-            colors = colors,
+        Card(shape = MaterialTheme.shapes.small, colors = colors,
             shape = RoundedCornerShape(18.dp),
             modifier = modifier,
         ) {
             content()
         }
     } else {
-        Card(
-            onClick = onClick,
+        Card(shape = MaterialTheme.shapes.small, onClick = onClick,
             colors = colors,
             shape = RoundedCornerShape(18.dp),
             modifier = modifier,
@@ -157,8 +155,7 @@ private fun CardTile(card: CapsuleCard, onClick: (() -> Unit)?) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewCardTile(onClick: () -> Unit) {
-    OutlinedCard(
-        onClick = onClick,
+    OutlinedCard(shape = MaterialTheme.shapes.small, onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier
             .width(116.dp)

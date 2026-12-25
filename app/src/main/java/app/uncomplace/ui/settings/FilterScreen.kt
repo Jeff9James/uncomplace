@@ -462,8 +462,7 @@ fun FilterScreen(onBack: () -> Unit) {
                         },
                     )
                     if (showAutoApps) {
-                        AlertDialog(
-                            onDismissRequest = { showAutoApps = false },
+                        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { showAutoApps = false },
                             confirmButton = {
                                 TextButton(shape = MaterialTheme.shapes.small, onClick = { showAutoApps = false }) {
                                     Text(stringResource(R.string.privacy_auto_apps_done))

@@ -98,8 +98,7 @@ private fun AppPicker(action: CapsuleAction, targets: CapsuleTargets, onDismiss:
     var query by remember { mutableStateOf("") }
     val shown = apps.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
         title = { Text("Open an app") },
         text = {
             Column {
@@ -135,8 +134,7 @@ private fun WebsitePicker(action: CapsuleAction, targets: CapsuleTargets, onDism
     var text by remember { mutableStateOf(targets.targetFor(action).value) }
     val normalised = CapsuleTargets.normaliseUrl(text)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
         title = { Text("Open a website") },
         text = {
             Column {
@@ -202,8 +200,7 @@ private fun ContactPicker(action: CapsuleAction, targets: CapsuleTargets, onDism
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
         title = { Text("Call a contact") },
         text = {
             Column {

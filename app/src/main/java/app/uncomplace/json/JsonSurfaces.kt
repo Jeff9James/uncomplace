@@ -416,8 +416,7 @@ fun JsonAppScreen(
     // The confirmation a verb that reaches out of the phone asks for, in the words the person
     // will read, with the target named. Nothing behind this gate runs before it is accepted.
     pendingConfirm?.let { (verb, sentence) ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { pendingConfirm = null },
+        androidx.compose.material3.AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { pendingConfirm = null },
             title = { androidx.compose.material3.Text("Allow this for this app?") },
             text = { androidx.compose.material3.Text(sentence) },
             confirmButton = {
