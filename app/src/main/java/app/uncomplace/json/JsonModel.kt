@@ -688,7 +688,21 @@ object JsonDocs {
         }
         val iconApp = root.optString("iconApp").trim().takeIf { it.isNotBlank() }
         // Actions may only reach a screen that exists, and may only use what the app declared.
+        // A node that reaches the phone needs its capability declared too, the same as an action:
+        // a camera or photo node in a document that never asked for it is refused at paste.
         walk(screens) { node ->
+            val nodeCapability = when (node) {
+                is UiNode.Camera -> Capability.CAMERA
+                is UiNode.Photo -> Capability.PHOTOS
+                else -> null
+            }
+            if (nodeCapability != null && nodeCapability !in capabilities) {
+                errors += JsonIssue(
+                    "capabilities",
+                    "a ${nodeCapability.title.lowercase()} node needs \"${nodeCapability.id}\" and " +
+                        "the app did not declare it",
+                )
+            }
             node.tapActions().forEach { action ->
                 if (action is JsonAction.Navigate && screens.none { it.id == action.screen }) {
                     errors += JsonIssue("screens", "a tap navigates to \"${action.screen}\", which is not a screen")

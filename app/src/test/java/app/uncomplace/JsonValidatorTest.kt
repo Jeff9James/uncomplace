@@ -305,4 +305,29 @@ class JsonValidatorTest {
         assertFalse(result.ok)
         assertTrue(result.errors.toString(), result.errors.any { it.message.contains("on or off") })
     }
+
+    @Test
+    fun aCameraOrPhotoNodeMustDeclareItsCapability() {
+        for ((node, capability) in listOf(
+            """{"type":"camera","stateKey":"shot"}""" to "device.camera",
+            """{"type":"photo","stateKey":"pick"}""" to "device.photos",
+        )) {
+            val without = validate(
+                """
+                {"kind":"app","id":"a","name":"A","capabilities":[],"start":"main",
+                 "screens":[{"id":"main","content":{"type":"column","children":[$node]}}]}
+                """.trimIndent(),
+            )
+            assertFalse(node, without.ok)
+            assertTrue(node + " " + without.errors, without.errors.any { it.message.contains(capability) })
+
+            val with = validate(
+                """
+                {"kind":"app","id":"a","name":"A","capabilities":["$capability"],"start":"main",
+                 "screens":[{"id":"main","content":{"type":"column","children":[$node]}}]}
+                """.trimIndent(),
+            )
+            assertTrue(node + " " + with.errors, with.ok)
+        }
+    }
 }
