@@ -51,7 +51,7 @@ private val faintInk: Color
 @Composable
 fun PanelBlock(
     modifier: Modifier = Modifier,
-    contentPadding: Dp = 6.dp,
+    contentPadding: Dp = 4.dp,
     content: @Composable () -> Unit,
 ) {
     val ink = hairline

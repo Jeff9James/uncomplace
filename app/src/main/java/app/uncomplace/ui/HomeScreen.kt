@@ -547,7 +547,7 @@ fun HomeScreen(
                                     DitherObject(
                                         level = (readings.batteryPercent ?: 0) / 100f,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                                        modifier = Modifier.fillMaxWidth().height(36.dp),
                                     )
                                 }
                             }
@@ -624,7 +624,7 @@ fun HomeScreen(
                             PanelBlock {
                                 Column {
                                     PanelLabel("FIELD")
-                                    Box(modifier = Modifier.fillMaxWidth().height(22.dp)) {
+                                    Box(modifier = Modifier.fillMaxWidth().height(18.dp)) {
                                         // Density varies across the band with the frame samples,
                                         // so the field carries a shape with a reading behind it
                                         // instead of printing as one flat tone.
