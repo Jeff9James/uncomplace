@@ -59,10 +59,24 @@ object Bindings {
         "apps.count",
         "device.model",
         "device.android",
+        "location.lat",
+        "location.lon",
+        "location.accuracy",
+        "sensor.steps",
+        "sensor.accel",
     )
 
     /** The bindings that read as a number, which is what a progress bar can take. */
-    val NUMERIC = setOf("battery.level", "storage.usedPercent", "storage.freeGb", "apps.count")
+    val NUMERIC = setOf(
+        "battery.level",
+        "storage.usedPercent",
+        "storage.freeGb",
+        "apps.count",
+        "location.lat",
+        "location.lon",
+        "sensor.steps",
+        "sensor.accel",
+    )
 
     fun isKnown(path: String, allowState: Boolean): Boolean =
         path in ALL || (allowState && path.startsWith(STATE_PREFIX) && path.length > STATE_PREFIX.length)

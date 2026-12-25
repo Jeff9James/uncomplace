@@ -125,6 +125,8 @@ object PromptBook {
               "actions": [ ACTION, ... ]
             }
             ACTION is one of:
+              Only these verbs exist, and a document that uses any other is refused at paste:
+              ${JsonRegistry.buildableIds.joinToString(", ")}
               {"type":"launch","package":"com.example.app"}
               {"type":"open","url":"https://example.com"}
               {"type":"settings","screen":${screenList()}}
