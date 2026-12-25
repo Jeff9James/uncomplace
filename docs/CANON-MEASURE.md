@@ -83,3 +83,32 @@ the comment in `HomeScreen.kt`). Fixing it means putting a real, quiet register 
 audit's own suggestion: a hairline rule with the app count and the date, both real data. That
 reverses a deliberate layout decision, so it gets its own version and its own renders before it is
 called done.
+
+## Every theme on a phone's worth of apps, measured (0.9.76)
+
+`ThemeRenderTest` now renders each shipped theme on the same forty-app fixture, through the same
+code path (`home-<theme>-full.png`). Rendered by CI run 51793734718, measured with
+`python3 tools/canon_measure.py`, floor 0.06:
+
+| theme | 14 apps | 40 apps |
+| --- | --- | --- |
+| default | 0.250 | 0.000 |
+| material-you | 0.237 | 0.000 |
+| cyberpunk | 0.343 | 0.000 |
+| hacker-terminal | 0.021 | 0.009 |
+| tui-retro | 0.318 | 0.000 |
+| pixelated | 0.250 | 0.035 |
+| instrument-dark | 0.267 | 0.000 |
+| instrument-light | 0.267 | 0.000 |
+| windows-xp | 0.528 | 0.281 |
+| liquid-glass | 0.000 | 0.000 |
+
+Nine themes meet the floor on a phone's worth of apps. `windows-xp` does not, and the reason is
+arithmetic rather than styling: that theme lays the grid out in five columns, so forty apps make
+eight rows where the four-column themes make ten, and the grid ends a row and a bit short of the
+bottom edge. The bare band in its render is the space under eight rows of icons, not a deliberate
+gap. The check that settles it is the same theme at fifty apps, which is what its five columns need
+to fill the same height; that render is not in this table yet.
+
+`glassmorphism` is in the 21 Dec audit and the 0.9.65 table but is no longer a shipped theme, so it
+has no row here.
