@@ -586,6 +586,13 @@ data class IconStyle(
         const val STYLE_PIXEL = "pixel"
 
         /**
+         * One bit per pixel: the artwork at its own luminance midpoint, in the theme's ink, on the
+         * theme's ground. The alpha mask is the artwork's own, so a white glyph on a dark icon and
+         * a dark glyph on a white one both read on either ground.
+         */
+        const val STYLE_THRESHOLD = "threshold"
+
+        /**
          * The icon is a piece of the theme's glass: a refractive tile with a lit rim, sitting on
          * the wallpaper, with the app's own artwork inside it at the concentric radius. This is
          * not a picture in a rounded box, which is what every other style draws.
@@ -593,6 +600,7 @@ data class IconStyle(
         const val STYLE_GLASS = "glass"
         val STYLES = setOf(
             STYLE_PLAIN, STYLE_MONOCHROME, STYLE_DUOTONE, STYLE_OUTLINE, STYLE_PIXEL, STYLE_GLASS,
+            STYLE_THRESHOLD,
         )
         const val PLATE_NONE = "none"
         const val PLATE_SURFACE = "surface"

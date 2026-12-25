@@ -26,8 +26,21 @@ class ThemesetStore(private val context: Context) {
     var userThemes by mutableStateOf(loadUserThemes())
         private set
 
-    var selectedId by mutableStateOf(prefs.getString(KEY_SELECTED, "default") ?: "default")
+    var selectedId by mutableStateOf(prefs.getString(KEY_SELECTED, DEFAULT_THEME_ID) ?: DEFAULT_THEME_ID)
         private set
+
+    init {
+        // The instrument look is the app's look now, so a phone still sitting on the old default
+        // moves to it once. A theme he picked himself is left alone.
+        val migrated = prefs.getBoolean(KEY_INSTRUMENT_MIGRATED, false)
+        if (!migrated) {
+            if (prefs.getString(KEY_SELECTED, null) == "default") {
+                prefs.edit().putString(KEY_SELECTED, DEFAULT_THEME_ID).apply()
+                selectedId = DEFAULT_THEME_ID
+            }
+            prefs.edit().putBoolean(KEY_INSTRUMENT_MIGRATED, true).apply()
+        }
+    }
 
     /** True when [undo] would change something. */
     var canUndo by mutableStateOf(false)
@@ -108,7 +121,7 @@ class ThemesetStore(private val context: Context) {
                 val point = snapshot().copy(deleted = gone)
                 userThemes = userThemes.filterNot { it.id == block.id }
                 writeUserThemes()
-                if (selectedId == block.id) applySelection("default")
+                if (selectedId == block.id) applySelection(DEFAULT_THEME_ID)
                 undoPoint = point
                 canUndo = true
                 Result.success(gone)
@@ -151,7 +164,7 @@ class ThemesetStore(private val context: Context) {
         val point = snapshot().copy(deleted = gone)
         userThemes = userThemes.filterNot { it.id == id }
         writeUserThemes()
-        if (selectedId == id) applySelection("default")
+        if (selectedId == id) applySelection(DEFAULT_THEME_ID)
         undoPoint = point
         canUndo = true
         return true
@@ -231,6 +244,10 @@ class ThemesetStore(private val context: Context) {
         const val PREFS = "uncomplace.themes"
         const val KEY_SELECTED = "selectedTheme"
         const val KEY_USER_THEMES = "userThemes"
+        const val KEY_INSTRUMENT_MIGRATED = "instrumentMigrated"
+
+        /** The look the app ships with: the instrument panel on black. */
+        const val DEFAULT_THEME_ID = "instrument"
         const val THEMES_DIR = "themes"
     }
 }

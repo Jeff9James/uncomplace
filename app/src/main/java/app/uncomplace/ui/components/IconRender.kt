@@ -158,6 +158,12 @@ object IconRender {
                 }
             }
 
+            IconStyle.STYLE_THRESHOLD -> {
+                val bit = thresholded(src, sizePx, ink)
+                canvas.drawBitmap(bit, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+                bit.recycle()
+            }
+
             IconStyle.STYLE_PIXEL -> {
                 val cells = icon.pixelCells.coerceIn(6, 24)
                 val small = Bitmap.createBitmap(cells, cells, Bitmap.Config.ARGB_8888)
@@ -196,6 +202,67 @@ object IconRender {
             }
         }
         return out.asImageBitmap()
+    }
+
+    /**
+     * One bit per pixel, in the ink, on the theme's ground.
+     *
+     * The midpoint is the icon's own: the middle of the luminance range its visible pixels cover,
+     * so a pale icon is not thresholded away and a dark one is not flooded. A glyph that arrives as
+     * artwork with transparency (most marks) keeps its alpha as the mask and is painted in the ink
+     * whole, because there is no second tone in it to split.
+     */
+    private fun thresholded(source: Bitmap, sizePx: Int, ink: Color): Bitmap {
+        val scaled = if (source.width == sizePx && source.height == sizePx) {
+            source
+        } else {
+            Bitmap.createScaledBitmap(source, sizePx, sizePx, true)
+        }
+        val w = scaled.width
+        val h = scaled.height
+        val pixels = IntArray(w * h)
+        scaled.getPixels(pixels, 0, w, 0, 0, w, h)
+
+        var opaque = 0
+        var minLuma = 255
+        var maxLuma = 0
+        for (pixel in pixels) {
+            if (((pixel ushr 24) and 0xFF) < 128) continue
+            opaque++
+            val r = (pixel shr 16) and 0xFF
+            val g = (pixel shr 8) and 0xFF
+            val b = pixel and 0xFF
+            val luma = (r * 299 + g * 587 + b * 114) / 1000
+            if (luma < minLuma) minLuma = luma
+            if (luma > maxLuma) maxLuma = luma
+        }
+        val inkArgb = ink.toArgb()
+        val inkAlpha = (inkArgb ushr 24) and 0xFF
+        // A mark that is mostly transparent is drawn as its own shape: there is one tone in it.
+        val isGlyph = opaque * 100 < pixels.size * 60
+        val midpoint = (minLuma + maxLuma) / 2
+
+        val outPixels = IntArray(pixels.size)
+        for (index in pixels.indices) {
+            val pixel = pixels[index]
+            val alpha = (pixel ushr 24) and 0xFF
+            if (alpha < 40) continue
+            val keep = if (isGlyph) {
+                true
+            } else {
+                val r = (pixel shr 16) and 0xFF
+                val g = (pixel shr 8) and 0xFF
+                val b = pixel and 0xFF
+                ((r * 299 + g * 587 + b * 114) / 1000) >= midpoint
+            }
+            if (keep) {
+                outPixels[index] = (alpha * inkAlpha / 255 shl 24) or (inkArgb and 0x00FFFFFF)
+            }
+        }
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        out.setPixels(outPixels, 0, w, 0, 0, w, h)
+        if (scaled !== source) scaled.recycle()
+        return out
     }
 
     /** The artwork's alpha, painted in one colour: for a mask that is already just a shape. */
