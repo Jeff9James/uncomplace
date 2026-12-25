@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -58,6 +59,8 @@ import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.panel.PanelBlock
+import app.uncomplace.ui.panel.PanelLabel
 import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.groundBackdrop
@@ -575,55 +578,78 @@ private fun LazyListScope.settingsHub(
     uriHandler: UriHandler,
     onOpen: (SettingsPage) -> Unit,
 ) {
-    SettingsPage.values().forEach { page ->
-        item(key = page.name) {
-            ControlRow(
-                modifier = Modifier
-                    .clickable { onOpen(page) }
-                    .testTag("settings_row_${page.name}"),
-                supporting = {
-                    Text(
-                        text = stringResource(page.descRes),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                },
-                trailing = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_chevron_right),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-            ) {
-                Text(
-                    text = stringResource(page.labelRes),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+    // One block, seven bands: the label strip, then every section closed by a single hairline,
+    // which is how the references print a page of entries. The corner brackets belong to the
+    // block, so the list reads as one framed panel rather than seven loose rows.
+    item(key = "SECTIONS") {
+        PanelBlock(modifier = Modifier.padding(horizontal = 4.dp)) {
+            Column {
+                PanelLabel("SECTIONS")
+                SettingsPage.values().forEachIndexed { index, page ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpen(page) }
+                            .testTag("settings_row_${page.name}")
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(page.labelRes),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(page.descRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }
-    item { HorizontalDivider() }
-    // About is not a page. It sits at the bottom of the hub as content: nothing here to tap.
+    // About is not a page. It sits at the foot of the hub as content: nothing here to tap but the
+    // repository link.
     item(key = "ABOUT") {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-            AppMark(modifier = Modifier.padding(bottom = 12.dp), size = 56.dp)
-            Text(
-                text = "uncomplace ${BuildInfo.VERSION_LABEL}",
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = stringResource(R.string.about_free),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stringResource(R.string.about_licence),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            TextButton(shape = MaterialTheme.shapes.small, onClick = { uriHandler.openUri(BuildInfo.REPO_URL) }) {
-                Text(BuildInfo.REPO_URL)
+        PanelBlock(modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
+            Column {
+                PanelLabel("ABOUT")
+                AppMark(modifier = Modifier.padding(bottom = 10.dp), size = 48.dp)
+                Text(
+                    text = "uncomplace ${BuildInfo.VERSION_LABEL}",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.about_free),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.about_licence),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                TextButton(
+                    shape = MaterialTheme.shapes.small,
+                    onClick = { uriHandler.openUri(BuildInfo.REPO_URL) },
+                ) {
+                    Text(BuildInfo.REPO_URL)
+                }
             }
         }
     }
