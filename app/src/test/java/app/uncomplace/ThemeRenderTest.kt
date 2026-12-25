@@ -265,12 +265,19 @@ class ThemeRenderTest {
     @Test
     fun aFullGridAtLiquidGlass() = renderFull("liquid-glass")
 
+    /**
+     * windows-xp lays out five columns, so forty apps make eight rows and leave a band under them.
+     * Fifty is what its columns need to reach the same height as the four-column themes at forty.
+     */
+    @Test
+    fun aFullGridAtWindowsXpWithFifty() = renderFull("windows-xp", "windows-xp-fifty", 50)
+
     /** A phone's worth of apps: the fixture the canon ruler is honest on. */
-    private fun renderFull(id: String, file: String = id) {
+    private fun renderFull(id: String, file: String = id, count: Int = 40) {
         val themeset = theme(id)
         // Each copy needs its own component name: the grid keys its tiles by it, and forty copies
         // of one package name is a duplicate key, which the grid refuses.
-        val many = (0 until 40).map { index ->
+        val many = (0 until count).map { index ->
             val sample = SampleApps[index % SampleApps.size]
             sample.copy(
                 componentName = android.content.ComponentName("app.sample", "App$index"),
