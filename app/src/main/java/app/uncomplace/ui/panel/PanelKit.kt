@@ -304,22 +304,40 @@ fun PanelHeader(
 /** The status line under the header: the counts, in one letterspaced row. */
 @Composable
 fun PanelStatusLine(readings: PanelReadings, modifier: Modifier = Modifier) {
-    val parts = buildList {
-        add("APPS ${readings.appCount}")
+    // Two clusters, the way a panel prints a status line: what is installed on the left, what it
+    // is running on to the right, dot separated inside each cluster.
+    val left = listOf("APPS ${readings.appCount}")
+    val right = buildList {
         bytesToGb(readings.memoryUsedBytes)?.let { used ->
             bytesToGb(readings.memoryTotalBytes)?.let { total -> add("MEM $used/$total GB") }
         }
         bytesToGb(readings.storageUsedBytes)?.let { used ->
             bytesToGb(readings.storageTotalBytes)?.let { total -> add("STORE $used/$total GB") }
         }
+        readings.network?.let { add(it) }
     }
-    Text(
-        text = parts.joinToString(" · "),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 2,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = left.joinToString(" · "),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        if (right.isNotEmpty()) {
+            Text(
+                text = right.joinToString(" · "),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 /** The readouts block: battery, memory and storage, each a bar with its value beside it. */

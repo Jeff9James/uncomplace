@@ -511,17 +511,8 @@ fun HomeScreen(
                         }
                     }
                     if (panel) {
-                        // A block with nothing to show is not added at all: an empty item still
-                        // costs the grid its row spacing, which is what left a gap under the
-                        // status line when there were no readings yet.
-                        val hasReadings = readings.batteryPercent != null ||
-                            readings.memoryFraction != null ||
-                            readings.storageFraction != null
-                        if (hasReadings) {
-                            item(key = "panel-readouts", span = { GridItemSpan(maxLineSpan) }) {
-                                PanelReadoutBlock(readings, Modifier.padding(vertical = 4.dp))
-                            }
-                        }
+                        // The readouts live inside the header frame, where the panel prints them;
+                        // a second copy under it was a duplicate block, not a second reading.
                         if (frameStats.recentFrameMs.isNotEmpty()) {
                             item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
                                 PanelPlotBlock(frameStats, Modifier.padding(bottom = 8.dp))

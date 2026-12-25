@@ -267,7 +267,10 @@ fun AppTile(
                         color = labelColor,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
+                        // A one-line name is cut at the cell edge rather than ended with an
+                        // ellipsis: a row of dots at the end of every clipped name is noise on a
+                        // panel, and the name is still there in full in the app's own page.
+                        overflow = TextOverflow.Clip,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -323,7 +326,9 @@ fun AppTile(
                 // A single-line label never soft-wraps: wrapping is what turned "Instagram" into
                 // "Instagra" and "m" on the Windows XP grid.
                 softWrap = lines > 1,
-                overflow = TextOverflow.Ellipsis,
+                // A one-line name is cut at the cell edge, not ended with an ellipsis: a row of
+                // dots under every clipped name is noise on a panel.
+                overflow = if (lines == 1) TextOverflow.Clip else TextOverflow.Ellipsis,
                 textAlign = if (labelSpec.align == "start") TextAlign.Start else TextAlign.Center,
                 modifier = Modifier
                     // The plate hugs the name instead of spanning the cell, so it reads as a
