@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -155,7 +156,11 @@ fun ThemePickerScreen(
                     // One accent on this screen, and it is the action that starts something:
                     // paste. The other two are text buttons, so the row is not three equal
                     // marks competing with the theme list underneath it.
-                    Button(onClick = { pasting = true }) {
+                    // Square, hairline, ink: a panel's button is a bracket, not a pill.
+                    OutlinedButton(
+                        onClick = { pasting = true },
+                        shape = MaterialTheme.shapes.small,
+                    ) {
                         Text(stringResource(R.string.theme_paste), maxLines = 1, softWrap = false)
                     }
                     TextButton(onClick = {

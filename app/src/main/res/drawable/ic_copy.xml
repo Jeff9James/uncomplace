@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two sheets of paper: copy this theme out as JSON. -->
+<!-- Two overlapping squares, drawn: a copy mark a panel would print, with no rounded corner. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24"
-    android:tint="?android:attr/colorControlNormal">
+    android:viewportHeight="24">
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M9,3h9a2,2 0 0,1 2,2v11h-2V5H9V3zM6,7h9a2,2 0 0,1 2,2v10a2,2 0 0,1 -2,2H6a2,2 0 0,1 -2,-2V9a2,2 0 0,1 2,-2zM6,9v10h9V9H6z" />
+        android:pathData="M8,4 L20,4 L20,16"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2"
+        android:strokeLineCap="butt" />
+    <path
+        android:pathData="M4,8 L16,8 L16,20 L4,20 Z"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2"
+        android:strokeLineCap="butt" />
 </vector>
