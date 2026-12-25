@@ -111,7 +111,7 @@ private val ProofApps: List<app.uncomplace.data.InstalledApp> = run {
     (0 until 40).map { index ->
         app.uncomplace.data.InstalledApp(
             componentName = android.content.ComponentName("app.sample", "App" + index),
-            label = ProofNames[index % ProofNames.size] + " " + (index / ProofNames.size + 1),
+            label = ProofNames[index % ProofNames.size],
             icon = proofIcon(grounds[index % grounds.size], index, marks[index % marks.size]),
             isSystemApp = false,
             artworkCoverage = 1f,
@@ -153,9 +153,17 @@ private fun proofIcon(
             canvas.drawText(mark, 96f, 128f, glyph)
         }
         1 -> {
-            // A two-tone mark: a filled bar and a rule, which is what most marks are.
-            canvas.drawRect(48f, 56f, 144f, 96f, fill)
-            canvas.drawRect(48f, 110f, 108f, 136f, fill)
+            // A two-tone mark: a filled bar, a rule, and the app's letter, which is what most
+            // marks actually are.
+            canvas.drawRect(48f, 40f, 144f, 70f, fill)
+            canvas.drawRect(48f, 148f, 108f, 168f, fill)
+            val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = markColor
+                textSize = 64f
+                textAlign = android.graphics.Paint.Align.CENTER
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+            canvas.drawText(mark, 96f, 122f, glyph)
         }
         else -> {
             // A glyph alone on transparency, so the mask is the mark and the ground shows through.

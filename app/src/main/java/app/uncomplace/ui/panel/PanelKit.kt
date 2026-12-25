@@ -309,12 +309,12 @@ fun PanelStatusLine(readings: PanelReadings, modifier: Modifier = Modifier) {
     val left = listOf("APPS ${readings.appCount}")
     val right = buildList {
         bytesToGb(readings.memoryUsedBytes)?.let { used ->
-            bytesToGb(readings.memoryTotalBytes)?.let { total -> add("MEM $used/$total GB") }
+            bytesToGb(readings.memoryTotalBytes)?.let { total -> add("MEM $used/$total") }
         }
         bytesToGb(readings.storageUsedBytes)?.let { used ->
-            bytesToGb(readings.storageTotalBytes)?.let { total -> add("STORE $used/$total GB") }
+            bytesToGb(readings.storageTotalBytes)?.let { total -> add("STORE $used/$total") }
         }
-        readings.network?.let { add(it) }
+        readings.network?.takeIf { it.isNotBlank() }?.let { add(it) }
     }
     Row(
         modifier = modifier
@@ -324,17 +324,18 @@ fun PanelStatusLine(readings: PanelReadings, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = left.joinToString(" · "),
+            text = left.filter { it.isNotBlank() }.joinToString(" · "),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
         if (right.isNotEmpty()) {
             Text(
-                text = right.joinToString(" · "),
+                text = right.filter { it.isNotBlank() }.joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
+                modifier = Modifier.padding(start = 12.dp),
             )
         }
     }
