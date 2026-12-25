@@ -186,6 +186,12 @@ fun HomeScreen(
     onBindWidget: (Int, AppWidgetProviderInfo) -> Unit = { _, _ -> },
     onRescan: () -> Unit = {},
     json: JsonStore? = null,
+    /**
+     * Readings for the panel's header, when a caller already has them: the proof renders and the
+     * previews draw the instrument's readouts from fixed values, because a test harness has no
+     * battery and no memory stats. Null on the phone, which is where they are read for real.
+     */
+    readingsOverride: PanelReadings? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -241,11 +247,12 @@ fun HomeScreen(
     // The instrument layout: readings and a plot as drawn blocks above the grid, inside a frame.
     val panel = themeset.home.layout == "panel"
     // Only the panel layout polls the system, and only while it is the layout on screen.
-    val readings by if (panel) {
+    val liveReadings by if (panel && readingsOverride == null) {
         rememberPanelReadings(state.apps.size)
     } else {
         remember { mutableStateOf(PanelReadings()) }
     }
+    val readings = readingsOverride ?: liveReadings
     // What the enabled modifications change, read once per change to the library. A mod is an
     // overlay over this install, so nothing below is written anywhere: turning it off is all
     // there is to undoing it.

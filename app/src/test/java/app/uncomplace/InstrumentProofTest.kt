@@ -59,6 +59,7 @@ class InstrumentProofTest {
                             settings = settings,
                             widgets = widgets,
                             frameStats = frames,
+                            readingsOverride = ProofReadings,
                             onLaunch = { _, _ -> },
                             onSetAsDefault = {},
                             onOpenAppInfo = {},
@@ -100,11 +101,12 @@ private val ProofApps: List<app.uncomplace.data.InstalledApp> = run {
         0xFF1B1B1B, 0xFFF2F2F2, 0xFFE2523B, 0xFF2F6FEB, 0xFF1E7A3C,
         0xFF7A2FBF, 0xFFF2B01E, 0xFF9AA0A6, 0xFF0B3D5C, 0xFFB0306E,
     )
+    val marks = listOf("M", "W", "C", "P", "S", "T", "N", "D", "R", "B", "K", "G")
     (0 until 40).map { index ->
         app.uncomplace.data.InstalledApp(
             componentName = android.content.ComponentName("app.sample", "App" + index),
-            label = "APP " + (index + 1),
-            icon = proofIcon(grounds[index % grounds.size], index),
+            label = ProofNames[index % ProofNames.size] + " " + (index / ProofNames.size + 1),
+            icon = proofIcon(grounds[index % grounds.size], index, marks[index % marks.size]),
             isSystemApp = false,
             artworkCoverage = 1f,
         )
@@ -116,7 +118,11 @@ private val ProofApps: List<app.uncomplace.data.InstalledApp> = run {
  * grounds with a dark mark, half dark grounds with a light mark, so the threshold rule is proved on
  * both rather than on the easy case.
  */
-private fun proofIcon(ground: Long, seed: Int): androidx.compose.ui.graphics.ImageBitmap {
+private fun proofIcon(
+    ground: Long,
+    seed: Int,
+    mark: String,
+): androidx.compose.ui.graphics.ImageBitmap {
     val size = 192
     val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
@@ -129,14 +135,51 @@ private fun proofIcon(ground: Long, seed: Int): androidx.compose.ui.graphics.Ima
         strokeWidth = 14f
     }
     val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = mark }
-    when (seed % 4) {
-        0 -> canvas.drawCircle(96f, 96f, 46f, paint)
-        1 -> canvas.drawRect(52f, 52f, 140f, 140f, paint)
-        2 -> canvas.drawLine(48f, 144f, 144f, 48f, paint)
+    when (seed % 3) {
+        0 -> {
+            // A plate with a glyph on it, the way a real icon is drawn.
+            val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = mark
+                textSize = 96f
+                textAlign = android.graphics.Paint.Align.CENTER
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+            canvas.drawText(mark, 96f, 128f, glyph)
+        }
+        1 -> {
+            // A two-tone mark: a filled bar and a rule, which is what most marks are.
+            canvas.drawRect(48f, 56f, 144f, 96f, fill)
+            canvas.drawRect(48f, 110f, 108f, 136f, fill)
+        }
         else -> {
-            canvas.drawCircle(96f, 96f, 54f, fill)
-            canvas.drawCircle(96f, 96f, 30f, android.graphics.Paint().apply { color = ground.toInt() })
+            // A glyph alone on transparency, so the mask is the mark and the ground shows through.
+            canvas.drawColor(0x00000000)
+            val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = mark
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 16f
+            }
+            canvas.drawCircle(96f, 96f, 52f, glyph)
+            canvas.drawLine(96f, 44f, 96f, 148f, glyph)
         }
     }
     return bitmap.asImageBitmap()
 }
+
+/** The readings the instrument's header draws: fixed, because a test harness has no battery. */
+private val ProofReadings = app.uncomplace.ui.panel.PanelReadings(
+    batteryPercent = 68,
+    charging = false,
+    memoryUsedBytes = 3_400_000_000L,
+    memoryTotalBytes = 8_000_000_000L,
+    storageUsedBytes = 118_000_000_000L,
+    storageTotalBytes = 256_000_000_000L,
+    network = "5G",
+    appCount = 40,
+)
+
+/** Twelve names, the way a phone's first screen reads. */
+private val ProofNames = listOf(
+    "Maps", "Wallet", "Camera", "Photos", "Signal", "Tasks",
+    "Notes", "Drive", "Radio", "Bank", "Keys", "Games",
+)
