@@ -35,11 +35,11 @@ class ThemeColorRoleTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun theAccentIsTheRed() {
-        // The instrument reference is black and paper with one red accent; his ruling of 25 Dec
-        // keeps the brand orange for the store assets and the Play icon, never in the app.
+    fun thereIsNoAccentColour() {
+        // His measured references are two-tone per screen: paper with oxblood ink, or oxblood with
+        // cream ink. There is no accent colour anywhere in them, so the primary is the ink.
         val scheme = captureScheme()
-        assertEquals(Color(0xFFC22E52), scheme.primary)
+        assertEquals(Color(0xFFD8D2C6), scheme.primary)
     }
 
     @Test
@@ -58,14 +58,14 @@ class ThemeColorRoleTest {
     }
 
     @Test
-    fun theGroundIsBlackAndTheInkIsWhite() {
-        // His measured tokens of 25 Dec: pure black ground, pure white ink, no mid greys. The
-        // surface roles are the ground, because a panel is one field, not a stack of panels.
+    fun theGroundIsOxbloodAndTheInkIsCream() {
+        // Measured from the references he sent on 26 Dec: an oxblood ground, a cream ink, no pure
+        // black and no pure white. The surface roles are the ground: a panel is one field.
         val scheme = captureScheme()
-        assertEquals(Color(0xFF000000), scheme.background)
-        assertEquals(Color(0xFF000000), scheme.surface)
-        assertEquals(Color(0xFFFFFFFF), scheme.onSurface)
-        assertEquals(Color(0xFFC22E52), scheme.primary)
+        assertEquals(Color(0xFF241012), scheme.background)
+        assertEquals(Color(0xFF241012), scheme.surface)
+        assertEquals(Color(0xFFD8D2C6), scheme.onSurface)
+        assertEquals(Color(0xFFD8D2C6), scheme.primary)
     }
 
     private fun captureScheme(): ColorScheme {
