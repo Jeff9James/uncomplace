@@ -85,7 +85,7 @@ class InstrumentProofTest {
     fun homePaper() = home("home-paper")
 
     /** The settings hub, the same 1080x2400 frame and the same grounds. */
-    private fun settingsHub(file: String) {
+    private fun settingsHub(file: String, startPage: app.uncomplace.ui.settings.SettingsPage? = null) {
         ThemesetStore(context).select("instrument")
         val settings = SettingsStore(context)
         val pie = app.uncomplace.data.OneHandedStore(context)
@@ -99,6 +99,7 @@ class InstrumentProofTest {
                             frameStats = FrameStats(),
                             onBack = {},
                             pie = pie,
+                            startPage = startPage,
                         )
                     }
                 }
@@ -115,6 +116,17 @@ class InstrumentProofTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
     fun settingsPaper() = settingsHub("settings-paper")
+
+    /** One page under the hub, so a page's bands are proved and not assumed. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun settingsAppearanceDark() =
+        settingsHub("settings-appearance-dark", app.uncomplace.ui.settings.SettingsPage.APPEARANCE)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
+    fun settingsAppearancePaper() =
+        settingsHub("settings-appearance-paper", app.uncomplace.ui.settings.SettingsPage.APPEARANCE)
 }
 
 /** The screen the phone draws into: the system bars as insets, nothing else around it. */

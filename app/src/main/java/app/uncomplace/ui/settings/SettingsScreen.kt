@@ -95,6 +95,8 @@ fun SettingsScreen(
     previewApps: List<InstalledApp> = emptyList(),
     apps: List<InstalledApp> = emptyList(),
     pie: OneHandedStore? = null,
+    // A proof render opens one page directly. The hub is the default, as it is for a person.
+    startPage: SettingsPage? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -104,7 +106,7 @@ fun SettingsScreen(
     var showFlow by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
     var showOneHanded by remember { mutableStateOf(false) }
-    var page by remember { mutableStateOf<SettingsPage?>(null) }
+    var page by remember { mutableStateOf<SettingsPage?>(startPage) }
     var showNumbers by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
     val bars = systemBarsInsets()
