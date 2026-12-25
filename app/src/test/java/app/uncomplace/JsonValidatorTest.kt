@@ -10,6 +10,7 @@ import app.uncomplace.json.UiNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -233,8 +234,22 @@ class JsonValidatorTest {
     @Test
     fun everyBindingTheSchemaAdvertisesResolvesOnAFreshSnapshot() {
         val facts = Facts()
-        Bindings.ALL.forEach { binding ->
+        // The live readings are empty until the document is granted them, which is the promise:
+        // no grant, no value. Everything else must resolve on a bare snapshot.
+        val liveOnly = setOf(
+            "location.lat",
+            "location.lon",
+            "location.accuracy",
+            "sensor.steps",
+            "sensor.accel",
+            "sensor.light",
+            "calendar.next",
+        )
+        Bindings.ALL.filterNot { it in liveOnly }.forEach { binding ->
             assertNotNull("$binding did not resolve", facts.resolve(binding))
+        }
+        liveOnly.forEach { binding ->
+            assertNull("$binding should be empty without its grant", facts.resolve(binding))
         }
     }
 
