@@ -122,6 +122,58 @@ class MainActivity : ComponentActivity() {
                 DisposableEffect(Unit) {
                     onDispose { CapsuleRuntime.requestCamera = null }
                 }
+                // The accessibility disclosure is a screen in normal use, not a note in settings:
+                // it is the first thing a fresh install shows, and it comes back from the Flow
+                // page whenever the person wants to read it again.
+                var showDisclosure by remember {
+                    mutableStateOf(
+                        viewModel.settings.accessibilityConsent ==
+                            app.uncomplace.data.SettingsStore.CONSENT_UNASKED,
+                    )
+                }
+                val accessibilityOn = remember(showDisclosure) {
+                    app.uncomplace.permissions.Access.ACCESSIBILITY.isGranted(this@MainActivity)
+                }
+                if (showDisclosure) {
+                    app.uncomplace.ui.AccessibilityDisclosureScreen(
+                        onConsent = {
+                            viewModel.settings.updateAccessibilityConsent(
+                                app.uncomplace.data.SettingsStore.CONSENT_ACCEPTED,
+                            )
+                            showDisclosure = false
+                            runCatching {
+                                startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS,
+                                    ),
+                                )
+                            }
+                        },
+                        onDecline = {
+                            viewModel.settings.updateAccessibilityConsent(
+                                app.uncomplace.data.SettingsStore.CONSENT_DECLINED,
+                            )
+                            showDisclosure = false
+                            // A refusal has to leave the service off. This app cannot switch it
+                            // off itself, so when it is already on the person is taken to the
+                            // one screen that can, with the reason said out loud.
+                            if (accessibilityOn) {
+                                app.uncomplace.ui.components.Messages.show(
+                                    "Turn uncomplace off in that list. Flow, the lock tab and " +
+                                        "one handed mode over other apps stay off until you do.",
+                                )
+                                runCatching {
+                                    startActivity(
+                                        android.content.Intent(
+                                            android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS,
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                    return@UncomplaceTheme
+                }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 androidx.compose.foundation.layout.Box(
                     modifier = androidx.compose.ui.Modifier.fillMaxSize(),
@@ -139,6 +191,7 @@ class MainActivity : ComponentActivity() {
                         onUninstall = ::uninstall,
                         onBindWidget = ::requestWidgetBind,
                         onRescan = viewModel::reload,
+                        onOpenAccessibilityDisclosure = { showDisclosure = true },
                     )
                     // The theme's own message line, over every screen: the platform Toast could
                     // not be themed, so nothing uses it any more.

@@ -99,6 +99,8 @@ fun SettingsScreen(
     pie: OneHandedStore? = null,
     // A proof render opens one page directly. The hub is the default, as it is for a person.
     startPage: SettingsPage? = null,
+    // Play requires the disclosure to be reachable on request, not only on the first launch.
+    onOpenAccessibilityDisclosure: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -438,6 +440,23 @@ fun SettingsScreen(
             }
 
             if (page == SettingsPage.ACTION_CENTER) {
+            item {
+                ControlRow(
+                    modifier = Modifier.clickable { onOpenAccessibilityDisclosure() },
+                    supporting = {
+                        Text(
+                            text = "What Flow can see through Android's accessibility service, " +
+                                "and how to turn it off.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = "Accessibility disclosure",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
             item {
                 ControlRow(
                     modifier = Modifier.clickable { showFlow = true },

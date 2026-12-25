@@ -54,6 +54,21 @@ class SettingsStore(context: Context) {
     var artworkUri by mutableStateOf(prefs.getString(KEY_ARTWORK_URI, null))
         private set
 
+    /**
+     * The answer to the accessibility disclosure: 0 never asked, 1 agreed, 2 said not now. Play
+     * requires the ask before the service is used, and requires that a refusal is remembered and
+     * respected rather than asked again on every launch.
+     */
+    var accessibilityConsent by mutableIntStateOf(
+        prefs.getInt(KEY_ACCESSIBILITY_CONSENT, CONSENT_UNASKED),
+    )
+        private set
+
+    fun updateAccessibilityConsent(value: Int) {
+        accessibilityConsent = value
+        prefs.edit().putInt(KEY_ACCESSIBILITY_CONSENT, value).apply()
+    }
+
     fun updateIconSizeDp(value: Int) {
         iconSizeDp = value.coerceIn(MIN_ICON_SIZE, MAX_ICON_SIZE)
         prefs.edit().putInt(KEY_ICON_SIZE, iconSizeDp).apply()
@@ -97,6 +112,9 @@ class SettingsStore(context: Context) {
     }
 
     companion object {
+        const val CONSENT_UNASKED = 0
+        const val CONSENT_ACCEPTED = 1
+        const val CONSENT_DECLINED = 2
         const val COLUMNS_AUTO = 0
         const val MIN_ICON_SIZE = 40
         const val MAX_ICON_SIZE = 72
@@ -104,6 +122,7 @@ class SettingsStore(context: Context) {
         const val DEFAULT_LABEL_LINES = 2
 
         private const val PREFS = "uncomplace.settings"
+        private const val KEY_ACCESSIBILITY_CONSENT = "accessibilityConsent"
         private const val KEY_ICON_SIZE = "iconSizeDp"
         private const val KEY_COLUMNS = "gridColumns"
         private const val KEY_LABEL_LINES = "labelLines"

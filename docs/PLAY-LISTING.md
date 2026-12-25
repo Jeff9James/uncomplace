@@ -161,12 +161,50 @@ All fourteen frames come from the app's own components through the screenshot te
 cannot drift from what the app draws. The release AAB is the `uncomplace-release.aab` asset of the
 release page.
 
+## The accessibility service: declaration, disclosure and the video
+
+This is the part of the submission that can end a developer account if it is got wrong, so it is
+written down here rather than remembered.
+
+**What the app declares.** `app/src/main/res/xml/flow_accessibility.xml` sets
+`android:isAccessibilityTool="false"`. It was `true`, which was wrong: Google's policy names
+launchers among the categories that are explicitly **not** accessibility tools, alongside antivirus,
+automation tools, assistants, monitoring apps, cleaners and password managers. Declaring `true` puts
+an app outside the prominent-disclosure and consent requirement, and a wrong declaration of that flag
+is treated as a policy violation that can terminate the account, not merely fail the review. It stays
+`false` in every variant.
+
+**The prominent disclosure, in the app.** `ui/AccessibilityDisclosureScreen.kt` is a screen, not a
+dialog, and it is the first thing a fresh install shows: it appears in normal use of the launcher,
+before the service is used, and it is not bundled with any other data disclosure. It states why the
+API is needed, exactly what the service can see, what it does with it, and that nothing leaves the
+phone. It has an affirmative action ("I agree - turn Flow on") and a real decline path ("Not now"):
+a refusal is remembered, leaves the service off, and leaves the launcher working, because the grid,
+search, settings and themes do not use the service. The disclosure is reachable again on request from
+Settings, Flow, so a person can read it whenever they want. Proof renders:
+`docs/screenshots/proof-disclosure-dark.png` and `proof-disclosure-paper.png`.
+
+**The Permission Declaration Form must be filed and approved before submission.** It is not a step
+that can be skipped or done after review starts: the submission is blocked until the form is
+approved.
+
+In the form, Flow is to be described as **deterministic rule-based automation following a static
+human-defined script**: a person writes the steps, the app runs those steps, and nothing is inferred
+or decided at runtime. No autonomous planning and no agent-like behaviour may be described anywhere,
+and none may be implemented, because the policy prohibits this API powering autonomous
+decision-making.
+
+**Google asks for a short video of the disclosure flow.** Record, in this order: the app opened; the
+route to the disclosure; the full disclosure scrolled slowly enough to read; consenting and then
+granting the service; declining, and the disclosure being triggered again; and one feature using the
+service. Keep it one continuous take with no cuts around the disclosure text.
+
 ## The app record, and what must match
 
 - **Package name:** `app.uncomplace`. It is final: Play locks the package name once an app record
   exists, so this is the one that ships. It is not Twent's and cannot collide with it.
 - **App name:** uncomplace.
-- **Build:** the AAB on the release page, versionCode 110 at 0.9.84. Every release raises it by one,
+- **Build:** the AAB on the release page, versionCode 111 at 0.9.85. Every release raises it by one,
   so the console's "version code already used" check is satisfied by using the newest AAB.
 - **Target API level:** `targetSdk = 36`, `minSdk = 26`. Play requires new apps and updates to target
   Android 16 (API level 36) from 31 August 2026, so 36 meets the current cycle with no change.

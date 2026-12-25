@@ -84,6 +84,34 @@ class InstrumentProofTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
     fun homePaper() = home("home-paper")
 
+    /** The accessibility disclosure: the screen Play requires before the service is used. */
+    private fun disclosure(file: String) {
+        ThemesetStore(context).select("instrument")
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            Frame {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        app.uncomplace.ui.AccessibilityDisclosureScreen(
+                            onConsent = {},
+                            onDecline = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/proof-$file.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun disclosureDark() = disclosure("disclosure-dark")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
+    fun disclosurePaper() = disclosure("disclosure-paper")
+
     /** The settings hub, the same 1080x2400 frame and the same grounds. */
     private fun settingsHub(file: String, startPage: app.uncomplace.ui.settings.SettingsPage? = null) {
         ThemesetStore(context).select("instrument")

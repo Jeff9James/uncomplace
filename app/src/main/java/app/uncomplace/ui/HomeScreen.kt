@@ -197,6 +197,8 @@ fun HomeScreen(
     onUninstall: (InstalledApp) -> Unit,
     onBindWidget: (Int, AppWidgetProviderInfo) -> Unit = { _, _ -> },
     onRescan: () -> Unit = {},
+    // The accessibility disclosure, opened again from the Flow page on request.
+    onOpenAccessibilityDisclosure: () -> Unit = {},
     json: JsonStore? = null,
     /**
      * Readings for the panel's header, when a caller already has them: the proof renders and the
@@ -796,6 +798,7 @@ fun HomeScreen(
                     previewApps = state.apps.take(PREVIEW_APP_COUNT),
                     apps = state.apps,
                     pie = pie,
+                    onOpenAccessibilityDisclosure = onOpenAccessibilityDisclosure,
                 )
             }
         }
