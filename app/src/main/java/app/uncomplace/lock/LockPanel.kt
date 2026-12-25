@@ -475,7 +475,7 @@ internal fun NotificationCard(
     // is two messages half written.
     var replying by remember { mutableStateOf<String?>(null) }
 
-    Card(shape = MaterialTheme.shapes.small, modifier = Modifier
+    Card(modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onOpen,

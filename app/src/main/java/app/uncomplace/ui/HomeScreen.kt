@@ -930,7 +930,7 @@ internal fun WallpaperScrim(strength: Float, color: Color = Color.Black) {
  */
 @Composable
 private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
-    Card(shape = MaterialTheme.shapes.small, modifier = Modifier
+    Card(modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 12.dp),
         shape = MaterialTheme.shapes.extraLarge,

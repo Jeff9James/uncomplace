@@ -347,7 +347,7 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
 
     if (naming) {
         var name by remember { mutableStateOf("") }
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { naming = false },
+        AlertDialog(onDismissRequest = { naming = false },
             title = { Text("Name this layout") },
             text = {
                 OutlinedTextField(
@@ -395,7 +395,7 @@ private fun AnimationRow(label: String, chosen: CapsuleAnimation, onPick: (Capsu
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
     if (!open) return
-    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { open = false },
+    AlertDialog(onDismissRequest = { open = false },
         title = { Text(label) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

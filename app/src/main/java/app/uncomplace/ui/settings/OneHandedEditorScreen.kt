@@ -655,7 +655,7 @@ fun OneHandedEditorScreen(
     }
 
     if (addingRing) {
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { addingRing = false },
+        AlertDialog(onDismissRequest = { addingRing = false },
             title = { Text(stringResource(R.string.pie_ring_add)) },
             text = {
                 OutlinedTextField(
@@ -682,7 +682,7 @@ fun OneHandedEditorScreen(
     }
 
     if (pasting) {
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { pasting = false },
+        AlertDialog(onDismissRequest = { pasting = false },
             title = { Text(stringResource(R.string.pie_paste)) },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
@@ -721,7 +721,7 @@ fun OneHandedEditorScreen(
     }
 
     if (showingSchema) {
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { showingSchema = false },
+        AlertDialog(onDismissRequest = { showingSchema = false },
             title = { Text(stringResource(R.string.theme_schema)) },
             text = {
                 Column(
@@ -768,7 +768,7 @@ fun OneHandedEditorScreen(
     }
 
     message?.let { text ->
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { message = null },
+        AlertDialog(onDismissRequest = { message = null },
             confirmButton = {
                 TextButton(shape = MaterialTheme.shapes.small, onClick = { message = null }) { Text("OK") }
             },
@@ -958,7 +958,7 @@ private fun SliceEditor(
     }
 
     if (adding) {
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { adding = false },
+        AlertDialog(onDismissRequest = { adding = false },
             title = { Text(stringResource(R.string.pie_slice_add)) },
             text = {
                 Column {
@@ -996,7 +996,7 @@ private fun SliceEditor(
     }
 
     if (pickingApp) {
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { pickingApp = false },
+        AlertDialog(onDismissRequest = { pickingApp = false },
             title = { Text(stringResource(R.string.pie_add_app)) },
             text = {
                 // A bounded scrolling Column, the same shape the action picker uses. A LazyColumn
@@ -1219,7 +1219,7 @@ internal fun StepAsideDialog(
     onToggle: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
+    AlertDialog(onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.onehanded_step_aside)) },
         text = { StepAsideList(apps = apps, selected = selected, onToggle = onToggle) },
         confirmButton = {
@@ -1310,7 +1310,7 @@ internal fun GroupedPickerDialog(
     notes: Map<String, String> = emptyMap(),
     leading: Pair<String, String>? = null,
 ) {
-    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
+    AlertDialog(onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             OneHandedActionRows(
@@ -1400,7 +1400,7 @@ private fun PickerDialog(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
+    AlertDialog(onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {

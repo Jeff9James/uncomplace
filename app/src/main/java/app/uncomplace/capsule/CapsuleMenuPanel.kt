@@ -96,7 +96,7 @@ fun NotchMenuPanel(
     LaunchedEffect(page) { onFocusChange(page == MenuPage.Notes) }
     DisposableEffect(Unit) { onDispose { onFocusChange(false) } }
 
-    Card(shape = MaterialTheme.shapes.small, 
+    Card(
         shape = RoundedCornerShape(CapsuleGeometry.EXPANDED_CORNER_DP.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

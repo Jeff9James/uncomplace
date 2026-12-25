@@ -469,7 +469,7 @@ fun CapsuleScreen(
     if (editingApp != null && editingGesture == null) {
         val app = editingApp
         val label = launchableApps(context).firstOrNull { it.second == app }?.first ?: app.orEmpty()
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { editingApp = null },
+        AlertDialog(onDismissRequest = { editingApp = null },
             title = { Text("Gestures in $label") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -503,7 +503,7 @@ fun CapsuleScreen(
     }
 
     editingGesture?.let { gesture ->
-        AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { editingGesture = null },
+        AlertDialog(onDismissRequest = { editingGesture = null },
             title = { Text(gesture.label) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
@@ -703,7 +703,7 @@ private fun AppPickerDialog(
     }
     val canConfirm = picked.isNotEmpty() && (!withName || name.isNotBlank())
 
-    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
+    AlertDialog(onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column {
