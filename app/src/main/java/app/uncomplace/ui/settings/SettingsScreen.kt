@@ -307,9 +307,9 @@ fun SettingsScreen(
                     trailing = {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             if (settings.artworkUri != null) {
-                                TextButton(onClick = { settings.updateArtwork(null) }) { Text("Clear") }
+                                TextButton(shape = MaterialTheme.shapes.small, onClick = { settings.updateArtwork(null) }) { Text("Clear") }
                             }
-                            TextButton(onClick = { pickArtwork.launch(arrayOf("image/*")) }) {
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = { pickArtwork.launch(arrayOf("image/*")) }) {
                                 Text(if (settings.artworkUri == null) "Choose" else "Change")
                             }
                         }
@@ -622,7 +622,7 @@ private fun LazyListScope.settingsHub(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = { uriHandler.openUri(BuildInfo.REPO_URL) }) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = { uriHandler.openUri(BuildInfo.REPO_URL) }) {
                 Text(BuildInfo.REPO_URL)
             }
         }

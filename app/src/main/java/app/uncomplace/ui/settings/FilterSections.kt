@@ -282,8 +282,7 @@ internal fun FilterCustomTintSection(store: FilterStore) {
                 label = { Text(stringResource(R.string.filter_tint_hex)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
             )
-            TextButton(
-                onClick = {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     val colour = TintHex.parse(text)
                     if (colour == null) {
                         bad = true
@@ -293,7 +292,7 @@ internal fun FilterCustomTintSection(store: FilterStore) {
                 },
             ) { Text(stringResource(R.string.filter_tint_set)) }
             if (applied != null) {
-                TextButton(onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     text = ""
                     store.update { it.withCustomTint(null) }
                 }) { Text(stringResource(R.string.filter_tint_clear)) }

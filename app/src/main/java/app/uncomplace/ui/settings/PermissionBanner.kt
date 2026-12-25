@@ -119,7 +119,7 @@ fun PermissionBanner(
                     text = stringResource(R.string.permission_banner_body, feature),
                 )
             }
-            Button(onClick = { runCatching { context.startActivity(access.grantIntent(context)) } }) {
+            Button(shape = MaterialTheme.shapes.small, onClick = { runCatching { context.startActivity(access.grantIntent(context)) } }) {
                 Text(stringResource(R.string.permission_banner_action))
             }
         }

@@ -86,7 +86,7 @@ fun WidgetPickerSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
-                TextButton(onClick = onRefresh) {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = onRefresh) {
                     Text(stringResource(R.string.widget_picker_empty_action))
                 }
             }

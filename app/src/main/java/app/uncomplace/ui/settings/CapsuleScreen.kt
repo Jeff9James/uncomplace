@@ -300,7 +300,7 @@ fun CapsuleScreen(
                         )
                     },
                     trailingContent = {
-                        TextButton(onClick = { editingGesture = gesture }) { Text("Change") }
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { editingGesture = gesture }) { Text("Change") }
                     },
                 ) {
                     Text(gesture.label, style = MaterialTheme.typography.bodyLarge)
@@ -337,7 +337,7 @@ fun CapsuleScreen(
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { editingApp = packageName }) {
+                                TextButton(shape = MaterialTheme.shapes.small, onClick = { editingApp = packageName }) {
                                     Text("Gestures")
                                 }
                                 Switch(
@@ -398,11 +398,10 @@ fun CapsuleScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             ) {
-                FilledTonalButton(
-                    onClick = { pickingApps = true },
+                FilledTonalButton(shape = MaterialTheme.shapes.small, onClick = { pickingApps = true },
                     enabled = !menu.isFull,
                 ) { Text("Add apps") }
-                TextButton(onClick = { makingFolder = true }) { Text("New folder") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { makingFolder = true }) { Text("New folder") }
             }
 
             Header("Charging ring")
@@ -446,8 +445,7 @@ fun CapsuleScreen(
                         )
                     },
                     trailingContent = {
-                        TextButton(
-                            onClick = { audio.launch(Manifest.permission.RECORD_AUDIO) },
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { audio.launch(Manifest.permission.RECORD_AUDIO) },
                         ) { Text("Allow") }
                     },
                 ) {
@@ -491,7 +489,7 @@ fun CapsuleScreen(
                                 )
                             },
                             trailingContent = {
-                                TextButton(onClick = { editingGesture = gesture }) { Text("Change") }
+                                TextButton(shape = MaterialTheme.shapes.small, onClick = { editingGesture = gesture }) { Text("Change") }
                             },
                         ) {
                             Text(gesture.label, style = MaterialTheme.typography.bodyLarge)
@@ -500,7 +498,7 @@ fun CapsuleScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { editingApp = null }) { Text("Done") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { editingApp = null }) { Text("Done") }
             },
         )
     }
@@ -525,8 +523,7 @@ fun CapsuleScreen(
                                 }
                             },
                         ) {
-                            TextButton(
-                                onClick = {
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = {
                                     val app = editingApp
                                     if (app == null) {
                                         settings.updateAction(gesture, action)
@@ -545,7 +542,7 @@ fun CapsuleScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { editingGesture = null }) { Text("Done") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { editingGesture = null }) { Text("Done") }
             },
         )
     }
@@ -625,7 +622,7 @@ private fun PermissionRow(
             if (granted) {
                 Text("Granted", style = MaterialTheme.typography.labelLarge)
             } else {
-                TextButton(onClick = onAction) { Text(action) }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = onAction) { Text(action) }
             }
         },
     ) {
@@ -761,13 +758,12 @@ private fun AppPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = { onConfirm(name, picked.values.toList()) },
+            TextButton(shape = MaterialTheme.shapes.small, onClick = { onConfirm(name, picked.values.toList()) },
                 enabled = canConfirm,
             ) { Text(if (withName) "Create" else "Add") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

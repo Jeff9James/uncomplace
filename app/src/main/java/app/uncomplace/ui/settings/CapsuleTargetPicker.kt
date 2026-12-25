@@ -78,11 +78,11 @@ fun CapsuleTargetSection(targets: CapsuleTargets, onEdit: (CapsuleAction) -> Uni
                 trailingContent = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (target.isSet) {
-                            TextButton(onClick = { targets.clearTarget(action) }) {
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = { targets.clearTarget(action) }) {
                                 Text("Clear")
                             }
                         }
-                        TextButton(onClick = { onEdit(action) }) { Text("Choose") }
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { onEdit(action) }) { Text("Choose") }
                     }
                 },
             ) {
@@ -126,7 +126,7 @@ private fun AppPicker(action: CapsuleAction, targets: CapsuleTargets, onDismiss:
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -169,7 +169,7 @@ private fun WebsitePicker(action: CapsuleAction, targets: CapsuleTargets, onDism
                 },
             ) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -239,7 +239,7 @@ private fun ContactPicker(action: CapsuleAction, targets: CapsuleTargets, onDism
                 },
             ) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

@@ -456,7 +456,7 @@ fun FilterScreen(onBack: () -> Unit) {
                             )
                         },
                         trailingContent = {
-                            TextButton(onClick = { showAutoApps = true }) {
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = { showAutoApps = true }) {
                                 Text(stringResource(R.string.privacy_auto_apps_pick))
                             }
                         },
@@ -465,7 +465,7 @@ fun FilterScreen(onBack: () -> Unit) {
                         AlertDialog(
                             onDismissRequest = { showAutoApps = false },
                             confirmButton = {
-                                TextButton(onClick = { showAutoApps = false }) {
+                                TextButton(shape = MaterialTheme.shapes.small, onClick = { showAutoApps = false }) {
                                     Text(stringResource(R.string.privacy_auto_apps_done))
                                 }
                             },

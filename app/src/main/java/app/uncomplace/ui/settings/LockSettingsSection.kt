@@ -128,8 +128,7 @@ fun LockScreenSettings() {
             },
         )
 
-        TextButton(
-            onClick = {
+        TextButton(shape = MaterialTheme.shapes.small, onClick = {
                 runCatching { context.startActivity(Intent(context, LockPanelActivity::class.java)) }
             },
             modifier = Modifier.padding(horizontal = 8.dp),

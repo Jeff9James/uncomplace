@@ -157,13 +157,12 @@ fun ThemePickerScreen(
                     // paste. The other two are text buttons, so the row is not three equal
                     // marks competing with the theme list underneath it.
                     // Square, hairline, ink: a panel's button is a bracket, not a pill.
-                    OutlinedButton(
-                        onClick = { pasting = true },
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { pasting = true },
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(stringResource(R.string.theme_paste), maxLines = 1, softWrap = false)
                     }
-                    TextButton(onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.theme_copied)
                     }) {
@@ -174,7 +173,7 @@ fun ThemePickerScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { showingSchema = true }) {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { showingSchema = true }) {
                         Text(
                             stringResource(R.string.theme_schema),
                             maxLines = 1,
@@ -238,7 +237,7 @@ fun ThemePickerScreen(
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!applied && theme.id in store.userThemes.map { it.id }) {
-                                TextButton(onClick = {
+                                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                                     if (store.delete(theme.id)) {
                                         announce(context.getString(R.string.theme_deleted, theme.name))
                                     }

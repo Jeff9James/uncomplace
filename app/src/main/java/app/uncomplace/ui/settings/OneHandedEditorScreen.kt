@@ -479,7 +479,7 @@ fun OneHandedEditorScreen(
                         )
                     },
                     trailingContent = {
-                        TextButton(onClick = { pickingStepAside = true }) {
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { pickingStepAside = true }) {
                             Text(
                                 if (setup.stepAside.isEmpty()) {
                                     stringResource(R.string.onehanded_step_aside_none)
@@ -538,7 +538,7 @@ fun OneHandedEditorScreen(
                             if (item.id != OneHandedSetup.PRIMARY_RING_ID &&
                                 item.id != OneHandedSetup.RECENT_RING_ID
                             ) {
-                                TextButton(onClick = { store.removeRing(item.id) }) {
+                                TextButton(shape = MaterialTheme.shapes.small, onClick = { store.removeRing(item.id) }) {
                                     Text(stringResource(R.string.theme_delete))
                                 }
                             }
@@ -550,11 +550,10 @@ fun OneHandedEditorScreen(
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    TextButton(onClick = { addingRing = true }) {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { addingRing = true }) {
                         Text(stringResource(R.string.pie_ring_add))
                     }
-                    TextButton(
-                        onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                             store.edit { current ->
                                 val ids = current.rings.map { it.id }.toSet()
                                 val missing = OneHandedSetup.defaultRings().filter { it.id !in ids }
@@ -593,17 +592,17 @@ fun OneHandedEditorScreen(
             }
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    TextButton(onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         clipboard.setText(AnnotatedString(store.export()))
                         message = context.getString(R.string.pie_copied)
                     }) { Text(stringResource(R.string.pie_copy)) }
-                    TextButton(onClick = { pasting = true }) {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { pasting = true }) {
                         Text(stringResource(R.string.pie_paste))
                     }
-                    TextButton(onClick = { showingSchema = true }) {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { showingSchema = true }) {
                         Text(stringResource(R.string.theme_schema))
                     }
-                    TextButton(onClick = { store.reset() }) {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { store.reset() }) {
                         Text(stringResource(R.string.pie_reset))
                     }
                 }
@@ -621,7 +620,7 @@ fun OneHandedEditorScreen(
                         )
                     },
                     trailingContent = {
-                        TextButton(onClick = {
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = {
                             pickBackupFile.launch("uncomplace-one-handed.json")
                         }) {
                             Text(stringResource(R.string.pie_backup_file))
@@ -667,8 +666,7 @@ fun OneHandedEditorScreen(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         val created = store.addRing(newRingName.trim())
                         newRingName = ""
                         addingRing = false
@@ -677,7 +675,7 @@ fun OneHandedEditorScreen(
                 ) { Text(stringResource(R.string.theme_import)) }
             },
             dismissButton = {
-                TextButton(onClick = { addingRing = false }) {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { addingRing = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -707,8 +705,7 @@ fun OneHandedEditorScreen(
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         store.import(pasted)
                             .onSuccess { message = context.getString(R.string.pie_imported) }
                             .onFailure { message = it.message }
@@ -718,7 +715,7 @@ fun OneHandedEditorScreen(
                 ) { Text(stringResource(R.string.theme_import)) }
             },
             dismissButton = {
-                TextButton(onClick = { pasting = false }) {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { pasting = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -745,13 +742,13 @@ fun OneHandedEditorScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     clipboard.setText(AnnotatedString(OneHandedSetup.SCHEMA_DOC))
                     showingSchema = false
                 }) { Text(stringResource(R.string.theme_copy_schema)) }
             },
             dismissButton = {
-                TextButton(onClick = { showingSchema = false }) {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { showingSchema = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -777,7 +774,7 @@ fun OneHandedEditorScreen(
         AlertDialog(
             onDismissRequest = { message = null },
             confirmButton = {
-                TextButton(onClick = { message = null }) { Text("OK") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { message = null }) { Text("OK") }
             },
             text = { Text(text) },
         )
@@ -932,7 +929,7 @@ private fun SliceEditor(
                 }
                 item {
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                        TextButton(onClick = { adding = true }) {
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { adding = true }) {
                             Text(stringResource(R.string.pie_slice_add))
                         }
                     }
@@ -949,7 +946,7 @@ private fun SliceEditor(
                             )
                         },
                         trailingContent = {
-                            TextButton(onClick = { holdingRing = true }) {
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = { holdingRing = true }) {
                                 Text(holdLabel(ring.hold, setup.rings))
                             }
                         },
@@ -970,32 +967,27 @@ private fun SliceEditor(
             title = { Text(stringResource(R.string.pie_slice_add)) },
             text = {
                 Column {
-                    TextButton(
-                        onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                             adding = false
                             pickingApp = true
                         },
                     ) { Text(stringResource(R.string.pie_add_app)) }
-                    TextButton(
-                        onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                             adding = false
                             pickingAction = true
                         },
                     ) { Text(stringResource(R.string.pie_add_action)) }
-                    TextButton(
-                        onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                             adding = false
                             pickingSlider = true
                         },
                     ) { Text(stringResource(R.string.pie_add_slider)) }
-                    TextButton(
-                        onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                             adding = false
                             pickingRing = true
                         },
                     ) { Text(stringResource(R.string.pie_add_ring)) }
-                    TextButton(
-                        onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                             adding = false
                             pickingLive = true
                         },
@@ -1003,7 +995,7 @@ private fun SliceEditor(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { adding = false }) { Text(stringResource(R.string.back)) }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { adding = false }) { Text(stringResource(R.string.back)) }
             },
         )
     }
@@ -1045,7 +1037,7 @@ private fun SliceEditor(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { pickingApp = false }) {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { pickingApp = false }) {
                     Text(stringResource(R.string.back))
                 }
             },
@@ -1238,7 +1230,7 @@ internal fun StepAsideDialog(
         title = { Text(stringResource(R.string.onehanded_step_aside)) },
         text = { StepAsideList(apps = apps, selected = selected, onToggle = onToggle) },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text(stringResource(R.string.back)) }
         },
     )
 }
@@ -1340,7 +1332,7 @@ internal fun GroupedPickerDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text(stringResource(R.string.back)) }
         },
     )
 }
@@ -1429,7 +1421,7 @@ private fun PickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.back)) }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text(stringResource(R.string.back)) }
         },
     )
 }

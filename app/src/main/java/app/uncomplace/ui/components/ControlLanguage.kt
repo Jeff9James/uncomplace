@@ -1021,7 +1021,7 @@ fun ControlRowAction(
     modifier: Modifier = Modifier,
 ) {
     if (LocalPlainMaterial.current) {
-        androidx.compose.material3.Button(onClick = onClick, modifier = modifier) {
+        androidx.compose.material3.Button(shape = MaterialTheme.shapes.small, onClick = onClick, modifier = modifier) {
             Text(label, maxLines = 1)
         }
         return
@@ -1119,7 +1119,7 @@ fun ControlPermissionRow(
                 null
             } else {
                 {
-                    androidx.compose.material3.Button(onClick = onGrant) { Text(actionLabel) }
+                    androidx.compose.material3.Button(shape = MaterialTheme.shapes.small, onClick = onGrant) { Text(actionLabel) }
                 }
             },
         )

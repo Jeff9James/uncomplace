@@ -83,8 +83,7 @@ fun CrashReportScreen(
                     )
                 }
             }
-            Button(
-                onClick = {
+            Button(shape = MaterialTheme.shapes.small, onClick = {
                     copyToClipboard(context, report)
                     copied = true
                 },
@@ -92,7 +91,7 @@ fun CrashReportScreen(
             ) {
                 Text(if (copied) "Copied" else "Copy the trace")
             }
-            TextButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
                 Text("Clear it and open the launcher")
             }
         }

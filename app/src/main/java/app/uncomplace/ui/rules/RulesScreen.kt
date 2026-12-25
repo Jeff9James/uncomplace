@@ -259,7 +259,7 @@ fun RulesScreen(onBack: () -> Unit) {
                     },
                     trailing = {
                         if (backups.isNotEmpty()) {
-                            TextButton(onClick = { store.restore(backups.last()) }) {
+                            TextButton(shape = MaterialTheme.shapes.small, onClick = { store.restore(backups.last()) }) {
                                 Text("Restore newest")
                             }
                         }

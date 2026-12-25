@@ -203,7 +203,7 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
             )
         },
         trailing = {
-            TextButton(onClick = { naming = true }) { Text("Save") }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = { naming = true }) { Text("Save") }
         },
     ) {
         Text("Save this layout", style = MaterialTheme.typography.bodyLarge)
@@ -215,11 +215,11 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
             },
             trailing = {
                 Row {
-                    TextButton(onClick = {
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         look.presets.firstOrNull { it.first == name }
                             ?.let { look.applyLayout(it.second) }
                     }) { Text("Apply") }
-                    TextButton(onClick = { look.deletePreset(name) }) { Text("Delete") }
+                    TextButton(shape = MaterialTheme.shapes.small, onClick = { look.deletePreset(name) }) { Text("Delete") }
                 }
             },
         ) {
@@ -291,8 +291,7 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
             haptics.preview(CapsuleHapticStrength.fromId(it))
         },
     )
-    TextButton(
-        onClick = { haptics.preview(look.hapticStrength) },
+    TextButton(shape = MaterialTheme.shapes.small, onClick = { haptics.preview(look.hapticStrength) },
         modifier = Modifier.padding(start = 8.dp),
     ) { Text("Feel it") }
     LookToggle(
@@ -360,15 +359,14 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                         look.savePreset(name)
                         naming = false
                     },
                 ) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { naming = false }) { Text("Cancel") }
+                TextButton(shape = MaterialTheme.shapes.small, onClick = { naming = false }) { Text("Cancel") }
             },
         )
     }
@@ -392,7 +390,7 @@ private fun AnimationRow(label: String, chosen: CapsuleAnimation, onPick: (Capsu
             )
         },
         trailing = {
-            TextButton(onClick = { open = true }) { Text("Change") }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = { open = true }) { Text("Change") }
         },
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
@@ -422,7 +420,7 @@ private fun AnimationRow(label: String, chosen: CapsuleAnimation, onPick: (Capsu
             }
         },
         confirmButton = {
-            TextButton(onClick = { open = false }) { Text("Done") }
+            TextButton(shape = MaterialTheme.shapes.small, onClick = { open = false }) { Text("Done") }
         },
     )
 }
@@ -498,7 +496,7 @@ private fun MotionPreview(look: CapsuleLookSettings) {
                 }
             }
         }
-        Button(onClick = { tick++ }) { Text("Play it") }
+        Button(shape = MaterialTheme.shapes.small, onClick = { tick++ }) { Text("Play it") }
     }
 }
 

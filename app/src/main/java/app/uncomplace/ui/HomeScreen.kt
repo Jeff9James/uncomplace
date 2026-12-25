@@ -840,10 +840,10 @@ private fun SelectionBar(
                 text = stringResource(R.string.selection_count, count),
                 style = MaterialTheme.typography.labelLarge,
             )
-            TextButton(onClick = onUninstall) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onUninstall) {
                 Text(stringResource(R.string.selection_uninstall))
             }
-            TextButton(onClick = onCancel) {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = onCancel) {
                 Text(stringResource(R.string.selection_cancel))
             }
         }
@@ -961,8 +961,7 @@ private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             // The button takes the theme's own corner radius. A pill inside a theme whose tiles
             // are square is the one shape on the screen that belongs to no theme at all.
-            Button(
-                onClick = onSetAsDefault,
+            Button(shape = MaterialTheme.shapes.small, onClick = onSetAsDefault,
                 shape = RoundedCornerShape(LocalThemeset.current.grid.tileCornerRadiusDp.dp),
             ) {
                 Text(stringResource(R.string.set_home_action))
@@ -997,7 +996,7 @@ private fun EmptyRow(onRescan: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = onRescan) {
+        TextButton(shape = MaterialTheme.shapes.small, onClick = onRescan) {
             Text(stringResource(R.string.apps_empty_action))
         }
     }
