@@ -152,6 +152,36 @@ class InstrumentProofTest {
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
     fun disclosurePaper() = disclosure("disclosure-paper")
 
+    /** The theme picker: the first of the pickers, and the one with previews in it. */
+    private fun themePicker(file: String) {
+        ThemesetStore(context).select("instrument")
+        val store = ThemesetStore(context)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            Frame {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        app.uncomplace.ui.settings.ThemePickerScreen(
+                            store = store,
+                            apps = proofApps(),
+                            onBack = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(800)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/proof-$file.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun themePickerDark() = themePicker("theme-picker-dark")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
+    fun themePickerPaper() = themePicker("theme-picker-paper")
+
     /** The settings hub, the same 1080x2400 frame and the same grounds. */
     private fun settingsHub(file: String, startPage: app.uncomplace.ui.settings.SettingsPage? = null) {
         ThemesetStore(context).select("instrument")
