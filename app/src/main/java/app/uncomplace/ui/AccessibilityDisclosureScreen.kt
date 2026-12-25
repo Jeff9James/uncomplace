@@ -47,15 +47,17 @@ import app.uncomplace.ui.theme.LocalThemeset
  * and shows the screen; a feature never enables the service before the question is answered.
  */
 object AccessibilityDisclosureRequest {
-    var pending by androidx.compose.runtime.mutableStateOf(false)
-        private set
+    private val state = androidx.compose.runtime.mutableStateOf(false)
+
+    val pending: Boolean
+        get() = state.value
 
     fun request() {
-        pending = true
+        state.value = true
     }
 
     fun clear() {
-        pending = false
+        state.value = false
     }
 }
 
