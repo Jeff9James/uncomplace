@@ -87,6 +87,13 @@ data class Facts(
     val appsCount: Int = 0,
     val deviceModel: String = "",
     val androidApi: Int = 0,
+    /** The last fix the phone already had, or null when the app was not granted location. */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val locationAccuracyM: Float? = null,
+    /** Steps since boot and the accelerometer's magnitude, or null when not granted. */
+    val steps: Int? = null,
+    val acceleration: Float? = null,
     val state: Map<String, String> = emptyMap(),
 ) {
     fun resolve(path: String): String? = when {
@@ -102,6 +109,13 @@ data class Facts(
         path == "apps.count" -> appsCount.toString()
         path == "device.model" -> deviceModel
         path == "device.android" -> androidApi.toString()
+        path == "location.lat" -> latitude?.let { String.format(java.util.Locale.US, "%.5f", it) }
+        path == "location.lon" -> longitude?.let { String.format(java.util.Locale.US, "%.5f", it) }
+        path == "location.accuracy" ->
+            locationAccuracyM?.let { String.format(java.util.Locale.US, "%.0f m", it) }
+        path == "sensor.steps" -> steps?.toString()
+        path == "sensor.accel" ->
+            acceleration?.let { String.format(java.util.Locale.US, "%.2f", it) }
         path.startsWith(Bindings.STATE_PREFIX) -> state[path.removePrefix(Bindings.STATE_PREFIX)]
         else -> null
     }
@@ -111,6 +125,10 @@ data class Facts(
         "storage.usedPercent" -> storageUsedPercent.toFloat()
         "storage.freeGb" -> storageFreeGb.toFloat()
         "apps.count" -> appsCount.toFloat()
+        "location.lat" -> latitude?.toFloat()
+        "location.lon" -> longitude?.toFloat()
+        "sensor.steps" -> steps?.toFloat()
+        "sensor.accel" -> acceleration
         else -> resolve(path)?.toFloatOrNull()
     }
 
@@ -161,9 +179,25 @@ sealed interface UiNode {
     data class WebText(
         val url: String,
         val label: String = "",
+        /** A dot path into a JSON answer: `main.temp` takes one value out of the response. */
+        val path: String = "",
         val maxChars: Int = 120,
         val size: Int = 13,
         val color: String = "onSurfaceVariant",
+        val weight: Float = 0f,
+    ) : UiNode
+
+    /**
+     * A picture the person picked, or a button that opens the system photo picker.
+     *
+     * [stateKey] is where the picked picture's uri is kept, so the choice survives a redraw; a
+     * photo node with nothing picked yet draws the label and opens the picker on a tap.
+     */
+    data class Photo(
+        val stateKey: String,
+        val label: String = "Choose a photo",
+        val height: Int = 140,
+        val corner: Int = 12,
         val weight: Float = 0f,
     ) : UiNode
 
@@ -257,6 +291,8 @@ enum class Capability(
     val title: String,
     val detail: String,
     val osPermission: String? = null,
+    /** For a capability that needs more than one Android permission. */
+    val osPermissions: List<String> = emptyList(),
 ) {
     LAUNCH_APPS("apps.launch", "Open apps", "Open any app on this phone by package name."),
     LINKS("links.open", "Open links", "Send a link to the browser or the app that handles it."),
@@ -290,6 +326,29 @@ enum class Capability(
         "Set the screen brightness. Android grants this from the phone's settings, and uncomplace " +
             "asks for it before the first change.",
         osPermission = "android.permission.WRITE_SETTINGS",
+    ),
+    LOCATION(
+        "device.location",
+        "Location",
+        "Show the phone's last known position on a screen. Android asks for location when the " +
+            "app first uses it, and the position is only as fresh as the phone's last fix.",
+        osPermissions = listOf(
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.ACCESS_FINE_LOCATION",
+        ),
+    ),
+    SENSORS(
+        "device.sensors",
+        "Motion and steps",
+        "Show the accelerometer and the phone's step count. Steps need Android's activity " +
+            "recognition permission.",
+        osPermissions = listOf("android.permission.ACTIVITY_RECOGNITION"),
+    ),
+    PHOTOS(
+        "device.photos",
+        "Pick a photo",
+        "Open the system photo picker and show the picture the person chooses. The picker shows " +
+            "only the photo the person picks, so the app never sees the rest of the gallery.",
     ),
     CLIPBOARD(
         "clipboard.write",
@@ -727,10 +786,21 @@ object JsonDocs {
                 UiNode.WebText(
                     url = url,
                     label = json.optString("label"),
+                    path = json.optString("path").trim(),
                     maxChars = json.optInt("maxChars", 120).coerceIn(20, 400),
                     size = json.optInt("size", 13).coerceIn(8, 48),
                     color = json.optString("color", "onSurfaceVariant").takeIf { it in TEXT_COLORS }
                         ?: "onSurfaceVariant",
+                    weight = weight,
+                )
+            }
+            "photo" -> {
+                val key = json.optString("stateKey").trim().ifBlank { "photo" }
+                UiNode.Photo(
+                    stateKey = key,
+                    label = json.optString("label", "Choose a photo"),
+                    height = json.optInt("height", 140).coerceIn(60, 400),
+                    corner = json.optInt("corner", 12).coerceIn(0, 48),
                     weight = weight,
                 )
             }

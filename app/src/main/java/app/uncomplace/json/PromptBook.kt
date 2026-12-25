@@ -151,6 +151,9 @@ object PromptBook {
                "color":${colorList()},"align":"start|center|end","maxLines":1-4,"weight":0-4}
               {"type":"web","url":"https://...","label":"shown until it loads","maxChars":20-400,
                "size":8-48,"color":${colorList()},"weight":0-4}
+              {"type":"web","url":"https://api.example/v1/now","path":"main.temp","label":"--"}
+               (path takes one value out of a JSON answer: main.temp, items.0.name)
+              {"type":"photo","stateKey":"chosen","label":"Choose a photo","height":60-400,"corner":0-48}
               {"type":"icon","app":"package name","size":12-96}
               {"type":"progress","bind":${numericList()},"max":1-1000,"height":2-32}
               {"type":"divider"}
@@ -206,6 +209,9 @@ object PromptBook {
               "name": "string, the app's name",
               "iconApp": "package name whose icon it uses, optional",
               "capabilities": [${Capability.ALL_IDS.joinToString(", ") { "\"" + it + "\"" }}],
+              (values a screen can show: {location.lat} {location.lon} {location.accuracy}
+               {sensor.steps} {sensor.accel} {battery.level} {battery.charging}
+               {storage.freeGb} {storage.usedPercent} {network.type} {device.model})
               "state": {"key":"starting value"},
               "start": "screen id",
               "screens": [

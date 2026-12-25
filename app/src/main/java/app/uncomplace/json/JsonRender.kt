@@ -22,7 +22,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -98,7 +101,12 @@ fun JsonContent(
                             if (read <= 0) "" else String(buffer, 0, read)
                         }
                         connection.disconnect()
-                        body
+                        val answer = if (node.path.isBlank()) {
+                            body
+                        } else {
+                            fieldPath(body, node.path)
+                        }
+                        answer
                             .replace(Regex("<[^>]*>"), " ")
                             .replace(Regex("\\s+"), " ")
                             .trim()
@@ -114,6 +122,52 @@ fun JsonContent(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+
+        is UiNode.Photo -> {
+            val picker = LocalPhotoPicker.current
+            val uri = facts.state[node.stateKey]
+            val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+                initialValue = null,
+                uri,
+            ) {
+                value = uri?.let { stored ->
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            val stream = LocalContext.current.contentResolver
+                                .openInputStream(android.net.Uri.parse(stored))
+                            stream?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                                ?.asImageBitmap()
+                        }.getOrNull()
+                    }
+                }
+            }
+            val shown = picture
+            if (shown != null) {
+                Image(
+                    bitmap = shown,
+                    contentDescription = node.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .height(node.height.dp)
+                        .clip(RoundedCornerShape(node.corner.dp))
+                        .clickable(enabled = picker != null) { picker?.invoke(node.stateKey) },
+                )
+            } else {
+                Text(
+                    text = node.label,
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .height(node.height.dp)
+                        .clip(RoundedCornerShape(node.corner.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(enabled = picker != null) { picker?.invoke(node.stateKey) }
+                        .padding(12.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         is UiNode.Progress -> {
@@ -293,3 +347,36 @@ private fun Modifier.panel(node: UiNode): Modifier = when (node) {
 
 private fun Modifier.tap(actions: List<JsonAction>, onAction: (List<JsonAction>) -> Unit): Modifier =
     if (actions.isEmpty()) this else this.clickable { onAction(actions) }
+
+/**
+ * One value out of a JSON answer, named by a dot path: `main.temp`, `items.0.name`.
+ *
+ * A document that reads a web API should get the number it wants, not the whole payload squeezed
+ * into a text line. A path that does not resolve returns empty, so a changed API shows the node's
+ * own label rather than a wall of JSON.
+ */
+private fun fieldPath(body: String, path: String): String {
+    val root = runCatching { org.json.JSONObject(body) }.getOrNull()
+        ?: runCatching { org.json.JSONArray(body) }.getOrNull()
+        ?: return ""
+    var current: Any? = root
+    for (step in path.split('.').filter { it.isNotBlank() }) {
+        current = when (val node = current) {
+            is org.json.JSONObject -> if (node.has(step)) node.opt(step) else return ""
+            is org.json.JSONArray -> step.toIntOrNull()
+                ?.takeIf { it in 0 until node.length() }
+                ?.let { node.opt(it) } ?: return ""
+            else -> return ""
+        }
+    }
+    return when (val value = current) {
+        null, org.json.JSONObject.NULL -> ""
+        is String -> value
+        is Double -> if (value == value.toLong().toDouble()) {
+            value.toLong().toString()
+        } else {
+            String.format(java.util.Locale.US, "%.2f", value)
+        }
+        else -> value.toString()
+    }
+}

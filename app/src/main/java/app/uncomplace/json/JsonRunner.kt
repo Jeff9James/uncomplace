@@ -44,8 +44,12 @@ class JsonRunner(
         // The second gate. A capability can be granted to the app and still be impossible,
         // because Android has not given uncomplace the permission behind it. Say which one,
         // rather than doing nothing and letting the app look broken.
-        val permission = needed?.osPermission
-        if (permission != null && !held(permission)) {
+        val permissions = buildList {
+            needed?.osPermission?.let(::add)
+            needed?.osPermissions?.let(::addAll)
+        }
+        val missing = permissions.firstOrNull { !held(it) }
+        if (missing != null) {
             toast("Android has not allowed " + needed.title.lowercase() + " yet")
             return
         }

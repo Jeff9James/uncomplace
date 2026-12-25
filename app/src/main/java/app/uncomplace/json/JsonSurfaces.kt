@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -41,21 +42,70 @@ import kotlinx.coroutines.delay
  * a clock, and a reading that is half a minute old is still the truth about the phone.
  */
 @Composable
-fun rememberJsonFacts(appsCount: Int, state: Map<String, String> = emptyMap()): Facts {
+fun rememberJsonFacts(
+    appsCount: Int,
+    state: Map<String, String> = emptyMap(),
+    grants: Set<String> = emptySet(),
+): Facts {
     val context = LocalContext.current
     val reader = remember(context) { FactsReader(context) }
+    val locationGranted = Capability.LOCATION.id in grants
+    val sensorsGranted = Capability.SENSORS.id in grants
+    LaunchedEffect(context, sensorsGranted) {
+        if (sensorsGranted) LiveSensors.start(context)
+    }
     val facts by produceState(
-        initialValue = reader.read(appsCount, state),
+        initialValue = reader.read(appsCount, state, live(context, locationGranted, sensorsGranted)),
         appsCount,
         state,
+        locationGranted,
+        sensorsGranted,
     ) {
         while (true) {
-            value = reader.read(appsCount, state)
-            delay(30_000L)
+            value = reader.read(appsCount, state, live(context, locationGranted, sensorsGranted))
+            delay(if (locationGranted || sensorsGranted) 10_000L else 30_000L)
         }
     }
     return facts
 }
+
+/**
+ * The sensor and location readings, or nothing at all.
+ *
+ * Both are behind the app's own grant. Without it this returns [LiveReadings.None], so a document
+ * that was not granted the capability draws an empty value instead of a position or a step count
+ * it should not have.
+ */
+private fun live(
+    context: android.content.Context,
+    locationGranted: Boolean,
+    sensorsGranted: Boolean,
+): LiveReadings {
+    if (!locationGranted && !sensorsGranted) return LiveReadings.None
+    val sensors = if (sensorsGranted) LiveSensors.readings() else LiveReadings.None
+    if (!locationGranted) return sensors
+    val fix = runCatching {
+        val manager = context.getSystemService(android.location.LocationManager::class.java)
+        manager?.let { service ->
+            service.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                ?: service.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+        }
+    }.getOrNull() ?: return sensors
+    return sensors.copy(
+        latitude = fix.latitude,
+        longitude = fix.longitude,
+        accuracyM = fix.accuracy,
+    )
+}
+
+/**
+ * The photo picker, as the node layer sees it.
+ *
+ * A photo node cannot open a system picker by itself, so the screen that hosts the document
+ * provides this. Null means no picker is available here, and the node draws its label without a
+ * tap rather than pretending to open something.
+ */
+val LocalPhotoPicker = androidx.compose.runtime.staticCompositionLocalOf<((String) -> Unit)?> { null }
 
 /** One JSON widget, drawn at the width it is given. */
 @Composable
@@ -221,8 +271,16 @@ fun JsonAppScreen(
     val context = LocalContext.current
     var screenId by remember(item.id) { mutableStateOf(model.start) }
     val state = store.state(model.id)
-    val facts = rememberJsonFacts(appsCount, state)
     val granted = store.granted(model.id).mapNotNull { Capability.of(it) }.toSet()
+    val facts = rememberJsonFacts(appsCount, state, granted.map { it.id }.toSet())
+    var photoKey by remember(item.id) { mutableStateOf<String?>(null) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        val key = photoKey
+        if (uri != null && key != null) store.setState(model.id, key, uri.toString())
+        photoKey = null
+    }
     val runner = remember(item.id, granted, model) {
         JsonRunner(
             context = context,
@@ -238,6 +296,16 @@ fun JsonAppScreen(
     // The app covers the home screen, so it owns the system bars: without this its title sits
     // under the status bar and its Close button under the gesture strip.
     val bars = systemBarsInsets()
+    CompositionLocalProvider(
+        LocalPhotoPicker provides { key: String ->
+            photoKey = key
+            picker.launch(
+                androidx.activity.result.PickVisualMediaRequest(
+                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                ),
+            )
+        },
+    ) {
     Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(bars)) {
         Row(
             modifier = Modifier
@@ -262,6 +330,7 @@ fun JsonAppScreen(
         ) {
             JsonContent(screen.content, facts, runner::run)
         }
+    }
     }
 }
 

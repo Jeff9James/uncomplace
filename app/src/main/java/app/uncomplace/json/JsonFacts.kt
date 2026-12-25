@@ -19,9 +19,30 @@ import java.time.format.DateTimeFormatter
  * reason the binding list is closed: there is no path from a document to a number this class did
  * not read.
  */
+/**
+ * The readings that come from a sensor or a fix rather than from a system service that answers on
+ * demand. [None] is what a document without the capability gets: null fields, and bindings that
+ * draw empty rather than a zero the phone did not measure.
+ */
+data class LiveReadings(
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val accuracyM: Float? = null,
+    val steps: Int? = null,
+    val acceleration: Float? = null,
+) {
+    companion object {
+        val None = LiveReadings()
+    }
+}
+
 class FactsReader(private val context: Context) {
 
-    fun read(appsCount: Int, state: Map<String, String> = emptyMap()): Facts {
+    fun read(
+        appsCount: Int,
+        state: Map<String, String> = emptyMap(),
+        live: LiveReadings = LiveReadings.None,
+    ): Facts {
         val now = LocalDateTime.now()
         val battery = battery()
         val storage = storage()
@@ -38,6 +59,11 @@ class FactsReader(private val context: Context) {
             appsCount = appsCount,
             deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
             androidApi = Build.VERSION.SDK_INT,
+            latitude = live.latitude,
+            longitude = live.longitude,
+            locationAccuracyM = live.accuracyM,
+            steps = live.steps,
+            acceleration = live.acceleration,
             state = state,
         )
     }
