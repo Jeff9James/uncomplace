@@ -251,3 +251,41 @@ fun DitherObject(
         }
     }
 }
+
+/**
+ * A halftone whose density follows a profile across the band: dots grow and shrink with the value
+ * at that column, so the block carries a shape instead of being a flat field. Every value is a
+ * reading, so the shape means something.
+ */
+@Composable
+fun HalftoneProfile(
+    values: List<Float>,
+    modifier: Modifier = Modifier,
+    spacing: Dp = 5.dp,
+    color: Color,
+) {
+    if (values.isEmpty()) return
+    Canvas(modifier = modifier) {
+        val step = spacing.toPx()
+        val columns = values.size
+        val columnWidth = size.width / columns
+        val rows = (size.height / step).toInt().coerceAtLeast(1)
+        values.forEachIndexed { index, value ->
+            val level = value.coerceIn(0.08f, 1f)
+            // The dot's radius grows with the reading, so a tall value prints as a fat column of
+            // dots and a low one as a thin line.
+            val radius = (columnWidth / 2f) * level
+            var row = 0
+            var y = step / 2f
+            while (row < rows) {
+                drawCircle(
+                    color = color,
+                    radius = radius.coerceAtMost(step / 2f),
+                    center = Offset(index * columnWidth + columnWidth / 2f, y),
+                )
+                y += step
+                row++
+            }
+        }
+    }
+}

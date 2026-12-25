@@ -124,6 +124,7 @@ import app.uncomplace.ui.panel.SteppedChart
 import app.uncomplace.ui.panel.DitheredBars
 import app.uncomplace.ui.panel.DitherObject
 import app.uncomplace.ui.panel.HalftoneField
+import app.uncomplace.ui.panel.HalftoneProfile
 import app.uncomplace.ui.panel.CrosshatchField
 import app.uncomplace.ui.panel.PanelMeters
 import app.uncomplace.ui.panel.PanelDotPlot
@@ -410,14 +411,15 @@ fun HomeScreen(
                 // behind it. A row of home icons drawing over the page is a z-order fault whatever
                 // puts it there, and the one way for it not to draw is not to have it composed.
                 if (!showSettings) {
+                Column(modifier = Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
-                        .fillMaxSize()
-                        // The footer band is gone, so the grid runs to the bottom of the screen and
-                        // clears only the system's own bar. Bottom content padding would move where
-                        // the scroll ends, not where the viewport ends; padding the viewport is what
-                        // lets the last row sit in the space the band used to take.
+                        .fillMaxWidth()
+                        // The panel's table and footer are siblings below the grid, not an overlay,
+                        // so the grid's own height ends above them and no row can be clipped by
+                        // them.
+                        .weight(1f)
                         // The pinned bands are drawn over the bottom of the screen, so the grid's
                         // own viewport ends above them rather than scrolling under them.
                         .padding(bottom = navBarBottom + if (panel) 96.dp else 0.dp)
@@ -614,8 +616,11 @@ fun HomeScreen(
                                 Column {
                                     PanelLabel("FIELD")
                                     Box(modifier = Modifier.fillMaxWidth().height(30.dp)) {
-                                        HalftoneField(
-                                            level = readings.storageFraction ?: 0f,
+                                        // The band's density follows the frame samples, so the
+                                        // block carries a shape with a reading behind it.
+                                        HalftoneProfile(
+                                            values = frameStats.recentFrameMs.takeLast(40)
+                                                .map { (it / 40.0).toFloat().coerceIn(0.08f, 1f) },
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.fillMaxSize(),
                                         )
@@ -690,11 +695,20 @@ fun HomeScreen(
                             )
                         }
                     }
-                    if (panel) {
-                        item(key = "panel-footer", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelFooter(readings, Modifier.padding(top = 12.dp))
-                        }
-                    }
+                }
+                if (panel) {
+                    // The readout table and the footer line, in the column under the grid.
+                    PanelTable(
+                        rows = listOfNotNull(
+                            readings.batteryPercent?.let { "BATTERY" to "$it%" },
+                            readings.memoryFraction?.let { "MEMORY" to percent(it).orEmpty() },
+                            readings.storageFraction?.let { "STORAGE" to percent(it).orEmpty() },
+                            readings.network?.takeIf { it.isNotBlank() }?.let { "NETWORK" to it },
+                            "APPS" to readings.appCount.toString(),
+                        ),
+                    )
+                    PanelStatusLine(readings, Modifier.padding(bottom = navBarBottom + 2.dp))
+                }
                 }
                 }
             }
@@ -752,30 +766,6 @@ fun HomeScreen(
         // The instrument status line: pinned to the foot of the screen above the gesture bar, a left
         // cluster and a right cluster, dot separated. It has no ground of its own and nothing behind it,
         // so it is not the footer band he had removed.
-        if (panel && !showSettings) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = navBarBottom + 2.dp),
-            ) {
-                // Band 6: the readout table, label left, value right.
-                PanelTable(
-                    rows = listOfNotNull(
-                        readings.batteryPercent?.let { "BATTERY" to "$it%" },
-                        readings.memoryFraction?.let { "MEMORY" to percent(it).orEmpty() },
-                        readings.storageFraction?.let { "STORAGE" to percent(it).orEmpty() },
-                        readings.network?.takeIf { it.isNotBlank() }?.let { "NETWORK" to it },
-                        "APPS" to readings.appCount.toString(),
-                    ),
-                )
-                // Band 7: the footer, four tiny readouts, dot separated.
-                PanelStatusLine(
-                    readings = readings,
-                    modifier = Modifier.padding(top = 1.dp),
-                )
-            }
-        }
-        
         BackHandler(enabled = showSettings) { showSettings = false }
 
         AnimatedVisibility(
