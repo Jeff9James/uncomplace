@@ -524,7 +524,7 @@ fun HomeScreen(
                         }
                         // Band 3: the dot plot, from real frame samples. An empty band does not
                         // ship, so it is only here when there are samples to draw.
-                        val samples = frameStats.recentFrameMs
+                        val samples = frameStats.recentFrameMs.map { it.toFloat() }
                         if (samples.isNotEmpty()) {
                             val ceiling = (samples.maxOrNull() ?: 16f).coerceAtLeast(16f)
                             item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
