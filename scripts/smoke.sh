@@ -82,6 +82,9 @@ if grep -q 'text="I AGREE' shots/ui-disclosure.xml 2>/dev/null; then
 else
   echo "no disclosure on the first screen: either it was answered before or it did not show"
 fi
+# What the launcher looks like once the ask is answered: the handle is the next thing this run
+# needs, and this frame says whether it was there before anything else touched the screen.
+adb exec-out screencap -p > shots/home-after-disclosure.png || true
 
 # The capsule is switched on from its own settings page: nothing starts the service at launch, so
 # a fresh install has the setting and no overlay. Walk there and turn it on, or there is no capsule
