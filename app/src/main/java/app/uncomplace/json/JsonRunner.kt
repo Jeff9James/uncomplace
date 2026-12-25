@@ -33,6 +33,8 @@ class JsonRunner(
     private val onPickContact: (String) -> Unit = {},
     private val confirmed: Set<String> = emptySet(),
     private val onNeedConfirm: (verb: String, sentence: String) -> Unit = { _, _ -> },
+    private val onPickFile: (String) -> Unit = {},
+    private val onBiometric: (String) -> Unit = {},
 ) {
     fun run(actions: List<JsonAction>) {
         actions.forEach(::run)
@@ -94,6 +96,10 @@ class JsonRunner(
             is JsonAction.RecordAudio -> recordAudio(action.on)
             is JsonAction.Listen -> listen(action.key)
             is JsonAction.Schedule -> schedule(action.label, action.minutes)
+            is JsonAction.Media -> media(action.transport)
+            is JsonAction.WatchLocation -> watchLocation(action.on)
+            is JsonAction.ReadFile -> onPickFile(action.key)
+            is JsonAction.Biometric -> onBiometric(action.key)
             is JsonAction.SetState -> onState(action.key, action.value)
             is JsonAction.Navigate -> onNavigate(action.screen)
             JsonAction.Close -> onClose()
@@ -283,10 +289,70 @@ class JsonRunner(
         onState(key, text)
     }
 
+    /**
+     * Every notification the phone is showing, through the launcher's one notification listener.
+     * Without that grant the launcher can only clear its own, and says so rather than pretending.
+     */
     private fun clearNotifications() {
-        runCatching {
-            context.getSystemService(android.app.NotificationManager::class.java)?.cancelAll()
+        val done = runCatching { app.uncomplace.notify.RuleService.clearAll() }.getOrDefault(false)
+        if (!done) {
+            runCatching {
+                context.getSystemService(android.app.NotificationManager::class.java)?.cancelAll()
+            }
+            toast("Only this launcher's notifications can be cleared without notification access")
         }
+    }
+
+    /** Another app's playback, through the one notification listener the app holds. */
+    private fun media(transport: String) {
+        val manager = context.getSystemService(android.media.session.MediaSessionManager::class.java)
+        if (manager == null) {
+            toast("No media session on this phone")
+            return
+        }
+        val listener = android.content.ComponentName(
+            context,
+            app.uncomplace.notify.RuleService::class.java,
+        )
+        val controller = runCatching { manager.getActiveSessions(listener).firstOrNull() }.getOrNull()
+        if (controller == null) {
+            toast("Nothing is playing, or notification access is off")
+            return
+        }
+        val controls = controller.transportControls
+        runCatching {
+            when (transport) {
+                "play" -> controls.play()
+                "pause" -> controls.pause()
+                "play-pause" -> if (
+                    controller.playbackState?.state ==
+                    android.media.session.PlaybackState.STATE_PLAYING
+                ) {
+                    controls.pause()
+                } else {
+                    controls.play()
+                }
+                "next" -> controls.skipToNext()
+                "previous" -> controls.skipToPrevious()
+                "stop" -> controls.stop()
+            }
+        }
+    }
+
+    /**
+     * A live location subscription with the same lifetime rules as recording: it runs only while
+     * the strip on the app page says it is running, and Stop ends it.
+     */
+    private fun watchLocation(on: Boolean) {
+        if (!on) {
+            LiveOps.stop()
+            return
+        }
+        val started = LiveOps.watchLocation(context) { fix ->
+            onState("latitude", String.format(java.util.Locale.US, "%.5f", fix.latitude))
+            onState("longitude", String.format(java.util.Locale.US, "%.5f", fix.longitude))
+        }
+        if (!started) toast("Location is not available here")
     }
 
     private fun recordAudio(on: Boolean) {

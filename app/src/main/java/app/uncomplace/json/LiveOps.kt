@@ -113,6 +113,49 @@ object LiveOps {
         return true
     }
 
+    /**
+     * A location subscription: updates while the strip is showing, and only then.
+     *
+     * The manager hands fixes to the callback as they arrive; Stop, or leaving the page, ends the
+     * subscription, which is what keeps a pasted document from following the phone around.
+     */
+    fun watchLocation(context: Context, onFix: (android.location.Location) -> Unit): Boolean {
+        if (active != null) return false
+        val manager = context.getSystemService(android.location.LocationManager::class.java)
+            ?: return false
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) return false
+        val listener = object : android.location.LocationListener {
+            override fun onLocationChanged(location: android.location.Location) = onFix(location)
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+            @Deprecated("the old signature")
+            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) =
+                Unit
+        }
+        val started = runCatching {
+            manager.requestLocationUpdates(
+                android.location.LocationManager.NETWORK_PROVIDER,
+                30_000L,
+                50f,
+                listener,
+                android.os.Looper.getMainLooper(),
+            )
+        }.isSuccess
+        if (!started) return false
+        active = Live("location.watch", "Watching location") {
+            runCatching { manager.removeUpdates(listener) }
+        }
+        return true
+    }
+
     /** The stop control, and what the page's strip calls. */
     fun stop() {
         active?.stop?.invoke()

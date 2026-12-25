@@ -91,9 +91,7 @@ object JsonRegistry {
         Verb("location.lat", Area.Location, "Latitude of the last known fix", "LocationManager.getLastKnownLocation", Capability.LOCATION, permissionsOf(Capability.LOCATION)),
         Verb("location.lon", Area.Location, "Longitude of the last known fix", "LocationManager.getLastKnownLocation", Capability.LOCATION, permissionsOf(Capability.LOCATION)),
         Verb("location.accuracy", Area.Location, "Accuracy of that fix", "Location.getAccuracy", Capability.LOCATION, permissionsOf(Capability.LOCATION)),
-        Verb("location.watch", Area.Location, "Keep updating as the phone moves", "LocationManager.requestLocationUpdates", Capability.LOCATION, permissionsOf(Capability.LOCATION), Status.NotBuildable,
-            "A live subscription outlives the screen it was started from; the last known fix is " +
-                "the honest reading until there is a visible stop control."),
+        Verb("watch", Area.Location, "Keep updating while the strip is showing", "LocationManager.requestLocationUpdates, stopped by the strip or by leaving the page", Capability.LOCATION, permissionsOf(Capability.LOCATION)),
 
         // Sensors
         Verb("sensor.steps", Area.Sensors, "Steps since boot", "Sensor.TYPE_STEP_COUNTER", Capability.SENSORS, permissionsOf(Capability.SENSORS)),
@@ -104,8 +102,7 @@ object JsonRegistry {
         Verb("photo", Area.Files, "Pick a photo with the system picker", "ActivityResultContracts.PickVisualMedia", Capability.PHOTOS),
         Verb("storage.freeGb", Area.Files, "Free storage", "StatFs", null),
         Verb("storage.usedPercent", Area.Files, "Used storage", "StatFs", null),
-        Verb("file.read", Area.Files, "Read a file the person picks", "ACTION_OPEN_DOCUMENT", null, emptyList(), Status.NotBuildable,
-            "Needs a picker result held across screens; the photo picker covers the common case."),
+        Verb("file", Area.Files, "Read the text of a file the person picks", "ACTION_OPEN_DOCUMENT with a persisted grant", Capability.FILES),
 
         // Contacts
         Verb("contact", Area.Contacts, "Pick a contact and show their name and number", "ACTION_PICK on ContactsContract", Capability.CONTACTS, permissionsOf(Capability.CONTACTS)),
@@ -118,9 +115,7 @@ object JsonRegistry {
         Verb("sms", Area.Telephony, "Send a message to a number", "SmsManager", Capability.SMS, permissionsOf(Capability.SMS)),
 
         // Notifications
-        Verb("clear", Area.Notifications, "Clear the notifications the launcher can see", "NotificationManager.cancelAll", Capability.NOTIFICATIONS_CLEAR, emptyList(), Status.Partial,
-            "Clears the launcher's own notifications; clearing every app's needs the notification " +
-                "listener path, which is not wired to a verb yet."),
+        Verb("clear", Area.Notifications, "Clear every notification the phone is showing", "NotificationListenerService.cancelAllNotifications, through the launcher's own listener", Capability.NOTIFICATIONS_CLEAR),
 
         // Alarms and jobs
         Verb("alarm", Area.Alarms, "Set an alarm", "AlarmClock.ACTION_SET_ALARM", null),
@@ -138,9 +133,7 @@ object JsonRegistry {
                 "honest route."),
 
         // Media playback
-        Verb("media.transport", Area.Media, "Play, pause, next, previous", "MediaSessionManager", null, listOf("android.permission.MEDIA_CONTENT_CONTROL"), Status.NotBuildable,
-            "Controlling another app's playback needs the notification listener grant; the capsule " +
-                "and the ring do it with the grants they already hold, a pasted document does not."),
+        Verb("media", Area.Media, "Play, pause, next, previous, stop", "MediaSessionManager over the launcher's notification listener", Capability.MEDIA),
 
         // Display and brightness
         Verb("brightness", Area.Display, "Set screen brightness", "Settings.System.SCREEN_BRIGHTNESS", Capability.BRIGHTNESS, permissionsOf(Capability.BRIGHTNESS)),
@@ -148,8 +141,7 @@ object JsonRegistry {
         Verb("theme", Area.Display, "Apply a themeset", "ThemesetStore", Capability.LAUNCHER_THEMES),
 
         // Biometrics
-        Verb("biometric.prompt", Area.Biometrics, "Ask for the phone's own unlock", "BiometricPrompt", null, emptyList(), Status.NotBuildable,
-            "Buildable, and the right way to gate a sensitive verb; not wired yet."),
+        Verb("biometric", Area.Biometrics, "Ask for the phone's own unlock", "KeyguardManager.createConfirmDeviceCredentialIntent", Capability.BIOMETRICS),
 
         // Clipboard and share
         Verb("copy", Area.Clipboard, "Copy text to the clipboard", "ClipboardManager.setPrimaryClip", Capability.CLIPBOARD),

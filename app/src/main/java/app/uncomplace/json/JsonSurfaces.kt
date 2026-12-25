@@ -301,6 +301,39 @@ fun JsonAppScreen(
     val facts = rememberJsonFacts(appsCount, state, granted.map { it.id }.toSet())
     var photoKey by remember(item.id) { mutableStateOf<String?>(null) }
     var pendingConfirm by remember(item.id) { mutableStateOf<Pair<String, String>?>(null) }
+    var fileKey by remember(item.id) { mutableStateOf<String?>(null) }
+    val filePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val key = fileKey
+        if (uri != null && key != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull()
+            if (text != null) store.setState(model.id, key, text.take(4000))
+        }
+        fileKey = null
+    }
+    var biometricKey by remember(item.id) { mutableStateOf<String?>(null) }
+    val biometric = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val key = biometricKey
+        if (key != null) {
+            store.setState(
+                model.id,
+                key,
+                if (result.resultCode == android.app.Activity.RESULT_OK) "unlocked" else "not unlocked",
+            )
+        }
+        biometricKey = null
+    }
     var contactKey by remember(item.id) { mutableStateOf<String?>(null) }
     val contact = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
@@ -359,6 +392,17 @@ fun JsonAppScreen(
             onClose = onClose,
             confirmed = store.confirmed(model.id),
             onNeedConfirm = { verb, sentence -> pendingConfirm = verb to sentence },
+            onPickFile = { key -> fileKey = key; filePicker.launch(arrayOf("text/*", "application/json")) },
+            onBiometric = { key ->
+                biometricKey = key
+                val confirm = context.getSystemService(android.app.KeyguardManager::class.java)
+                    ?.createConfirmDeviceCredentialIntent("Unlock", "To continue")
+                if (confirm != null) {
+                    biometric.launch(confirm)
+                } else {
+                    store.setState(model.id, key, "no lock set")
+                }
+            },
             onPickContact = { key -> contactKey = key; contact.launch(android.content.Intent(
                 android.content.Intent.ACTION_PICK,
                 android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -388,6 +432,11 @@ fun JsonAppScreen(
                 }
             },
         )
+    }
+    // Leaving the page ends anything that was live: a subscription or a recording does not
+    // outlive the screen that showed it.
+    androidx.compose.runtime.DisposableEffect(item.id) {
+        onDispose { LiveOps.stop() }
     }
     CompositionLocalProvider(
         LocalCameraCapture provides { key: String ->

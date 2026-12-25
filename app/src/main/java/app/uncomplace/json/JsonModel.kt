@@ -305,6 +305,10 @@ sealed interface JsonAction {
     data class RecordAudio(val on: Boolean) : JsonAction
     data class Listen(val key: String) : JsonAction
     data class Schedule(val label: String, val minutes: Int) : JsonAction
+    data class Media(val transport: String) : JsonAction
+    data class WatchLocation(val on: Boolean) : JsonAction
+    data class ReadFile(val key: String) : JsonAction
+    data class Biometric(val key: String) : JsonAction
     data class SetState(val key: String, val value: String) : JsonAction
     data class Navigate(val screen: String) : JsonAction
     data object Close : JsonAction
@@ -332,6 +336,10 @@ sealed interface JsonAction {
             is RecordAudio -> Capability.MICROPHONE
             is Listen -> Capability.SPEECH_IN
             is Schedule -> Capability.BACKGROUND_WORK
+            is Media -> Capability.MEDIA
+            is WatchLocation -> Capability.LOCATION
+            is ReadFile -> Capability.FILES
+            is Biometric -> Capability.BIOMETRICS
             is SetState, is Navigate, Close -> Capability.APP_STATE
             is Toast -> null
         }
@@ -442,6 +450,22 @@ enum class Capability(
         "notifications.clear",
         "Clear notifications",
         "Clear the notifications this launcher can see.",
+    ),
+    MEDIA(
+        "media.transport",
+        "Control what is playing",
+        "Play, pause, skip or stop another app's playback, through the notification listener the " +
+            "launcher already holds.",
+    ),
+    FILES(
+        "files.read",
+        "Read a file you pick",
+        "Open the system file picker and read the text of the file you choose.",
+    ),
+    BIOMETRICS(
+        "biometrics.prompt",
+        "Ask for the phone's own unlock",
+        "Show the phone's own unlock prompt and keep the result as a value.",
     ),
     MICROPHONE(
         "microphone.record",
@@ -570,6 +594,8 @@ object JsonDocs {
         "wifi", "bluetooth", "display", "sound", "apps", "home",
         "battery", "storage", "location", "nfc", "airplane", "developer",
     )
+    val MEDIA_TRANSPORTS = listOf("play", "pause", "play-pause", "next", "previous", "stop")
+
     val SETTING_KEYS = listOf("wallpaperBlur", "widgetsOnHome", "gridColumns", "iconSizeDp", "labelLines")
     val TEXT_COLORS = listOf("onSurface", "muted", "primary", "onPrimary", "background")
     val ALIGNS = listOf("start", "center", "end")
@@ -1118,6 +1144,30 @@ object JsonDocs {
             val text = entry.optString("text").trim()
             if (text.isBlank()) errors += JsonIssue("$path.text", "share needs text")
             text.takeIf { it.isNotBlank() }?.let { JsonAction.Share(it) }
+        }
+        "media" -> {
+            val transport = entry.optString("do").trim().ifBlank { "play-pause" }
+            if (transport !in MEDIA_TRANSPORTS) {
+                errors += JsonIssue("$path.do", "do must be one of " + MEDIA_TRANSPORTS.joinToString(", "))
+            }
+            transport.takeIf { it in MEDIA_TRANSPORTS }?.let { JsonAction.Media(it) }
+        }
+        "watch" -> JsonAction.WatchLocation(entry.optBoolean("on", true))
+        "file" -> {
+            if (!allowAppOnly) {
+                errors += JsonIssue(path, "file only exists inside an app")
+                null
+            } else {
+                JsonAction.ReadFile(entry.optString("key").trim().ifBlank { "file" })
+            }
+        }
+        "biometric" -> {
+            if (!allowAppOnly) {
+                errors += JsonIssue(path, "biometric only exists inside an app")
+                null
+            } else {
+                JsonAction.Biometric(entry.optString("key").trim().ifBlank { "unlocked" })
+            }
         }
         "record" -> JsonAction.RecordAudio(entry.optBoolean("on", true))
         "listen" -> {

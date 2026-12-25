@@ -149,6 +149,10 @@ object PromptBook {
               {"type":"record","on":true|false}
               {"type":"listen","key":"heard"}
               {"type":"schedule","label":"...","minutes":1-10080}
+              {"type":"media","do":"play|pause|play-pause|next|previous|stop"}
+              {"type":"watch","on":true|false}
+              {"type":"file","key":"read"}
+              {"type":"biometric","key":"unlocked"}
         """.trimIndent()
 
         JsonKind.WIDGET -> """

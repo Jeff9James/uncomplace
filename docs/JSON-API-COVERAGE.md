@@ -2,11 +2,11 @@
 
 Every verb a pasted document can use, what it reaches on the phone, the grant the person gives that document, and the Android permission behind it. Generated from `json/JsonRegistry.kt`, which is the one table apps, widgets, themesets and mods all read.
 
-**42 built, 1 partial, 6 not buildable, out of 49 verbs.**
+**47 built, 0 partial, 2 not buildable, out of 49 verbs.**
 
 A document is refused at paste if it uses a verb that is not in this table. The prompt the app hands the person lists only the built ones, so a generated document can only reach what exists.
 
-A verb that sends something out of the phone, or reads something in, also needs a confirmation: the first time it runs, the person is shown a sentence naming the action and its target, and nothing behind that gate runs before they accept it. A verb that stays live draws a strip at the top of the app page with a Stop beside it.
+A verb that sends something out of the phone, or reads something in, also needs a confirmation: the first time it runs, the person is shown a sentence naming the action and its target, and nothing behind that gate runs before they accept it. A verb that stays live draws a strip at the top of the app page with a Stop beside it, and nothing it started outlives that page.
 
 ## Camera
 
@@ -37,7 +37,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 | `location.lat` | Latitude of the last known fix | LocationManager.getLastKnownLocation | `LOCATION` | built |
 | `location.lon` | Longitude of the last known fix | LocationManager.getLastKnownLocation | `LOCATION` | built |
 | `location.accuracy` | Accuracy of that fix | Location.getAccuracy | `LOCATION` | built |
-| `location.watch` | Keep updating as the phone moves | LocationManager.requestLocationUpdates | `LOCATION` | not buildable: A live subscription outlives the screen it was started from; the last known fix is  |
+| `watch` | Keep updating while the strip is showing | LocationManager.requestLocationUpdates, stopped by the strip or by leaving the page | `LOCATION` | built |
 
 ## Sensors
 
@@ -54,7 +54,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 | `photo` | Pick a photo with the system picker | ActivityResultContracts.PickVisualMedia | `PHOTOS` | built |
 | `storage.freeGb` | Free storage | StatFs | `-` | built |
 | `storage.usedPercent` | Used storage | StatFs | `-` | built |
-| `file.read` | Read a file the person picks | ACTION_OPEN_DOCUMENT | `-` | not buildable: Needs a picker result held across screens; the photo picker covers the common case. |
+| `file` | Read the text of a file the person picks | ACTION_OPEN_DOCUMENT with a persisted grant | `FILES` | built |
 
 ## Contacts
 
@@ -79,7 +79,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `clear` | Clear the notifications the launcher can see | NotificationManager.cancelAll | `NOTIFICATIONS_CLEAR` | partial |
+| `clear` | Clear every notification the phone is showing | NotificationListenerService.cancelAllNotifications, through the launcher's own listener | `NOTIFICATIONS_CLEAR` | built |
 
 ## Alarms and jobs
 
@@ -107,7 +107,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `media.transport` | Play, pause, next, previous | MediaSessionManager | `-` | not buildable: android.permission.MEDIA_CONTENT_CONTROL |
+| `media` | Play, pause, next, previous, stop | MediaSessionManager over the launcher's notification listener | `MEDIA` | built |
 
 ## Display and brightness
 
@@ -121,7 +121,7 @@ A verb that sends something out of the phone, or reads something in, also needs 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `biometric.prompt` | Ask for the phone's own unlock | BiometricPrompt | `-` | not buildable: Buildable, and the right way to gate a sensitive verb; not wired yet. |
+| `biometric` | Ask for the phone's own unlock | KeyguardManager.createConfirmDeviceCredentialIntent | `BIOMETRICS` | built |
 
 ## Clipboard and share
 
