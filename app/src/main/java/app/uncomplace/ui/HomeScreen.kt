@@ -123,9 +123,6 @@ import app.uncomplace.ui.panel.PanelCodeBlock
 import app.uncomplace.ui.panel.SteppedChart
 import app.uncomplace.ui.panel.DitheredBars
 import app.uncomplace.ui.panel.DitherObject
-import app.uncomplace.ui.panel.HalftoneField
-import app.uncomplace.ui.panel.HalftoneProfile
-import app.uncomplace.ui.panel.CrosshatchField
 import app.uncomplace.ui.panel.PanelMeters
 import app.uncomplace.ui.panel.PanelDotPlot
 import app.uncomplace.ui.panel.PanelGlyphRow
@@ -547,7 +544,7 @@ fun HomeScreen(
                                     DitherObject(
                                         level = (readings.batteryPercent ?: 0) / 100f,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.fillMaxWidth().height(36.dp),
+                                        modifier = Modifier.fillMaxWidth().height(96.dp),
                                     )
                                 }
                             }
@@ -615,30 +612,6 @@ fun HomeScreen(
                                             },
                                         ),
                                     )
-                                }
-                            }
-                        }
-                        // The field: a halftone whose density is the storage in use, ruled by a
-                        // crosshatch. A dithered object with a reading behind it.
-                        item(key = "panel-field", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelBlock {
-                                Column {
-                                    PanelLabel("FIELD")
-                                    Box(modifier = Modifier.fillMaxWidth().height(18.dp)) {
-                                        // Density varies across the band with the frame samples,
-                                        // so the field carries a shape with a reading behind it
-                                        // instead of printing as one flat tone.
-                                        HalftoneProfile(
-                                            values = frameStats.recentFrameMs.takeLast(48)
-                                                .map { (it / 40.0).toFloat().coerceIn(0.08f, 1f) },
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
-                                        CrosshatchField(
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
-                                    }
                                 }
                             }
                         }
