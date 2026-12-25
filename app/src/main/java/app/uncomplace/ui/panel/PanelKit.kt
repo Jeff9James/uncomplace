@@ -42,7 +42,7 @@ private val hairline: Color
 
 /** The ink of a block that is not filled. */
 private val faintInk: Color
-    @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
+    @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
 
 /**
  * A block of content inside a drawn frame: a hairline box with a tick inside each corner, the way
@@ -101,7 +101,8 @@ fun PanelHeaderBlock(
     PanelBlock(modifier = modifier.padding(top = 4.dp), contentPadding = 12.dp) {
         Column {
             Text(
-                text = time,
+                // A panel prints its clock as a reading: two digits, always.
+                text = time.replace(Regex("^(\\d):"), "0$1:"),
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

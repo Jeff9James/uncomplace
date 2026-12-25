@@ -175,6 +175,13 @@ private fun proofIcon(
             }
             canvas.drawCircle(96f, 96f, 52f, glyph)
             canvas.drawLine(96f, 44f, 96f, 148f, glyph)
+            val letter = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = markColor
+                textSize = 56f
+                textAlign = android.graphics.Paint.Align.CENTER
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+            canvas.drawText(mark, 96f, 116f, letter)
         }
     }
     return bitmap.asImageBitmap()
