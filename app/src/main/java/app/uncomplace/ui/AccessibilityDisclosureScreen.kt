@@ -78,7 +78,9 @@ fun AccessibilityDisclosureScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    // The status line is drawn over the bottom of the page, so the last lines of
+                    // the disclosure have to be able to scroll clear of it.
+                    .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 34.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(

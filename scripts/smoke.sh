@@ -62,6 +62,27 @@ sleep 10
 mkdir -p shots
 adb exec-out screencap -p > shots/home.png
 
+# The accessibility disclosure comes before the home screen on a fresh install, which is the point
+# of it: Play requires the ask in normal use of the app. Answer it here, and record that it was
+# there, so the rest of the smoke is about the launcher rather than about the ask.
+adb shell uiautomator dump --compressed /sdcard/ui.xml > /dev/null 2>&1 || true
+adb pull /sdcard/ui.xml shots/ui-disclosure.xml > /dev/null 2>&1 || true
+if grep -q 'text="I AGREE' shots/ui-disclosure.xml 2>/dev/null; then
+  echo "the accessibility disclosure was shown at first launch"
+  CONSENT="$(tr '<' '\n' < shots/ui-disclosure.xml 2>/dev/null | grep 'text="I AGREE' \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
+  if [ -n "$CONSENT" ]; then
+    set -- $CONSENT
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+    sleep 3
+    # Agreeing opens the system's accessibility list, so come back to the home screen.
+    adb shell input keyevent 3 > /dev/null 2>&1 || true
+    sleep 3
+  fi
+else
+  echo "no disclosure on the first screen: either it was answered before or it did not show"
+fi
+
 # The capsule is switched on from its own settings page: nothing starts the service at launch, so
 # a fresh install has the setting and no overlay. Walk there and turn it on, or there is no capsule
 # window to measure against the camera.
