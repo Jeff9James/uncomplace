@@ -161,6 +161,38 @@ All fourteen frames come from the app's own components through the screenshot te
 cannot drift from what the app draws. The release AAB is the `uncomplace-release.aab` asset of the
 release page.
 
+## The app record, and what must match
+
+- **Package name:** `app.uncomplace`. It is final: Play locks the package name once an app record
+  exists, so this is the one that ships. It is not Twent's and cannot collide with it.
+- **App name:** uncomplace.
+- **Build:** the AAB on the release page, versionCode 101 at 0.9.75. Every release raises it by one,
+  so the console's "version code already used" check is satisfied by using the newest AAB.
+- **Target API level:** `targetSdk = 36`, `minSdk = 26`. Play requires new apps and updates to target
+  Android 16 (API level 36) from 31 August 2026, so 36 meets the current cycle with no change.
+  (Source: Play Console Help, "Target API level requirements for Google Play apps".)
+- **Content rating answers** (IARC questionnaire): no violence, no sexuality, no language, no
+  controlled substances, no gambling, no user-generated content or social features, no ads, no
+  in-app purchases, no data sharing. Expect "Everyone" / PEGI 3. Nothing in the app needs a higher
+  band.
+- **Data safety:** the answers above, unchanged by the JSON capability work, because nothing leaves
+  the phone through us.
+- **Declarations the console will ask for, because of what the app does:** accessibility service use
+  (the capsule, the ring and the filter draw through it), display over other apps, usage access,
+  notification access, and the recording permission. Each needs the disclosure text the console
+  asks for; the policy at the URL above covers all of them in plain words.
+
+### Two permissions that will fail an upload check as they stand
+
+- **SEND_SMS.** Play restricts SMS permissions to apps whose core function is messaging. uncomplace
+  is a launcher, and the permission was added on 25 Dec only so a pasted JSON app could send a
+  message. Expect the SMS declaration to be refused. The fix is either to drop the `sms` verb and the
+  permission, or to route messages through the share sheet, which needs no permission. Not changed
+  yet, because it is his call whether the verb stays.
+- **CALL_PHONE.** The capsule's call action asks for it. Play restricts it the same way. The capsule
+  already has a dial path that needs no permission; the call path is the one to drop if the console
+  refuses it.
+
 ## The one-time steps only he can do
 
 1. Create the Play Console developer account (one-time fee, ID check, his name and address).
