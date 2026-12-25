@@ -961,7 +961,8 @@ private fun SetAsHomeCard(onSetAsDefault: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             // The button takes the theme's own corner radius. A pill inside a theme whose tiles
             // are square is the one shape on the screen that belongs to no theme at all.
-            Button(shape = MaterialTheme.shapes.small, onClick = onSetAsDefault,
+            Button(
+                onClick = onSetAsDefault,
                 shape = RoundedCornerShape(LocalThemeset.current.grid.tileCornerRadiusDp.dp),
             ) {
                 Text(stringResource(R.string.set_home_action))

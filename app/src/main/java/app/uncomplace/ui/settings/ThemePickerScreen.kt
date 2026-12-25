@@ -157,7 +157,8 @@ fun ThemePickerScreen(
                     // paste. The other two are text buttons, so the row is not three equal
                     // marks competing with the theme list underneath it.
                     // Square, hairline, ink: a panel's button is a bracket, not a pill.
-                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = { pasting = true },
+                    OutlinedButton(
+                        onClick = { pasting = true },
                         shape = MaterialTheme.shapes.small,
                     ) {
                         Text(stringResource(R.string.theme_paste), maxLines = 1, softWrap = false)
