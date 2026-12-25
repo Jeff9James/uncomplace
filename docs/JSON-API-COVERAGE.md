@@ -2,7 +2,7 @@
 
 Every verb a pasted document can use, what it reaches on the phone, the grant the person gives that document, and the Android permission behind it. Generated from `json/JsonRegistry.kt`, which is the one table apps, widgets, themesets and mods all read.
 
-**30 built, 0 partial, 19 not buildable, out of 49 verbs.**
+**36 built, 0 partial, 13 not buildable, out of 49 verbs.**
 
 A document is refused at paste if it uses a verb that is not in this table. The prompt the app hands the person lists only the built ones, so a generated document can only reach what exists.
 
@@ -20,7 +20,7 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 | `notify` | Post a notification | NotificationManagerCompat | `NOTIFY` | built |
 | `toast` | Show a toast | Toast | `-` | built |
 | `vibrate` | Vibrate the phone | Vibrator / VibratorManager | `VIBRATE` | built |
-| `speech.speak` | Speak text out loud | TextToSpeech | `-` | not buildable: Not wired yet: it is buildable, and it is the next row in this area. |
+| `speak` | Speak text out loud | TextToSpeech | `-` | built |
 
 ## Audio in
 
@@ -43,7 +43,7 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 | --- | --- | --- | --- | --- |
 | `sensor.steps` | Steps since boot | Sensor.TYPE_STEP_COUNTER | `SENSORS` | built |
 | `sensor.accel` | Accelerometer magnitude | Sensor.TYPE_ACCELEROMETER | `SENSORS` | built |
-| `sensor.light` | Ambient light | Sensor.TYPE_LIGHT | `SENSORS` | not buildable: Buildable in the same way as the other two; not wired yet. |
+| `sensor.light` | Ambient light | Sensor.TYPE_LIGHT | `SENSORS` | built |
 
 ## Files and storage
 
@@ -58,13 +58,13 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `contact.pick` | Pick a contact and show their number | ACTION_PICK on ContactsContract | `-` | not buildable: android.permission.READ_CONTACTS |
+| `contact` | Pick a contact and show their name and number | ACTION_PICK on ContactsContract | `CONTACTS` | built |
 
 ## Calendar
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `calendar.next` | The next event | CalendarContract.Instances | `-` | not buildable: android.permission.READ_CALENDAR |
+| `calendar.next` | The next event, title and time | CalendarContract.Instances | `CALENDAR` | built |
 
 ## Telephony and SMS
 
@@ -83,7 +83,7 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `alarm.set` | Set an alarm | AlarmClock.ACTION_SET_ALARM | `-` | not buildable: Buildable as a hand-off to the clock app; not wired yet. |
+| `alarm` | Set an alarm | AlarmClock.ACTION_SET_ALARM | `-` | built |
 | `job.schedule` | Run something later | WorkManager / AlarmManager | `-` | not buildable: A scheduled action outlives the document that asked for it; not allowed yet. |
 
 ## Connectivity and network
@@ -126,7 +126,7 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
 | `copy` | Copy text to the clipboard | ClipboardManager.setPrimaryClip | `CLIPBOARD` | built |
-| `share` | Share text or a link | ACTION_SEND | `-` | not buildable: Buildable as a hand-off to the share sheet; not wired yet. |
+| `share` | Share text or a link | ACTION_SEND | `-` | built |
 | `paste` | Read the clipboard | ClipboardManager.getPrimaryClip | `-` | not buildable: Android 10 and later only give the clipboard to the app in focus, and reading what the  |
 
 ## Intents and app launching

@@ -82,8 +82,7 @@ object JsonRegistry {
         Verb("notify", Area.AudioOut, "Post a notification", "NotificationManagerCompat", Capability.NOTIFY, permissionsOf(Capability.NOTIFY)),
         Verb("toast", Area.AudioOut, "Show a toast", "Toast", null),
         Verb("vibrate", Area.AudioOut, "Vibrate the phone", "Vibrator / VibratorManager", Capability.VIBRATE, permissionsOf(Capability.VIBRATE)),
-        Verb("speech.speak", Area.AudioOut, "Speak text out loud", "TextToSpeech", null, emptyList(), Status.NotBuildable,
-            "Not wired yet: it is buildable, and it is the next row in this area."),
+        Verb("speak", Area.AudioOut, "Speak text out loud", "TextToSpeech", null),
 
         // Audio in
         Verb("microphone.record", Area.AudioIn, "Record from the microphone", "MediaRecorder", null, listOf("android.permission.RECORD_AUDIO"), Status.NotBuildable,
@@ -101,8 +100,7 @@ object JsonRegistry {
         // Sensors
         Verb("sensor.steps", Area.Sensors, "Steps since boot", "Sensor.TYPE_STEP_COUNTER", Capability.SENSORS, permissionsOf(Capability.SENSORS)),
         Verb("sensor.accel", Area.Sensors, "Accelerometer magnitude", "Sensor.TYPE_ACCELEROMETER", Capability.SENSORS, permissionsOf(Capability.SENSORS)),
-        Verb("sensor.light", Area.Sensors, "Ambient light", "Sensor.TYPE_LIGHT", Capability.SENSORS, permissionsOf(Capability.SENSORS), Status.NotBuildable,
-            "Buildable in the same way as the other two; not wired yet."),
+        Verb("sensor.light", Area.Sensors, "Ambient light", "Sensor.TYPE_LIGHT", Capability.SENSORS, permissionsOf(Capability.SENSORS)),
 
         // Files and storage
         Verb("photo", Area.Files, "Pick a photo with the system picker", "ActivityResultContracts.PickVisualMedia", Capability.PHOTOS),
@@ -112,12 +110,10 @@ object JsonRegistry {
             "Needs a picker result held across screens; the photo picker covers the common case."),
 
         // Contacts
-        Verb("contact.pick", Area.Contacts, "Pick a contact and show their number", "ACTION_PICK on ContactsContract", null, listOf("android.permission.READ_CONTACTS"), Status.NotBuildable,
-            "The picker hands back one contact, which is buildable; not wired yet."),
+        Verb("contact", Area.Contacts, "Pick a contact and show their name and number", "ACTION_PICK on ContactsContract", Capability.CONTACTS, permissionsOf(Capability.CONTACTS)),
 
         // Calendar
-        Verb("calendar.next", Area.Calendar, "The next event", "CalendarContract.Instances", null, listOf("android.permission.READ_CALENDAR"), Status.NotBuildable,
-            "Reads the person's calendar; buildable, not wired yet."),
+        Verb("calendar.next", Area.Calendar, "The next event, title and time", "CalendarContract.Instances", Capability.CALENDAR, permissionsOf(Capability.CALENDAR)),
 
         // Telephony and SMS
         Verb("dial", Area.Telephony, "Open the dialler with a number", "ACTION_DIAL", Capability.LINKS),
@@ -131,8 +127,7 @@ object JsonRegistry {
                 "everything on the phone from a pasted document is too blunt to allow."),
 
         // Alarms and jobs
-        Verb("alarm.set", Area.Alarms, "Set an alarm", "AlarmClock.ACTION_SET_ALARM", null, emptyList(), Status.NotBuildable,
-            "Buildable as a hand-off to the clock app; not wired yet."),
+        Verb("alarm", Area.Alarms, "Set an alarm", "AlarmClock.ACTION_SET_ALARM", null),
         Verb("job.schedule", Area.Alarms, "Run something later", "WorkManager / AlarmManager", null, emptyList(), Status.NotBuildable,
             "A scheduled action outlives the document that asked for it; not allowed yet."),
 
@@ -165,8 +160,7 @@ object JsonRegistry {
 
         // Clipboard and share
         Verb("copy", Area.Clipboard, "Copy text to the clipboard", "ClipboardManager.setPrimaryClip", Capability.CLIPBOARD),
-        Verb("share", Area.Clipboard, "Share text or a link", "ACTION_SEND", null, emptyList(), Status.NotBuildable,
-            "Buildable as a hand-off to the share sheet; not wired yet."),
+        Verb("share", Area.Clipboard, "Share text or a link", "ACTION_SEND", null),
         Verb("paste", Area.Clipboard, "Read the clipboard", "ClipboardManager.getPrimaryClip", null, emptyList(), Status.NotBuildable,
             "Android 10 and later only give the clipboard to the app in focus, and reading what the " +
                 "person copied is not something a pasted document should be able to do."),

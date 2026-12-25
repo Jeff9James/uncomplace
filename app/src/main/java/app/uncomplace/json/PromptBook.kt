@@ -138,6 +138,10 @@ object PromptBook {
               {"type":"flashlight","on":"on|off"}
               {"type":"brightness","percent":0-100}
               {"type":"copy","text":"..."}
+              {"type":"speak","text":"..."}
+              {"type":"share","text":"..."}
+              {"type":"alarm","hour":0-23,"minute":0-59,"label":"..."}
+              {"type":"contact","key":"who"}
         """.trimIndent()
 
         JsonKind.WIDGET -> """
@@ -213,7 +217,8 @@ object PromptBook {
               "iconApp": "package name whose icon it uses, optional",
               "capabilities": [${Capability.ALL_IDS.joinToString(", ") { "\"" + it + "\"" }}],
               (values a screen can show: {location.lat} {location.lon} {location.accuracy}
-               {sensor.steps} {sensor.accel} {battery.level} {battery.charging}
+               {sensor.steps} {sensor.accel} {sensor.light} {calendar.next}
+               {battery.level} {battery.charging}
                {storage.freeGb} {storage.usedPercent} {network.type} {device.model})
               "state": {"key":"starting value"},
               "start": "screen id",

@@ -64,6 +64,8 @@ object Bindings {
         "location.accuracy",
         "sensor.steps",
         "sensor.accel",
+        "sensor.light",
+        "calendar.next",
     )
 
     /** The bindings that read as a number, which is what a progress bar can take. */
@@ -108,6 +110,8 @@ data class Facts(
     /** Steps since boot and the accelerometer's magnitude, or null when not granted. */
     val steps: Int? = null,
     val acceleration: Float? = null,
+    val lightLux: Float? = null,
+    val nextEvent: String? = null,
     val state: Map<String, String> = emptyMap(),
 ) {
     fun resolve(path: String): String? = when {
@@ -130,6 +134,9 @@ data class Facts(
         path == "sensor.steps" -> steps?.toString()
         path == "sensor.accel" ->
             acceleration?.let { String.format(java.util.Locale.US, "%.2f", it) }
+        path == "sensor.light" ->
+            lightLux?.let { String.format(java.util.Locale.US, "%.0f lx", it) }
+        path == "calendar.next" -> nextEvent
         path.startsWith(Bindings.STATE_PREFIX) -> state[path.removePrefix(Bindings.STATE_PREFIX)]
         else -> null
     }
@@ -143,6 +150,7 @@ data class Facts(
         "location.lon" -> longitude?.toFloat()
         "sensor.steps" -> steps?.toFloat()
         "sensor.accel" -> acceleration
+        "sensor.light" -> lightLux
         else -> resolve(path)?.toFloatOrNull()
     }
 
@@ -286,6 +294,10 @@ sealed interface JsonAction {
     data class Flashlight(val on: Boolean) : JsonAction
     data class Copy(val text: String) : JsonAction
     data class Brightness(val percent: Int) : JsonAction
+    data class Speak(val text: String) : JsonAction
+    data class Share(val text: String) : JsonAction
+    data class Alarm(val hour: Int, val minute: Int, val label: String) : JsonAction
+    data class PickContact(val key: String) : JsonAction
     data class SetState(val key: String, val value: String) : JsonAction
     data class Navigate(val screen: String) : JsonAction
     data object Close : JsonAction
@@ -302,6 +314,10 @@ sealed interface JsonAction {
             is Flashlight -> Capability.FLASHLIGHT
             is Copy -> Capability.CLIPBOARD
             is Brightness -> Capability.BRIGHTNESS
+            is Speak -> null
+            is Share -> null
+            is Alarm -> null
+            is PickContact -> Capability.CONTACTS
             is SetState, is Navigate, Close -> Capability.APP_STATE
             is Toast -> null
         }
@@ -379,6 +395,18 @@ enum class Capability(
         "Take a photo with the phone's camera app and show it on a screen. uncomplace never holds " +
             "the camera open itself, so a pasted app cannot watch through it.",
         osPermission = "android.permission.CAMERA",
+    ),
+    CALENDAR(
+        "device.calendar",
+        "Calendar",
+        "Show the next event on the phone's calendar.",
+        osPermission = "android.permission.READ_CALENDAR",
+    ),
+    CONTACTS(
+        "device.contacts",
+        "Contacts",
+        "Pick one contact and show their name and number.",
+        osPermission = "android.permission.READ_CONTACTS",
     ),
     PHOTOS(
         "device.photos",
@@ -1027,6 +1055,37 @@ object JsonDocs {
             val text = entry.optString("text").trim()
             if (text.isBlank()) errors += JsonIssue("$path.text", "copy needs text")
             text.takeIf { it.isNotBlank() }?.let { JsonAction.Copy(it) }
+        }
+        "speak" -> {
+            val text = entry.optString("text").trim()
+            if (text.isBlank()) errors += JsonIssue("$path.text", "speak needs text")
+            text.takeIf { it.isNotBlank() }?.let { JsonAction.Speak(it) }
+        }
+        "share" -> {
+            val text = entry.optString("text").trim()
+            if (text.isBlank()) errors += JsonIssue("$path.text", "share needs text")
+            text.takeIf { it.isNotBlank() }?.let { JsonAction.Share(it) }
+        }
+        "contact" -> {
+            if (!allowAppOnly) {
+                errors += JsonIssue(path, "contact only exists inside an app")
+                null
+            } else {
+                val key = entry.optString("key").trim().ifBlank { "contact" }
+                JsonAction.PickContact(key)
+            }
+        }
+        "alarm" -> {
+            val hour = entry.optInt("hour", -1)
+            val minute = entry.optInt("minute", -1)
+            if (hour !in 0..23 || minute !in 0..59) {
+                errors += JsonIssue(path, "an alarm needs an hour 0-23 and a minute 0-59")
+            }
+            if (hour in 0..23 && minute in 0..59) {
+                JsonAction.Alarm(hour, minute, entry.optString("label"))
+            } else {
+                null
+            }
         }
         "state" -> {
             if (!allowAppOnly) {

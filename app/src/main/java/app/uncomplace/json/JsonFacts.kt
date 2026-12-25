@@ -30,6 +30,8 @@ data class LiveReadings(
     val accuracyM: Float? = null,
     val steps: Int? = null,
     val acceleration: Float? = null,
+    val lightLux: Float? = null,
+    val nextEvent: String? = null,
 ) {
     companion object {
         val None = LiveReadings()
@@ -64,6 +66,8 @@ class FactsReader(private val context: Context) {
             locationAccuracyM = live.accuracyM,
             steps = live.steps,
             acceleration = live.acceleration,
+            lightLux = live.lightLux,
+            nextEvent = live.nextEvent,
             state = state,
         )
     }
@@ -92,6 +96,45 @@ class FactsReader(private val context: Context) {
         val usedPercent = if (total > 0) (((total - free) * 100) / total).toInt() else 0
         freeGb to usedPercent.coerceIn(0, 100)
     }.getOrDefault(0.0 to 0)
+
+    /**
+     * The next thing on the phone's calendar, as one line: the title and when it starts.
+     *
+     * Read through CalendarContract, which is the same table the calendar app reads. No grant, no
+     * line; the binding draws empty rather than inventing an event.
+     */
+    fun nextEvent(): String? = runCatching {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.permission.READ_CALENDAR,
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return null
+        }
+        val now = System.currentTimeMillis()
+        val projection = arrayOf(
+            android.provider.CalendarContract.Instances.TITLE,
+            android.provider.CalendarContract.Instances.BEGIN,
+        )
+        val cursor = context.contentResolver.query(
+            android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
+                .appendPath(now.toString())
+                .appendPath((now + 7L * 24 * 60 * 60 * 1000).toString())
+                .build(),
+            projection,
+            null,
+            null,
+            android.provider.CalendarContract.Instances.BEGIN + " ASC",
+        ) ?: return null
+        cursor.use {
+            if (!it.moveToFirst()) return null
+            val title = it.getString(0) ?: return null
+            val begin = it.getLong(1)
+            val whenText = java.text.SimpleDateFormat("EEE d MMM, HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date(begin))
+            title + " \u00b7 " + whenText
+        }
+    }.getOrNull()
 
     private fun networkType(): String = runCatching {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return "Offline"

@@ -30,6 +30,7 @@ class JsonRunner(
     private val onState: (key: String, value: String) -> Unit = { _, _ -> },
     private val onNavigate: (screen: String) -> Unit = {},
     private val onClose: () -> Unit = {},
+    private val onPickContact: (String) -> Unit = {},
 ) {
     fun run(actions: List<JsonAction>) {
         actions.forEach(::run)
@@ -72,6 +73,10 @@ class JsonRunner(
             is JsonAction.Flashlight -> flashlight(action.on)
             is JsonAction.Copy -> copy(action.text)
             is JsonAction.Brightness -> brightness(action.percent)
+            is JsonAction.Speak -> speak(action.text)
+            is JsonAction.Share -> share(action.text)
+            is JsonAction.Alarm -> alarm(action.hour, action.minute, action.label)
+            is JsonAction.PickContact -> onPickContact(action.key)
             is JsonAction.SetState -> onState(action.key, action.value)
             is JsonAction.Navigate -> onNavigate(action.screen)
             JsonAction.Close -> onClose()
@@ -158,6 +163,50 @@ class JsonRunner(
                 value,
             )
         }
+    }
+
+    /**
+     * Speech, through the phone's own engine. The engine is shut down when the sentence ends, so a
+     * pasted document cannot leave a synthesiser running behind the home screen.
+     */
+    private fun speak(text: String) {
+        val engine = runCatching { android.speech.tts.TextToSpeech(context) { } }.getOrNull()
+        if (engine == null) {
+            toast("This phone has no speech engine")
+            return
+        }
+        runCatching {
+            engine.setLanguage(java.util.Locale.getDefault())
+            engine.setOnUtteranceProgressListener(object :
+                android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) {
+                    engine.stop()
+                    engine.shutdown()
+                }
+                @Deprecated("the old signature")
+                override fun onError(utteranceId: String?) {
+                    engine.shutdown()
+                }
+            })
+            engine.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "json-speak")
+        }.onFailure { engine.shutdown() }
+    }
+
+    /** The share sheet, with the text the document wrote. */
+    private fun share(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        start(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** An alarm, through the phone's own clock app: it confirms, it owns the schedule, and it rings. */
+    private fun alarm(hour: Int, minute: Int, label: String) {
+        val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+            .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+            .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (label.isNotBlank()) intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
+        start(intent)
     }
 
     private fun launch(packageName: String) {

@@ -52,18 +52,28 @@ fun rememberJsonFacts(
     val reader = remember(context) { FactsReader(context) }
     val locationGranted = Capability.LOCATION.id in grants
     val sensorsGranted = Capability.SENSORS.id in grants
+    val calendarGranted = Capability.CALENDAR.id in grants
     LaunchedEffect(context, sensorsGranted) {
         if (sensorsGranted) LiveSensors.start(context)
     }
     val facts by produceState(
-        initialValue = reader.read(appsCount, state, live(context, locationGranted, sensorsGranted)),
+        initialValue = reader.read(
+            appsCount,
+            state,
+            live(context, locationGranted, sensorsGranted, calendarGranted),
+        ),
         appsCount,
         state,
         locationGranted,
         sensorsGranted,
+        calendarGranted,
     ) {
         while (true) {
-            value = reader.read(appsCount, state, live(context, locationGranted, sensorsGranted))
+            value = reader.read(
+                appsCount,
+                state,
+                live(context, locationGranted, sensorsGranted, calendarGranted),
+            )
             delay(if (locationGranted || sensorsGranted) 10_000L else 30_000L)
         }
     }
@@ -81,8 +91,15 @@ private fun live(
     context: android.content.Context,
     locationGranted: Boolean,
     sensorsGranted: Boolean,
+    calendarGranted: Boolean = false,
 ): LiveReadings {
-    if (!locationGranted && !sensorsGranted) return LiveReadings.None
+    if (!locationGranted && !sensorsGranted) {
+        return if (calendarGranted) {
+            LiveReadings(nextEvent = FactsReader(context).nextEvent())
+        } else {
+            LiveReadings.None
+        }
+    }
     val sensors = if (sensorsGranted) LiveSensors.readings() else LiveReadings.None
     if (!locationGranted) return sensors
     val fix = runCatching {
@@ -96,6 +113,7 @@ private fun live(
         latitude = fix.latitude,
         longitude = fix.longitude,
         accuracyM = fix.accuracy,
+        nextEvent = if (calendarGranted) FactsReader(context).nextEvent() else null,
     )
 }
 
@@ -281,6 +299,31 @@ fun JsonAppScreen(
     val granted = store.granted(model.id).mapNotNull { Capability.of(it) }.toSet()
     val facts = rememberJsonFacts(appsCount, state, granted.map { it.id }.toSet())
     var photoKey by remember(item.id) { mutableStateOf<String?>(null) }
+    var contactKey by remember(item.id) { mutableStateOf<String?>(null) }
+    val contact = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val key = contactKey
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && key != null && uri != null) {
+            val picked = runCatching {
+                context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@use null
+                    val name = cursor.getString(
+                        cursor.getColumnIndex(android.provider.ContactsContract.Contacts.DISPLAY_NAME),
+                    )
+                    val number = cursor.getString(
+                        cursor.getColumnIndex(
+                            android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                        ),
+                    )
+                    listOfNotNull(name, number).joinToString(" \u00b7 ")
+                }
+            }.getOrNull()
+            if (!picked.isNullOrBlank()) store.setState(model.id, key, picked)
+        }
+        contactKey = null
+    }
     var cameraKey by remember(item.id) { mutableStateOf<String?>(null) }
     var cameraFile by remember(item.id) { mutableStateOf<java.io.File?>(null) }
     val camera = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -312,6 +355,10 @@ fun JsonAppScreen(
             onState = { key, value -> store.setState(model.id, key, value) },
             onNavigate = { screen -> screenId = screen },
             onClose = onClose,
+            onPickContact = { key -> contactKey = key; contact.launch(android.content.Intent(
+                android.content.Intent.ACTION_PICK,
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            )) },
         )
     }
     val screen = model.screens.firstOrNull { it.id == screenId } ?: model.screens.first()

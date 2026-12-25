@@ -20,12 +20,14 @@ object LiveSensors {
 
     @Volatile private var steps: Int? = null
     @Volatile private var acceleration: Float? = null
+    @Volatile private var light: Float? = null
     private var registered = false
 
     private val listener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
             when (event.sensor.type) {
                 Sensor.TYPE_STEP_COUNTER -> steps = event.values.firstOrNull()?.toInt()
+                Sensor.TYPE_LIGHT -> light = event.values.firstOrNull()
                 Sensor.TYPE_ACCELEROMETER -> {
                     val x = event.values.getOrNull(0) ?: 0f
                     val y = event.values.getOrNull(1) ?: 0f
@@ -45,7 +47,8 @@ object LiveSensors {
         val handler = Handler(Looper.getMainLooper())
         val accelerometer = manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val stepCounter = manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
-        if (accelerometer == null && stepCounter == null) return
+        val lightSensor = manager.getDefaultSensor(Sensor.TYPE_LIGHT)
+        if (accelerometer == null && stepCounter == null && lightSensor == null) return
         runCatching {
             accelerometer?.let {
                 manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_UI, handler)
@@ -53,9 +56,13 @@ object LiveSensors {
             stepCounter?.let {
                 manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL, handler)
             }
+            lightSensor?.let {
+                manager.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL, handler)
+            }
             registered = true
         }
     }
 
-    fun readings(): LiveReadings = LiveReadings(steps = steps, acceleration = acceleration)
+    fun readings(): LiveReadings =
+        LiveReadings(steps = steps, acceleration = acceleration, lightLux = light)
 }
