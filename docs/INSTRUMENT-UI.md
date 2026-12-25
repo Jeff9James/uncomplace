@@ -1,0 +1,60 @@
+# The instrument look: the one style for the whole app
+
+His order, 25 Dec: "This theme exactly a 100% like this is how the entire uncomplace app must look.
+No mistakes no bullshit." Two references he sent (a synth/sequencer screen on black, a weather
+screen on cream), the pin https://pin.it/5Jy3NZe2i and his board
+https://in.pinterest.com/jeffrinjames99/ui/. Read them for structure. Do not trace them, and take
+no pixels or masks from them.
+
+This supersedes point 15 of the 15-point prompt, and the old themes are judged by it too.
+
+## Grounds
+
+- Black ground, white ink. Cream paper ground, black ink. Both ship. Black is the default.
+- A dot grid on the ground, one dot per cell, the ground's ink at very low weight.
+
+## Accent
+
+- At most one red accent per screen, and only on a live or a selected element. Nothing else is red.
+
+## Type
+
+- A pixel or bitmap monospace for numerals and display. Numbers get the size.
+- Small tracked uppercase mono for labels. Labels stay quiet.
+- One family. Bundle an OFL pixel font as an asset. No runtime font download, ever.
+
+## Structure
+
+- 1px hairline rules, tick marks, bracket frames.
+- Segmented bars drawn as small squares, not rounded pills.
+- Two-column readouts: label left, value right aligned.
+- A status footer line on every screen, a left cluster and a right cluster, dot separated.
+
+## Banned
+
+Cards, shadows, gradients, rounded tiles, icon fonts, emoji, sentence-case headings.
+No footer band on the home screen (his standing rule) other than the status line above.
+
+## Surfaces that must take it
+
+App list (home), search, settings hub and every settings page, theme picker, widget picker and
+stack editor, lock page, capsule and island, screen filter overlay, one-handed ring, JSON confirm
+gate, permission sheet, dialogs, toasts, empty states.
+
+## App icons
+
+Monochrome, dithered or thresholded, square in the grid. His call, 25 Dec: it overrides the earlier
+rounded-icon rule, because the references have no rounded tiles.
+
+## How it is built
+
+- The style is data plus a renderer. The default themeset ships as JSON so any model can produce
+  another one the same way; nothing is hardcoded per screen.
+- The renderer draws the primitives above (rule, tick, bracket, dot grid, segment bar, readout,
+  status line) and every surface composes them.
+
+## Proof before it is called done
+
+- 1080x2400 renders of every surface in the list, dark and paper, one image per surface.
+- The home screen side by side with the references.
+- A release ships when the surfaces hold together, reported with the version and the render paths.
