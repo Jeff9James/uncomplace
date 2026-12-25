@@ -325,27 +325,29 @@ fun SettingsScreen(
                 }
             }
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.setting_icon_size),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            text = "${settings.iconSizeDp} dp",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // A control gets its own band, labelled the way every other band is, so the
+                // slider is a block with a reading rather than a line floating on the ground.
+                PanelBlock(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            PanelLabel(stringResource(R.string.setting_icon_size))
+                            Text(
+                                text = "${settings.iconSizeDp} dp",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        ControlSlider(
+                            value = settings.iconSizeDp.toFloat(),
+                            onValueChange = { settings.updateIconSizeDp(it.toInt()) },
+                            valueRange = SettingsStore.MIN_ICON_SIZE.toFloat()..SettingsStore.MAX_ICON_SIZE.toFloat(),
+                            steps = 7,
                         )
                     }
-                    ControlSlider(
-                        value = settings.iconSizeDp.toFloat(),
-                        onValueChange = { settings.updateIconSizeDp(it.toInt()) },
-                        valueRange = SettingsStore.MIN_ICON_SIZE.toFloat()..SettingsStore.MAX_ICON_SIZE.toFloat(),
-                        steps = 7,
-                    )
                 }
             }
             }
@@ -675,16 +677,20 @@ private fun ChoiceRow(
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (value, text) ->
-                ControlChip(
-                label = text,
-                selected = selected == value,
-                onClick = { onSelect(value) },
-            )
+    // A group of choices is a band too: its label in the panel's voice, the chips inside the
+    // brackets, and the block closed by its own rule.
+    PanelBlock(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+        Column {
+            PanelLabel(label)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { (value, text) ->
+                    ControlChip(
+                        label = text,
+                        selected = selected == value,
+                        onClick = { onSelect(value) },
+                    )
+                }
             }
         }
     }
