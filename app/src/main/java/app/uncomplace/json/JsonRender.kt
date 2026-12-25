@@ -126,6 +126,7 @@ fun JsonContent(
 
         is UiNode.Photo -> {
             val picker = LocalPhotoPicker.current
+            val resolver = LocalContext.current.contentResolver
             val uri = facts.state[node.stateKey]
             val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(
                 initialValue = null,
@@ -134,8 +135,7 @@ fun JsonContent(
                 value = uri?.let { stored ->
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         runCatching {
-                            val stream = LocalContext.current.contentResolver
-                                .openInputStream(android.net.Uri.parse(stored))
+                            val stream = resolver.openInputStream(android.net.Uri.parse(stored))
                             stream?.use { android.graphics.BitmapFactory.decodeStream(it) }
                                 ?.asImageBitmap()
                         }.getOrNull()

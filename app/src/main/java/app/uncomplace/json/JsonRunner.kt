@@ -46,7 +46,7 @@ class JsonRunner(
         // rather than doing nothing and letting the app look broken.
         val permissions = buildList {
             needed?.osPermission?.let(::add)
-            needed?.osPermissions?.let(::addAll)
+            needed?.osPermissions?.let { addAll(it) }
         }
         val missing = permissions.firstOrNull { !held(it) }
         if (missing != null) {
