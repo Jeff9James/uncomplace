@@ -224,6 +224,9 @@ fun HomeScreen(
     var menuSlot by remember { mutableStateOf<WidgetSlot?>(null) }
     var homePeek by remember { mutableStateOf(false) }
     var selection by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // The pinned readout table and footer are measured, not guessed: the grid's viewport ends
+    // exactly where they begin, so no row and no label can be drawn underneath them.
+    var bottomBandsPx by remember { mutableStateOf(0) }
     var widgetAppPackage by remember { mutableStateOf<String?>(null) }
     var widgetAppLabel by remember { mutableStateOf("") }
     var widgetAppIcon by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -411,18 +414,25 @@ fun HomeScreen(
                 // behind it. A row of home icons drawing over the page is a z-order fault whatever
                 // puts it there, and the one way for it not to draw is not to have it composed.
                 if (!showSettings) {
-                Column(modifier = Modifier.fillMaxSize()) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        // The panel's table and footer are siblings below the grid, not an overlay,
-                        // so the grid's own height ends above them and no row can be clipped by
-                        // them.
-                        .weight(1f)
+                        .fillMaxSize()
+                        // The footer band is gone, so the grid runs to the bottom of the screen and
+                        // clears only the system's own bar. Bottom content padding would move where
+                        // the scroll ends, not where the viewport ends; padding the viewport is what
+                        // lets the last row sit in the space the band used to take.
                         // The pinned bands are drawn over the bottom of the screen, so the grid's
                         // own viewport ends above them rather than scrolling under them.
-                        .padding(bottom = navBarBottom + if (panel) 96.dp else 0.dp)
+                        .padding(
+                            bottom = if (panel) {
+                                with(androidx.compose.ui.platform.LocalDensity.current) {
+                                    bottomBandsPx.toDp() + navBarBottom + 2.dp
+                                }
+                            } else {
+                                navBarBottom
+                            },
+                        )
                         .graphicsLayer { alpha = contentAlpha.value }
                         // Empty space: a long press brings hidden widgets back, or offers the
                         // picker when they are already showing.
@@ -453,8 +463,7 @@ fun HomeScreen(
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
                         // The panel's readout table and footer are pinned at the foot of the
                         // screen, so the grid ends above them instead of scrolling under them.
-                        bottom = innerPadding.calculateBottomPadding() +
-                            if (panel) 112.dp else 8.dp,
+                        bottom = innerPadding.calculateBottomPadding() + 8.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
@@ -482,7 +491,7 @@ fun HomeScreen(
                         item(key = "json-widgets", span = { GridItemSpan(maxLineSpan) }) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 jsonWidgets.forEach { widget ->
                                     JsonWidgetView(
@@ -538,7 +547,7 @@ fun HomeScreen(
                                     DitherObject(
                                         level = (readings.batteryPercent ?: 0) / 100f,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.fillMaxWidth().height(58.dp),
+                                        modifier = Modifier.fillMaxWidth().height(44.dp),
                                     )
                                 }
                             }
@@ -615,11 +624,12 @@ fun HomeScreen(
                             PanelBlock {
                                 Column {
                                     PanelLabel("FIELD")
-                                    Box(modifier = Modifier.fillMaxWidth().height(30.dp)) {
-                                        // The band's density follows the frame samples, so the
-                                        // block carries a shape with a reading behind it.
+                                    Box(modifier = Modifier.fillMaxWidth().height(22.dp)) {
+                                        // Density varies across the band with the frame samples,
+                                        // so the field carries a shape with a reading behind it
+                                        // instead of printing as one flat tone.
                                         HalftoneProfile(
-                                            values = frameStats.recentFrameMs.takeLast(40)
+                                            values = frameStats.recentFrameMs.takeLast(48)
                                                 .map { (it / 40.0).toFloat().coerceIn(0.08f, 1f) },
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.fillMaxSize(),
@@ -695,20 +705,11 @@ fun HomeScreen(
                             )
                         }
                     }
-                }
-                if (panel) {
-                    // The readout table and the footer line, in the column under the grid.
-                    PanelTable(
-                        rows = listOfNotNull(
-                            readings.batteryPercent?.let { "BATTERY" to "$it%" },
-                            readings.memoryFraction?.let { "MEMORY" to percent(it).orEmpty() },
-                            readings.storageFraction?.let { "STORAGE" to percent(it).orEmpty() },
-                            readings.network?.takeIf { it.isNotBlank() }?.let { "NETWORK" to it },
-                            "APPS" to readings.appCount.toString(),
-                        ),
-                    )
-                    PanelStatusLine(readings, Modifier.padding(bottom = navBarBottom + 2.dp))
-                }
+                    if (panel) {
+                        item(key = "panel-footer", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelFooter(readings, Modifier.padding(top = 12.dp))
+                        }
+                    }
                 }
                 }
             }
@@ -766,6 +767,31 @@ fun HomeScreen(
         // The instrument status line: pinned to the foot of the screen above the gesture bar, a left
         // cluster and a right cluster, dot separated. It has no ground of its own and nothing behind it,
         // so it is not the footer band he had removed.
+        if (panel && !showSettings) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onGloballyPositioned { bottomBandsPx = it.size.height }
+                    .padding(bottom = navBarBottom + 2.dp),
+            ) {
+                // Band 6: the readout table, label left, value right.
+                PanelTable(
+                    rows = listOfNotNull(
+                        readings.batteryPercent?.let { "BATTERY" to "$it%" },
+                        readings.memoryFraction?.let { "MEMORY" to percent(it).orEmpty() },
+                        readings.storageFraction?.let { "STORAGE" to percent(it).orEmpty() },
+                        readings.network?.takeIf { it.isNotBlank() }?.let { "NETWORK" to it },
+                        "APPS" to readings.appCount.toString(),
+                    ),
+                )
+                // Band 7: the footer, four tiny readouts, dot separated.
+                PanelStatusLine(
+                    readings = readings,
+                    modifier = Modifier.padding(top = 1.dp),
+                )
+            }
+        }
+        
         BackHandler(enabled = showSettings) { showSettings = false }
 
         AnimatedVisibility(
