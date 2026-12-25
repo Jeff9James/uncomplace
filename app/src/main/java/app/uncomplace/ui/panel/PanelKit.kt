@@ -696,6 +696,7 @@ fun PanelTable(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) 
 fun PanelSectionStrip(
     label: String,
     modifier: Modifier = Modifier,
+    strong: Boolean = false,
 ) {
     val ink = hairline
     Box(modifier = modifier.fillMaxWidth()) {
@@ -714,9 +715,27 @@ fun PanelSectionStrip(
                 stroke,
             )
         }
-        PanelLabel(
-            label,
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        )
+        val labelModifier =
+            Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
+        if (strong) {
+            PanelLabelStrong(label, modifier = labelModifier)
+        } else {
+            PanelLabel(label, modifier = labelModifier)
+        }
     }
+}
+
+/**
+ * The label a settings band carries. One style for every label inside a block, on every page: the
+ * same weight as a row's own title, so a label is never the weakest thing on the page it names.
+ */
+@Composable
+fun PanelLabelStrong(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text.uppercase() + " //",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        modifier = modifier,
+    )
 }

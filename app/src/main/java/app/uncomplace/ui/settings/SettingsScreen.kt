@@ -61,6 +61,7 @@ import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.panel.PanelBlock
 import app.uncomplace.ui.panel.PanelLabel
+import app.uncomplace.ui.panel.PanelLabelStrong
 import app.uncomplace.ui.panel.PanelSectionStrip
 import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.TextureLayer
@@ -238,7 +239,7 @@ fun SettingsScreen(
                 }
             } else {
             if (page == SettingsPage.APPEARANCE) {
-            item { SectionHeader(stringResource(R.string.section_appearance)) }
+            item { SectionHeader(stringResource(R.string.theme_row)) }
             item {
                 val themesetStore = LocalThemesetStore.current
                 ControlRow(
@@ -334,7 +335,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
-                            PanelLabel(stringResource(R.string.setting_icon_size))
+                            PanelLabelStrong(stringResource(R.string.setting_icon_size))
                             Text(
                                 text = "${settings.iconSizeDp} dp",
                                 style = MaterialTheme.typography.labelLarge,
@@ -491,10 +492,9 @@ fun SettingsScreen(
             // "which build is this" without scrolling to About.
             if (page == SettingsPage.PERFORMANCE) {
                 item {
-                    SectionHeader(
-                        stringResource(R.string.section_performance) + " · " +
-                            BuildInfo.VERSION_LABEL,
-                    )
+                    // The strip names the block's content, not the page: the page title already
+                    // says Performance, so repeating it here would say nothing twice.
+                    SectionHeader("Timings · " + BuildInfo.VERSION_LABEL)
                 }
             item { ValueRow(stringResource(R.string.perf_cold_start), coldStartText()) }
             item { ValueRow(stringResource(R.string.perf_average), msText(frameStats.averageFrameMs)) }
@@ -667,6 +667,7 @@ private fun SectionHeader(text: String) {
     PanelSectionStrip(
         label = text,
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+        strong = true,
     )
 }
 
@@ -681,7 +682,7 @@ private fun ChoiceRow(
     // brackets, and the block closed by its own rule.
     PanelBlock(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
         Column {
-            PanelLabel(label)
+            PanelLabelStrong(label)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { (value, text) ->
