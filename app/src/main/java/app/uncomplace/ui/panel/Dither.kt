@@ -122,7 +122,7 @@ fun SteppedChart(
     values: List<Float>,
     modifier: Modifier = Modifier,
     color: Color,
-    height: Dp = 44.dp,
+    height: Dp = 30.dp,
 ) {
     if (values.isEmpty()) return
     Canvas(modifier = modifier.fillMaxWidth().height(height)) {
@@ -162,7 +162,7 @@ fun DitheredBars(
     values: List<Float>,
     modifier: Modifier = Modifier,
     color: Color,
-    height: Dp = 44.dp,
+    height: Dp = 30.dp,
 ) {
     if (values.isEmpty()) return
     Canvas(modifier = modifier.fillMaxWidth().height(height)) {
