@@ -446,7 +446,7 @@ fun HomeScreen(
                         // The panel's readout table and footer are pinned at the foot of the
                         // screen, so the grid ends above them instead of scrolling under them.
                         bottom = innerPadding.calculateBottomPadding() +
-                            if (panel) 74.dp else 8.dp,
+                            if (panel) 112.dp else 8.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
@@ -573,10 +573,13 @@ fun HomeScreen(
                             PanelBlock {
                                 Column {
                                     PanelLabel("APPS")
+                                    // Real readings in whole megabytes and gigabytes, so the
+                                    // groups are digits a person could check against the table.
                                     PanelCodeBlock(
                                         numbers = listOfNotNull(
-                                            readings.memoryUsedBytes,
-                                            readings.storageUsedBytes,
+                                            readings.memoryUsedBytes?.div(1_000_000L),
+                                            readings.storageUsedBytes?.div(1_000_000_000L),
+                                            readings.uptime.filter { it.isDigit() }.toLongOrNull(),
                                             readings.appCount.toLong(),
                                         ),
                                     )

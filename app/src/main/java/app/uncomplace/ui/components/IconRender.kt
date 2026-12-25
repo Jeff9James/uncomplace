@@ -233,17 +233,38 @@ object IconRender {
         )
         val inkArgb = ink.toArgb()
         val outPixels = IntArray(pixels.size)
+        // One screen cell is two pixels of the drawn icon, so the dots are visible at 36dp
+        // instead of averaging into a flat grey.
+        val cellSize = 2
         for (y in 0 until h) {
             for (x in 0 until w) {
                 val index = y * w + x
                 val pixel = pixels[index]
                 val alpha = (pixel ushr 24) and 0xFF
                 if (alpha < 40) continue
-                val r = (pixel shr 16) and 0xFF
-                val g = (pixel shr 8) and 0xFF
-                val b = pixel and 0xFF
-                val luma = (r * 299 + g * 587 + b * 114) / 1000
-                val threshold = (bayer[y % 4][x % 4] + 0.5f) * 255f / 16f
+                // The cell's own average tone is what the screen compares, not one pixel's.
+                var sum = 0
+                var count = 0
+                val y0 = (y / cellSize) * cellSize
+                val x0 = (x / cellSize) * cellSize
+                for (dy in 0 until cellSize) {
+                    for (dx in 0 until cellSize) {
+                        val yy = y0 + dy
+                        val xx = x0 + dx
+                        if (yy < h && xx < w) {
+                            val p = pixels[yy * w + xx]
+                            if (((p ushr 24) and 0xFF) >= 40) {
+                                val r = (p shr 16) and 0xFF
+                                val g = (p shr 8) and 0xFF
+                                val b = p and 0xFF
+                                sum += (r * 299 + g * 587 + b * 114) / 1000
+                                count++
+                            }
+                        }
+                    }
+                }
+                val luma = if (count == 0) 0 else sum / count
+                val threshold = (bayer[(y / cellSize) % 4][(x / cellSize) % 4] + 0.5f) * 255f / 16f
                 if (luma > threshold) {
                     outPixels[index] = (alpha shl 24) or (inkArgb and 0x00FFFFFF)
                 }
