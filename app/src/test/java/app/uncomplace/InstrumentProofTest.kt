@@ -83,6 +83,38 @@ class InstrumentProofTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
     fun homePaper() = home("home-paper")
+
+    /** The settings hub, the same 1080x2400 frame and the same grounds. */
+    private fun settingsHub(file: String) {
+        ThemesetStore(context).select("instrument")
+        val settings = SettingsStore(context)
+        val pie = app.uncomplace.data.OneHandedStore(context)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            Frame {
+                UncomplaceTheme {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        app.uncomplace.ui.settings.SettingsScreen(
+                            settings = settings,
+                            frameStats = FrameStats(),
+                            onBack = {},
+                            pie = pie,
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/proof-$file.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-night-xxhdpi")
+    fun settingsDark() = settingsHub("settings-dark")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-notnight-xxhdpi")
+    fun settingsPaper() = settingsHub("settings-paper")
 }
 
 /** The screen the phone draws into: the system bars as insets, nothing else around it. */
