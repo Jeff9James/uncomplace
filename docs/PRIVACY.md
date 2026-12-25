@@ -32,6 +32,10 @@ each one is granted per app, in the launcher, by you:
 - From 0.9.68: show the phone's last known position (location permission), show the accelerometer
   and the step count (activity recognition permission), and open the system photo picker to show a
   picture you choose.
+- From 0.9.75: show a live camera preview that exists only while a strip on the app's page says it
+  does, follow the phone's location only while the same strip is showing, read the text of a file you
+  pick, ask for the phone's own unlock, control what is playing, and clear every notification the
+  launcher can see. Nothing any of them started outlives the page it was started from.
 - From 0.9.74: record from the microphone, listen once for what you say, and schedule a reminder
   that fires after the app is closed. Recording and listening show a strip at the top of the app's
   page while they are live, with a Stop beside it, and each needs the app's grant and a confirmation.
