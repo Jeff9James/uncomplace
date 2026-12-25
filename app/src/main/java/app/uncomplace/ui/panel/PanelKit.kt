@@ -95,33 +95,37 @@ fun PanelBlock(
 fun PanelHeaderBlock(
     time: String,
     date: String,
-    readings: PanelReadings,
     modifier: Modifier = Modifier,
 ) {
-    PanelBlock(modifier = modifier.padding(top = 4.dp), contentPadding = 12.dp) {
-        Column {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val hair = ink.copy(alpha = 0.18f)
+    Box(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val tick = 6.dp.toPx()
+            val right = size.width
+            val bottom = size.height
+            drawLine(hair, Offset(0f, 0f), Offset(tick, 0f), 1f)
+            drawLine(hair, Offset(0f, 0f), Offset(0f, tick), 1f)
+            drawLine(hair, Offset(right, 0f), Offset(right - tick, 0f), 1f)
+            drawLine(hair, Offset(right, 0f), Offset(right, tick), 1f)
+            drawLine(hair, Offset(0f, bottom), Offset(tick, bottom), 1f)
+            drawLine(hair, Offset(0f, bottom), Offset(0f, bottom - tick), 1f)
+            drawLine(hair, Offset(right, bottom), Offset(right - tick, bottom), 1f)
+            drawLine(hair, Offset(right, bottom), Offset(right, bottom - tick), 1f)
+        }
+        Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
             Text(
-                // A panel prints its clock as a reading: two digits, always.
                 text = time.replace(Regex("^(\\d):"), "0$1:"),
                 style = MaterialTheme.typography.displayLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = ink,
                 maxLines = 1,
             )
             Text(
                 text = date.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = ink,
                 maxLines = 1,
-                modifier = Modifier.padding(top = 2.dp),
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-                    .height(1.dp)
-                    .background(hairline),
-            )
-            PanelReadoutBlock(readings, framed = false)
         }
     }
 }
@@ -466,5 +470,133 @@ fun PanelFooter(readings: PanelReadings, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
+    }
+}
+
+/**
+ * The status glyph row: small squares and brackets that state what the phone is doing, drawn
+ * rather than iconed. Battery as a segmented bar inside brackets, then a square per live state.
+ */
+@Composable
+fun PanelGlyphRow(
+    batteryPercent: Int?,
+    charging: Boolean,
+    network: String?,
+    modifier: Modifier = Modifier,
+) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val faint = ink.copy(alpha = 0.18f)
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("[", style = MaterialTheme.typography.labelSmall, color = ink)
+        val cells = 10
+        val filled = ((batteryPercent ?: 0) * cells / 100)
+        Canvas(modifier = Modifier.width(52.dp).height(7.dp)) {
+            val cell = size.width / cells
+            for (i in 0 until cells) {
+                drawRect(
+                    color = if (i < filled) ink else faint,
+                    topLeft = Offset(i * cell + 0.5f, 0f),
+                    size = Size(cell - 1f, size.height),
+                )
+            }
+        }
+        Text("]", style = MaterialTheme.typography.labelSmall, color = ink)
+        if (charging) {
+            Text("+", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+        network?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = ink)
+        }
+        Canvas(modifier = Modifier.width(7.dp).height(7.dp)) {
+            drawRect(color = ink)
+        }
+        Canvas(modifier = Modifier.width(7.dp).height(7.dp)) {
+            drawRect(color = ink, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
+        }
+    }
+}
+
+/**
+ * The dot-matrix plot: a field of small squares, one per sample, the tall ones on. This is the band
+ * his panels are built around, and it is drawn from real samples, not a picture.
+ */
+@Composable
+fun PanelDotPlot(
+    samples: List<Float>,
+    modifier: Modifier = Modifier,
+    columns: Int = 34,
+    rows: Int = 7,
+) {
+    if (samples.isEmpty()) return
+    val ink = MaterialTheme.colorScheme.onSurface
+    val faint = ink.copy(alpha = 0.10f)
+    val taken = samples.takeLast(columns)
+    Canvas(modifier = modifier.fillMaxWidth().height((rows * 9).dp).padding(horizontal = 14.dp)) {
+        val cell = size.width / columns
+        val rowH = size.height / rows
+        val dot = minOf(cell, rowH) * 0.62f
+        taken.forEachIndexed { index, value ->
+            val height = (value.coerceIn(0f, 1f) * rows).toInt().coerceAtLeast(0)
+            for (row in 0 until rows) {
+                val on = rows - row <= height
+                drawRect(
+                    color = if (on) ink else faint,
+                    topLeft = Offset(index * cell, row * rowH + (rowH - dot) / 2f),
+                    size = Size(dot, dot),
+                )
+            }
+        }
+    }
+}
+
+/** The tick spectrum: vertical bars of varying height on a hairline baseline. */
+@Composable
+fun PanelSpectrum(
+    values: List<Float>,
+    modifier: Modifier = Modifier,
+) {
+    if (values.isEmpty()) return
+    val ink = MaterialTheme.colorScheme.onSurface
+    Canvas(modifier = modifier.fillMaxWidth().height(34.dp).padding(horizontal = 14.dp)) {
+        val count = values.size
+        val bar = size.width / (count * 2f)
+        values.forEachIndexed { index, value ->
+            val h = (value.coerceIn(0f, 1f) * size.height)
+            drawRect(
+                color = ink,
+                topLeft = Offset(index * bar * 2f, size.height - h),
+                size = Size(bar, h),
+            )
+        }
+        drawLine(
+            color = ink.copy(alpha = 0.18f),
+            start = Offset(0f, size.height),
+            end = Offset(size.width, size.height),
+            strokeWidth = 1f,
+        )
+    }
+}
+
+/**
+ * A two-column table: label on the left in tracked caps, value on the right, one row per reading,
+ * closed by a single hairline at the bottom.
+ */
+@Composable
+fun PanelTable(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    if (rows.isEmpty()) return
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp)) {
+        rows.forEach { (label, value) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(value, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
 }

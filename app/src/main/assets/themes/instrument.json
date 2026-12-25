@@ -38,27 +38,27 @@
   "trackingEm": 0,
   "scale": 1,
   "ramp": {
-   "display": 82,
-   "title": 18,
-   "sheetTitle": 18,
-   "search": 14,
-   "row": 14,
-   "body": 14,
-   "label": 13,
-   "caption": 12,
-   "section": 12,
-   "state": 13
+   "display": 40,
+   "title": 11,
+   "sheetTitle": 11,
+   "search": 9,
+   "row": 9,
+   "body": 9,
+   "label": 8,
+   "caption": 7,
+   "section": 8,
+   "state": 8
   }
  },
  "grid": {
-  "columns": 4,
-  "iconSizeDp": 46,
+  "columns": 5,
+  "iconSizeDp": 36,
   "labelLines": 1,
   "tileCornerRadiusDp": 0,
-  "columnSpacingDp": 8,
-  "rowSpacingDp": 6,
-  "edgePaddingDp": 18,
-  "labelGapDp": 5
+  "columnSpacingDp": 4,
+  "rowSpacingDp": 10,
+  "edgePaddingDp": 12,
+  "labelGapDp": 3
  },
  "clock": {
   "style": "panel",

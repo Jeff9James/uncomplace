@@ -117,6 +117,11 @@ import app.uncomplace.ui.components.LATTICE_SPACING
 import app.uncomplace.ui.panel.PanelFooter
 import app.uncomplace.ui.panel.PanelHeader
 import app.uncomplace.ui.panel.PanelHeaderBlock
+import app.uncomplace.ui.panel.PanelDotPlot
+import app.uncomplace.ui.panel.PanelGlyphRow
+import app.uncomplace.ui.panel.PanelSpectrum
+import app.uncomplace.ui.panel.PanelTable
+import app.uncomplace.ui.panel.percent
 import app.uncomplace.ui.panel.PanelLabel
 import app.uncomplace.ui.panel.PanelPlotBlock
 import app.uncomplace.ui.panel.PanelReadoutBlock
@@ -501,25 +506,44 @@ fun HomeScreen(
                         }
                     }
                     if (panel && themeset.clock.placement != ClockStyle.PLACEMENT_BOTTOM) {
+                        // Band 1: the clock, the date, and one hairline. Nothing else.
                         item(key = "panel-header", span = { GridItemSpan(maxLineSpan) }) {
                             PanelHeaderBlock(
                                 time = timeText,
                                 date = dateText,
-                                readings = readings,
-                                modifier = Modifier.padding(bottom = 8.dp),
+                                modifier = Modifier.padding(bottom = 2.dp),
                             )
                         }
-                    }
-                    if (panel) {
-                        // The readouts live inside the header frame, where the panel prints them;
-                        // a second copy under it was a duplicate block, not a second reading.
-                        if (frameStats.recentFrameMs.isNotEmpty()) {
+                        // Band 2: what the phone is doing, drawn as squares and brackets.
+                        item(key = "panel-glyphs", span = { GridItemSpan(maxLineSpan) }) {
+                            PanelGlyphRow(
+                                batteryPercent = readings.batteryPercent,
+                                charging = readings.charging,
+                                network = readings.network,
+                            )
+                        }
+                        // Band 3: the dot plot, from real frame samples. An empty band does not
+                        // ship, so it is only here when there are samples to draw.
+                        val samples = frameStats.recentFrameMs
+                        if (samples.isNotEmpty()) {
+                            val ceiling = (samples.maxOrNull() ?: 16f).coerceAtLeast(16f)
                             item(key = "panel-plot", span = { GridItemSpan(maxLineSpan) }) {
-                                PanelPlotBlock(frameStats, Modifier.padding(bottom = 8.dp))
+                                PanelDotPlot(samples = samples.map { (it / ceiling).coerceIn(0f, 1f) })
                             }
                         }
+                        // Band 4: the tick spectrum, the same samples read as a shape.
+                        if (samples.isNotEmpty()) {
+                            item(key = "panel-spectrum", span = { GridItemSpan(maxLineSpan) }) {
+                                PanelSpectrum(
+                                    values = samples.takeLast(24).map {
+                                        (it / (samples.maxOrNull() ?: 16f)).coerceIn(0f, 1f)
+                                    },
+                                )
+                            }
+                        }
+                        // Band 5's label.
                         item(key = "panel-apps", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelLabel("APPS", Modifier.padding(start = 2.dp, bottom = 4.dp))
+                            PanelLabel("APPS", Modifier.padding(start = 14.dp, bottom = 2.dp))
                         }
                     }
                     if (state.isLoading) {
@@ -629,12 +653,27 @@ fun HomeScreen(
         // cluster and a right cluster, dot separated. It has no ground of its own and nothing behind it,
         // so it is not the footer band he had removed.
         if (panel && !showSettings) {
-            PanelStatusLine(
-                readings = readings,
+            Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = navBarBottom + 4.dp),
-            )
+                    .padding(bottom = navBarBottom + 2.dp),
+            ) {
+                // Band 6: the readout table, label left, value right.
+                PanelTable(
+                    rows = listOfNotNull(
+                        readings.batteryPercent?.let { "BATTERY" to "$it%" },
+                        readings.memoryFraction?.let { "MEMORY" to percent(it).orEmpty() },
+                        readings.storageFraction?.let { "STORAGE" to percent(it).orEmpty() },
+                        readings.network?.takeIf { it.isNotBlank() }?.let { "NETWORK" to it },
+                        "APPS" to readings.appCount.toString(),
+                    ),
+                )
+                // Band 7: the footer, four tiny readouts, dot separated.
+                PanelStatusLine(
+                    readings = readings,
+                    modifier = Modifier.padding(top = 1.dp),
+                )
+            }
         }
         
         BackHandler(enabled = showSettings) { showSettings = false }
