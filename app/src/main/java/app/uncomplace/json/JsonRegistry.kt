@@ -117,14 +117,12 @@ object JsonRegistry {
 
         // Telephony and SMS
         Verb("dial", Area.Telephony, "Open the dialler with a number", "ACTION_DIAL", Capability.LINKS),
-        Verb("sms.send", Area.Telephony, "Send a message", "SmsManager", null, listOf("android.permission.SEND_SMS"), Status.NotBuildable,
-            "Sending a message is a money-and-identity action; it needs an explicit confirm step that " +
-                "a document cannot fake, and that is not built."),
+        Verb("sms", Area.Telephony, "Send a message to a number", "SmsManager", Capability.SMS, permissionsOf(Capability.SMS)),
 
         // Notifications
-        Verb("notifications.clear", Area.Notifications, "Clear the phone's notifications", "NotificationListenerService.cancelAllNotifications", null, emptyList(), Status.NotBuildable,
-            "Needs the notification listener grant the launcher already asks for, but clearing " +
-                "everything on the phone from a pasted document is too blunt to allow."),
+        Verb("clear", Area.Notifications, "Clear the notifications the launcher can see", "NotificationManager.cancelAll", Capability.NOTIFICATIONS_CLEAR, emptyList(), Status.Partial,
+            "Clears the launcher's own notifications; clearing every app's needs the notification " +
+                "listener path, which is not wired to a verb yet."),
 
         // Alarms and jobs
         Verb("alarm", Area.Alarms, "Set an alarm", "AlarmClock.ACTION_SET_ALARM", null),
@@ -134,9 +132,7 @@ object JsonRegistry {
         // Connectivity
         Verb("network.type", Area.Connectivity, "Network type", "ConnectivityManager", null),
         Verb("web", Area.Connectivity, "Read a URL and show text or one JSON field", "HttpURLConnection, GET over https", null),
-        Verb("web.post", Area.Connectivity, "Send a request body", "HttpURLConnection, POST", null, emptyList(), Status.NotBuildable,
-            "A pasted document that can post can act as the person on any endpoint. GET only is the " +
-                "line this layer draws."),
+        Verb("post", Area.Connectivity, "Send a body to one https address", "HttpURLConnection, POST", Capability.NETWORK_POST),
 
         // Bluetooth
         Verb("bluetooth.panel", Area.Bluetooth, "Open the Bluetooth panel", "Settings.ACTION_BLUETOOTH_SETTINGS", Capability.LAUNCHER_SETTINGS),
@@ -161,9 +157,7 @@ object JsonRegistry {
         // Clipboard and share
         Verb("copy", Area.Clipboard, "Copy text to the clipboard", "ClipboardManager.setPrimaryClip", Capability.CLIPBOARD),
         Verb("share", Area.Clipboard, "Share text or a link", "ACTION_SEND", null),
-        Verb("paste", Area.Clipboard, "Read the clipboard", "ClipboardManager.getPrimaryClip", null, emptyList(), Status.NotBuildable,
-            "Android 10 and later only give the clipboard to the app in focus, and reading what the " +
-                "person copied is not something a pasted document should be able to do."),
+        Verb("paste", Area.Clipboard, "Read the clipboard into a value", "ClipboardManager.getPrimaryClip", Capability.CLIPBOARD_READ),
 
         // Intents and app launching
         Verb("launch", Area.Intents, "Open an app by package name", "PackageManager.getLaunchIntentForPackage", Capability.LAUNCH_APPS),

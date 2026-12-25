@@ -45,6 +45,9 @@ class JsonStore(context: Context) {
     /** appId -> that app's own key-value data. */
     private var appState by mutableStateOf(readAppState())
 
+    /** appId -> the verbs that app has had confirmed in plain words. */
+    private var confirmations: Map<String, Set<String>> = readConfirmations()
+
     fun of(kind: JsonKind): List<JsonItem> = items.filter { it.kind == kind }
 
     fun enabled(kind: JsonKind): List<JsonItem> = items.filter { it.kind == kind && it.enabled }
@@ -122,6 +125,46 @@ class JsonStore(context: Context) {
         grants = grants - appId
         writeGrants()
     }
+
+    // -- confirmations -----------------------------------------------------------------------
+
+    /**
+     * The verbs a person has confirmed for this app.
+     *
+     * A grant says the app may ask; a confirmation says the person has read what the verb does and
+     * agreed to it once, in words that named the target. Both are needed before a verb that sends
+     * something out of the phone runs.
+     */
+    fun confirmed(appId: String): Set<String> = confirmations[appId].orEmpty()
+
+    fun confirm(appId: String, verb: String) {
+        val next = confirmed(appId) + verb
+        confirmations = confirmations + (appId to next)
+        prefs.edit()
+            .putString(KEY_CONFIRMED, confirmationsJson().toString())
+            .apply()
+    }
+
+    fun forgetConfirmations(appId: String) {
+        confirmations = confirmations - appId
+        prefs.edit().putString(KEY_CONFIRMED, confirmationsJson().toString()).apply()
+    }
+
+    private fun confirmationsJson(): JSONObject {
+        val json = JSONObject()
+        confirmations.forEach { (appId, verbs) -> json.put(appId, JSONArray(verbs.toList())) }
+        return json
+    }
+
+    private fun readConfirmations(): Map<String, Set<String>> = runCatching {
+        val json = JSONObject(prefs.getString(KEY_CONFIRMED, "{}") ?: "{}")
+        val map = LinkedHashMap<String, Set<String>>()
+        json.keys().forEach { appId ->
+            val array = json.optJSONArray(appId) ?: return@forEach
+            map[appId] = (0 until array.length()).map { array.getString(it) }.toSet()
+        }
+        map
+    }.getOrDefault(emptyMap())
 
     // -- app state ---------------------------------------------------------------------------
 

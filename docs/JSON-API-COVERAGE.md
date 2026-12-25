@@ -2,9 +2,11 @@
 
 Every verb a pasted document can use, what it reaches on the phone, the grant the person gives that document, and the Android permission behind it. Generated from `json/JsonRegistry.kt`, which is the one table apps, widgets, themesets and mods all read.
 
-**36 built, 0 partial, 13 not buildable, out of 49 verbs.**
+**39 built, 1 partial, 9 not buildable, out of 49 verbs.**
 
 A document is refused at paste if it uses a verb that is not in this table. The prompt the app hands the person lists only the built ones, so a generated document can only reach what exists.
+
+A verb that sends something out of the phone, or reads something in, also needs a confirmation: the first time it runs, the person is shown a sentence naming the action and its target, and nothing behind that gate runs before they accept it.
 
 ## Camera
 
@@ -71,13 +73,13 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
 | `dial` | Open the dialler with a number | ACTION_DIAL | `LINKS` | built |
-| `sms.send` | Send a message | SmsManager | `-` | not buildable: android.permission.SEND_SMS |
+| `sms` | Send a message to a number | SmsManager | `SMS` | built |
 
 ## Notifications
 
 | verb | what it does | Android API | grant | status |
 | --- | --- | --- | --- | --- |
-| `notifications.clear` | Clear the phone's notifications | NotificationListenerService.cancelAllNotifications | `-` | not buildable: Needs the notification listener grant the launcher already asks for, but clearing  |
+| `clear` | Clear the notifications the launcher can see | NotificationManager.cancelAll | `NOTIFICATIONS_CLEAR` | partial |
 
 ## Alarms and jobs
 
@@ -92,7 +94,7 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 | --- | --- | --- | --- | --- |
 | `network.type` | Network type | ConnectivityManager | `-` | built |
 | `web` | Read a URL and show text or one JSON field | HttpURLConnection, GET over https | `-` | built |
-| `web.post` | Send a request body | HttpURLConnection, POST | `-` | not buildable: A pasted document that can post can act as the person on any endpoint. GET only is the  |
+| `post` | Send a body to one https address | HttpURLConnection, POST | `NETWORK_POST` | built |
 
 ## Bluetooth
 
@@ -127,7 +129,7 @@ A document is refused at paste if it uses a verb that is not in this table. The 
 | --- | --- | --- | --- | --- |
 | `copy` | Copy text to the clipboard | ClipboardManager.setPrimaryClip | `CLIPBOARD` | built |
 | `share` | Share text or a link | ACTION_SEND | `-` | built |
-| `paste` | Read the clipboard | ClipboardManager.getPrimaryClip | `-` | not buildable: Android 10 and later only give the clipboard to the app in focus, and reading what the  |
+| `paste` | Read the clipboard into a value | ClipboardManager.getPrimaryClip | `CLIPBOARD_READ` | built |
 
 ## Intents and app launching
 

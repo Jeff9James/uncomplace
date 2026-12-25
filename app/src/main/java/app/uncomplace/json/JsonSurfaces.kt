@@ -299,6 +299,7 @@ fun JsonAppScreen(
     val granted = store.granted(model.id).mapNotNull { Capability.of(it) }.toSet()
     val facts = rememberJsonFacts(appsCount, state, granted.map { it.id }.toSet())
     var photoKey by remember(item.id) { mutableStateOf<String?>(null) }
+    var pendingConfirm by remember(item.id) { mutableStateOf<Pair<String, String>?>(null) }
     var contactKey by remember(item.id) { mutableStateOf<String?>(null) }
     val contact = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
@@ -346,7 +347,7 @@ fun JsonAppScreen(
         if (uri != null && key != null) store.setState(model.id, key, uri.toString())
         photoKey = null
     }
-    val runner = remember(item.id, granted, model) {
+    val runner = remember(item.id, granted, model, store.confirmed(model.id)) {
         JsonRunner(
             context = context,
             settings = settings,
@@ -355,6 +356,8 @@ fun JsonAppScreen(
             onState = { key, value -> store.setState(model.id, key, value) },
             onNavigate = { screen -> screenId = screen },
             onClose = onClose,
+            confirmed = store.confirmed(model.id),
+            onNeedConfirm = { verb, sentence -> pendingConfirm = verb to sentence },
             onPickContact = { key -> contactKey = key; contact.launch(android.content.Intent(
                 android.content.Intent.ACTION_PICK,
                 android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -365,6 +368,26 @@ fun JsonAppScreen(
     // The app covers the home screen, so it owns the system bars: without this its title sits
     // under the status bar and its Close button under the gesture strip.
     val bars = systemBarsInsets()
+    // The confirmation a verb that reaches out of the phone asks for, in the words the person
+    // will read, with the target named. Nothing behind this gate runs before it is accepted.
+    pendingConfirm?.let { (verb, sentence) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingConfirm = null },
+            title = { androidx.compose.material3.Text("Allow this for this app?") },
+            text = { androidx.compose.material3.Text(sentence) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    store.confirm(model.id, verb)
+                    pendingConfirm = null
+                }) { androidx.compose.material3.Text("Allow") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingConfirm = null }) {
+                    androidx.compose.material3.Text("Not now")
+                }
+            },
+        )
+    }
     CompositionLocalProvider(
         LocalCameraCapture provides { key: String ->
             cameraKey = key

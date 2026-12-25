@@ -142,6 +142,10 @@ object PromptBook {
               {"type":"share","text":"..."}
               {"type":"alarm","hour":0-23,"minute":0-59,"label":"..."}
               {"type":"contact","key":"who"}
+              {"type":"post","url":"https://...","body":"..."}
+              {"type":"paste","key":"clipboard"}
+              {"type":"clear"}
+              {"type":"sms","number":"+...","text":"..."}
         """.trimIndent()
 
         JsonKind.WIDGET -> """

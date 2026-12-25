@@ -298,6 +298,10 @@ sealed interface JsonAction {
     data class Share(val text: String) : JsonAction
     data class Alarm(val hour: Int, val minute: Int, val label: String) : JsonAction
     data class PickContact(val key: String) : JsonAction
+    data class Post(val url: String, val body: String) : JsonAction
+    data class Paste(val key: String) : JsonAction
+    data object ClearNotifications : JsonAction
+    data class Sms(val number: String, val text: String) : JsonAction
     data class SetState(val key: String, val value: String) : JsonAction
     data class Navigate(val screen: String) : JsonAction
     data object Close : JsonAction
@@ -318,6 +322,10 @@ sealed interface JsonAction {
             is Share -> null
             is Alarm -> null
             is PickContact -> Capability.CONTACTS
+            is Post -> Capability.NETWORK_POST
+            is Paste -> Capability.CLIPBOARD_READ
+            is ClearNotifications -> Capability.NOTIFICATIONS_CLEAR
+            is Sms -> Capability.SMS
             is SetState, is Navigate, Close -> Capability.APP_STATE
             is Toast -> null
         }
@@ -413,6 +421,27 @@ enum class Capability(
         "Pick a photo",
         "Open the system photo picker and show the picture the person chooses. The picker shows " +
             "only the photo the person picks, so the app never sees the rest of the gallery.",
+    ),
+    NETWORK_POST(
+        "network.post",
+        "Send data to a web address",
+        "Send a request body to one https address. The address is shown before the first send.",
+    ),
+    CLIPBOARD_READ(
+        "clipboard.read",
+        "Read the clipboard",
+        "Read what is on the clipboard. Android only gives it to the app in front.",
+    ),
+    NOTIFICATIONS_CLEAR(
+        "notifications.clear",
+        "Clear notifications",
+        "Clear the notifications this launcher can see.",
+    ),
+    SMS(
+        "sms.send",
+        "Send a message",
+        "Send a text message to a number you confirm.",
+        osPermission = "android.permission.SEND_SMS",
     ),
     CLIPBOARD(
         "clipboard.write",
@@ -1065,6 +1094,27 @@ object JsonDocs {
             val text = entry.optString("text").trim()
             if (text.isBlank()) errors += JsonIssue("$path.text", "share needs text")
             text.takeIf { it.isNotBlank() }?.let { JsonAction.Share(it) }
+        }
+        "post" -> {
+            val url = entry.optString("url").trim()
+            if (!url.startsWith("https://")) errors += JsonIssue("$path.url", "a post needs an https url")
+            val body = entry.optString("body")
+            url.takeIf { it.startsWith("https://") }?.let { JsonAction.Post(it, body) }
+        }
+        "paste" -> {
+            if (!allowAppOnly) {
+                errors += JsonIssue(path, "paste only exists inside an app")
+                null
+            } else {
+                JsonAction.Paste(entry.optString("key").trim().ifBlank { "clipboard" })
+            }
+        }
+        "clear" -> JsonAction.ClearNotifications
+        "sms" -> {
+            val number = entry.optString("number").trim()
+            val text = entry.optString("text")
+            if (number.isBlank()) errors += JsonIssue("$path.number", "a message needs a number")
+            number.takeIf { it.isNotBlank() }?.let { JsonAction.Sms(it, text) }
         }
         "contact" -> {
             if (!allowAppOnly) {

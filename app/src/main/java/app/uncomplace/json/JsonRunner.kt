@@ -31,6 +31,8 @@ class JsonRunner(
     private val onNavigate: (screen: String) -> Unit = {},
     private val onClose: () -> Unit = {},
     private val onPickContact: (String) -> Unit = {},
+    private val confirmed: Set<String> = emptySet(),
+    private val onNeedConfirm: (verb: String, sentence: String) -> Unit = { _, _ -> },
 ) {
     fun run(actions: List<JsonAction>) {
         actions.forEach(::run)
@@ -48,6 +50,14 @@ class JsonRunner(
         val permissions = buildList {
             needed?.osPermission?.let(::add)
             needed?.osPermissions?.let { addAll(it) }
+        }
+        // The third gate: a verb that sends something out of the phone, or takes something in, is
+        // named in plain words once, and never runs before the person has agreed to that sentence.
+        val verb = verbId(action)
+        val sentence = verb?.let { confirmSentence(action) }
+        if (verb != null && sentence != null && verb !in confirmed) {
+            onNeedConfirm(verb, sentence)
+            return
         }
         val missing = permissions.firstOrNull { !held(it) }
         if (missing != null) {
@@ -77,6 +87,10 @@ class JsonRunner(
             is JsonAction.Share -> share(action.text)
             is JsonAction.Alarm -> alarm(action.hour, action.minute, action.label)
             is JsonAction.PickContact -> onPickContact(action.key)
+            is JsonAction.Post -> post(action.url, action.body)
+            is JsonAction.Paste -> paste(action.key)
+            JsonAction.ClearNotifications -> clearNotifications()
+            is JsonAction.Sms -> sms(action.number, action.text)
             is JsonAction.SetState -> onState(action.key, action.value)
             is JsonAction.Navigate -> onNavigate(action.screen)
             JsonAction.Close -> onClose()
@@ -207,6 +221,70 @@ class JsonRunner(
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (label.isNotBlank()) intent.putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
         start(intent)
+    }
+
+    /** The registry id of an action that needs a confirmation, or null for one that does not. */
+    private fun verbId(action: JsonAction): String? = when (action) {
+        is JsonAction.Post -> "network.post"
+        is JsonAction.Paste -> "clipboard.read"
+        JsonAction.ClearNotifications -> "notifications.clear"
+        is JsonAction.Sms -> "sms.send"
+        else -> null
+    }
+
+    /** What the person is agreeing to, in the words they will read. The target is always in it. */
+    private fun confirmSentence(action: JsonAction): String? = when (action) {
+        is JsonAction.Post -> "Send data to " + action.url + "."
+        is JsonAction.Paste -> "Read what is on the clipboard."
+        JsonAction.ClearNotifications -> "Clear the notifications this launcher can see."
+        is JsonAction.Sms -> "Send a message to " + action.number + "."
+        else -> null
+    }
+
+    /** A POST, https only, with the body the document wrote and nothing else. */
+    private fun post(url: String, body: String) {
+        if (!url.startsWith("https://")) {
+            toast("Only https addresses can be sent to")
+            return
+        }
+        kotlin.concurrent.thread {
+            runCatching {
+                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 8000
+                connection.readTimeout = 8000
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(body.toByteArray()) }
+                connection.responseCode
+                connection.disconnect()
+            }
+        }
+    }
+
+    private fun paste(key: String) {
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        val text = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        if (text.isBlank()) {
+            toast("Nothing on the clipboard")
+            return
+        }
+        onState(key, text)
+    }
+
+    private fun clearNotifications() {
+        runCatching {
+            context.getSystemService(android.app.NotificationManager::class.java)?.cancelAll()
+        }
+    }
+
+    private fun sms(number: String, text: String) {
+        runCatching {
+            val manager = context.getSystemService(android.telephony.SmsManager::class.java)
+                ?: android.telephony.SmsManager.getDefault()
+            manager.sendTextMessage(number, null, text, null, null)
+        }.onFailure { toast("The message could not be sent") }
     }
 
     private fun launch(packageName: String) {
