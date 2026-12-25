@@ -2,6 +2,7 @@ package app.uncomplace.ui.settings
 
 import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.panel.PanelSectionStrip
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.permissions.Access
 import android.content.Context
@@ -367,14 +368,15 @@ private fun PrivacyRow(
  */
 @Composable
 private fun Label(text: String, note: String) {
-    Column(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
-    ) {
-        Text(text = text, style = MaterialTheme.typography.bodyLarge)
+    // A section of the lock page opens the way every other band in the app opens: a bracketed
+    // strip with the label in the panel's voice, and the note under it in the second ink.
+    Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) {
+        PanelSectionStrip(label = text, strong = true)
         Text(
             text = note,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp),
         )
     }
 }
