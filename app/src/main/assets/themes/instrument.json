@@ -52,13 +52,13 @@
  },
  "grid": {
   "columns": 4,
-  "iconSizeDp": 48,
+  "iconSizeDp": 46,
   "labelLines": 1,
   "tileCornerRadiusDp": 0,
-  "columnSpacingDp": 10,
-  "rowSpacingDp": 14,
-  "edgePaddingDp": 14,
-  "labelGapDp": 6
+  "columnSpacingDp": 8,
+  "rowSpacingDp": 6,
+  "edgePaddingDp": 18,
+  "labelGapDp": 5
  },
  "clock": {
   "style": "panel",

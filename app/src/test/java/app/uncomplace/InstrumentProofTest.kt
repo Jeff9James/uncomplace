@@ -112,7 +112,7 @@ private val ProofApps: List<app.uncomplace.data.InstalledApp> = run {
         app.uncomplace.data.InstalledApp(
             componentName = android.content.ComponentName("app.sample", "App" + index),
             label = ProofNames[index % ProofNames.size],
-            icon = proofIcon(grounds[index % grounds.size], index, marks[index % marks.size]),
+            icon = realIcon(grounds[index % grounds.size], index),
             isSystemApp = false,
             artworkCoverage = 1f,
         )
@@ -120,72 +120,45 @@ private val ProofApps: List<app.uncomplace.data.InstalledApp> = run {
 }
 
 /**
- * One icon: a ground with a mark on it, drawn the way a real icon arrives. Half of them are light
- * grounds with a dark mark, half dark grounds with a light mark, so the threshold rule is proved on
- * both rather than on the easy case.
+ * One icon, made the way a phone's icon is made: the framework's own icon artwork on a coloured
+ * plate. The shapes are real (a camera, a handset, a folder), so the threshold is proved on
+ * artwork rather than on a letter in a box.
  */
-private fun proofIcon(
-    ground: Long,
-    seed: Int,
-    mark: String,
-): androidx.compose.ui.graphics.ImageBitmap {
+private fun realIcon(ground: Long, seed: Int): androidx.compose.ui.graphics.ImageBitmap {
     val size = 192
     val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(bitmap)
     canvas.drawColor(ground.toInt())
     val luma = (((ground shr 16 and 0xFF) * 299 + (ground shr 8 and 0xFF) * 587 + (ground and 0xFF) * 114) / 1000)
-    val markColor = if (luma > 140) 0xFF101010.toInt() else 0xFFF4F4F4.toInt()
-    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = markColor
-        style = android.graphics.Paint.Style.STROKE
-        strokeWidth = 14f
-    }
-    val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = markColor }
-    when (seed % 3) {
-        0 -> {
-            // A plate with a glyph on it, the way a real icon is drawn.
-            val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = markColor
-                textSize = 96f
-                textAlign = android.graphics.Paint.Align.CENTER
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-            }
-            canvas.drawText(mark, 96f, 128f, glyph)
-        }
-        1 -> {
-            // A two-tone mark: a filled bar, a rule, and the app's letter, which is what most
-            // marks actually are.
-            canvas.drawRect(48f, 40f, 144f, 70f, fill)
-            canvas.drawRect(48f, 148f, 108f, 168f, fill)
-            val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = markColor
-                textSize = 64f
-                textAlign = android.graphics.Paint.Align.CENTER
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-            }
-            canvas.drawText(mark, 96f, 122f, glyph)
-        }
-        else -> {
-            // A glyph alone on transparency, so the mask is the mark and the ground shows through.
-            canvas.drawColor(0x00000000)
-            val glyph = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = markColor
-                style = android.graphics.Paint.Style.STROKE
-                strokeWidth = 16f
-            }
-            canvas.drawCircle(96f, 96f, 52f, glyph)
-            canvas.drawLine(96f, 44f, 96f, 148f, glyph)
-            val letter = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = markColor
-                textSize = 56f
-                textAlign = android.graphics.Paint.Align.CENTER
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-            }
-            canvas.drawText(mark, 96f, 116f, letter)
-        }
+    val ink = if (luma > 140) 0xFF101010.toInt() else 0xFFFFFFFF.toInt()
+    val artwork = androidx.core.content.ContextCompat.getDrawable(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        RealIcons[seed % RealIcons.size],
+    )
+    if (artwork != null) {
+        val inset = 34
+        artwork.setBounds(inset, inset, size - inset, size - inset)
+        artwork.setTint(ink)
+        artwork.draw(canvas)
     }
     return bitmap.asImageBitmap()
 }
+
+/** Twelve real icon drawables, the framework's own artwork. */
+private val RealIcons = listOf(
+    android.R.drawable.ic_menu_camera,
+    android.R.drawable.ic_menu_call,
+    android.R.drawable.ic_menu_gallery,
+    android.R.drawable.ic_menu_send,
+    android.R.drawable.ic_menu_edit,
+    android.R.drawable.ic_menu_save,
+    android.R.drawable.ic_menu_search,
+    android.R.drawable.ic_menu_myplaces,
+    android.R.drawable.ic_menu_agenda,
+    android.R.drawable.ic_menu_compass,
+    android.R.drawable.ic_menu_manage,
+    android.R.drawable.ic_menu_preferences,
+)
 
 /** The readings the instrument's header draws: fixed, because a test harness has no battery. */
 private val ProofReadings = app.uncomplace.ui.panel.PanelReadings(

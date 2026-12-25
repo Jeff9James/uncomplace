@@ -121,7 +121,7 @@ fun PanelHeaderBlock(
                     .height(1.dp)
                     .background(hairline),
             )
-            PanelReadoutBlock(readings)
+            PanelReadoutBlock(readings, framed = false)
         }
     }
 }
@@ -377,7 +377,12 @@ fun InstrumentStatusLine(
 
 /** The readouts block: battery, memory and storage, each a bar with its value beside it. */
 @Composable
-fun PanelReadoutBlock(readings: PanelReadings, modifier: Modifier = Modifier) {
+fun PanelReadoutBlock(
+    readings: PanelReadings,
+    modifier: Modifier = Modifier,
+    /** False inside another frame, so a block never nests two borders. */
+    framed: Boolean = true,
+) {
     // A frame with nothing in it is worse than no frame: if the system gave no reading at all,
     // the block is not drawn.
     if (readings.batteryPercent == null &&
@@ -386,7 +391,7 @@ fun PanelReadoutBlock(readings: PanelReadings, modifier: Modifier = Modifier) {
     ) {
         return
     }
-    PanelBlock(modifier = modifier) {
+    val content: @Composable () -> Unit = {
         Column {
             PanelLabel("READOUTS")
             Spacer(Modifier.height(6.dp))
@@ -413,6 +418,7 @@ fun PanelReadoutBlock(readings: PanelReadings, modifier: Modifier = Modifier) {
             }
         }
     }
+    if (framed) PanelBlock(modifier = modifier) { content() } else content()
 }
 
 /** The plot block: the launcher's own frame times, plotted. */
