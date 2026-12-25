@@ -15,8 +15,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // The tag and these two must agree; the release job refuses to publish otherwise.
-        versionCode = 107
-        versionName = "0.9.81"
+        versionCode = 108
+        versionName = "0.9.82"
     }
 
     signingConfigs {

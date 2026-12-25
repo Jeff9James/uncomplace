@@ -686,3 +686,37 @@ fun PanelTable(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) 
         }
     }
 }
+
+/**
+ * A section strip: the label in the panel's own voice, with a corner bracket at each end and a
+ * hairline closing it off. A page of bands opens this way, so a settings page reads as printed
+ * sections rather than as a list with headings.
+ */
+@Composable
+fun PanelSectionStrip(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    val ink = hairline
+    Box(modifier = modifier.fillMaxWidth()) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val arm = 10.dp.toPx()
+            val stroke = 1.dp.toPx()
+            val top = 1.dp.toPx()
+            drawLine(ink, Offset(0f, top), Offset(arm, top), stroke)
+            drawLine(ink, Offset(0f, top), Offset(0f, top + arm), stroke)
+            drawLine(ink, Offset(size.width, top), Offset(size.width - arm, top), stroke)
+            drawLine(ink, Offset(size.width, top), Offset(size.width, top + arm), stroke)
+            drawLine(
+                ink.copy(alpha = 0.5f),
+                Offset(0f, size.height),
+                Offset(size.width, size.height),
+                stroke,
+            )
+        }
+        PanelLabel(
+            label,
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        )
+    }
+}

@@ -61,6 +61,7 @@ import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.panel.PanelBlock
 import app.uncomplace.ui.panel.PanelLabel
+import app.uncomplace.ui.panel.PanelSectionStrip
 import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.groundBackdrop
@@ -659,11 +660,11 @@ private fun LazyListScope.settingsHub(
 
 @Composable
 private fun SectionHeader(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp),
+    // Every section opens the way a band does: a bracketed strip with the label in the panel's
+    // voice, closed by a hairline. The rows under it keep their own rules.
+    PanelSectionStrip(
+        label = text,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
     )
 }
 
