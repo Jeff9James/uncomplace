@@ -18,6 +18,7 @@ import app.uncomplace.ui.components.ControlDialogButton
 import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.R
 import app.uncomplace.data.WidgetSlot
+import app.uncomplace.ui.panel.PanelSectionStrip
 
 /**
  * Editing a stack: the order of its widgets, and getting one out of it.
@@ -36,6 +37,13 @@ fun StackEditorDialog(
         onDismiss = onDismiss,
         title = stringResource(R.string.widget_stack_title),
         content = {
+            // The list opens the way every band in the app opens: a bracketed strip that says
+            // what the list is, then the rows themselves.
+            PanelSectionStrip(
+                label = "Order",
+                strong = true,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
             // The order is dragged, like everywhere else: no move buttons.
             DragReorderColumn(
                 items = slot.widgets,
