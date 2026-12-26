@@ -1,6 +1,10 @@
 package app.uncomplace
 
+import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.ThemesetStore
@@ -25,7 +30,9 @@ import app.uncomplace.ui.LocalSystemGestures
 import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlSnackbar
 import app.uncomplace.ui.components.DialogAction
+import app.uncomplace.data.InstalledApp
 import app.uncomplace.ui.settings.PermissionBanner
+import app.uncomplace.ui.settings.StepAsideDialog
 import app.uncomplace.ui.theme.LocalReducedMotion
 import app.uncomplace.ui.theme.ThemeSurface
 import app.uncomplace.ui.theme.UncomplaceTheme
@@ -115,6 +122,41 @@ class ControlSurfacesScreenshotTest {
         captureScreenRoboImage("../docs/screenshots/$file")
     }
 
+    /**
+     * A converted dialog, drawn by the code the phone runs: the step-aside picker is one of the
+     * dialogs that used to be a Material card, and its frame, rows and buttons are the app's own
+     * now.
+     */
+    @Test
+    fun theStepAsideDialog() {
+        val apps = listOf("Amazon", "Maps", "Photos", "WhatsApp").mapIndexed { index, label ->
+            InstalledApp(
+                componentName = ComponentName("app.uncomplace.sample", label),
+                label = label,
+                icon = squareIcon(0xFF000000.toInt() or (index * 0x2A2A2A)),
+                isSystemApp = false,
+                artworkCoverage = 1f,
+            )
+        }
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    PhoneFrame {
+                        StepAsideDialog(
+                            apps = apps,
+                            selected = listOf("Maps"),
+                            onToggle = {},
+                            onDismiss = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        captureScreenRoboImage("../docs/screenshots/control-step-aside.png")
+    }
+
     @Test
     fun thePermissionBanner() {
         composeRule.mainClock.autoAdvance = false
@@ -137,6 +179,12 @@ class ControlSurfacesScreenshotTest {
         captureScreenRoboImage("../docs/screenshots/permission-banner.png")
     }
 }
+
+/** A square icon, which is all a render needs from an app. */
+private fun squareIcon(color: Int) =
+    Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).also { bitmap ->
+        Canvas(bitmap).drawRect(0f, 0f, 144f, 144f, Paint().apply { this.color = color })
+    }.asImageBitmap()
 
 @Composable
 private fun PhoneFrame(content: @Composable () -> Unit) {

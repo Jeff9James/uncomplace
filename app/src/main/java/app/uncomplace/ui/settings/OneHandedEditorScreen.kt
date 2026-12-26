@@ -1,5 +1,6 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlDialog
 import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.DialogAction
@@ -26,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -658,36 +658,38 @@ fun OneHandedEditorScreen(
     }
 
     if (addingRing) {
-        AlertDialog(onDismissRequest = { addingRing = false },
-            title = { Text(stringResource(R.string.pie_ring_add)) },
-            text = {
-                OutlinedTextField(
-                    value = newRingName,
-                    onValueChange = { newRingName = it },
-                    label = { Text(stringResource(R.string.pie_ring_name)) },
-                )
+        ControlDialogFrame(
+            title = stringResource(R.string.pie_ring_add),
+            onDismiss = { addingRing = false },
+            confirm = DialogAction(stringResource(R.string.theme_import)) {
+                val created = store.addRing(newRingName.trim())
+                newRingName = ""
+                addingRing = false
+                editingRing = created.id
             },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                        val created = store.addRing(newRingName.trim())
-                        newRingName = ""
-                        addingRing = false
-                        editingRing = created.id
-                    },
-                ) { Text(stringResource(R.string.theme_import)) }
-            },
-            dismissButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { addingRing = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+            dismiss = DialogAction(stringResource(R.string.back)) { addingRing = false },
+        ) {
+            OutlinedTextField(
+                value = newRingName,
+                onValueChange = { newRingName = it },
+                label = { Text(stringResource(R.string.pie_ring_name)) },
+            )
+        }
     }
 
     if (pasting) {
-        AlertDialog(onDismissRequest = { pasting = false },
-            title = { Text(stringResource(R.string.pie_paste)) },
-            text = {
+        ControlDialogFrame(
+            title = stringResource(R.string.pie_paste),
+            onDismiss = { pasting = false },
+            confirm = DialogAction(stringResource(R.string.theme_import)) {
+                store.import(pasted)
+                    .onSuccess { message = context.getString(R.string.pie_imported) }
+                    .onFailure { message = it.message }
+                pasting = false
+                pasted = ""
+            },
+            dismiss = DialogAction(stringResource(R.string.back)) { pasting = false },
+        ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.theme_paste_note),
@@ -704,29 +706,19 @@ fun OneHandedEditorScreen(
                         placeholder = { Text("{ \"enabled\": true }") },
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                        store.import(pasted)
-                            .onSuccess { message = context.getString(R.string.pie_imported) }
-                            .onFailure { message = it.message }
-                        pasting = false
-                        pasted = ""
-                    },
-                ) { Text(stringResource(R.string.theme_import)) }
-            },
-            dismissButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { pasting = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+        }
     }
 
     if (showingSchema) {
-        AlertDialog(onDismissRequest = { showingSchema = false },
-            title = { Text(stringResource(R.string.theme_schema)) },
-            text = {
+        ControlDialogFrame(
+            title = stringResource(R.string.theme_schema),
+            onDismiss = { showingSchema = false },
+            confirm = DialogAction(stringResource(R.string.theme_copy_schema)) {
+                clipboard.setText(AnnotatedString(OneHandedSetup.SCHEMA_DOC))
+                showingSchema = false
+            },
+            dismiss = DialogAction(stringResource(R.string.back)) { showingSchema = false },
+        ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -740,19 +732,7 @@ fun OneHandedEditorScreen(
                         ),
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                    clipboard.setText(AnnotatedString(OneHandedSetup.SCHEMA_DOC))
-                    showingSchema = false
-                }) { Text(stringResource(R.string.theme_copy_schema)) }
-            },
-            dismissButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { showingSchema = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+        }
     }
 
     if (pickingStepAside) {
@@ -771,12 +751,7 @@ fun OneHandedEditorScreen(
     }
 
     message?.let { text ->
-        AlertDialog(onDismissRequest = { message = null },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { message = null }) { Text("OK") }
-            },
-            text = { Text(text) },
-        )
+        ControlDialog(title = null, body = text, confirm = "OK", onConfirm = { message = null }, onDismiss = { message = null })
     }
 }
 
@@ -961,47 +936,35 @@ private fun SliceEditor(
     }
 
     if (adding) {
-        AlertDialog(onDismissRequest = { adding = false },
-            title = { Text(stringResource(R.string.pie_slice_add)) },
-            text = {
-                Column {
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                            adding = false
-                            pickingApp = true
-                        },
-                    ) { Text(stringResource(R.string.pie_add_app)) }
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                            adding = false
-                            pickingAction = true
-                        },
-                    ) { Text(stringResource(R.string.pie_add_action)) }
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                            adding = false
-                            pickingSlider = true
-                        },
-                    ) { Text(stringResource(R.string.pie_add_slider)) }
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                            adding = false
-                            pickingRing = true
-                        },
-                    ) { Text(stringResource(R.string.pie_add_ring)) }
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                            adding = false
-                            pickingLive = true
-                        },
-                    ) { Text(stringResource(R.string.one_handed_live)) }
+        ControlDialogFrame(
+            title = stringResource(R.string.pie_slice_add),
+            onDismiss = { adding = false },
+            confirm = DialogAction(stringResource(R.string.back)) { adding = false },
+        ) {
+            Column {
+                val choices = listOf(
+                    R.string.pie_add_app to { adding = false; pickingApp = true },
+                    R.string.pie_add_action to { adding = false; pickingAction = true },
+                    R.string.pie_add_slider to { adding = false; pickingSlider = true },
+                    R.string.pie_add_ring to { adding = false; pickingRing = true },
+                    R.string.one_handed_live to { adding = false; pickingLive = true },
+                )
+                choices.forEach { (label, pick) ->
+                    ControlRow(
+                        modifier = Modifier.clickable(onClick = pick),
+                        headline = { Text(stringResource(label)) },
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { adding = false }) { Text(stringResource(R.string.back)) }
-            },
-        )
+            }
+        }
     }
 
     if (pickingApp) {
-        AlertDialog(onDismissRequest = { pickingApp = false },
-            title = { Text(stringResource(R.string.pie_add_app)) },
-            text = {
+        ControlDialogFrame(
+            title = stringResource(R.string.pie_add_app),
+            onDismiss = { pickingApp = false },
+            confirm = DialogAction(stringResource(R.string.back)) { pickingApp = false },
+        ) {
                 // A bounded scrolling Column, the same shape the action picker uses. A LazyColumn
                 // whose height is set by its content, inside a dialog, measures against its own
                 // viewport and never settles: it recomposes forever, which hangs the dialog.
@@ -1012,7 +975,7 @@ private fun SliceEditor(
                         .verticalScroll(rememberScrollState()),
                 ) {
                     apps.forEach { app ->
-                        ListItem(
+                        ControlRow(
                             modifier = Modifier.clickable {
                                 write(
                                     ring.slices + OneHandedSlice(
@@ -1022,23 +985,18 @@ private fun SliceEditor(
                                 )
                                 pickingApp = false
                             },
-                            leadingContent = {
+                            leading = {
                                 Image(
                                     bitmap = app.icon,
                                     contentDescription = null,
                                     modifier = Modifier.size(28.dp),
                                 )
                             },
-                        ) { Text(app.label, style = MaterialTheme.typography.bodyMedium) }
+                            headline = { Text(app.label) },
+                        )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { pickingApp = false }) {
-                    Text(stringResource(R.string.back))
-                }
-            },
-        )
+        }
     }
 
     if (pickingAction) {
@@ -1222,13 +1180,13 @@ internal fun StepAsideDialog(
     onToggle: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.onehanded_step_aside)) },
-        text = { StepAsideList(apps = apps, selected = selected, onToggle = onToggle) },
-        confirmButton = {
-            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text(stringResource(R.string.back)) }
-        },
-    )
+    ControlDialogFrame(
+        title = stringResource(R.string.onehanded_step_aside),
+        onDismiss = onDismiss,
+        confirm = DialogAction(stringResource(R.string.back), onDismiss),
+    ) {
+        StepAsideList(apps = apps, selected = selected, onToggle = onToggle)
+    }
 }
 
 /**

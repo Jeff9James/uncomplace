@@ -2,7 +2,6 @@ package app.uncomplace.ui.settings
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import android.content.Intent
@@ -58,7 +57,9 @@ import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlTopBar
 import app.uncomplace.ui.components.ControlChip
+import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.ColorTemperature
 import app.uncomplace.filter.FilterConfig
@@ -469,13 +470,13 @@ fun FilterScreen(onBack: () -> Unit) {
                         },
                     )
                     if (showAutoApps) {
-                        AlertDialog(onDismissRequest = { showAutoApps = false },
-                            confirmButton = {
-                                TextButton(shape = MaterialTheme.shapes.small, onClick = { showAutoApps = false }) {
-                                    Text(stringResource(R.string.privacy_auto_apps_done))
-                                }
+                        ControlDialogFrame(
+                            title = null,
+                            onDismiss = { showAutoApps = false },
+                            confirm = DialogAction(stringResource(R.string.privacy_auto_apps_done)) {
+                                showAutoApps = false
                             },
-                            text = {
+                        ) {
                                 LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
                                     items(launchable) { entry ->
                                         val picked = entry.second in veilConfig.autoApps
@@ -501,8 +502,7 @@ fun FilterScreen(onBack: () -> Unit) {
                                         }
                                     }
                                 }
-                            },
-                        )
+                        }
                     }
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.privacy_grant)) },

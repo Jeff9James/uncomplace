@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +69,8 @@ import app.uncomplace.capsule.CapsuleSize
 import app.uncomplace.capsule.CapsuleSettings
 import app.uncomplace.capsule.systemPrefersReducedMotion
 import app.uncomplace.ui.components.ControlChip
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlSwitch
 import kotlinx.coroutines.delay
@@ -347,27 +348,22 @@ fun CapsuleLookSections(settings: CapsuleSettings) {
 
     if (naming) {
         var name by remember { mutableStateOf("") }
-        AlertDialog(onDismissRequest = { naming = false },
-            title = { Text("Name this layout") },
-            text = {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    label = { Text("Name") },
-                )
+        ControlDialogFrame(
+            title = "Name this layout",
+            onDismiss = { naming = false },
+            confirm = DialogAction("Save") {
+                look.savePreset(name)
+                naming = false
             },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                        look.savePreset(name)
-                        naming = false
-                    },
-                ) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { naming = false }) { Text("Cancel") }
-            },
-        )
+            dismiss = DialogAction("Cancel") { naming = false },
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                label = { Text("Name") },
+            )
+        }
     }
 
     // The shape and size chips are the ones on the page above; this only re-reads them so the
@@ -395,9 +391,11 @@ private fun AnimationRow(label: String, chosen: CapsuleAnimation, onPick: (Capsu
         Text(label, style = MaterialTheme.typography.bodyLarge)
     }
     if (!open) return
-    AlertDialog(onDismissRequest = { open = false },
-        title = { Text(label) },
-        text = {
+    ControlDialogFrame(
+        title = label,
+        onDismiss = { open = false },
+        confirm = DialogAction("Done") { open = false },
+    ) {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 CapsuleMotionFamily.entries.forEach { family ->
                     Text(
@@ -416,11 +414,7 @@ private fun AnimationRow(label: String, chosen: CapsuleAnimation, onPick: (Capsu
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(shape = MaterialTheme.shapes.small, onClick = { open = false }) { Text("Done") }
-        },
-    )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

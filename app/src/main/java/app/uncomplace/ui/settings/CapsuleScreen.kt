@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +63,9 @@ import app.uncomplace.capsule.CapsuleAction
 import app.uncomplace.capsule.CapsuleAppRules
 import app.uncomplace.capsule.CapsuleForeground
 import app.uncomplace.capsule.CapsuleGesture
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.capsule.CapsuleMenu
 import app.uncomplace.capsule.CapsuleMenuStore
 import app.uncomplace.capsule.MenuApp
@@ -471,9 +473,11 @@ fun CapsuleScreen(
     if (editingApp != null && editingGesture == null) {
         val app = editingApp
         val label = launchableApps(context).firstOrNull { it.second == app }?.first ?: app.orEmpty()
-        AlertDialog(onDismissRequest = { editingApp = null },
-            title = { Text("Gestures in $label") },
-            text = {
+        ControlDialogFrame(
+            title = "Gestures in $label",
+            onDismiss = { editingApp = null },
+            confirm = DialogAction("Done") { editingApp = null },
+        ) {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     CapsuleGesture.entries.forEach { gesture ->
                         val rule = CapsuleRuntime.appRules?.ruleFor(app)
@@ -497,17 +501,15 @@ fun CapsuleScreen(
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { editingApp = null }) { Text("Done") }
-            },
-        )
+        }
     }
 
     editingGesture?.let { gesture ->
-        AlertDialog(onDismissRequest = { editingGesture = null },
-            title = { Text(gesture.label) },
-            text = {
+        ControlDialogFrame(
+            title = gesture.label,
+            onDismiss = { editingGesture = null },
+            confirm = DialogAction("Done") { editingGesture = null },
+        ) {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     CapsuleAction.entries.forEach { action ->
                         ListItem(
@@ -540,11 +542,7 @@ fun CapsuleScreen(
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(shape = MaterialTheme.shapes.small, onClick = { editingGesture = null }) { Text("Done") }
-            },
-        )
+        }
     }
 
     editingTarget?.let { action ->
@@ -716,9 +714,17 @@ private fun AppPickerDialog(
     }
     val canConfirm = picked.isNotEmpty() && (!withName || name.isNotBlank())
 
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+    ControlDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        confirmSlot = {
+            ControlDialogButton(
+                enabled = canConfirm,
+                onClick = { onConfirm(name, picked.values.toList()) },
+            ) { Text(if (withName) "Create" else "Add") }
+        },
+        dismissSlot = { ControlDialogButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
             Column {
                 if (withName) {
                     OutlinedTextField(
@@ -766,14 +772,5 @@ private fun AppPickerDialog(
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(shape = MaterialTheme.shapes.small, onClick = { onConfirm(name, picked.values.toList()) },
-                enabled = canConfirm,
-            ) { Text(if (withName) "Create" else "Add") }
-        },
-        dismissButton = {
-            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+    }
 }

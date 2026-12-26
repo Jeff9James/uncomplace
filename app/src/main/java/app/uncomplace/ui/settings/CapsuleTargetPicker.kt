@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.uncomplace.capsule.CapsuleAction
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.capsule.CapsuleTarget
 import app.uncomplace.capsule.CapsuleTargets
 
@@ -98,35 +99,35 @@ private fun AppPicker(action: CapsuleAction, targets: CapsuleTargets, onDismiss:
     var query by remember { mutableStateOf("") }
     val shown = apps.filter { query.isBlank() || it.label.contains(query, ignoreCase = true) }
 
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Open an app") },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text("Search") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                    items(shown, key = { it.packageName }) { app ->
-                        ListItem(
-                            headlineContent = { Text(app.label) },
-                            supportingContent = {
-                                Text(app.packageName, style = MaterialTheme.typography.bodySmall)
-                            },
-                            modifier = Modifier.clickable {
-                                targets.setTarget(action, CapsuleTarget(app.packageName, app.label))
-                                onDismiss()
-                            },
-                        )
-                    }
+    ControlDialogFrame(
+        title = "Open an app",
+        onDismiss = onDismiss,
+        confirmSlot = { ControlDialogButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        Column {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("Search") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                items(shown, key = { it.packageName }) { app ->
+                    ListItem(
+                        headlineContent = { Text(app.label) },
+                        supportingContent = {
+                            Text(app.packageName, style = MaterialTheme.typography.bodySmall)
+                        },
+                        modifier = Modifier.clickable {
+                            targets.setTarget(action, CapsuleTarget(app.packageName, app.label))
+                            onDismiss()
+                        },
+                    )
                 }
             }
-        },
-        confirmButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") } },
-    )
+        }
+    }
 }
 
 @Composable
@@ -134,10 +135,22 @@ private fun WebsitePicker(action: CapsuleAction, targets: CapsuleTargets, onDism
     var text by remember { mutableStateOf(targets.targetFor(action).value) }
     val normalised = CapsuleTargets.normaliseUrl(text)
 
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Open a website") },
-        text = {
-            Column {
+    ControlDialogFrame(
+        title = "Open a website",
+        onDismiss = onDismiss,
+        confirmSlot = {
+            ControlDialogButton(
+                enabled = normalised != null,
+                onClick = {
+                    val url = normalised ?: return@ControlDialogButton
+                    targets.setTarget(action, CapsuleTarget(url, url))
+                    onDismiss()
+                },
+            ) { Text("Save") }
+        },
+        dismissSlot = { ControlDialogButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        Column {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -156,19 +169,7 @@ private fun WebsitePicker(action: CapsuleAction, targets: CapsuleTargets, onDism
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = normalised != null,
-                onClick = {
-                    val url = normalised ?: return@TextButton
-                    targets.setTarget(action, CapsuleTarget(url, url))
-                    onDismiss()
-                },
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") } },
-    )
+    }
 }
 
 @Composable
@@ -200,10 +201,22 @@ private fun ContactPicker(action: CapsuleAction, targets: CapsuleTargets, onDism
         }
     }
 
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Call a contact") },
-        text = {
-            Column {
+    ControlDialogFrame(
+        title = "Call a contact",
+        onDismiss = onDismiss,
+        confirmSlot = {
+            ControlDialogButton(
+                enabled = CapsuleTargets.cleanNumber(typed) != null,
+                onClick = {
+                    val number = CapsuleTargets.cleanNumber(typed) ?: return@ControlDialogButton
+                    targets.setTarget(action, CapsuleTarget(number, current.label.ifBlank { number }))
+                    onDismiss()
+                },
+            ) { Text("Save") }
+        },
+        dismissSlot = { ControlDialogButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        Column {
                 ListItem(
                     headlineContent = { Text("Choose from contacts") },
                     supportingContent = {
@@ -225,19 +238,7 @@ private fun ContactPicker(action: CapsuleAction, targets: CapsuleTargets, onDism
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = CapsuleTargets.cleanNumber(typed) != null,
-                onClick = {
-                    val number = CapsuleTargets.cleanNumber(typed) ?: return@TextButton
-                    targets.setTarget(action, CapsuleTarget(number, current.label.ifBlank { number }))
-                    onDismiss()
-                },
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text("Cancel") } },
-    )
+    }
 }
 
 private data class AppChoice(val packageName: String, val label: String)

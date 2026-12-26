@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -35,7 +34,8 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlDialogFrame
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,9 +72,14 @@ fun CardEditorDialog(
     val problem = draft.problem()
     val kind = CardKinds.find(draft.kind)
 
-    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
-        title = { Text(if (initial.id == null) "New card" else "Edit card") },
-        text = {
+    ControlDialogFrame(
+        title = if (initial.id == null) "New card" else "Edit card",
+        onDismiss = onDismiss,
+        confirmSlot = {
+            ControlDialogButton(enabled = problem == null, onClick = { onSave(draft) }) { Text("Save") }
+        },
+        dismissSlot = { ControlDialogButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text("What it does", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
@@ -332,19 +337,7 @@ fun CardEditorDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSave(draft) },
-                enabled = problem == null,
-            ) {
-                Text("Save")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+    }
 
     if (picking) {
         AppPickerDialog(
@@ -373,9 +366,11 @@ private fun AppPickerDialog(
         apps = withContext(Dispatchers.IO) { LaunchableApps.load(context) }
     }
 
-    AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = onDismiss,
-        title = { Text("Pick an app") },
-        text = {
+    ControlDialogFrame(
+        title = "Pick an app",
+        onDismiss = onDismiss,
+        confirmSlot = { ControlDialogButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
             LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                 items(apps) { app ->
                     ListItem(
@@ -390,11 +385,7 @@ private fun AppPickerDialog(
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
+    }
 }
 
 /**
