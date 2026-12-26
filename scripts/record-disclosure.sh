@@ -117,6 +117,7 @@ SCREEN_SIZE="$(adb shell wm size | tr -d '\r' | sed -n 's/^Override size: //p' |
 if [ -z "$SCREEN_SIZE" ]; then
   SCREEN_SIZE="$(adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: //p' | tail -n 1)"
 fi
+SCREEN_W="$(echo "$SCREEN_SIZE" | cut -dx -f1)"
 SCREEN_H="$(echo "$SCREEN_SIZE" | cut -dx -f2)"
 echo "recording a ${SCREEN_SIZE} display"
 STEP_FROM=$(( SCREEN_H * 70 / 100 ))
@@ -211,7 +212,10 @@ if tap_text "uncomplace settings"; then
       | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
     if [ -n "$ROW" ]; then
       set -- $ROW
-      SWX=$(( $3 - 46 ))
+      # The bounds above are the row's LABEL, which ends where the text ends, not the row. The
+      # switch sits at the trailing edge of the row, so it is measured from the screen's own width:
+      # about 20dp in from the right, which at this density is inside the switch's touch target.
+      SWX=$(( SCREEN_W - 90 ))
       SWY=$(( ($2 + $4) / 2 ))
       adb shell input tap "$SWX" "$SWY" || true
       sleep 4
