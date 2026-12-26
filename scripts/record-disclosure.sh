@@ -104,7 +104,15 @@ cp shots/rec.xml shots/tree-disclosure-first.xml 2>/dev/null || true
 
 # The whole disclosure text, read at a speed a person can follow: a swipe that flings is a video of
 # blurred text. Each step is a slow drag with a pause after it.
-SCREEN_H="$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f2)"
+# wm size prints two lines once an override is set: the physical size and the override. Taking the
+# second field of "the" line gave "640" and "1920" both, and the arithmetic that followed died on
+# the second one. The override is the display the app is actually laid out on.
+SCREEN_SIZE="$(adb shell wm size | tr -d '\r' | sed -n 's/^Override size: //p' | tail -n 1)"
+if [ -z "$SCREEN_SIZE" ]; then
+  SCREEN_SIZE="$(adb shell wm size | tr -d '\r' | sed -n 's/^Physical size: //p' | tail -n 1)"
+fi
+SCREEN_H="$(echo "$SCREEN_SIZE" | cut -dx -f2)"
+echo "recording a ${SCREEN_SIZE} display"
 STEP_FROM=$(( SCREEN_H * 70 / 100 ))
 STEP_TO=$(( SCREEN_H * 30 / 100 ))
 N=0
