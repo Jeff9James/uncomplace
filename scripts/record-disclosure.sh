@@ -177,6 +177,12 @@ adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 6
 adb exec-out screencap -p > shots/take1-home.png || true
 
+# Flow draws the handle over other apps through an overlay window, and the app will not start that
+# service without the overlay grant. It is a system permission, granted the way a person grants it,
+# and without it the switch is on and nothing is drawn, which is exactly what the seventh take
+# showed: the switch was tapped, the handle was not there.
+adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
+
 echo "--- switching the edge handle on from Settings > Flow"
 # The handle over other apps is a Flow setting and it is off on a fresh install, which is why the
 # first take found no handle in the tree. It is switched on here the way a person would: the
@@ -213,6 +219,15 @@ if tap_text "uncomplace settings"; then
       dump
       cp shots/rec.xml shots/tree-flow-after.png 2>/dev/null || true
       echo "tapped the Action Center switch at $SWX,$SWY on row [$1,$2][$3,$4]"
+      # A tap that landed on the row and not on the switch changes nothing, and nothing in the tree
+      # says so. The page's own state text is the check: "On" means the switch moved.
+      tr '<' '\n' < shots/rec.xml 2>/dev/null | sed -n 's/.*text="\(On\|Off\)".*/flow state: \1/p' | head -n 2
+      if grep -q 'text="Off"' shots/rec.xml 2>/dev/null; then
+        echo "the switch is still off; tapping it again"
+        adb shell input tap "$SWX" "$SWY" || true
+        sleep 4
+        adb exec-out screencap -p > shots/flow-switched-on.png || true
+      fi
     else
       echo "no Action Center row on the page, so the switch cannot be found"
       echo "no-flow-switch" > no-flow-switch.txt
