@@ -26,7 +26,7 @@ dump() {
 # The largest node carrying that text: a screen often holds the same words twice, and the small one
 # is a label inside a preview that no tap can hit.
 bounds_of() {
-  tr '<' '\n' < shots/rec.xml 2>/dev/null | grep "text=\"$1\"" \
+  tr '<' '\n' < shots/rec.xml 2>/dev/null | grep -E "(text|content-desc)=\"$1\"" \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
     | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
 }
@@ -83,6 +83,12 @@ grep -q "Success" install.txt
 # does not have it, and the video is for a Play submission, so it is cleared here rather than
 # recorded as a wall the reviewer would never see. It is a system setting, not the app's.
 adb shell appops set app.uncomplace ACCESS_RESTRICTED_SETTINGS allow > /dev/null 2>&1 || true
+
+# The home role on the first install too. It is what HOME returns to, and without it the walk to
+# the settings mark landed on the stock launcher: the mark was never on screen, so Flow was never
+# switched on and the ring had no handle.
+adb shell cmd package set-home-activity app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 2
 
 adb shell rm -f /sdcard/disclosure.mp4 > /dev/null 2>&1 || true
 adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
@@ -150,6 +156,18 @@ if tap_any "uncomplace"; then
   # a run that misses says what was actually there.
   dump
   tr '<' '\n' < shots/rec.xml 2>/dev/null | sed -n 's/.*text="\([^"]*\)".*/says: \1/p' | head -n 40
+  # Tapping the row opens the service's own page, and the switch on that page is the thing that
+  # turns the service on. The first take tapped the row and then looked for a confirmation that
+  # only appears after the switch, found none, and moved on with the service still off.
+  SW="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'checkable="true"' | head -n 1 \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
+  if [ -n "$SW" ]; then
+    set -- $SW
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+    sleep 3
+  else
+    tap_any "Off" "OFF" || true
+  fi
   tap_any "Allow" "ALLOW" "OK" "Permit" "Turn on" "Start" "Enable" "Agree" "Allow full control" \
     || echo "no confirmation button on the system prompt"
   sleep 4
