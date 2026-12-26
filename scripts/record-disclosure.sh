@@ -1,0 +1,234 @@
+#!/bin/sh
+# Records the accessibility disclosure flow for the Play permission declaration, on the emulator,
+# in one continuous take with no cuts.
+#
+# Why a recording of the emulator and not of his phone: Google asks for a video of the in-app
+# disclosure and consent flow, not a video of a particular handset. The app on this emulator is
+# the release APK, the disclosure is the app's own screen, and the accessibility prompt is the
+# system's own prompt, so the video shows the real flow.
+#
+# Every tap goes by the app's own text in the accessibility tree, never by a coordinate worked out
+# by hand, and every step that could silently do nothing leaves a marker file that the workflow's
+# verdict step reads. A take that did not show the flow must fail loudly rather than upload a
+# plausible-looking video of the wrong screen.
+set -eu
+
+APK="$(find apk -name '*.apk' -type f | head -n 1)"
+test -n "$APK"
+mkdir -p shots
+echo "recording with $APK"
+
+dump() {
+  adb shell uiautomator dump --compressed /sdcard/rec.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/rec.xml shots/rec.xml > /dev/null 2>&1 || true
+}
+
+# The largest node carrying that text: a screen often holds the same words twice, and the small one
+# is a label inside a preview that no tap can hit.
+bounds_of() {
+  tr '<' '\n' < shots/rec.xml 2>/dev/null | grep "text=\"$1\"" \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+    | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
+}
+
+tap_text() {
+  dump
+  B="$(bounds_of "$1")"
+  if [ -z "$B" ]; then
+    echo "no node on screen says: $1"
+    return 1
+  fi
+  set -- $B
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  return 0
+}
+
+# Some of the system's own buttons are spelled in capitals by the platform and some are not, and
+# which one appears depends on the image. The bounds are searched for both.
+tap_any() {
+  dump
+  for WANTED in "$@"; do
+    B="$(bounds_of "$WANTED")"
+    if [ -n "$B" ]; then
+      set -- $B
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+      echo "tapped: $WANTED"
+      return 0
+    fi
+  done
+  echo "none of these were on screen: $*"
+  return 1
+}
+
+has_text() {
+  dump
+  grep -q "text=\"$1\"" shots/rec.xml 2>/dev/null
+}
+
+# A phone-shaped, 1080p-tall display: the generic AVD is small, and a video of a small screen is
+# not what a reviewer is being asked to watch. The size is set before the install so the app is
+# laid out for it from its first frame.
+adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+adb shell wm density 440 > /dev/null 2>&1 || true
+sleep 4
+echo "display: $(adb shell wm size | tr -d '\r') at $(adb shell wm density | tr -d '\r')"
+adb exec-out screencap -p > shots/display.png || true
+
+# A fresh install is the only state in which the disclosure is the first thing shown, so any
+# earlier install of this package goes first.
+adb uninstall app.uncomplace > /dev/null 2>&1 || true
+adb install "$APK" | tee install.txt
+grep -q "Success" install.txt
+# The system's restricted-settings gate is for apps installed from outside a store. A Play install
+# does not have it, and the video is for a Play submission, so it is cleared here rather than
+# recorded as a wall the reviewer would never see. It is a system setting, not the app's.
+adb shell appops set app.uncomplace ACCESS_RESTRICTED_SETTINGS allow > /dev/null 2>&1 || true
+
+adb shell rm -f /sdcard/disclosure.mp4 > /dev/null 2>&1 || true
+adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+sleep 2
+
+# One recording for the whole take: both installs, both answers, nothing stitched.
+adb shell screenrecord --size 1080x1920 --bit-rate 8000000 --time-limit 180 /sdcard/disclosure.mp4 > /dev/null 2>&1 &
+sleep 3
+
+echo "--- take one: the ask, the text, and the affirmative answer"
+adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 6
+adb exec-out screencap -p > shots/take1-disclosure.png || true
+if ! has_text "I AGREE - TURN FLOW ON"; then
+  echo "the disclosure was not on the first screen of a fresh install"
+  echo "no-disclosure" > no-disclosure.txt
+fi
+cp shots/rec.xml shots/tree-disclosure-first.xml 2>/dev/null || true
+
+# The whole disclosure text, read at a speed a person can follow: a swipe that flings is a video of
+# blurred text. Each step is a slow drag with a pause after it.
+SCREEN_H="$(adb shell wm size | tr -d '\r' | sed 's/.*: //' | cut -dx -f2)"
+STEP_FROM=$(( SCREEN_H * 70 / 100 ))
+STEP_TO=$(( SCREEN_H * 30 / 100 ))
+N=0
+while [ "$N" -lt 6 ]; do
+  adb shell input swipe 540 "$STEP_FROM" 540 "$STEP_TO" 1200 || true
+  sleep 2
+  N=$(( N + 1 ))
+done
+adb exec-out screencap -p > shots/take1-disclosure-bottom.png || true
+cp shots/rec.xml shots/tree-disclosure-bottom.xml 2>/dev/null || true
+
+if ! tap_text "I AGREE - TURN FLOW ON"; then
+  echo "the consent button was not reachable, so the affirmative path cannot be shown"
+  echo "no-consent-button" > no-consent-button.txt
+fi
+sleep 5
+adb exec-out screencap -p > shots/take1-after-consent.png || true
+cp shots/rec.xml shots/tree-after-consent.xml 2>/dev/null || true
+
+# Agreeing opens the system's accessibility list. The service row carries the label the APK
+# declares, which the smoke job already proved reads uncomplace.
+adb shell uiautomator dump --compressed /sdcard/rec.xml > /dev/null 2>&1 || true
+adb pull /sdcard/rec.xml shots/tree-accessibility-list.xml > /dev/null 2>&1 || true
+if grep -q 'text="uncomplace"' shots/tree-accessibility-list.xml 2>/dev/null; then
+  echo "the accessibility list is open and carries the uncomplace row"
+else
+  echo "the accessibility list did not open, or the row is spelled differently"
+  echo "no-accessibility-list" > no-accessibility-list.txt
+fi
+if tap_any "uncomplace"; then
+  sleep 4
+  adb exec-out screencap -p > shots/take1-prompt.png || true
+  # The system's own confirmation. It is the prompt the video has to show.
+  tap_any "Allow" "ALLOW" "OK" "Permit" || echo "no confirmation button on the system prompt"
+  sleep 4
+  adb exec-out screencap -p > shots/take1-prompt-answered.png || true
+fi
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 6
+adb exec-out screencap -p > shots/take1-home.png || true
+
+echo "--- the second install, in the same take"
+adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+sleep 2
+adb uninstall app.uncomplace > /dev/null 2>&1 || true
+sleep 3
+adb install "$APK" | tee install2.txt
+grep -q "Success" install2.txt
+adb shell appops set app.uncomplace ACCESS_RESTRICTED_SETTINGS allow > /dev/null 2>&1 || true
+sleep 2
+
+echo "--- take two: a fresh install, the ask, and NOT NOW"
+adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 7
+adb exec-out screencap -p > shots/take2-disclosure.png || true
+if ! has_text "I AGREE - TURN FLOW ON"; then
+  echo "the disclosure did not come back on the clean second install"
+  echo "no-disclosure-second" > no-disclosure-second.txt
+fi
+# Two slow drags, so the text is seen to be readable, then the refusal.
+adb shell input swipe 540 "$STEP_FROM" 540 "$STEP_TO" 1200 || true
+sleep 2
+adb shell input swipe 540 "$STEP_FROM" 540 "$STEP_TO" 1200 || true
+sleep 2
+if ! tap_text "NOT NOW"; then
+  echo "the refusal button was not reachable, so the decline path cannot be shown"
+  echo "no-decline-button" > no-decline-button.txt
+fi
+sleep 5
+adb exec-out screencap -p > shots/take2-after-decline.png || true
+# The launcher works after a refusal: the grid is there and an app can be opened from it.
+dump
+cp shots/rec.xml shots/tree-after-decline.xml 2>/dev/null || true
+if grep -q 'content-desc="uncomplace settings"' shots/rec.xml 2>/dev/null; then
+  echo "the launcher drew its home screen after the refusal"
+else
+  echo "no settings gear after the refusal, so the home screen may not have drawn"
+  echo "no-home-after-decline" > no-home-after-decline.txt
+fi
+sleep 3
+adb exec-out screencap -p > shots/take2-home.png || true
+
+# The ask is reachable again from Settings, which is what the disclosure text promises.
+if tap_text "uncomplace settings"; then
+  sleep 4
+  adb exec-out screencap -p > shots/take2-settings.png || true
+  dump
+  cp shots/rec.xml shots/tree-settings.xml 2>/dev/null || true
+  # The row that reopens the disclosure sits on the Flow page; the Flow row is found by its own
+  # label from the app's strings, and the page is scrolled to it when it is below the fold.
+  N=0
+  while [ "$N" -lt 6 ]; do
+    dump
+    if grep -q 'text="Flow"' shots/rec.xml 2>/dev/null; then break; fi
+    adb shell input swipe 540 "$STEP_TO" 540 "$STEP_FROM" 500 || true
+    sleep 2
+    N=$(( N + 1 ))
+  done
+  cp shots/rec.xml shots/tree-settings-flow-row.xml 2>/dev/null || true
+  if tap_any "Flow"; then
+    sleep 4
+    adb exec-out screencap -p > shots/take2-flow-page.png || true
+    dump
+    cp shots/rec.xml shots/tree-flow-page.xml 2>/dev/null || true
+    if tap_any "What Flow can see through Android's accessibility service" ; then
+      sleep 4
+      adb exec-out screencap -p > shots/take2-ask-reachable.png || true
+      if has_text "I AGREE - TURN FLOW ON"; then
+        echo "the ask is reachable again from Settings > Flow"
+      else
+        echo "the Flow page did not reopen the ask"
+        echo "ask-not-reachable" > ask-not-reachable.txt
+      fi
+    fi
+  fi
+fi
+sleep 2
+
+echo "--- stop the recording and keep it"
+adb shell pkill -INT screenrecord > /dev/null 2>&1 || true
+sleep 4
+adb pull /sdcard/disclosure.mp4 shots/disclosure.mp4 > /dev/null 2>&1 || true
+ls -l shots/disclosure.mp4 || echo "the recording was not pulled"
+ffprobe -v error -show_entries format=duration:stream=width,height,codec_name -of default=noprint_wrappers=1 shots/disclosure.mp4 > shots/disclosure-probe.txt 2>/dev/null || true
+cat shots/disclosure-probe.txt 2>/dev/null || true
+adb logcat -d > logcat.txt 2>/dev/null || true
+echo "record script finished"

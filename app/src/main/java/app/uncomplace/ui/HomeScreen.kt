@@ -762,12 +762,36 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
                     .onGloballyPositioned {
                         bottomBandsPx = it.size.height
                         if (it.size.height > 0) bandsMeasured = true
                     }
                     .padding(bottom = navBarBottom + 2.dp),
             ) {
+                // The dock is part of this stack and not a sheet pinned over it.
+                //
+                // It used to be aligned to the bottom of the screen on its own, while this column
+                // was aligned to the bottom of the screen too, so the two were laid out into the
+                // same pixels: the readout printed across the dock's icons, and the grid's last
+                // row scrolled under both, because the height the grid made room for was this
+                // column's and never the dock's. The measurement below is of the whole stack now,
+                // so the space the grid gives up is the space the dock and the readout take, at
+                // any app count and in any theme. A render with six apps and one with twenty-six
+                // both showed the overlap, which is what said it was structural and not the
+                // scroll edge.
+                if (glass.draws() && glass.dock && state.apps.isNotEmpty()) {
+                    GlassDock(
+                        apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
+                        glass = glass,
+                        sheetRadiusDp = themeset.surfaces.cornerRadiusDp,
+                        iconSizeDp = iconSizeDp,
+                        // The column already sits above the gesture bar, so the dock does not
+                        // inset for it a second time.
+                        bottomInset = 0.dp,
+                        onLaunch = onLaunch,
+                    )
+                }
                 // Band 6: the readout table, label left, value right.
                 PanelTable(
                     // Three facts, once each. APPS and NETWORK belong to the status line under
@@ -927,22 +951,12 @@ fun HomeScreen(
 
     // The dock is one sheet of the material, not a row of separate pills: one refraction across
     // the whole width, with the apps inside it at the concentric radius.
-    // Not while the settings page is open: the page is opaque and covers the screen, and the dock
-    // is drawn after it, so a glass theme's dock would sit on top of the page's own rows. Only a
-    // glass theme has a dock, which is why this showed on liquid glass and nowhere else.
-    if (!showSettings && glass.draws() && glass.dock && state.apps.isNotEmpty()) {
-        Box(Modifier.fillMaxSize()) {
-        GlassDock(
-            apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
-            glass = glass,
-            sheetRadiusDp = themeset.surfaces.cornerRadiusDp,
-            iconSizeDp = iconSizeDp,
-            bottomInset = navBarBottom,
-            onLaunch = onLaunch,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
-        }
-    }
+    //
+    // It lives inside the pinned bottom column above, with the readout table and the status line,
+    // because a sheet aligned to the bottom of the screen and a column aligned to the bottom of the
+    // screen are two things in one place. Not while the settings page is open: the page is opaque
+    // and covers the screen, and only a glass theme has a dock, which is why the overlap showed on
+    // liquid glass and nowhere else.
 
     if (selection.isNotEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {

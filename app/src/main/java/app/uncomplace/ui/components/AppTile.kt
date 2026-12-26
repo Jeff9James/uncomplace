@@ -313,6 +313,18 @@ fun AppTile(
         // on every tile whether the name needs it or not, so the grid never goes uneven.
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val availableWidth = constraints.maxWidth
+            // The plate's padding is inside the cell, so the name's own width is the cell less
+            // that padding. The measurement used the whole cell, so a name that fitted the cell
+            // and not the plate was called a fit, never shrank, and was then cut with an
+            // ellipsis by the layout: "Wellbeing" and "Lightroom" both ended in dots at four
+            // columns with the type still at full size. The width the layout will really get is
+            // the width the fit is measured at.
+            val platePadPx = if (labelPlateColor != null) {
+                with(LocalDensity.current) { (PLATE_PAD_DP * 2).dp.roundToPx() }
+            } else {
+                0
+            }
+            val labelWidth = (availableWidth - platePadPx).coerceAtLeast(0)
             // A label wraps only at a space. A name that is one word gets one line and an
             // ellipsis, because there is no space in it to break at and breaking inside a word
             // is what makes a launcher look broken.
@@ -321,8 +333,8 @@ fun AppTile(
             // lines: the name is shrunk only if a word would otherwise be split in half, which is
             // a different fault from a grid of names at different sizes.
             val fittedStyle = if (lines > 1) {
-                remember(labelText, labelStyle, availableWidth, lines) {
-                    fitLabelToWidth(measurer, labelText, labelStyle, availableWidth, lines)
+                remember(labelText, labelStyle, labelWidth, lines) {
+                    fitLabelToWidth(measurer, labelText, labelStyle, labelWidth, lines)
                 }
             } else {
                 labelStyle
@@ -345,7 +357,7 @@ fun AppTile(
                     // The plate hugs the name instead of spanning the cell, so it reads as a
                     // caption and not as a bar. It is still bounded by the cell, which is what
                     // gives the ellipsis something to cut against.
-                    .widthIn(max = with(LocalDensity.current) { availableWidth.toDp() })
+                    .widthIn(max = with(LocalDensity.current) { labelWidth.toDp() })
                     .then(
                         if (labelPlateColor != null) {
                             Modifier
@@ -374,7 +386,7 @@ fun AppTile(
                                         paint,
                                     )
                                 }
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .padding(horizontal = PLATE_PAD_DP.dp, vertical = 3.dp)
                         } else {
                             Modifier
                         },
@@ -574,6 +586,9 @@ private const val GRID_LABEL_SP = 12f
  * The smallest a label is allowed to shrink to before it is cut. A panel's names are small to
  * begin with, so the floor is low: a name that fits at six is better than a name cut at eight.
  */
+/** The plate's side padding. The name is measured against the cell less twice this. */
+private const val PLATE_PAD_DP = 8f
+
 private const val MIN_LABEL_SP = 6f
 
 /** How much the label shrinks per attempt while it is being fitted to its cell. */

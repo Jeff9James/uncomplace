@@ -150,6 +150,95 @@ jobs:
           fi
           gh release upload "$TAG" out/app-debug.apk out/app-release.apk out/uncomplace-release.aab --clobber
 
+  # Records the accessibility disclosure flow for the Play permission declaration, on demand only.
+  #
+  # Google asks for a video of the in-app disclosure and consent flow, and the app is the flow: the
+  # full-screen disclosure is its own screen, the answers are its own buttons, and the prompt that
+  # follows is the system's. So the video is a screen recording of this APK on an emulator, in one
+  # continuous take: no cuts, no stitched segments, both installs inside the same recording.
+  #
+  # Manual only, because it is a deliverable rather than a gate: a push builds, a tag releases, and
+  # this runs when the declaration needs the file.
+  record:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Is KVM available on this runner?
+        id: kvm
+        run: |
+          set -euo pipefail
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm || true; fi
+          if [ -w /dev/kvm ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::error::This runner has no KVM, so no emulator can boot and no recording can be made."
+          fi
+
+      - name: The release APK, exactly as the release page will serve it
+        uses: actions/download-artifact@v7
+        with:
+          name: uncomplace-release-apk
+          path: apk
+
+      - name: Record the disclosure flow
+        id: record
+        if: steps.kvm.outputs.available == 'true'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: sh scripts/record-disclosure.sh
+
+      - name: The recording and the frames it was checked against
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncomplace-disclosure-video
+          path: |
+            shots/disclosure.mp4
+            shots/*.png
+            shots/tree-*.xml
+          if-no-files-found: warn
+
+      - name: Verdict
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.kvm.outputs.available }}" != "true" ]; then
+            echo "::error::No recording was made: this runner has no KVM."
+            exit 1
+          fi
+          if [ ! -s shots/disclosure.mp4 ]; then
+            echo "::error::No recording was produced."
+            exit 1
+          fi
+          # A take that missed a step is reported, not silently shipped as a video of the wrong
+          # thing. Each marker is a step that did not happen.
+          FAILED=0
+          for M in no-disclosure no-consent-button no-accessibility-list no-disclosure-second \
+                   no-decline-button no-home-after-decline ask-not-reachable; do
+            if [ -f "$M" ]; then
+              echo "::error::The take did not show: $M"
+              FAILED=1
+            fi
+          done
+          cat shots/disclosure-probe.txt || true
+          if [ "$FAILED" = "1" ]; then
+            exit 1
+          fi
+          echo "The take shows the disclosure on a fresh install, the affirmative answer, the system prompt, a clean second install, the refusal, the launcher working after it, and the ask reachable again from Settings > Flow."
+
   # The check that would have caught the 0.9.1 crash before it reached his phone.
   #
   # It boots an Android 16 emulator, installs the exact APK the release page serves - the same

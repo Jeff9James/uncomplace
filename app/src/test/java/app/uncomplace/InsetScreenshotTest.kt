@@ -298,10 +298,16 @@ class InsetScreenshotTest {
      * One test per theme, because a test rule takes a single setContent and a theme switched
      * inside one composition did not recompose: eleven identical pictures are not evidence.
      */
-    private fun renderStructure(id: String, apps: List<InstalledApp> = PanelApps, suffix: String = "") {
+    private fun renderStructure(
+        id: String,
+        apps: List<InstalledApp> = PanelApps,
+        suffix: String = "",
+        columns: Int? = null,
+    ) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val themeset = ThemesetStore(context).builtIns.first { it.id == id }
         val settings = SettingsStore(context)
+        columns?.let { settings.updateGridColumns(it) }
         val widgets = WidgetStore(context)
         widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
         composeRule.mainClock.autoAdvance = false
@@ -343,6 +349,24 @@ class InsetScreenshotTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
     fun structureManyApps() = renderStructure("liquid-glass", PanelApps, "-many")
+
+    /**
+     * The names at every column count the launcher offers. A name is never truncated: it wraps to
+     * two lines, then the type drops a step, and only then does the column count give. These three
+     * renders are the proof for that at three, four and five columns on the theme whose names were
+     * the ones being cut.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun namesThreeColumns() = renderStructure("liquid-glass", PanelApps, "-cols3", columns = 3)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun namesFourColumns() = renderStructure("liquid-glass", PanelApps, "-cols4", columns = 4)
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun namesFiveColumns() = renderStructure("liquid-glass", PanelApps, "-cols5", columns = 5)
 
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
