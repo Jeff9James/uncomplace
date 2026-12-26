@@ -712,21 +712,40 @@ fi
 adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
 adb shell dumpsys window windows > shots/windows-before-veil.txt 2>/dev/null || true
 veil_switch_tap() {
-  # The switch is the trailing control on the row, so the row's own bounds give the y and the
-  # screen's trailing edge gives the x. Reading the row's right edge instead would land on the
-  # label, which is the mistake that cost four takes on the Action Center switch.
-  VEIL_ROW="$(walk_bounds_small "Privacy veil")"
-  if [ -z "$VEIL_ROW" ]; then echo "no Privacy veil row on the filter page"; return 1; fi
-  set -- $VEIL_ROW
-  VEIL_Y=$(( ($2 + $4) / 2 ))
-  VEIL_X=$(adb shell wm size 2>/dev/null | sed -n 's/.*: *\([0-9]*\)x\([0-9]*\).*/\1/p' | tail -n 1)
-  if [ -z "$VEIL_X" ]; then VEIL_X=1080; fi
-  VEIL_X=$(( VEIL_X - 40 ))
-  echo "tapping the veil switch at $VEIL_X,$VEIL_Y"
-  adb shell input tap "$VEIL_X" "$VEIL_Y" > /dev/null 2>&1 || true
+  # The section header and the row are both called "Privacy veil", and this design prints labels
+  # in caps, so the first run's exact match for the mixed-case name found nothing on a page that
+  # was showing the section all along. The header's y is found case-insensitively, then the
+  # switch is the checkable node below it, and the tap goes to that node's own centre. Tapping
+  # the row's right edge instead lands on the label, which is the mistake that cost four takes on
+  # the Action Center switch.
+  VEIL_HEADER_Y=""
+  VEIL_STEP=0
+  while [ $VEIL_STEP -lt 7 ]; do
+    walk_dump
+    # The first dump is kept as its own artifact: if the section is never found, this is the page
+    # the job was actually looking at, which is what the last attempt was missing.
+    if [ $VEIL_STEP -eq 0 ]; then cp shots/walk.xml shots/ui-filter-page.xml 2>/dev/null || true; fi
+    VEIL_HEADER_Y=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+      | grep -i 'text="privacy veil"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
+      | sort -n | head -n 1)
+    if [ -n "$VEIL_HEADER_Y" ]; then break; fi
+    adb shell input swipe 160 470 160 220 400 > /dev/null 2>&1 || true
+    sleep 3
+    VEIL_STEP=$(( VEIL_STEP + 1 ))
+  done
+  if [ -z "$VEIL_HEADER_Y" ]; then echo "no Privacy veil heading on the filter page after $VEIL_STEP scrolls"; return 1; fi
+  VEIL_TAP=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+    | grep 'checkable="true"' \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+    | awk -v top="$VEIL_HEADER_Y" '{ if ($2 > top && (best == "" || $2 < best)) { best = $2; line = $0 } } END { print line }')
+  if [ -z "$VEIL_TAP" ]; then echo "no switch below the Privacy veil heading"; return 1; fi
+  set -- $VEIL_TAP
+  echo "tapping the veil switch at [$(($1)),$(($2))][$(($3)),$(($4))]"
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
   sleep 3
 }
-if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && walk_find_text "Privacy veil" && sleep 1; then
+if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && sleep 2; then
   veil_switch_tap || true
   # Kept whatever happens: this dump is the state the switch is actually in, which is the half of
   # the question a frame cannot answer.
@@ -741,7 +760,7 @@ if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && walk_fi
   echo "the veil was switched on and the home was captured under it"
   # Off again, from the same row, so the pair differs in the veil and in nothing else.
   open_settings > /dev/null 2>&1 || true
-  if walk_tap_text "Screen filter and veil" && sleep 2 && walk_find_text "Privacy veil" && sleep 1; then
+  if walk_tap_text "Screen filter and veil" && sleep 2 && sleep 2; then
     veil_switch_tap || true
   fi
   adb shell input keyevent 4 > /dev/null 2>&1 || true
