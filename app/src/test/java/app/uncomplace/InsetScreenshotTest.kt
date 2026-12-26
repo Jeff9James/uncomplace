@@ -295,22 +295,19 @@ class InsetScreenshotTest {
      * The home's structure is the home's, not the theme's: every built-in themeset has to draw the
      * clock, the status and segment blocks, the apps readout, the labelled grid and the footer.
      *
-     * One composition, switched theme by theme, because a test rule takes a single setContent.
+     * One test per theme, because a test rule takes a single setContent and a theme switched
+     * inside one composition did not recompose: eleven identical pictures are not evidence.
      */
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun everyThemesetDrawsTheWholeHome() {
+    private fun renderStructure(id: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val store = ThemesetStore(context)
+        val themeset = ThemesetStore(context).builtIns.first { it.id == id }
         val settings = SettingsStore(context)
         val widgets = WidgetStore(context)
         widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
-        val themes = store.builtIns
-        val index = mutableIntStateOf(0)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             SimulatedDevice {
-                ThemeSurface(themes[index.intValue]) {
+                ThemeSurface(themeset) {
                     CompositionLocalProvider(LocalReducedMotion provides true) {
                         HomeScreen(
                             state = HomeUiState(
@@ -330,14 +327,53 @@ class InsetScreenshotTest {
                 }
             }
         }
-        themes.indices.forEach { i ->
-            index.intValue = i
-            composeRule.mainClock.advanceTimeBy(1_000)
-            composeRule.onRoot().captureRoboImage(
-                "../docs/screenshots/structure-${themes[i].id}.png",
-            )
-        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/structure-$id.png")
     }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureDefault() = renderStructure("default")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureCyberpunk() = renderStructure("cyberpunk")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureLiquidGlass() = renderStructure("liquid-glass")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureWindowsXp() = renderStructure("windows-xp")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureInstrument() = renderStructure("instrument")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureTuiRetro() = renderStructure("tui-retro")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structurePixelated() = renderStructure("pixelated")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureMaterialYou() = renderStructure("material-you")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureNoir() = renderStructure("noir")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureHackerTerminal() = renderStructure("hacker-terminal")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureDot() = renderStructure("dot")
 
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
