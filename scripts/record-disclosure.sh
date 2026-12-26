@@ -314,6 +314,63 @@ fi
 sleep 2
 adb exec-out screencap -p > shots/take1-home.png || true
 
+echo "--- the ring over another app, pressing Back, proved by what the screen does"
+# The handle and the ring are drawn over a foreign app but are not in uiautomator's tree there, so
+# nothing about this step can be read from the tree. What it can be is computed and then proved by
+# the outcome: the ring's own layout puts slice k at k*360/count clockwise from straight up, its
+# pick answers by angle at any distance from the band, and the proof that the tap landed is that
+# Settings is no longer the app in front afterwards. A tap that misses changes nothing, the check
+# fails, and the take says so instead of shipping a video of a ring that did nothing.
+HANDLE_FOR_APP="$H"
+if [ -z "$HANDLE_FOR_APP" ]; then
+  echo "no handle coordinates from the home screen, so the over-app step cannot be attempted"
+  echo "no-handle" > no-handle.txt
+else
+  adb shell am start -a android.settings.SETTINGS > /dev/null 2>&1 || true
+  sleep 6
+  FRONT_BEFORE="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -E 'topResumedActivity|mResumedActivity' || true)"
+  echo "in front before: $FRONT_BEFORE"
+  adb exec-out screencap -p > shots/ring-over-before.png || true
+  set -- $HANDLE_FOR_APP
+  EDGE=$(( ($1 + $3) / 2 ))
+  MIDDLE=$(( ($2 + $4) / 2 ))
+  CX=$(( EDGE - 200 ))
+  CY=$MIDDLE
+  adb shell input swipe "$EDGE" "$MIDDLE" "$CX" "$CY" 900 || true
+  sleep 3
+  adb exec-out screencap -p > shots/ring-over-open.png || true
+  # Slice 7 of the nine-slice primary ring is the system ring; its first slice is Back.
+  # k*360/9 clockwise from straight up: 7 -> 280 degrees.
+  python3 - "$CX" "$CY" > /tmp/ring_points.txt <<'PYE'
+import math, sys
+cx, cy, r = int(sys.argv[1]), int(sys.argv[2]), 200
+for k, n in ((7, 9), (0, 4)):
+    a = math.radians(k * 360.0 / n)
+    print(f"{int(cx + math.sin(a) * r)} {int(cy - math.cos(a) * r)}")
+PYE
+  SYS_PT="$(sed -n 1p /tmp/ring_points.txt)"
+  BACK_PT="$(sed -n 2p /tmp/ring_points.txt)"
+  echo "system ring at $SYS_PT, back at $BACK_PT"
+  set -- $SYS_PT
+  adb shell input tap "$1" "$2" || true
+  sleep 3
+  adb exec-out screencap -p > shots/ring-over-system.png || true
+  set -- $BACK_PT
+  adb shell input tap "$1" "$2" || true
+  sleep 4
+  adb exec-out screencap -p > shots/ring-over-back.png || true
+  FRONT_AFTER="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -E 'topResumedActivity|mResumedActivity' || true)"
+  echo "in front after: $FRONT_AFTER"
+  if [ "$FRONT_BEFORE" = "$FRONT_AFTER" ]; then
+    echo "the screen in front did not change, so the ring did not press Back over another app"
+    echo "no-over-app-back" > no-over-app-back.txt
+  else
+    echo "the app in front changed, so the service pressed Back over another app"
+  fi
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 3
+fi
+
 echo "--- the second install, in the same take"
 adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
 sleep 2
