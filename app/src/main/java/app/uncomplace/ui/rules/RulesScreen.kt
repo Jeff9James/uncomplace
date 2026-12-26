@@ -128,6 +128,14 @@ fun RulesScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item { PermissionBanner(access = Access.NOTIFICATIONS, feature = "Notification rules") }
+            // The list opens the way every other band in the app opens.
+            item {
+                app.uncomplace.ui.panel.PanelSectionStrip(
+                    label = "Rules",
+                    strong = true,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                )
+            }
             item {
                 // The action sits under the paragraph, not beside it. Beside it, the notice got a
                 // narrow column and wrapped to seven short lines while the button floated in the
