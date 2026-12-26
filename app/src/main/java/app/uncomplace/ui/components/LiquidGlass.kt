@@ -356,7 +356,10 @@ fun LiquidGlassSurface(
                     }
                 }
             }
-            Box(modifier = Modifier.matchParentSize(), content = content)
+            // The content sizes the sheet. It must not be given matchParentSize: a Box whose
+            // children are all matchParentSize has no size of its own, and the dock collapsed to
+            // nothing and took its icons with it, which is what the first lens build did.
+            content()
         }
         return
     }
