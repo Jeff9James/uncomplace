@@ -210,7 +210,7 @@ class ControlSurfacesScreenshotTest {
             InstalledApp(
                 componentName = ComponentName("app.uncomplace.sample", label),
                 label = label,
-                icon = squareIcon(0xFF1F6F54),
+                icon = squareIcon(0xFF1F6F54.toInt()),
                 isSystemApp = false,
                 artworkCoverage = 1f,
                 hasIcon = hasIcon,
