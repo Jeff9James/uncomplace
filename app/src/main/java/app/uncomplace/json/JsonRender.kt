@@ -1,6 +1,7 @@
 package app.uncomplace.json
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -262,6 +264,58 @@ fun JsonContent(
             )
         }
 
+        is UiNode.Badge -> Box(
+            modifier = modifier
+                .background(background("surfaceHigh"), RoundedCornerShape(6.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = facts.fill(node.text),
+                fontSize = 11.sp,
+                color = textColor(node.tone),
+                fontFamily = app.uncomplace.ui.theme.PixelType.family,
+            )
+        }
+
+        is UiNode.Ring -> {
+            val value = (facts.number(node.bind) ?: 0f).coerceIn(0f, 100f)
+            androidx.compose.material3.CircularProgressIndicator(
+                progress = { value / 100f },
+                modifier = modifier.size(node.size.dp),
+                color = textColor(node.color),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                strokeWidth = 6.dp,
+            )
+        }
+
+        is UiNode.Header -> Column(modifier = modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = node.title,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = app.uncomplace.ui.theme.PixelType.family,
+                    )
+                    if (node.subtitle.isNotBlank()) {
+                        Text(
+                            text = node.subtitle,
+                            fontSize = 12.sp,
+                            color = textColor("muted"),
+                            fontFamily = app.uncomplace.ui.theme.PixelType.family,
+                        )
+                    }
+                }
+                if (node.actionGlyph.isNotBlank()) {
+                    Text(
+                        text = node.actionGlyph,
+                        fontSize = 18.sp,
+                        modifier = Modifier.tap(node.tap, onAction),
+                    )
+                }
+            }
+        }
+
         is UiNode.Divider -> HorizontalDivider(
             modifier = modifier.fillMaxWidth(),
             thickness = 1.dp,
@@ -272,9 +326,27 @@ fun JsonContent(
 
         is UiNode.Box -> Box(
             modifier = modifier
+                .then(
+                    if (node.shadow > 0) {
+                        Modifier.shadow(node.shadow.dp, RoundedCornerShape(node.corner.dp))
+                    } else {
+                        Modifier
+                    },
+                )
                 .background(
                     color = background(node.background),
                     shape = RoundedCornerShape(node.corner.dp),
+                )
+                .then(
+                    if (node.border) {
+                        Modifier.border(
+                            width = 1.dp,
+                            color = textColor(node.borderColor),
+                            shape = RoundedCornerShape(node.corner.dp),
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
                 .padding(node.padding.dp)
                 .tap(node.tap, onAction),
@@ -377,6 +449,7 @@ private val UiNode.layoutWeight: Float
 @Composable
 private fun textColor(role: String): Color = when (role) {
     "muted" -> MaterialTheme.colorScheme.onSurfaceVariant
+    "accent" -> MaterialTheme.colorScheme.primary
     "primary" -> MaterialTheme.colorScheme.primary
     "onPrimary" -> MaterialTheme.colorScheme.onPrimary
     "background" -> MaterialTheme.colorScheme.background
@@ -396,6 +469,11 @@ private fun textColor(role: String): Color = when (role) {
 private fun background(role: String): Color = when (role) {
     "surface" -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
     "surfaceHigh" -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    // A card is a real surface, not a tint: an app that sets its own palette gets the colour it
+    // asked for, which is what makes a remake able to look like the app it copies.
+    "card" -> MaterialTheme.colorScheme.surface
+    "cardHigh" -> MaterialTheme.colorScheme.surfaceVariant
+    "accent" -> MaterialTheme.colorScheme.primary
     "primary" -> MaterialTheme.colorScheme.primaryContainer
     "outline" -> MaterialTheme.colorScheme.outlineVariant
     else -> Color.Transparent

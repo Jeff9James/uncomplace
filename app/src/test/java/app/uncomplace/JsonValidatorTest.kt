@@ -377,4 +377,75 @@ class JsonValidatorTest {
         val tooBig = app.uncomplace.json.JsonDocs.validate(appWithTexts(520))
         assertTrue("an app of 520 nodes has to be refused", !tooBig.ok)
     }
+
+    /**
+     * An app's own palette. Before this an app inherited the themeset, so a remake of a dark
+     * terminal app came out in whatever colours the launcher's theme carried.
+     */
+    @Test
+    fun anAppMaySetItsOwnColoursAndItsCardsUseThem() {
+        val result = app.uncomplace.json.JsonDocs.validate(
+            """{"schemaVersion":1,"kind":"app","id":"terminal","name":"Terminal",
+                "capabilities":[],"theme":{"background":"#1A1B27","surface":"#292E42",
+                "onSurface":"#C0CAF5","muted":"#7AA2F7","accent":"#90D05A","corner":16},
+                "start":"main","screens":[{"id":"main","title":"Terminal","content":
+                  {"type":"box","background":"card","corner":16,"border":true,"shadow":0,
+                   "children":[{"type":"text","text":"hello","color":"accent"}]}}]}""",
+        )
+        assertTrue(
+            "a themed app was refused: " + result.errors.joinToString { it.render() },
+            result.ok,
+        )
+        val app = result.model as app.uncomplace.json.JsonModel.App
+        assertEquals("#1A1B27", app.theme.background)
+        assertEquals("#292E42", app.theme.surface)
+        assertEquals("#90D05A", app.theme.accent)
+        assertEquals(16, app.theme.corner)
+    }
+
+    @Test
+    fun aThemeColourThatIsNotHexIsRefused() {
+        val result = app.uncomplace.json.JsonDocs.validate(
+            """{"schemaVersion":1,"kind":"app","id":"bad","name":"Bad","capabilities":[],
+                "theme":{"background":"dark grey"},"start":"main",
+                "screens":[{"id":"main","title":"Bad","content":{"type":"text","text":"x"}}]}""",
+        )
+        assertTrue("a colour that is not hex has to be refused", !result.ok)
+        assertTrue(
+            "the error has to name the field",
+            result.errors.any { it.path == "theme.background" },
+        )
+    }
+
+    @Test
+    fun aThemeKeyThatDoesNotExistIsRefused() {
+        val result = app.uncomplace.json.JsonDocs.validate(
+            """{"schemaVersion":1,"kind":"app","id":"bad2","name":"Bad","capabilities":[],
+                "theme":{"backgroundColour":"#1A1B27"},"start":"main",
+                "screens":[{"id":"main","title":"Bad","content":{"type":"text","text":"x"}}]}""",
+        )
+        assertTrue("an invented theme key has to be refused", !result.ok)
+    }
+
+    /**
+     * The three nodes a screen needs to read as an app rather than a list: a title block, a count
+     * that is not a sentence, and a ring for one number.
+     */
+    @Test
+    fun anAppMayDrawAHeaderABadgeAndARing() {
+        val result = app.uncomplace.json.JsonDocs.validate(
+            """{"schemaVersion":1,"kind":"app","id":"chrome","name":"Chrome","capabilities":[],
+                "theme":{"accent":"#90D05A"},"start":"main","screens":[{"id":"main","title":"Chrome",
+                "content":{"type":"column","gap":8,"children":[
+                  {"type":"header","title":"habits","subtitle":"$ daily","actionGlyph":"\u21ea",
+                   "tap":[{"type":"nav","screen":"main"}]},
+                  {"type":"badge","text":"[3/4]","tone":"accent"},
+                  {"type":"ring","bind":"battery.level","size":72,"color":"accent"}
+                ]}}]}""",
+        )
+        assertTrue(
+            "a header, badge and ring were refused: " + result.errors.joinToString { it.render() },
+            result.ok,
+        )
+    }
 }

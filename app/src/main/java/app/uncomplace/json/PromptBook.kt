@@ -211,6 +211,11 @@ object PromptBook {
               "id": "string, required",
               "name": "string, the app's name",
               "iconApp": "package name whose icon it uses, optional",
+              "theme": {"background":"#RRGGBB","surface":"#RRGGBB","surfaceHigh":"#RRGGBB",
+                        "onSurface":"#RRGGBB","muted":"#RRGGBB","accent":"#RRGGBB",
+                        "onAccent":"#RRGGBB","corner":0-40},
+               (the app's own colours: a card drawn with background "card" takes "surface",
+                text colour "accent" takes "accent", and anything left out keeps the launcher's)
               "capabilities": [${Capability.ALL_IDS.joinToString(", ") { "\"" + it + "\"" }}],
               (values a screen can show: {clock.time} {clock.date} {clock.day} {apps.count}
                {device.android} {location.lat} {location.lon} {location.accuracy}
@@ -300,14 +305,18 @@ object PromptBook {
               {"type":"camera","stateKey":"shot","label":"Take a photo","height":60-400,"corner":0-48}
               {"type":"icon","app":"package name","size":12-96}
               {"type":"progress","bind":${numericList()},"max":1-1000,"height":2-32}
+              {"type":"header","title":"...","subtitle":"...","actionGlyph":"⇪","tap":[ACTION,...]}
+              {"type":"badge","text":"...","tone":${colorList()}}
+              {"type":"ring","bind":${numericList()},"size":24-160,"color":${colorList()}}
               {"type":"divider"}
               {"type":"spacer","size":0-64}
               {"type":"row","children":[NODE,...],"gap":0-32,"align":"start|center|end","tap":[ACTION,...]}
               {"type":"column","children":[NODE,...],"gap":0-32,"align":"start|center|end","tap":[ACTION,...]}
               {"type":"box","children":[NODE,...],"padding":0-32,"background":${backgroundList()},
-               "corner":0-40,"tap":[ACTION,...]}
+               "corner":0-40,"border":true,"borderColor":${colorList()},"shadow":0-24,
+               "tap":[ACTION,...]}
               {"type":"grid","children":[NODE,...],"columns":1-6,"gap":0-24}
-    """.trimIndent()
+    """.trimEnd()
 
     private fun screenList(): String =
         JsonDocs.SETTINGS_SCREENS.joinToString("|") { "\"" + it + "\"" }

@@ -249,6 +249,20 @@ sealed interface UiNode {
         val weight: Float = 0f,
     ) : UiNode
 
+    /** A small rounded label: a count, a tag, a state word. */
+    data class Badge(val text: String, val tone: String = "muted") : UiNode
+
+    /** A ring for one number, which is what a stats screen wants where a bar is too wide. */
+    data class Ring(val bind: String, val size: Int = 64, val color: String = "primary") : UiNode
+
+    /** A screen's title, an optional line under it, and an optional glyph action on the right. */
+    data class Header(
+        val title: String,
+        val subtitle: String = "",
+        val actionGlyph: String = "",
+        val tap: List<JsonAction> = emptyList(),
+    ) : UiNode
+
     data class Divider(val color: String = "outline") : UiNode
 
     data class Spacer(val size: Int = 8) : UiNode
@@ -260,6 +274,11 @@ sealed interface UiNode {
         val corner: Int = 0,
         val tap: List<JsonAction> = emptyList(),
         val weight: Float = 0f,
+        /** A hairline around the panel, in the theme's outline colour unless told otherwise. */
+        val border: Boolean = false,
+        val borderColor: String = "outline",
+        /** A raised panel's height in dp. Zero draws flat, which is what a terminal card is. */
+        val shadow: Int = 0,
     ) : UiNode
 
     data class Row(
@@ -523,6 +542,27 @@ sealed interface ModOp {
 
 data class AppScreen(val id: String, val title: String, val content: UiNode)
 
+/**
+ * An app's own colours and shape.
+ *
+ * A JSON app used to inherit the launcher's palette, so every app drew in the themeset's colours
+ * and a remake of a dark terminal app came out beige. These are the roles the renderer already
+ * reads, set by the document instead of by the themeset.
+ */
+data class AppTheme(
+    val background: String? = null,
+    val surface: String? = null,
+    val surfaceHigh: String? = null,
+    val onSurface: String? = null,
+    val muted: String? = null,
+    val accent: String? = null,
+    val onAccent: String? = null,
+    val corner: Int = 12,
+) {
+    val isSet: Boolean
+        get() = listOfNotNull(background, surface, surfaceHigh, onSurface, muted, accent, onAccent).isNotEmpty()
+}
+
 /** A validated document, in the shape the rest of the app uses. */
 sealed interface JsonModel {
     val kind: JsonKind
@@ -571,6 +611,7 @@ sealed interface JsonModel {
         val screens: List<AppScreen>,
         val start: String,
         val state: Map<String, String>,
+        val theme: AppTheme = AppTheme(),
     ) : JsonModel {
         override val kind = JsonKind.APP
     }
@@ -614,9 +655,14 @@ object JsonDocs {
     val MEDIA_TRANSPORTS = listOf("play", "pause", "play-pause", "next", "previous", "stop")
 
     val SETTING_KEYS = listOf("wallpaperBlur", "widgetsOnHome", "gridColumns", "iconSizeDp", "labelLines")
-    val TEXT_COLORS = listOf("onSurface", "muted", "primary", "onPrimary", "background")
+    val TEXT_COLORS = listOf("onSurface", "muted", "accent", "primary", "onPrimary", "background")
+    val THEME_KEYS = listOf(
+        "background", "surface", "surfaceHigh", "onSurface", "muted", "accent", "onAccent", "corner",
+    )
     val ALIGNS = listOf("start", "center", "end")
-    val BACKGROUNDS = listOf("none", "surface", "surfaceHigh", "primary", "outline")
+    val BACKGROUNDS = listOf(
+        "none", "surface", "surfaceHigh", "primary", "outline", "card", "cardHigh", "accent",
+    )
 
     fun validate(text: String): JsonResult {
         val root = runCatching { JSONObject(text) }
@@ -791,7 +837,7 @@ object JsonDocs {
         val screensArray = root.optJSONArray("screens")
         if (screensArray == null || screensArray.length() == 0) {
             errors += JsonIssue("screens", "an app needs at least one screen")
-            return JsonModel.App(id, name, null, capabilities, emptyList(), "", emptyMap())
+            return JsonModel.App(id, name, null, capabilities, emptyList(), "", emptyMap(), parseTheme(root, errors))
         }
         val screens = ArrayList<AppScreen>()
         val counter = NodeCounter()
@@ -854,7 +900,36 @@ object JsonDocs {
                 }
             }
         }
-        return JsonModel.App(id, name, iconApp, capabilities, screens, start, state)
+        return JsonModel.App(id, name, iconApp, capabilities, screens, start, state, parseTheme(root, errors))
+    }
+
+    /** The app's own colours, checked as hex so a bad value is an error and not a black screen. */
+    private fun parseTheme(root: JSONObject, errors: MutableList<JsonIssue>): AppTheme {
+        val json = root.optJSONObject("theme") ?: return AppTheme()
+        fun hex(key: String): String? {
+            val raw = json.optString(key).trim()
+            if (raw.isEmpty()) return null
+            if (!HEX.matches(raw)) {
+                errors += JsonIssue("theme.$key", "use #RRGGBB or #AARRGGBB")
+                return null
+            }
+            return raw
+        }
+        json.keys().forEach { key ->
+            if (key !in THEME_KEYS) {
+                errors += JsonIssue("theme.$key", "theme takes ${THEME_KEYS.joinToString(", ")}")
+            }
+        }
+        return AppTheme(
+            background = hex("background"),
+            surface = hex("surface"),
+            surfaceHigh = hex("surfaceHigh"),
+            onSurface = hex("onSurface"),
+            muted = hex("muted"),
+            accent = hex("accent"),
+            onAccent = hex("onAccent"),
+            corner = json.optInt("corner", 12).coerceIn(0, 40),
+        )
     }
 
     private fun walk(screens: List<AppScreen>, visit: (UiNode) -> Unit) {
@@ -870,6 +945,7 @@ object JsonDocs {
         is UiNode.Box -> tap
         is UiNode.Row -> tap
         is UiNode.Column -> tap
+        is UiNode.Header -> tap
         else -> emptyList()
     }
 
@@ -901,7 +977,7 @@ object JsonDocs {
         val type = json.optString("type")
         // A tap on something that cannot be tapped is a document that looks alive and does
         // nothing when pressed. Say so at the field rather than drawing a dead button.
-        if (json.has("tap") && type !in setOf("box", "row", "column")) {
+        if (json.has("tap") && type !in setOf("box", "row", "column", "header")) {
             errors += JsonIssue("$path.tap", "$type cannot be tapped; put the tap on a column or a box")
         }
         // A key this node does not have is a key that would silently do nothing, which is the
@@ -994,6 +1070,21 @@ object JsonDocs {
                     weight = weight,
                 )
             }
+            "badge" -> UiNode.Badge(
+                text = json.optString("text"),
+                tone = json.optString("tone", "muted").takeIf { it in TEXT_COLORS } ?: "muted",
+            )
+            "ring" -> UiNode.Ring(
+                bind = json.optString("bind", "battery.level").takeIf { it in Bindings.NUMERIC } ?: "battery.level",
+                size = json.optInt("size", 64).coerceIn(24, 160),
+                color = json.optString("color", "primary").takeIf { it in TEXT_COLORS } ?: "primary",
+            )
+            "header" -> UiNode.Header(
+                title = json.optString("title"),
+                subtitle = json.optString("subtitle"),
+                actionGlyph = json.optString("actionGlyph"),
+                tap = parseActions(json.optJSONArray("tap"), "$path.tap", allowState, errors, warnings),
+            )
             "divider" -> UiNode.Divider(
                 json.optString("color", "outline").takeIf { it in TEXT_COLORS } ?: "outline",
             )
@@ -1021,6 +1112,10 @@ object JsonDocs {
                         corner = json.optInt("corner", 0).coerceIn(0, 40),
                         tap = tap,
                         weight = weight,
+                        border = json.optBoolean("border", false),
+                        borderColor = json.optString("borderColor", "outline")
+                            .takeIf { it in TEXT_COLORS || it == "outline" } ?: "outline",
+                        shadow = json.optInt("shadow", 0).coerceIn(0, 24),
                     )
                     "row" -> UiNode.Row(
                         children = children,
@@ -1053,7 +1148,7 @@ object JsonDocs {
             else -> {
                 errors += JsonIssue(
                     "$path.type",
-                    "type must be one of text, icon, progress, divider, spacer, box, row, column, grid",
+                    "type must be one of text, icon, progress, ring, badge, header, divider, spacer, box, row, column, grid",
                 )
                 UiNode.Spacer()
             }
@@ -1300,9 +1395,15 @@ object JsonDocs {
         "text" to setOf("type", "text", "size", "bold", "mono", "color", "align", "maxLines", "weight"),
         "icon" to setOf("type", "app", "size", "weight"),
         "progress" to setOf("type", "bind", "max", "height", "color", "weight"),
+        "badge" to setOf("type", "text", "tone"),
+        "ring" to setOf("type", "bind", "size", "color"),
+        "header" to setOf("type", "title", "subtitle", "actionGlyph", "tap"),
         "divider" to setOf("type", "color"),
         "spacer" to setOf("type", "size"),
-        "box" to setOf("type", "children", "padding", "background", "corner", "tap", "weight"),
+        "box" to setOf(
+            "type", "children", "padding", "background", "corner", "tap", "weight",
+            "border", "borderColor", "shadow",
+        ),
         "row" to setOf("type", "children", "gap", "align", "tap", "weight", "padding", "background", "corner"),
         "column" to setOf("type", "children", "gap", "align", "tap", "weight", "padding", "background", "corner"),
         "grid" to setOf("type", "children", "columns", "gap", "weight"),

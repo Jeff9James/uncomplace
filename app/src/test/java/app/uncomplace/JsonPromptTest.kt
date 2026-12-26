@@ -117,4 +117,16 @@ class JsonPromptTest {
             assertTrue("$token is missing from the app prompt", prompt.contains(token))
         }
     }
+
+    /** An app that cannot be told to set its own colours cannot be made to look like anything. */
+    @Test
+    fun theAppPromptNamesTheAppThemeAndTheCardBackgrounds() {
+        val prompt = PromptBook.prompt(JsonKind.APP, "")
+        listOf(
+            "\"theme\"", "background", "surface", "surfaceHigh", "onSurface", "muted",
+            "accent", "onAccent", "corner", "\"card\"", "border", "shadow",
+        ).forEach { key ->
+            assertTrue("$key is missing from the app prompt", prompt.contains(key))
+        }
+    }
 }

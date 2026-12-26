@@ -474,7 +474,15 @@ fun JsonAppScreen(
             )
         },
     ) {
-    Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(bars)) {
+    // An app that sets its own palette draws in it. Everything the renderer draws reads its
+    // colours from MaterialTheme, so one wrapper is the whole app-level colour system.
+    MaterialTheme(colorScheme = appColorScheme(model.theme)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(bars),
+    ) {
         // What is live, at the top of the page, with the control that ends it. A verb that holds
         // the phone open is never invisible while it does.
         LiveOps.active?.let { live ->
@@ -521,6 +529,32 @@ fun JsonAppScreen(
         }
     }
     }
+    }
+}
+
+/**
+ * The app's own colours, laid over the launcher's palette.
+ *
+ * Only the roles a document can name are replaced. Anything it leaves out keeps the launcher's
+ * colour, so an app that sets nothing looks exactly as it did before this existed.
+ */
+@Composable
+private fun appColorScheme(theme: AppTheme): androidx.compose.material3.ColorScheme {
+    val base = MaterialTheme.colorScheme
+    fun hex(value: String?, fallback: androidx.compose.ui.graphics.Color): androidx.compose.ui.graphics.Color =
+        value?.let {
+            runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) }.getOrNull()
+        } ?: fallback
+    return base.copy(
+        background = hex(theme.background, base.background),
+        surface = hex(theme.surface, base.surface),
+        surfaceVariant = hex(theme.surfaceHigh, base.surfaceVariant),
+        onSurface = hex(theme.onSurface, base.onSurface),
+        onSurfaceVariant = hex(theme.muted, base.onSurfaceVariant),
+        primary = hex(theme.accent, base.primary),
+        onPrimary = hex(theme.onAccent, base.onPrimary),
+        primaryContainer = hex(theme.surfaceHigh, base.primaryContainer),
+    )
 }
 
 private const val TILES_PER_ROW = 2
