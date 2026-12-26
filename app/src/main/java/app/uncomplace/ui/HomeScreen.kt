@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.graphicsLayer
@@ -500,7 +501,13 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithContent {
-                    contentLayer.record { this@drawWithContent.drawContent() }
+                    contentLayer.record(
+                        density = this,
+                        layoutDirection = this.layoutDirection,
+                        size = this.size,
+                    ) {
+                        this@drawWithContent.drawContent()
+                    }
                     drawLayer(contentLayer)
                 },
             containerColor = Color.Transparent,
