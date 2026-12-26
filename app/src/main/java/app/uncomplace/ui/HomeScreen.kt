@@ -386,6 +386,14 @@ fun HomeScreen(
             tries++
         }
         val soft = WallpaperBackdrop.get(context, screenWidthPx.toInt(), true)
+        // One line, because a glass surface with no backdrop draws a rim and nothing else, and
+        // from a frame that is indistinguishable from a material whose tint happens to be zero.
+        // The log says which it is; the frame cannot.
+        android.util.Log.i(
+            "uncomplace",
+            "glass backdrop sharp=" + (sharp != null) + " tries=" + tries +
+                " w=" + screenWidthPx.toInt(),
+        )
         value = if (sharp == null) {
             null
         } else {
