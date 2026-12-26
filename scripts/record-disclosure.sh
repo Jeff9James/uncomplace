@@ -145,14 +145,56 @@ fi
 if tap_any "uncomplace"; then
   sleep 4
   adb exec-out screencap -p > shots/take1-prompt.png || true
-  # The system's own confirmation. It is the prompt the video has to show.
-  tap_any "Allow" "ALLOW" "OK" "Permit" || echo "no confirmation button on the system prompt"
+  # The system's own confirmation. It is the prompt the video has to show, and which words it
+  # uses is the platform's business, not a guess of mine: the tree is written to the log first so
+  # a run that misses says what was actually there.
+  dump
+  tr '<' '\n' < shots/rec.xml 2>/dev/null | sed -n 's/.*text="\([^"]*\)".*/says: \1/p' | head -n 40
+  tap_any "Allow" "ALLOW" "OK" "Permit" "Turn on" "Start" "Enable" "Agree" "Allow full control" \
+    || echo "no confirmation button on the system prompt"
   sleep 4
   adb exec-out screencap -p > shots/take1-prompt-answered.png || true
 fi
 adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 6
 adb exec-out screencap -p > shots/take1-home.png || true
+
+echo "--- switching the edge handle on from Settings > Flow"
+# The handle over other apps is a Flow setting and it is off on a fresh install, which is why the
+# first take found no handle in the tree. It is switched on here the way a person would: the
+# settings mark, the Flow row, the page's own master switch, which is the first checkable node.
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 4
+if tap_text "uncomplace settings"; then
+  sleep 4
+  N=0
+  while [ "$N" -lt 6 ]; do
+    dump
+    if grep -q 'text="Flow"' shots/rec.xml 2>/dev/null; then break; fi
+    adb shell input swipe 540 "$STEP_TO" 540 "$STEP_FROM" 500 || true
+    sleep 2
+    N=$(( N + 1 ))
+  done
+  if tap_any "Flow"; then
+    sleep 4
+    dump
+    cp shots/rec.xml shots/tree-flow-before.png 2>/dev/null || true
+    SW="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'checkable="true"' | head -n 1 \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
+    if [ -n "$SW" ]; then
+      set -- $SW
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+      sleep 4
+      adb exec-out screencap -p > shots/flow-switched-on.png || true
+      echo "switched Flow on at [$1,$2][$3,$4]"
+    else
+      echo "no switch on the Flow page"
+      echo "no-flow-switch" > no-flow-switch.txt
+    fi
+  fi
+fi
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 4
 
 echo "--- the ring pressing Back and Home, over another app"
 # The declaration asks for a core feature using the service, and the ring is the one that reads on
@@ -230,6 +272,16 @@ sleep 3
 adb install "$APK" | tee install2.txt
 grep -q "Success" install2.txt
 adb shell appops set app.uncomplace ACCESS_RESTRICTED_SETTINGS allow > /dev/null 2>&1 || true
+# Uninstalling took the default home role with it, so the refusal landed on the stock launcher and
+# the frame after NOT NOW was Android's own home screen. The role is given back before the app is
+# started, or the take shows the wrong launcher working.
+adb shell cmd package set-home-activity app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+HOME_ACTIVITY="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | tail -n 1 || true)"
+echo "default home after the second install: $HOME_ACTIVITY"
+case "$HOME_ACTIVITY" in
+  app.uncomplace/*) ;;
+  *) echo "the default home is not uncomplace after the second install"; echo "no-home-role" > no-home-role.txt ;;
+esac
 sleep 2
 
 echo "--- take two: a fresh install, the ask, and NOT NOW"

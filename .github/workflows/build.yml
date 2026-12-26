@@ -230,9 +230,21 @@ jobs:
           # thing. Each marker is a step that did not happen.
           FAILED=0
           for M in no-disclosure no-consent-button no-accessibility-list no-disclosure-second \
-                   no-decline-button no-home-after-decline ask-not-reachable; do
+                   no-decline-button no-home-after-decline ask-not-reachable no-handle no-ring \
+                   no-flow-switch no-home-role; do
             if [ -f "$M" ]; then
               echo "::error::The take did not show: $M"
+              FAILED=1
+            fi
+          done
+          # A marker only says the script knew a step failed. These say the step happened at all:
+          # the first take went green with no handle and no Flow page in it, because nothing here
+          # asked for the frames those steps are supposed to leave.
+          for F in shots/take1-disclosure.png shots/take1-prompt.png shots/ring-open.png \
+                   shots/ring-back.png shots/take2-disclosure.png shots/take2-after-decline.png \
+                   shots/take2-ask-reachable.png; do
+            if [ ! -s "$F" ]; then
+              echo "::error::The take left no frame for: $F"
               FAILED=1
             fi
           done

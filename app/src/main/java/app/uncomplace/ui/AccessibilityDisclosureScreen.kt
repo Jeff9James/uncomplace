@@ -2,6 +2,7 @@ package app.uncomplace.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,9 +72,14 @@ fun AccessibilityDisclosureScreen(
     val themeset = LocalThemeset.current
     val surface = MaterialTheme.colorScheme.background
     val ink = MaterialTheme.colorScheme.onSurface
+    // The two answers are the point of this page, and the system's own navigation bar draws over
+    // the bottom of the window: on a phone with gesture navigation the refusal sat half under the
+    // gesture pill and the status line under it too. The band the system owns is given up here, so
+    // both answers are above it whatever the phone does at the bottom of its screen.
+    val bars = systemBarsInsets().asPaddingValues()
     Box(modifier = modifier.fillMaxSize().background(surface)) {
         TextureLayer(texture = themeset.texture, color = ink)
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().padding(bottom = bars.calculateBottomPadding())) {
             Column(
                 modifier = Modifier
                     .weight(1f)
