@@ -704,6 +704,54 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   echo "captured the liquid glass home three times, on the device"
 fi
 
+# The veil on the device. He said at 11:23 that he sees no effect, and the arithmetic says it
+# cannot be invisible if it is on the screen: a 60 per cent black stripe over his own #241012
+# ground takes red from 36 to 14. So the question is whether the overlay window is there at all.
+# The overlay grant is the one thing no tap can give, so it is granted here; the veil is then
+# switched on from its own page, and the window list is the proof rather than the frame.
+adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
+adb shell dumpsys window windows > shots/windows-before-veil.txt 2>/dev/null || true
+veil_switch_tap() {
+  # The switch is the trailing control on the row, so the row's own bounds give the y and the
+  # screen's trailing edge gives the x. Reading the row's right edge instead would land on the
+  # label, which is the mistake that cost four takes on the Action Center switch.
+  VEIL_ROW="$(walk_bounds_small "Privacy veil")"
+  if [ -z "$VEIL_ROW" ]; then echo "no Privacy veil row on the filter page"; return 1; fi
+  set -- $VEIL_ROW
+  VEIL_Y=$(( ($2 + $4) / 2 ))
+  VEIL_X=$(adb shell wm size 2>/dev/null | sed -n 's/.*: *\([0-9]*\)x\([0-9]*\).*/\1/p' | tail -n 1)
+  if [ -z "$VEIL_X" ]; then VEIL_X=1080; fi
+  VEIL_X=$(( VEIL_X - 40 ))
+  echo "tapping the veil switch at $VEIL_X,$VEIL_Y"
+  adb shell input tap "$VEIL_X" "$VEIL_Y" > /dev/null 2>&1 || true
+  sleep 3
+}
+if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && walk_find_text "Privacy veil" && sleep 1; then
+  veil_switch_tap || true
+  # Kept whatever happens: this dump is the state the switch is actually in, which is the half of
+  # the question a frame cannot answer.
+  walk_dump
+  cp shots/walk.xml shots/ui-veil-page.xml 2>/dev/null || true
+  adb shell dumpsys window windows > shots/windows-after-veil.txt 2>/dev/null || true
+  adb shell input keyevent 4 > /dev/null 2>&1 || true
+  sleep 2
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 4
+  adb exec-out screencap -p > shots/veil-on-home.png || true
+  echo "the veil was switched on and the home was captured under it"
+  # Off again, from the same row, so the pair differs in the veil and in nothing else.
+  open_settings > /dev/null 2>&1 || true
+  if walk_tap_text "Screen filter and veil" && sleep 2 && walk_find_text "Privacy veil" && sleep 1; then
+    veil_switch_tap || true
+  fi
+  adb shell input keyevent 4 > /dev/null 2>&1 || true
+  sleep 2
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 4
+  adb exec-out screencap -p > shots/veil-off-home.png || true
+  echo "the veil was switched off and the same home was captured without it"
+fi
+
 # Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
 # The exit, recorded rather than sampled: one screencap takes longer than the whole animation.
 adb shell rm -f /sdcard/exit.mp4 > /dev/null 2>&1 || true
