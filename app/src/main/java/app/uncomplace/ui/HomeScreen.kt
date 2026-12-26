@@ -445,6 +445,9 @@ fun HomeScreen(
                         // Nothing is drawn until the foot of the screen has said how tall it is:
                         // a row drawn before then lands in the bands' space and moves afterwards,
                         // which reads as a half-drawn row.
+                        // The viewport ends above the bands, and it is clipped there: a row may
+                        // not be drawn into the space the footer owns even by a pixel.
+                        .clipToBounds()
                         .graphicsLayer {
                             alpha = contentAlpha.value * if (bandsMeasured) 1f else 0f
                         }
@@ -612,23 +615,20 @@ fun HomeScreen(
                             }
                         }
                         // The meter table: three readings with their meters and percentages.
-                        item(key = "panel-meters", span = { GridItemSpan(maxLineSpan) }) {
-                            PanelBlock {
-                                Column {
-                                    PanelLabel("SEGMENT")
-                                    PanelMeters(
-                                        rows = listOfNotNull(
-                                            readings.batteryPercent?.let {
-                                                Triple("BATT", it / 100f, "$it%")
-                                            },
-                                            readings.memoryFraction?.let {
-                                                Triple("MEM", it, percent(it).orEmpty())
-                                            },
-                                            readings.storageFraction?.let {
-                                                Triple("STORE", it, percent(it).orEmpty())
-                                            },
-                                        ),
-                                    )
+                        // A block with a label and nothing under it is the same lie as a button
+                        // that does nothing, so a block with no readings is not drawn at all.
+                        val meters = listOfNotNull(
+                            readings.batteryPercent?.let { Triple("BATT", it / 100f, "$it%") },
+                            readings.memoryFraction?.let { Triple("MEM", it, percent(it).orEmpty()) },
+                            readings.storageFraction?.let { Triple("STORE", it, percent(it).orEmpty()) },
+                        )
+                        if (meters.isNotEmpty()) {
+                            item(key = "panel-meters", span = { GridItemSpan(maxLineSpan) }) {
+                                PanelBlock {
+                                    Column {
+                                        PanelLabel("SEGMENT")
+                                        PanelMeters(rows = meters)
+                                    }
                                 }
                             }
                         }
@@ -769,12 +769,13 @@ fun HomeScreen(
             ) {
                 // Band 6: the readout table, label left, value right.
                 PanelTable(
+                    // Three facts, once each. APPS and NETWORK belong to the status line under
+                    // this table, and printing them in both made the foot of the home read as one
+                    // table with its rows out of step.
                     rows = listOfNotNull(
                         readings.batteryPercent?.let { "BATTERY" to "$it%" },
                         readings.memoryFraction?.let { "MEMORY" to percent(it).orEmpty() },
                         readings.storageFraction?.let { "STORAGE" to percent(it).orEmpty() },
-                        readings.network?.takeIf { it.isNotBlank() }?.let { "NETWORK" to it },
-                        "APPS" to readings.appCount.toString(),
                     ),
                 )
                 // Band 7: the footer, four tiny readouts, dot separated.
