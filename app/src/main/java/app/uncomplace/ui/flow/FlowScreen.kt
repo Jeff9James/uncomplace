@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -143,10 +144,12 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                             // The switch had no accessible name: a screen reader announced a
                             // switch with no idea what it switches, and nothing outside the app
                             // could find it either. It is named for what it does.
-                            modifier = Modifier.semantics {
-                                contentDescription = "Action Center switch"
-                                role = androidx.compose.ui.semantics.Role.Switch
-                            },
+                            modifier = Modifier
+                                .testTag("action_center_switch")
+                                .semantics {
+                                    contentDescription = "Action Center switch"
+                                    role = androidx.compose.ui.semantics.Role.Switch
+                                },
                             checked = store.enabled,
                             onCheckedChange = { on ->
                                 // Turning Flow on is the moment the service is first needed, so

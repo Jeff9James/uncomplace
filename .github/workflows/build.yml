@@ -185,10 +185,14 @@ jobs:
             echo "::error::This runner has no KVM, so no emulator can boot and no recording can be made."
           fi
 
-      - name: The release APK, exactly as the release page will serve it
+      # The debug build, and only for the recording: a debug build exposes the app's test tags as
+      # resource ids, which is how the take finds the Action Center switch, and the shipped build
+      # does not. Same code, same disclosure screen, same accessibility service; the difference is
+      # the build type and it is stated wherever the recording is described.
+      - name: The debug APK, built from the same commit
         uses: actions/download-artifact@v7
         with:
-          name: uncomplace-release-apk
+          name: uncomplace-apk
           path: apk
 
       - name: Record the disclosure flow

@@ -26,7 +26,7 @@ dump() {
 # The largest node carrying that text: a screen often holds the same words twice, and the small one
 # is a label inside a preview that no tap can hit.
 bounds_of() {
-  tr '<' '\n' < shots/rec.xml 2>/dev/null | grep -E "(text|content-desc)=\"$1\"" \
+  tr '<' '\n' < shots/rec.xml 2>/dev/null | grep -E "(text|content-desc|resource-id)=\"$1\"" \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
     | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
 }
@@ -213,7 +213,7 @@ if tap_text "uncomplace settings"; then
     SW=""
     TRY=0
     while [ "$TRY" -lt 4 ]; do
-      SW="$(bounds_of "Action Center switch")"
+      SW="$(bounds_of "action_center_switch")"
       if [ -n "$SW" ]; then break; fi
       TRY=$(( TRY + 1 ))
       sleep 3
@@ -257,7 +257,7 @@ if tap_text "uncomplace settings"; then
         echo "tapped the Action Center switch at $SWX,$SWY"
       fi
     else
-      echo "no node on the page is named Action Center switch"
+      echo "no node on the page carries the action_center_switch tag"
       echo "no-flow-switch" > no-flow-switch.txt
     fi
   fi

@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -184,7 +186,21 @@ class MainActivity : ComponentActivity() {
                 }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 androidx.compose.foundation.layout.Box(
-                    modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                    modifier = androidx.compose.ui.Modifier
+                        .fillMaxSize()
+                        // A debug build exposes the app's test tags as resource ids, which is what
+                        // lets the accessibility-declaration recording find a control by name. It
+                        // is behind BuildConfig.DEBUG on purpose: a shipped build does not change
+                        // what it presents to accessibility tooling for the sake of a recording.
+                        .then(
+                            if (BuildConfig.DEBUG) {
+                                androidx.compose.ui.Modifier.semantics {
+                                    testTagsAsResourceId = true
+                                }
+                            } else {
+                                androidx.compose.ui.Modifier
+                            },
+                        ),
                 ) {
                     HomeScreen(
                         state = state,
