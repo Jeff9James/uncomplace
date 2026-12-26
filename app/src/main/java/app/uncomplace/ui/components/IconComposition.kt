@@ -62,7 +62,13 @@ object IconComposition {
         // centre colour is the only thing that turns it into a square.
         val flatten = if (icon.plate == IconStyle.PLATE_ARTWORK) centreColour(artwork) else null
         return runCatching {
-            compose(artwork, sizePx, adaptive, flatten ?: if (adaptive) null else plateColor)
+            compose(
+                artwork = artwork,
+                sizePx = sizePx,
+                adaptive = adaptive,
+                plateColor = flatten ?: if (adaptive) null else plateColor,
+                cornerRadiusDp = icon.cornerRadiusDp,
+            )
         }.getOrElse { artwork }
     }
 
@@ -77,15 +83,23 @@ object IconComposition {
         sizePx: Int,
         adaptive: Boolean,
         plateColor: Color?,
+        cornerRadiusDp: Float,
     ): ImageBitmap {
         val out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        val radius = IconGeometry.radiusPx(sizePx)
-        val mask = Path().apply {
-            addRoundRect(RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()), radius, radius, Path.Direction.CW)
+        val radius = IconGeometry.radiusPx(sizePx, cornerRadiusDp)
+        if (radius > 0f) {
+            val mask = Path().apply {
+                addRoundRect(
+                    RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()),
+                    radius,
+                    radius,
+                    Path.Direction.CW,
+                )
+            }
+            canvas.save()
+            canvas.clipPath(mask)
         }
-        canvas.save()
-        canvas.clipPath(mask)
 
         plateColor?.let { canvas.drawColor(it.toArgb()) }
 
@@ -98,7 +112,7 @@ object IconComposition {
             RectF(offset, offset, offset + drawn, offset + drawn),
             Paint(Paint.FILTER_BITMAP_FLAG),
         )
-        canvas.restore()
+        if (radius > 0f) canvas.restore()
         return out.asImageBitmap()
     }
 }

@@ -1,6 +1,7 @@
 package app.uncomplace.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -48,6 +49,19 @@ object IconGeometry {
     const val LEGACY_SCALE = 1f
 
     fun radiusPx(sidePx: Int): Float = sidePx * CORNER_FRACTION
+
+    /**
+     * The radius a set actually draws with. The platform's 22.5% is right for a modern icon and
+     * wrong for a set whose icons are bitmaps: a square tile whose artwork is a rounded square
+     * cannot be made square by filling behind it, because the clip that rounds the artwork rounds
+     * the fill as well. A set that asks for no corner radius gets no corner at all.
+     */
+    fun radiusPx(sidePx: Int, cornerRadiusDp: Float): Float =
+        if (cornerRadiusDp <= 0f) 0f else sidePx * CORNER_FRACTION
+
+    /** The same, as a Compose shape for clipping the tile. */
+    fun shape(sideDp: Float, cornerRadiusDp: Float): Shape =
+        if (cornerRadiusDp <= 0f) RectangleShape else RoundedCornerShape((sideDp * CORNER_FRACTION).dp)
 
     /** The mask as a Compose shape, for clipping the tile that draws the composed icon. */
     fun shape(sideDp: Float): Shape = RoundedCornerShape((sideDp * CORNER_FRACTION).dp)

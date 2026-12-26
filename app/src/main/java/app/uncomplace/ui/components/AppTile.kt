@@ -419,7 +419,14 @@ fun AppTile(
 private fun MonogramIcon(label: String, side: Dp, selected: Boolean) {
     val ink = MaterialTheme.colorScheme.onSurface
     Box(
-        modifier = Modifier.size(side).clip(IconGeometry.shape(side.value)),
+        modifier = Modifier
+            .size(side)
+            .clip(
+                IconGeometry.shape(
+                    side.value,
+                    LocalThemeset.current.icon.cornerRadiusDp,
+                ),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         app.uncomplace.ui.panel.DitherField(
@@ -519,7 +526,9 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
             contentScale = ContentScale.FillBounds,
             modifier = Modifier
                 .size(side)
-                .clip(IconGeometry.shape(side.value)),
+                // The set's own corner: a set with no corner radius draws a square, and the
+                // composed bitmap is already square, so nothing may round it again here.
+                .clip(IconGeometry.shape(side.value, iconStyle.cornerRadiusDp)),
         )
         if (selected) {
             Icon(
