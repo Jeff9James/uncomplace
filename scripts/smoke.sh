@@ -726,7 +726,7 @@ veil_switch_tap() {
     # the job was actually looking at, which is what the last attempt was missing.
     if [ $VEIL_STEP -eq 0 ]; then cp shots/walk.xml shots/ui-filter-page.xml 2>/dev/null || true; fi
     VEIL_HEADER_Y=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
-      | grep -i 'text="privacy veil"' \
+      | grep -iE 'text="(privacy )?veil"' \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
       | sort -n | head -n 1)
     if [ -n "$VEIL_HEADER_Y" ]; then break; fi
@@ -745,7 +745,7 @@ veil_switch_tap() {
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
   sleep 3
 }
-if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && sleep 2; then
+if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && walk_tap_text "Veil" && sleep 2; then
   veil_switch_tap || true
   # Kept whatever happens: this dump is the state the switch is actually in, which is the half of
   # the question a frame cannot answer.
@@ -760,7 +760,7 @@ if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && sleep 2
   echo "the veil was switched on and the home was captured under it"
   # Off again, from the same row, so the pair differs in the veil and in nothing else.
   open_settings > /dev/null 2>&1 || true
-  if walk_tap_text "Screen filter and veil" && sleep 2 && sleep 2; then
+  if walk_tap_text "Screen filter and veil" && sleep 2 && walk_tap_text "Veil" && sleep 2; then
     veil_switch_tap || true
   fi
   adb shell input keyevent 4 > /dev/null 2>&1 || true
