@@ -1018,9 +1018,9 @@ fun HomeScreen(
             // read as a page with a window on it rather than a desktop with a window open.
             XpFolderWindow(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 10.dp, top = 210.dp)
-                    .fillMaxWidth(0.58f),
+                    .align(Alignment.TopEnd)
+                    .padding(end = 10.dp, top = 230.dp)
+                    .fillMaxWidth(0.52f),
             )
         }
     }
