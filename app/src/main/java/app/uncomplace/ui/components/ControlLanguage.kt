@@ -587,10 +587,10 @@ fun ControlDialog(
 fun ControlErrorMark(modifier: Modifier = Modifier, visible: Boolean = true) {
     if (!visible) return
     val ink = MaterialTheme.colorScheme.onSurface
-    // Two rows of cells, so the bar reads as an ordered screen rather than a thicker rule: at one
-    // row every cell is inked and the dither is a solid line.
+    // Two rows of cells at a level that inks two of the four in a 2x2 screen, so the bar reads as
+    // a diagonal dither. A higher level inks every cell and the mark becomes a thicker rule.
     app.uncomplace.ui.panel.DitherField(
-        level = 0.6f,
+        level = 0.2f,
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
