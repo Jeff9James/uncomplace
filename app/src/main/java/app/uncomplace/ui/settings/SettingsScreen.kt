@@ -106,6 +106,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showThemes by remember { mutableStateOf(false) }
     var showFilter by remember { mutableStateOf(false) }
+    var showJson by remember { mutableStateOf(false) }
     var showIsland by remember { mutableStateOf(false) }
     var showFlow by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
@@ -119,6 +120,11 @@ fun SettingsScreen(
 
     if (showFilter) {
         PlainSettings { FilterScreen(onBack = { showFilter = false }) }
+        return
+    }
+
+    if (showJson) {
+        PlainSettings { JsonScreen(onBack = { showJson = false }) }
         return
     }
 
@@ -236,6 +242,7 @@ fun SettingsScreen(
                     when (opened) {
                         SettingsPage.DYNAMIC_ISLAND -> showIsland = true
                         SettingsPage.FILTER -> showFilter = true
+                        SettingsPage.JSON -> showJson = true
                         else -> page = opened
                     }
                 }
@@ -628,6 +635,7 @@ enum class SettingsPage(
 ) {
     APPEARANCE(R.string.section_appearance, R.string.page_appearance_desc),
     FILTER(R.string.page_filter, R.string.page_filter_desc),
+    JSON(R.string.page_json, R.string.page_json_desc),
     WIDGETS(R.string.section_widgets, R.string.page_widgets_desc),
     ONE_HAND(R.string.pie_title, R.string.page_one_hand_desc),
     LOCK_SCREEN(R.string.section_lock_screen, R.string.page_lock_desc),

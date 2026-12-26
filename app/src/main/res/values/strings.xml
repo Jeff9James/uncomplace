@@ -370,6 +370,12 @@
     <string name="json_no_longer_reads">This document no longer reads.</string>
     <string name="json_close">Close</string>
     <string name="json_ok">OK</string>
+    <string name="json_add">Add it</string>
+    <string name="json_added">Added %1$s. It is in the list below.</string>
+    <string name="json_installed">Pasted in</string>
+    <string name="json_remove">Remove</string>
+    <string name="page_json">JSON</string>
+    <string name="page_json_desc">Paste a document in, check it, and it lands as an app.</string>
     <string name="json_access">Access</string>
     <string name="json_delete">Delete</string>
     <string name="json_paste_title">Paste a document</string>
