@@ -535,6 +535,7 @@ fun ControlDialogFrame(
                                 label = dismiss.label,
                                 primary = false,
                                 onClick = dismiss.onClick,
+                                fullWidth = false,
                             )
                             Spacer(Modifier.width(10.dp))
                         }
@@ -542,6 +543,7 @@ fun ControlDialogFrame(
                             label = confirm.label,
                             primary = true,
                             onClick = confirm.onClick,
+                            fullWidth = false,
                         )
                     }
                 }
@@ -581,6 +583,9 @@ fun ControlButton(
     primary: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // A button alone in its row spans the row; two buttons in one row each take the width their
+    // label needs, because a full-width first button leaves the second one no room to be drawn.
+    fullWidth: Boolean = true,
 ) {
     val control = if (primary) Control.PRIMARY_BUTTON else Control.SECONDARY_BUTTON
     val rule = controlRule(control)
@@ -599,7 +604,7 @@ fun ControlButton(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
                 .then(if (tint != Color.Transparent) Modifier.drawBehind { drawRect(tint) } else Modifier),
             contentAlignment = Alignment.Center,
         ) {

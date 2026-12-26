@@ -1,5 +1,6 @@
 package app.uncomplace
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import app.uncomplace.data.ThemesetStore
 import app.uncomplace.permissions.Access
 import app.uncomplace.ui.LocalSystemBars
 import app.uncomplace.ui.LocalSystemGestures
@@ -24,6 +27,7 @@ import app.uncomplace.ui.components.ControlSnackbar
 import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.ui.settings.PermissionBanner
 import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.ThemeSurface
 import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
@@ -47,6 +51,8 @@ class ControlSurfacesScreenshotTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
     fun theConfirmGate() {
@@ -77,10 +83,17 @@ class ControlSurfacesScreenshotTest {
     }
 
     @Test
-    fun theTransientMessage() {
+    fun theTransientMessage() = toast("default", "control-toast.png")
+
+    /** The same message under a theme whose toast is a block, so a missing ground cannot hide. */
+    @Test
+    fun theTransientMessageInABlockTheme() = toast("instrument", "control-toast-instrument.png")
+
+    private fun toast(themeId: String, file: String) {
+        val themeset = ThemesetStore(context).builtIns.first { it.id == themeId }
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            UncomplaceTheme {
+            ThemeSurface(themeset) {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
                     PhoneFrame {
                         Column(modifier = Modifier.fillMaxSize()) {
@@ -92,13 +105,14 @@ class ControlSurfacesScreenshotTest {
                                 onDismiss = {},
                                 durationMillis = 600_000L,
                             )
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
             }
         }
         composeRule.mainClock.advanceTimeBy(1_000)
-        captureScreenRoboImage("../docs/screenshots/control-toast.png")
+        captureScreenRoboImage("../docs/screenshots/$file")
     }
 
     @Test
