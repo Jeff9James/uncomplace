@@ -180,15 +180,6 @@ if [ ! -s shots/placement.txt ]; then
 fi
 echo "captured the home screen"
 
-# The panel is raised for the whole walk, not only for the glass capture. The theme picker's own
-# preview of a theme is the only place on the device where the material is drawn over a photo
-# wallpaper with the real shader, so it is the frame that can show a rim bending something; at
-# 320x640 that preview is about a hundred pixels wide and shows nothing. Both are best-effort and
-# both are put back at the end of the walk.
-adb shell wm size 1080x1920 > /dev/null 2>&1 || true
-adb shell wm density 420 > /dev/null 2>&1 || true
-sleep 4
-
 # The launcher's settings page is a state inside the home activity, not a separate activity, so a
 # HOME press returns to whatever page was open. The handle lives on the home grid, and a dump of
 # the settings page says nothing about it, so close the page first: BACK out of the sheet, then
@@ -693,6 +684,12 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   adb shell wm size 1080x1920 > /dev/null 2>&1 || true
   adb shell wm density 420 > /dev/null 2>&1 || true
   sleep 4
+  # Raised only here: changing the panel size restarts the display, and doing it in the middle of
+  # the walk killed the emulator step on 26 Dec (exit 2, no logcat, nothing verified). It is safe
+  # at the end of the walk, where nothing after it depends on the smaller screen.
+  adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+  adb shell wm density 420 > /dev/null 2>&1 || true
+  sleep 4
   adb shell input keyevent 3 > /dev/null 2>&1 || true
   sleep 5
   adb exec-out screencap -p > shots/glass-home-1.png || true
@@ -708,6 +705,8 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   adb shell settings put system user_rotation 0 > /dev/null 2>&1 || true
   sleep 4
   adb exec-out screencap -p > shots/glass-home-3.png || true
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
   echo "captured the liquid glass home three times, on the device"
 fi
 
