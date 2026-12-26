@@ -1,7 +1,7 @@
 package app.uncomplace
 
 import app.uncomplace.onehanded.OneHandedGeometry
-import app.uncomplace.onehanded.OneHandedLayout
+import app.uncomplace.onehanded.OneHandedGeometry.OneHandedLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
