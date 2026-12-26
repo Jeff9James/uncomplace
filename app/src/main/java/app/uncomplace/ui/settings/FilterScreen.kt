@@ -127,6 +127,13 @@ fun FilterScreen(onBack: () -> Unit) {
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
             if (page == null) {
+                item(key = "filter-strip") {
+                    app.uncomplace.ui.panel.PanelSectionStrip(
+                        label = "Filter",
+                        strong = true,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                    )
+                }
                 FilterPage.entries.forEach { entry ->
                     item(key = entry.name) {
                         ControlRow(
@@ -589,11 +596,11 @@ internal data class PermissionState(
 
 @Composable
 internal fun FilterSectionHeader(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp),
+    // A section of the filter opens the way every band in the app opens.
+    app.uncomplace.ui.panel.PanelSectionStrip(
+        label = text,
+        strong = true,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
     )
 }
 
