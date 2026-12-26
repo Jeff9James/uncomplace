@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -76,7 +78,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawLayer
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
@@ -180,6 +185,7 @@ import app.uncomplace.ui.theme.Motion
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * The home screen: widgets at the top, the app grid below, one scroll. It is the launcher's only
@@ -341,6 +347,7 @@ fun HomeScreen(
         )
     }
 
+    val gridState = rememberLazyGridState()
     val now by rememberNow()
     val timeText = remember(now) { formatTime(context, now) }
     val dateText = remember(now) { formatDate(now) }
@@ -360,9 +367,6 @@ fun HomeScreen(
     val screenWidthPx = with(LocalDensity.current) {
         LocalConfiguration.current.screenWidthDp.dp.toPx()
     }
-    val screenHeightPx = with(LocalDensity.current) {
-        LocalConfiguration.current.screenHeightDp.dp.toPx()
-    }
     // The photo the launcher draws, read once for the whole screen.
     //
     // The material used to make its own capture of the wallpaper, on its own coroutine, at its own
@@ -377,48 +381,86 @@ fun HomeScreen(
     ) {
         value = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
     }
+    // The material's backdrop is the launcher's own content, captured off its own draw.
+    //
+    // The wallpaper is not available to sample: on this device the system refuses the read
+    // outright (SecurityException, READ_EXTERNAL_STORAGE denied), so every earlier attempt to
+    // feed the shader a wallpaper ended with a null backdrop and a sheet that drew a rim and
+    // nothing else. The content is available, and it is the right thing anyway: glass over
+    // content is the model, and the icons sliding under the dock are what a sheet should bend.
+    val contentLayer = rememberGraphicsLayer()
+    var glassContent by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    LaunchedEffect(contentLayer, glass.draws(), screenWidthPx) {
+        if (!glass.draws()) {
+            glassContent = null
+            return@LaunchedEffect
+        }
+        // Captured when the grid settles, not on every frame of a fling: the readback copies
+        // pixels off the GPU, and a bend does not need the frame it is missing. A scroll that
+        // stops is followed by a capture, so the sheet never keeps a backdrop that is a page old.
+        snapshotFlow {
+            Triple(
+                gridState.firstVisibleItemIndex,
+                gridState.firstVisibleItemScrollOffset,
+                state.apps.size,
+            )
+        }
+            .collectLatest {
+                delay(70)
+                // The first capture can land before the layer has drawn anything at all, and one
+                // empty capture would leave the sheet with no backdrop until the next scroll. It
+                // asks a few times and stops as soon as it has pixels.
+                repeat(4) { attempt ->
+                    val captured = runCatching {
+                        val source = contentLayer.toImageBitmap().asAndroidBitmap()
+                        // Half resolution: a bend is a low-frequency effect, and a quarter of the
+                        // pixels is a quarter of the copy.
+                        android.graphics.Bitmap.createScaledBitmap(
+                            source,
+                            (source.width / 2).coerceAtLeast(1),
+                            (source.height / 2).coerceAtLeast(1),
+                            true,
+                        )
+                    }.onFailure {
+                        android.util.Log.w("uncomplace", "the content capture failed", it)
+                    }.getOrNull()
+                    if (captured != null) {
+                        android.util.Log.i(
+                            "uncomplace",
+                            "glass content capture w=" + captured.width +
+                                " h=" + captured.height + " try=" + attempt,
+                        )
+                        glassContent = captured
+                        return@collectLatest
+                    }
+                    delay(400)
+                }
+            }
+    }
+
     val glassBackdrop by produceState<GlassBackdrop?>(
         initialValue = null,
-        // The bitmap is a key, not a captured value: it arrives after the first composition, and
-        // a backdrop built from the null before it would never be rebuilt.
+        // The capture is a key, not a value read at composition: it arrives after the first
+        // frame, and a backdrop built from the null before it would never be rebuilt.
         glass.draws(),
+        glassContent,
         screenWidthPx,
-        screenHeightPx,
-        wallpaperBitmap,
     ) {
-        if (!glass.draws()) {
+        val content = glassContent
+        if (!glass.draws() || content == null) {
             value = null
             return@produceState
         }
-        // A null here is not "there is no wallpaper", it is "the wallpaper was not readable yet":
-        // this runs as the screen is first composed, and the capture is a decode on another
-        // thread. One attempt that came back empty left every glass surface on that home without
-        // a backdrop for the rest of the session, which is how the dock ended up as a grey slab.
-        // So it asks again, a few times, and stops as soon as it has one.
-        val sharp = wallpaperBitmap
-        val soft = WallpaperBackdrop.get(context, screenWidthPx.toInt(), true)
-        // One line, because a glass surface with no backdrop draws a rim and nothing else, and
-        // from a frame that is indistinguishable from a material whose tint happens to be zero.
-        // The log says which it is; the frame cannot.
-        android.util.Log.i(
-            "uncomplace",
-            "glass backdrop sharp=" + (sharp != null) + " w=" + screenWidthPx.toInt(),
+        value = GlassBackdrop(
+            bitmap = content,
+            blurred = null,
+            // The capture is the whole screen at half size, so its scale is the ratio and it
+            // needs no centring: screen pixel (x, y) is capture pixel (x, y) / scale.
+            scale = screenWidthPx / content.width.coerceAtLeast(1),
+            offsetX = 0f,
+            offsetY = 0f,
         )
-        value = if (sharp == null) {
-            null
-        } else {
-            val scale = maxOf(
-                screenWidthPx / sharp.width.coerceAtLeast(1),
-                screenHeightPx / sharp.height.coerceAtLeast(1),
-            )
-            GlassBackdrop(
-                bitmap = sharp,
-                blurred = soft,
-                scale = scale,
-                offsetX = (screenWidthPx - sharp.width * scale) / 2f,
-                offsetY = (screenHeightPx - sharp.height * scale) / 2f,
-            )
-        }
     }
 
     CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
@@ -450,6 +492,17 @@ fun HomeScreen(
         // item of the same list the apps are in, a header and a card cannot occupy the same
         // pixels in any theme, and a theme can put its clock at the foot of the screen instead.
         Scaffold(
+            // The grid is recorded into a layer as it draws, and the same layer is drawn to the
+            // screen. The material reads that recording, so what a sheet bends is the launcher's
+            // own content behind it: the icons sliding under it, the blocks, the header. That is
+            // the only backdrop a launcher can actually obtain, because the system refuses to hand
+            // over the wallpaper bitmap at all (READ_EXTERNAL_STORAGE denied, logged on the device).
+            modifier = Modifier
+                .fillMaxSize()
+                .drawWithContent {
+                    contentLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(contentLayer)
+                },
             containerColor = Color.Transparent,
             // Every inset is applied by hand below, so nothing has to guess who owns the band
             // under the status bar.
@@ -461,6 +514,9 @@ fun HomeScreen(
                 if (!showSettings) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(columns),
+                    // Hoisted so the glass material can tell when the grid moved: what it bends is
+                    // this content, so a scroll is a new backdrop.
+                    state = gridState,
                     modifier = Modifier
                         .fillMaxSize()
                         // The footer band is gone, so the grid runs to the bottom of the screen and

@@ -572,6 +572,11 @@ private object GlassShaders {
             float fringe = split * rim;
             half4 cr = backdrop.eval(p + n * (push + fringe));
             half4 cg = backdrop.eval(p + n * push);
+            // What is behind the sheet, from the capture's own alpha. The capture holds the
+            // launcher's content and nothing else, so a transparent pixel is a place with nothing
+            // to bend. Painting a body there would put a slab of an unchosen colour over the
+            // wallpaper, which is the grey dock again in a different hue; so the body's coverage
+            // follows the capture, and empty space leaves the sheet clear with its rim and haze.
             half4 cb = backdrop.eval(p + n * (push - fringe));
 
             half3 body = mix(half3(cr.r, cg.g, cb.b), half3(tint), half(tintAmount));
@@ -596,7 +601,10 @@ private object GlassShaders {
             body = body * half(1.0 - 0.55 * shine) + half3(shine);
             body = body * half(1.0 - 0.45 * shineBack) + half3(shineBack * 0.55);
 
-            return half4(body * half(coverage), half(coverage));
+            float ground = cg.a;
+            float material = clamp(ground + rim * 0.85 + tintAmount * 0.35, 0.0, 1.0);
+            float alpha = coverage * material;
+            return half4(body * half(alpha), half(alpha));
         }
     """
 }
