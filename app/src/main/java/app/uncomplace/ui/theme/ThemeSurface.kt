@@ -154,6 +154,12 @@ fun schemeFrom(palette: Palette) = UncomplaceDarkColors.copy(
     onBackground = palette.onSurface,
     onSurface = palette.onSurface,
     onSurfaceVariant = palette.onSurface.copy(alpha = 0.72f),
+    // The lines inside a field, a switch and a checkbox come from the same ink as everything
+    // else. Left unset they keep the Material default's blue-grey, which is a second colour in a
+    // theme that is a ground and an ink.
+    outline = palette.onSurface.copy(alpha = 0.45f),
+    outlineVariant = palette.onSurface.copy(alpha = 0.20f),
+    surfaceVariant = palette.surface,
     primary = palette.primary,
     onPrimary = palette.onPrimary,
     secondary = palette.secondary,
