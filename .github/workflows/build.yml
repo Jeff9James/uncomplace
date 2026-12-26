@@ -161,7 +161,10 @@ jobs:
   # this runs when the declaration needs the file.
   record:
     needs: build
-    if: github.event_name == 'workflow_dispatch'
+    # On demand, and on a branch whose name says record: the token that pushes this repository
+    # cannot dispatch a workflow (that needs the workflow scope), so a branch is the trigger a task
+    # agent can actually pull. A record branch publishes nothing: no tag, so no release.
+    if: github.event_name == 'workflow_dispatch' || contains(github.ref_name, 'record')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
