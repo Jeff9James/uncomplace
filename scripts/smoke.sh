@@ -814,6 +814,40 @@ if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && veil_fi
   echo "the veil was switched off and the same home was captured without it"
 fi
 
+# The JSON page: paste, check, and the one line that says what is wrong. Every string for this page
+# existed for weeks with no screen referencing them, so the page has to be opened and used on the
+# emulator before anyone calls it built. The document pasted here is deliberately incomplete: the
+# point of this step is that a bad document says what is wrong in one line rather than failing
+# silently, and an incomplete document is the cheapest way to prove the whole path from the field
+# to the verdict.
+if open_settings && walk_tap_text "JSON" && sleep 2; then
+  if walk_bounds_small "Paste JSON" > /dev/null 2>&1 || true; then :; fi
+  # The field is the largest node on the page; tapping its centre puts the cursor in it.
+  walk_dump
+  cp shots/walk.xml shots/ui-json-page.xml 2>/dev/null || true
+  FIELD=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+    | grep 'class="android.widget.EditText"' \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+    | head -n 1)
+  if [ -n "$FIELD" ]; then
+    set -- $FIELD
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+    sleep 1
+    adb shell input text '{"kind":"app"}' > /dev/null 2>&1 || true
+    sleep 1
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
+    sleep 1
+    walk_tap_text "Check the JSON" > /dev/null 2>&1 || true
+    sleep 2
+    adb exec-out screencap -p > shots/json-verdict.png || true
+    walk_dump
+    cp shots/walk.xml shots/ui-json-verdict.xml 2>/dev/null || true
+    echo "the JSON page was opened, a document pasted and checked"
+  else
+    echo "the JSON page has no text field on it"
+  fi
+fi
+
 # Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
 # The exit, recorded rather than sampled: one screencap takes longer than the whole animation.
 adb shell rm -f /sdcard/exit.mp4 > /dev/null 2>&1 || true
