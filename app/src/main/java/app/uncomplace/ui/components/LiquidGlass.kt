@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
@@ -22,15 +23,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -268,6 +278,17 @@ class GlassBackdrop(
 val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 
 /**
+ * The launcher's own content, recorded as it draws.
+ *
+ * A sheet that samples a bitmap has to obtain one, and every route to that bitmap on this device
+ * either returns null (the wallpaper read is refused) or returns a hardware bitmap whose pixels
+ * cannot be read and whose alpha does not survive (the content capture). A lens that draws the
+ * recorded content inside its own clip and bends it with a render effect needs neither: the
+ * content is already on the GPU, in the right coordinate space, with its own alpha.
+ */
+val LocalGlassContentLayer = staticCompositionLocalOf<GraphicsLayer?> { null }
+
+/**
  * One piece of glass: the shape, its rim, and whatever is put inside it.
  *
  * The shape's position on the screen is a uniform, not a guess, because the backdrop is sampled in
@@ -279,13 +300,66 @@ fun LiquidGlassSurface(
     material: GlassStyle,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = material.cornerRadiusDp.dp,
+    /**
+     * Bend the launcher's own content instead of sampling a bitmap.
+     *
+     * This is the sheet's path: the recorded content is drawn inside the sheet's clip and the
+     * shader is applied to it as a render effect, so what bends is real content, in the sheet's
+     * own coordinates, with no readback and no pixel access. Small tiles keep the bitmap path,
+     * because drawing the whole screen's content inside each of twenty-six tiles is a cost with
+     * nothing to show for it.
+     */
+    lens: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val backdrop = LocalGlassBackdrop.current
+    val contentLayer = LocalGlassContentLayer.current
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(Offset.Zero) }
+    var nodeSize by remember { mutableStateOf(IntSize.Zero) }
     val radiusPx = with(density) { cornerRadius.toPx() }
     val shape = remember(radiusPx) { RoundedCornerShape(cornerRadius) }
+    val lensShape = shape
+    val lensing = lens && contentLayer != null &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && material.draws()
+    if (lensing && contentLayer != null) {
+        Box(
+            modifier = modifier.onGloballyPositioned {
+                origin = it.positionInWindow()
+                nodeSize = it.size
+            },
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                        clip = true
+                        // The scope's own `shape` shadows the composable's, so the corner radius
+                        // is read into a local first: `this.shape = shape` would assign the
+                        // property to itself and clip to a rectangle.
+                        this.shape = lensShape
+                        renderEffect = GlassDraw.lens(
+                            material = material,
+                            widthPx = nodeSize.width.toFloat(),
+                            heightPx = nodeSize.height.toFloat(),
+                            radiusPx = radiusPx,
+                            density = density.density,
+                        )?.asComposeRenderEffect()
+                    },
+            ) {
+                // The content, positioned so the part of the screen behind this sheet lands
+                // inside it: the sheet's own top-left is the window origin of the drawing.
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    translate(left = -origin.x, top = -origin.y) {
+                        drawLayer(contentLayer)
+                    }
+                }
+            }
+            Box(modifier = Modifier.matchParentSize(), content = content)
+        }
+        return
+    }
     Box(
         modifier = modifier
             .onGloballyPositioned { origin = it.positionInWindow() }
@@ -374,6 +448,48 @@ object GlassDraw {
             radiusPx,
             paint,
         )
+    }
+
+    /**
+     * The sheet's lens: the material as a render effect over content that is already drawn.
+     *
+     * A `RuntimeShader` bound with `createRuntimeShaderEffect` receives the node's own content as
+     * the named shader input, in the node's local coordinates. So the shape's origin is (0, 0),
+     * the size is the node's size, and the backdrop the shader bends is the launcher's real
+     * content: an icon passing under the sheet is bent inside it, which is the whole of the
+     * effect and the one thing a bitmap could never give us here.
+     */
+    fun lens(
+        material: GlassStyle,
+        widthPx: Float,
+        heightPx: Float,
+        radiusPx: Float,
+        density: Float,
+    ): android.graphics.RenderEffect? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        if (widthPx <= 0f || heightPx <= 0f) return null
+        val shader = GlassShaders.fresh() ?: return null
+        val light = normalisedLight(material)
+        return runCatching {
+            // The input is bound by the effect itself, not by setInputShader: the shader's
+            // "backdrop" uniform is fed the node's own content when the effect is created.
+            shader.setFloatUniform("size", widthPx, heightPx)
+            shader.setFloatUniform("origin", 0f, 0f)
+            shader.setFloatUniform("radius", radiusPx)
+            shader.setFloatUniform("thickness", material.thicknessDp * density)
+            shader.setFloatUniform("bend", material.bendDp * density)
+            shader.setFloatUniform("split", material.splitDp * density)
+            shader.setFloatUniform("tint", 0.5f, 0.5f, 0.5f)
+            shader.setFloatUniform("tintAmount", 0f)
+            shader.setFloatUniform("specular", material.specular)
+            shader.setFloatUniform("counter", material.counter)
+            shader.setFloatUniform("haze", material.haze)
+            shader.setFloatUniform("shade", material.shade)
+            shader.setFloatUniform("light", light.first, light.second)
+            RenderEffect.createRuntimeShaderEffect(shader, "backdrop")
+        }.onFailure {
+            android.util.Log.w("uncomplace", "the lens could not be built", it)
+        }.getOrNull()
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -533,6 +649,19 @@ private object GlassShaders {
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun compile(): RuntimeShader? = runCatching { RuntimeShader(SOURCE) }.getOrNull()
+
+    /**
+     * A shader of its own, for a caller that binds its input differently.
+     *
+     * A `BitmapShader` is set with `setInputShader`, and a render effect binds its input itself.
+     * One shared instance cannot be both at once, so the lens gets a fresh program.
+     */
+    fun fresh(): RuntimeShader? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        return runCatching { RuntimeShader(SOURCE) }.onFailure {
+            android.util.Log.w("uncomplace", "the lens shader did not compile", it)
+        }.getOrNull()
+    }
 
     /** True when the shader is available on this device: the app's answer to "does it refract". */
     fun available(): Boolean = runtime() != null

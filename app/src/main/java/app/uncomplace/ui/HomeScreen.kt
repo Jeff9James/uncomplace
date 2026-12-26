@@ -146,6 +146,7 @@ import app.uncomplace.ui.panel.PanelReadings
 import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.GlassBackdrop
 import app.uncomplace.ui.components.GlassDock
+import app.uncomplace.ui.components.LocalGlassContentLayer
 import app.uncomplace.ui.components.LiquidGlassSurface
 import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.SettingsRing
@@ -471,7 +472,10 @@ fun HomeScreen(
         )
     }
 
-    CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+    CompositionLocalProvider(
+        LocalGlassBackdrop provides glassBackdrop,
+        LocalGlassContentLayer provides contentLayer,
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.

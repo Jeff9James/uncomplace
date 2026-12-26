@@ -45,6 +45,8 @@ fun GlassDock(
     val innerRadiusDp = (sheetRadiusDp - pad.value).coerceAtLeast(0f)
     LiquidGlassSurface(
         material = glass,
+        // The dock is the sheet that has content under it: it bends the grid, not a bitmap.
+        lens = true,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)

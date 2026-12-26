@@ -712,9 +712,19 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   adb exec-out screencap -p > shots/glass-home-3.png || true
   # The grid scrolls under the dock sheet now, so this frame is the only one where the thing the
   # material bends is content rather than wallpaper: an icon half under the sheet.
-  adb shell input swipe 540 1300 540 820 400 > /dev/null 2>&1 || true
+  #
+  # The AVD has four apps, so on a 1080x1920 panel the grid is shorter than the viewport and no
+  # swipe moves anything: the last attempt produced a frame byte-identical to the one before it,
+  # which reads as a failure of the material and is really a property of the harness. The panel is
+  # made short for this capture only, so the header and the icons overflow and the grid can be
+  # scrolled under the sheet. Nothing after this depends on the size, and it is put back below.
+  adb shell wm size 1080x1200 > /dev/null 2>&1 || true
+  sleep 4
+  adb shell input swipe 540 900 540 420 400 > /dev/null 2>&1 || true
   sleep 3
   adb exec-out screencap -p > shots/glass-home-scrolled.png || true
+  adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+  sleep 3
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
   echo "captured the liquid glass home three times, on the device, and once scrolled"
