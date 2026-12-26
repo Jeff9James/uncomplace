@@ -226,6 +226,11 @@ fun HomeScreen(
     // The pinned readout table and footer are measured, not guessed: the grid's viewport ends
     // exactly where they begin, so no row and no label can be drawn underneath them.
     var bottomBandsPx by remember { mutableStateOf(0) }
+    // The pinned bands at the foot of the home are measured, not guessed, and the grid's viewport
+    // ends above them. On the first frame that measurement is not known yet, and a grid that draws
+    // before it is known puts a row into space the bands own and then corrects it, which is a row
+    // half drawn and then moved. So nothing is drawn until the bands have said how tall they are.
+    var bandsMeasured by remember { mutableStateOf(false) }
     var widgetAppPackage by remember { mutableStateOf<String?>(null) }
     var widgetAppLabel by remember { mutableStateOf("") }
     var widgetAppIcon by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -437,7 +442,12 @@ fun HomeScreen(
                                 navBarBottom
                             },
                         )
-                        .graphicsLayer { alpha = contentAlpha.value }
+                        // Nothing is drawn until the foot of the screen has said how tall it is:
+                        // a row drawn before then lands in the bands' space and moves afterwards,
+                        // which reads as a half-drawn row.
+                        .graphicsLayer {
+                            alpha = contentAlpha.value * if (bandsMeasured) 1f else 0f
+                        }
                         // Empty space: a long press brings hidden widgets back, or offers the
                         // picker when they are already showing.
                         .pointerInput(settings.widgetsOnHome) {
@@ -751,7 +761,10 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .onGloballyPositioned { bottomBandsPx = it.size.height }
+                    .onGloballyPositioned {
+                        bottomBandsPx = it.size.height
+                        if (it.size.height > 0) bandsMeasured = true
+                    }
                     .padding(bottom = navBarBottom + 2.dp),
             ) {
                 // Band 6: the readout table, label left, value right.
