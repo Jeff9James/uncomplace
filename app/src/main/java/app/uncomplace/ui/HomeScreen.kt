@@ -996,10 +996,14 @@ fun HomeScreen(
     // handling of its own, so a tap on the desktop around it still reaches the grid underneath.
     if (themeset.id == "windows-xp" && !showSettings) {
         Box(Modifier.fillMaxSize()) {
+            // Sized and placed so the desktop reads as a desktop: the window covers most of the
+            // middle, and the first row of icons sits above it with the last column showing beside
+            // it. Full width at the top hid the whole grid, which is a window on a blank page.
             XpFolderWindow(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(start = 14.dp, end = 14.dp, top = 96.dp),
+                    .align(Alignment.TopStart)
+                    .padding(start = 12.dp, top = 150.dp)
+                    .fillMaxWidth(0.76f),
             )
         }
     }
