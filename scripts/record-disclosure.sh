@@ -219,11 +219,18 @@ if tap_text "uncomplace settings"; then
       dump
       cp shots/rec.xml shots/tree-flow-after.png 2>/dev/null || true
       echo "tapped the Action Center switch at $SWX,$SWY on row [$1,$2][$3,$4]"
-      # A tap that landed on the row and not on the switch changes nothing, and nothing in the tree
-      # says so. The page's own state text is the check: "On" means the switch moved.
-      tr '<' '\n' < shots/rec.xml 2>/dev/null | sed -n 's/.*text="\(On\|Off\)".*/flow state: \1/p' | head -n 2
-      if grep -q 'text="Off"' shots/rec.xml 2>/dev/null; then
-        echo "the switch is still off; tapping it again"
+      # The state has to be read from the switch in this row and no other: the page carries more
+      # than one On/Off, and reading the first one on the page reported this switch as off when it
+      # had just been turned on, so the next line turned it off again. That is what kept the handle
+      # off the screen in the eighth take.
+      RY1=$2
+      RY2=$4
+      FLOW_STATE="$(tr '<' '\n' < shots/rec.xml 2>/dev/null \
+        | sed -n 's/.*text="\(On\|Off\)".*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \3 \4/p' \
+        | awk -v a="$RY1" -v b="$RY2" '{ m = ($2 + $3) / 2; if (m >= a - 10 && m <= b + 10) { print $1; exit } }')"
+      echo "the Action Center row's switch reads: ${FLOW_STATE:-nothing}"
+      if [ "$FLOW_STATE" = "Off" ]; then
+        echo "the switch did not move; tapping it once more"
         adb shell input tap "$SWX" "$SWY" || true
         sleep 4
         adb exec-out screencap -p > shots/flow-switched-on.png || true
