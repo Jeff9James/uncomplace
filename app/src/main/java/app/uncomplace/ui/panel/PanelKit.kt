@@ -704,10 +704,13 @@ fun PanelSectionStrip(
             val arm = 10.dp.toPx()
             val stroke = 1.dp.toPx()
             val top = 1.dp.toPx()
+            // Each bracket is a corner of the band: an arm along the top and a post that runs down
+            // to the closing rule. A post that stopped short read as a tick floating beside the
+            // label, and the right-hand one read as detached because nothing ran to it.
             drawLine(ink, Offset(0f, top), Offset(arm, top), stroke)
-            drawLine(ink, Offset(0f, top), Offset(0f, top + arm), stroke)
+            drawLine(ink, Offset(0f, top), Offset(0f, size.height), stroke)
             drawLine(ink, Offset(size.width, top), Offset(size.width - arm, top), stroke)
-            drawLine(ink, Offset(size.width, top), Offset(size.width, top + arm), stroke)
+            drawLine(ink, Offset(size.width, top), Offset(size.width, size.height), stroke)
             drawLine(
                 ink.copy(alpha = 0.5f),
                 Offset(0f, size.height),

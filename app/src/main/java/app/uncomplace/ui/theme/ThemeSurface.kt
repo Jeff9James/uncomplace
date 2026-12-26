@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.Palette
 import app.uncomplace.data.Themeset
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import app.uncomplace.ui.components.LocalControls
 import app.uncomplace.ui.components.SquircleShape
 import app.uncomplace.ui.components.iconMaskShape
@@ -92,6 +94,14 @@ fun ThemeSurface(
         motionTokens(themeset.motion, reducedMotion)
     }
 
+    // The caret and the selection are the theme's ink too. Material derives them from the
+    // accent, and a theme with no accent would otherwise get the baseline purple behind a word.
+    val selection = remember(colorScheme.primary) {
+        TextSelectionColors(
+            handleColor = colorScheme.primary,
+            backgroundColor = colorScheme.primary.copy(alpha = 0.3f),
+        )
+    }
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
         LocalMotionTokens provides tokens,
@@ -111,8 +121,11 @@ fun ThemeSurface(
             },
             shapes = shapesFor(themeset.surfaces.cornerRadiusDp),
             typography = AlloType.typography(definition, themeset.type),
-            content = content,
-        )
+        ) {
+            // Inside the Material theme, because that is where Material installs its own selection
+            // colours: provided outside, they would be replaced a moment later.
+            CompositionLocalProvider(LocalTextSelectionColors provides selection) { content() }
+        }
     }
 }
 
@@ -160,6 +173,20 @@ fun schemeFrom(palette: Palette) = UncomplaceDarkColors.copy(
     outline = palette.onSurface.copy(alpha = 0.45f),
     outlineVariant = palette.onSurface.copy(alpha = 0.20f),
     surfaceVariant = palette.surface,
+    // Every other role a Material component can reach for is derived from the theme's own ground
+    // and ink as well. The baseline scheme is a purple-accented dark theme, so anything left
+    // unstated is a foreign colour: an orange surface tint, a purple container, a grey wash on an
+    // inverted snackbar.
+    primaryContainer = lerp(palette.surface, palette.onSurface, 0.22f),
+    onPrimaryContainer = palette.onSurface,
+    inversePrimary = palette.primary,
+    tertiaryContainer = lerp(palette.surface, palette.onSurface, 0.16f),
+    onTertiaryContainer = palette.onSurface,
+    surfaceTint = palette.surface,
+    surfaceBright = lerp(palette.surface, palette.onSurface, 0.12f),
+    surfaceDim = palette.background,
+    inverseSurface = palette.onSurface,
+    inverseOnSurface = palette.background,
     primary = palette.primary,
     onPrimary = palette.onPrimary,
     secondary = palette.secondary,
