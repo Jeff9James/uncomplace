@@ -146,6 +146,25 @@ class GlassTileProbeTest {
             "no artwork pixel on the probe tile's mid row, so the tile did not draw at all",
             firstArtwork >= 0,
         )
+        // And the material itself: the margin between the tile's edge and the artwork is glass,
+        // so it cannot be the ground. This is the assertion that would have caught the fault the
+        // frames kept showing: the glass was drawn, but at twice the tile's position, so every
+        // pixel of the tile's own square was bare ground with the artwork in the middle of it.
+        val marginX = firstArtwork - 6
+        assertTrue("the probe tile has no margin left of the artwork", marginX > 0)
+        val margin = pixels[marginX, row]
+        val ground = pixels[0, row]
+        val delta = maxOf(
+            kotlin.math.abs((margin.red - ground.red) * 255).toInt(),
+            kotlin.math.abs((margin.green - ground.green) * 255).toInt(),
+            kotlin.math.abs((margin.blue - ground.blue) * 255).toInt(),
+        )
+        println("GLASS MARGIN at x=$marginX is ${margin.red},${margin.green},${margin.blue} " +
+            "against ground ${ground.red},${ground.green},${ground.blue}, delta $delta")
+        assertTrue(
+            "the margin inside the tile is the ground colour, so the material is not on the tile",
+            delta > 12,
+        )
     }
 
     private fun isArtwork(colour: Color): Boolean {

@@ -273,14 +273,29 @@ fun LiquidGlassSurface(
             .onGloballyPositioned { origin = it.positionInWindow() }
             .drawBehind {
                 if (!material.draws()) return@drawBehind
+                // The canvas handed to drawBehind is already translated to this node's own
+                // top-left, and every coordinate the material works in is a window coordinate:
+                // the shape is the rect the node occupies in the window, and the backdrop is
+                // sampled by window position. Drawing window coordinates on a canvas that has
+                // already been moved to the node puts the glass at twice the node's position, so
+                // a tile in the grid drew its material somewhere below and to the right of
+                // itself, off its own square and usually off the screen. Measured on 26 Dec: a
+                // 72dp tile at (288,20) in the window drew its material at (576,40). The canvas
+                // is moved back to the window's origin for the draw and put back afterwards, so
+                // the geometry and the backdrop sampling both stay in the coordinates they were
+                // written for.
+                val native = drawContext.canvas.nativeCanvas
+                val save = native.save()
+                native.translate(-origin.x, -origin.y)
                 GlassDraw.draw(
-                    canvas = drawContext.canvas.nativeCanvas,
+                    canvas = native,
                     backdrop = backdrop,
                     rect = Rect(origin, size),
                     radiusPx = radiusPx,
                     material = material,
                     density = density.density,
                 )
+                native.restoreToCount(save)
             }
             .clip(shape),
         content = content,
