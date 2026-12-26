@@ -45,6 +45,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.ControlRowAction
 import app.uncomplace.ui.components.ControlSheet
 import app.uncomplace.R
 
@@ -79,17 +81,15 @@ fun WidgetPickerSheet(
         if (groups.isEmpty()) {
             // The list is empty because no installed app offers a widget yet, so the one useful
             // action is to look again after one is installed.
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = stringResourceNoWidgets(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
-                TextButton(shape = MaterialTheme.shapes.small, onClick = onRefresh) {
-                    Text(stringResource(R.string.widget_picker_empty_action))
-                }
-            }
+            ControlRow(
+                headline = { Text(stringResourceNoWidgets()) },
+                trailing = {
+                    ControlRowAction(
+                        label = stringResource(R.string.widget_picker_empty_action),
+                        onClick = onRefresh,
+                    )
+                },
+            )
             return@ControlSheet
         }
         LazyVerticalStaggeredGrid(

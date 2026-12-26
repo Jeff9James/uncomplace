@@ -416,21 +416,25 @@ fun JsonAppScreen(
     // The confirmation a verb that reaches out of the phone asks for, in the words the person
     // will read, with the target named. Nothing behind this gate runs before it is accepted.
     pendingConfirm?.let { (verb, sentence) ->
-        androidx.compose.material3.AlertDialog(shape = MaterialTheme.shapes.small, onDismissRequest = { pendingConfirm = null },
-            title = { androidx.compose.material3.Text("Allow this for this app?") },
-            text = { androidx.compose.material3.Text(sentence) },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
-                    store.confirm(model.id, verb)
-                    pendingConfirm = null
-                }) { androidx.compose.material3.Text("Allow") }
+        // The gate is a control of the theme's own, not a Material card: a verb that reaches out
+        // of the phone is confirmed on the same surface as every other decision in the app.
+        app.uncomplace.ui.components.ControlDialogFrame(
+            title = "Allow this for this app?",
+            onDismiss = { pendingConfirm = null },
+            confirm = app.uncomplace.ui.components.DialogAction("Allow") {
+                store.confirm(model.id, verb)
+                pendingConfirm = null
             },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingConfirm = null }) {
-                    androidx.compose.material3.Text("Not now")
-                }
+            dismiss = app.uncomplace.ui.components.DialogAction("Not now") {
+                pendingConfirm = null
             },
-        )
+        ) {
+            androidx.compose.material3.Text(
+                text = sentence,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+            )
+        }
     }
     // Leaving the page ends anything that was live: a subscription or a recording does not
     // outlive the screen that showed it.

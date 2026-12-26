@@ -1,5 +1,8 @@
 package app.uncomplace.ui.settings
 
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlRow
+import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.ui.onehanded.OneHandedPreview
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -1310,23 +1313,23 @@ internal fun GroupedPickerDialog(
     notes: Map<String, String> = emptyMap(),
     leading: Pair<String, String>? = null,
 ) {
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OneHandedActionRows(
-                sections = sections,
-                notes = notes,
-                leading = leading,
-                onPick = onPick,
-                modifier = Modifier
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-            )
-        },
-        confirmButton = {
-            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text(stringResource(R.string.back)) }
-        },
-    )
+    // A picker is a control of the theme's own, not a Material card: it is met as often as a
+    // settings page, so it opens on the same surface with the same buttons.
+    ControlDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        confirm = DialogAction(stringResource(R.string.back), onDismiss),
+    ) {
+        OneHandedActionRows(
+            sections = sections,
+            notes = notes,
+            leading = leading,
+            onPick = onPick,
+            modifier = Modifier
+                .heightIn(max = 360.dp)
+                .verticalScroll(rememberScrollState()),
+        )
+    }
 }
 
 /**
@@ -1345,16 +1348,18 @@ internal fun OneHandedActionRows(
 ) {
     Column(modifier = modifier) {
         leading?.let { (id, label) ->
-            ListItem(
+            ControlRow(
                 modifier = Modifier.clickable { onPick(id) },
-            ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
+                headline = { Text(label) },
+            )
         }
         sections.forEach { (heading, options) ->
-            Text(
-                text = heading.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            // A group of actions opens the way every band in the app opens, so the picker reads
+            // as one design with the pages behind it.
+            app.uncomplace.ui.panel.PanelSectionStrip(
+                label = heading,
+                strong = true,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
             )
             // When every action in the group needs the same grant, the group says it once. Ten
             // rows repeating "Needs the accessibility service" is a wall, not information. A row
@@ -1374,20 +1379,13 @@ internal fun OneHandedActionRows(
             }
             options.forEach { (id, label) ->
                 val note = if (sharedNote == null) notes[id] else null
-                ListItem(
+                val supportingSlot: (@Composable () -> Unit)? =
+                    if (note == null) null else { { Text(note) } }
+                ControlRow(
                     modifier = Modifier.clickable { onPick(id) },
-                ) {
-                    Column {
-                        Text(label, style = MaterialTheme.typography.bodyMedium)
-                        if (note != null) {
-                            Text(
-                                text = note,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+                    headline = { Text(label) },
+                    supporting = supportingSlot,
+                )
             }
         }
     }
@@ -1400,21 +1398,20 @@ private fun PickerDialog(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                options.forEach { (id, label) ->
-                    ListItem(
-                        modifier = Modifier.clickable { onPick(id) },
-                    ) { Text(label, style = MaterialTheme.typography.bodyMedium) }
-                }
+    ControlDialogFrame(
+        title = title,
+        onDismiss = onDismiss,
+        confirm = DialogAction(stringResource(R.string.back), onDismiss),
+    ) {
+        Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+            options.forEach { (id, label) ->
+                ControlRow(
+                    modifier = Modifier.clickable { onPick(id) },
+                    headline = { Text(label) },
+                )
             }
-        },
-        confirmButton = {
-            TextButton(shape = MaterialTheme.shapes.small, onClick = onDismiss) { Text(stringResource(R.string.back)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
