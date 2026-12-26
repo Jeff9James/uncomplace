@@ -585,8 +585,11 @@ private object GlassShaders {
             // The far rim is shaded: that shade is the material's thickness, seen edge on.
             body = body * half(1.0 - pow(far, 1.5) * rim * shade);
 
-            float shine = pow(lit, 2.0) * pow(rim, 1.5) * specular;
-            float shineBack = pow(far, 3.0) * pow(rim, 1.5) * counter;
+            // A narrower band than the bend. Apple's highlight is a line along the very edge, not
+            // a wash across the whole thickness: the optical band can be ten dp wide and still
+            // read as glass, but a specular that wide reads as a painted stroke.
+            float shine = pow(lit, 2.0) * pow(rim, 3.0) * specular;
+            float shineBack = pow(far, 3.0) * pow(rim, 3.0) * counter;
             body = body * half(1.0 - 0.55 * shine) + half3(shine);
             body = body * half(1.0 - 0.45 * shineBack) + half3(shineBack * 0.55);
 
