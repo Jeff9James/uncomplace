@@ -705,9 +705,14 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   adb shell settings put system user_rotation 0 > /dev/null 2>&1 || true
   sleep 4
   adb exec-out screencap -p > shots/glass-home-3.png || true
+  # The grid scrolls under the dock sheet now, so this frame is the only one where the thing the
+  # material bends is content rather than wallpaper: an icon half under the sheet.
+  adb shell input swipe 540 1300 540 820 400 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-home-scrolled.png || true
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
-  echo "captured the liquid glass home three times, on the device"
+  echo "captured the liquid glass home three times, on the device, and once scrolled"
 fi
 
 # The veil on the device. He said at 11:23 that he sees no effect, and the arithmetic says it

@@ -73,7 +73,7 @@
   },
   "texture": {
     "style": "checker",
-    "alpha": 0.07,
+    "alpha": 0.0,
     "scaleDp": 12
   },
   "surfaces": {
@@ -87,7 +87,7 @@
   "wallpaper": {
     "blur": false,
     "solid": false,
-    "scrim": 0.25
+    "scrim": 0.0
   },
   "motion": {
     "profile": "soft",

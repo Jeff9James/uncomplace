@@ -437,7 +437,13 @@ fun HomeScreen(
                         // The pinned bands are drawn over the bottom of the screen, so the grid's
                         // own viewport ends above them rather than scrolling under them.
                         .padding(
-                            bottom = if (panel) {
+                            // A glass dock is a sheet over the content, not a band that takes
+                            // the content's space: the grid runs to the bottom of the screen and
+                            // its icons pass under the sheet, which is the only thing the
+                            // material can refract on a home screen. The band's height moves to
+                            // the content padding below, so the last row can still be scrolled
+                            // clear of the sheet instead of ending underneath it.
+                            bottom = if (panel && !(glass.draws() && glass.dock)) {
                                 with(androidx.compose.ui.platform.LocalDensity.current) {
                                     bottomBandsPx.toDp() + navBarBottom + 2.dp
                                 }
@@ -483,7 +489,17 @@ fun HomeScreen(
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
                         // The panel's readout table and footer are pinned at the foot of the
                         // screen, so the grid ends above them instead of scrolling under them.
-                        bottom = innerPadding.calculateBottomPadding() + 8.dp,
+                        // A glass dock is different: the viewport runs behind the sheet, so the
+                        // space the sheet takes is given back here, as padding inside the scroll,
+                        // where it lets the last row come out from under the sheet.
+                        bottom = innerPadding.calculateBottomPadding() + 8.dp +
+                            if (glass.draws() && glass.dock) {
+                                with(androidx.compose.ui.platform.LocalDensity.current) {
+                                    bottomBandsPx.toDp()
+                                }
+                            } else {
+                                0.dp
+                            },
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.
