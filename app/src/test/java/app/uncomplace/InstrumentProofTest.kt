@@ -197,6 +197,9 @@ class InstrumentProofTest {
                             frameStats = FrameStats(),
                             onBack = {},
                             pie = pie,
+                            // The appearance page draws the grid at the current values, so the
+                            // proof needs apps in it or the preview proves nothing.
+                            previewApps = proofApps().take(8),
                             startPage = startPage,
                         )
                     }

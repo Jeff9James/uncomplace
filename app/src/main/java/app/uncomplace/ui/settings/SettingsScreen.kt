@@ -438,6 +438,48 @@ fun SettingsScreen(
                     onSelect = settings::updateLabelLines,
                 )
             }
+            // What the sliders above add up to: the grid itself, drawn at the current icon size,
+            // column count and label lines. It fills the space under the last block with the one
+            // thing that belongs there, a reading, rather than leaving a framed area empty.
+            item {
+                val themesetNow = LocalThemeset.current
+                val previewThemeset = themesetNow.copy(
+                    grid = themesetNow.grid.copy(
+                        columns = settings.gridColumns,
+                        iconSizeDp = settings.iconSizeDp,
+                        labelLines = settings.labelLines,
+                    ),
+                )
+                PanelBlock(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                    Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            PanelLabelStrong("Preview")
+                            Text(
+                                text = buildString {
+                                    append(
+                                        if (settings.gridColumns == 0) "AUTO" else
+                                            "${settings.gridColumns} COLUMNS",
+                                    )
+                                    append(" · ${settings.iconSizeDp} DP")
+                                    append(" · ${settings.labelLines} LINE")
+                                    if (settings.labelLines > 1) append("S")
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        app.uncomplace.ui.components.HomePreview(
+                            themeset = previewThemeset,
+                            apps = previewApps,
+                            modifier = Modifier.fillMaxWidth().height(168.dp),
+                        )
+                    }
+                }
+            }
             }
 
             if (page == SettingsPage.ACTION_CENTER) {
