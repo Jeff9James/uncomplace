@@ -412,7 +412,8 @@ fun SettingsScreen(
             }
 
             if (page == SettingsPage.APPEARANCE) {
-            item { SectionHeader(stringResource(R.string.section_layout)) }
+            // No strip here: GRID COLUMNS // and LABEL LINES // are blocks with their own labels,
+            // and a strip above them would be a band with nothing of its own in it.
             item {
                 ChoiceRow(
                     label = stringResource(R.string.setting_columns),
