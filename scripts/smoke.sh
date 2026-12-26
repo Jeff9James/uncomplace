@@ -745,13 +745,36 @@ veil_switch_tap() {
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
   sleep 3
 }
-if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && walk_tap_text "Veil" && sleep 2; then
+# The filter page is tabbed and the stripe veil is not on the first tab: the "Veil" tab is the
+# black-out veil, a different feature. So every tab is opened and dumped, and the tab that carries
+# a row mentioning privacy is the one the switch is on. The dumps are kept whether or not the row
+# is found, so the next attempt knows where things are instead of guessing at tab names.
+veil_find_tab() {
+  for TAB in "Screen filter" "Permissions" "Per-app rules" "Schedules"; do
+    walk_tap_text "$TAB" > /dev/null 2>&1 || continue
+    sleep 2
+    walk_dump
+    cp shots/walk.xml "shots/ui-tab-$(echo "$TAB" | tr ' ' '-').xml" 2>/dev/null || true
+    if tr '<' '\n' < shots/walk.xml 2>/dev/null | grep -qi 'text="[^"]*privacy'; then
+      echo "the privacy row is on the $TAB tab"
+      return 0
+    fi
+  done
+  echo "no tab on the filter page carries a privacy row"
+  return 1
+}
+if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && veil_find_tab; then
   veil_switch_tap || true
   # Kept whatever happens: this dump is the state the switch is actually in, which is the half of
   # the question a frame cannot answer.
   walk_dump
   cp shots/walk.xml shots/ui-veil-page.xml 2>/dev/null || true
   adb shell dumpsys window windows > shots/windows-after-veil.txt 2>/dev/null || true
+  # The window list says whether the overlay is on the screen; this says whether the service that
+  # draws it is alive, and the log says why it would not be. Without both, "no stripes" has two
+  # very different causes that look the same from a frame.
+  adb shell dumpsys activity services app.uncomplace > shots/veil-services.txt 2>/dev/null || true
+  adb logcat -d -v brief > shots/veil-logcat.txt 2>/dev/null || true
   adb shell input keyevent 4 > /dev/null 2>&1 || true
   sleep 2
   adb shell input keyevent 3 > /dev/null 2>&1 || true
@@ -760,7 +783,7 @@ if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && walk_ta
   echo "the veil was switched on and the home was captured under it"
   # Off again, from the same row, so the pair differs in the veil and in nothing else.
   open_settings > /dev/null 2>&1 || true
-  if walk_tap_text "Screen filter and veil" && sleep 2 && walk_tap_text "Veil" && sleep 2; then
+  if walk_tap_text "Screen filter and veil" && sleep 2 && veil_find_tab; then
     veil_switch_tap || true
   fi
   adb shell input keyevent 4 > /dev/null 2>&1 || true
