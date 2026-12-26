@@ -557,6 +557,12 @@ fun HomeScreen(
                                 time = timeText,
                                 date = dateText,
                                 modifier = Modifier.padding(bottom = 2.dp),
+                                // The XP desktop's date is white on teal, like its app names.
+                                inkOverride = if (themeset.id == "windows-xp") {
+                                    androidx.compose.ui.graphics.Color.White
+                                } else {
+                                    null
+                                },
                             )
                         }
                         // The gag that makes the XP set read as a desktop rather than as teal with a

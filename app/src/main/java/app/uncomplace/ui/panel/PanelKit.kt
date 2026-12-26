@@ -91,8 +91,14 @@ fun PanelHeaderBlock(
     time: String,
     date: String,
     modifier: Modifier = Modifier,
+    /**
+     * The header's own ink, when the theme's is the wrong one for its ground. Windows XP draws a
+     * white date on teal, the same white as its app names, where the theme's ink is the near-black
+     * its panels need. Null means the theme's ink, which is every other set.
+     */
+    inkOverride: Color? = null,
 ) {
-    val ink = MaterialTheme.colorScheme.onSurface
+    val ink = inkOverride ?: MaterialTheme.colorScheme.onSurface
     val hair = ink.copy(alpha = 0.18f)
     Box(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
         Canvas(modifier = Modifier.matchParentSize()) {
