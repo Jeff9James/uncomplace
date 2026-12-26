@@ -796,7 +796,17 @@ data class LabelStyle(
          * the photograph is not a plate.
          */
         const val PLATE_TINT = "tint"
-        val PLATES = setOf(PLATE_NONE, PLATE_INK, PLATE_SURFACE, PLATE_TINT)
+
+        /**
+         * A plate in the artwork's own colour, read from its centre pixel. This is what makes an
+         * icon a hard square: an app's artwork is usually a rounded square with transparent
+         * corners, and no amount of mask radius removes that, because the rounding is in the
+         * artwork and not in the mask. Filling behind it with its own colour turns the transparent
+         * corners into the icon's colour, so the tile is a square with the glyph on it, which is
+         * what a bitmap icon of 2001 was.
+         */
+        const val PLATE_ARTWORK = "artwork"
+        val PLATES = setOf(PLATE_NONE, PLATE_INK, PLATE_SURFACE, PLATE_TINT, PLATE_ARTWORK)
         val ALIGNS = setOf("center", "start")
     }
 }

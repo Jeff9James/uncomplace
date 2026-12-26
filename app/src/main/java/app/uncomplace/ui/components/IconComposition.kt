@@ -57,10 +57,20 @@ object IconComposition {
         } else {
             source
         }
+        // A plate in the artwork's own colour, for the sets that want a hard square: the app's
+        // rounded corners are in its artwork, not in this mask, so filling behind it with its own
+        // centre colour is the only thing that turns it into a square.
+        val flatten = if (icon.plate == IconStyle.PLATE_ARTWORK) centreColour(artwork) else null
         return runCatching {
-            compose(artwork, sizePx, adaptive, if (adaptive) null else plateColor)
+            compose(artwork, sizePx, adaptive, flatten ?: if (adaptive) null else plateColor)
         }.getOrElse { artwork }
     }
+
+    /** The artwork's own colour at its centre, which is the colour its glyph sits on. */
+    private fun centreColour(artwork: ImageBitmap): Color? = runCatching {
+        val bitmap = artwork.asAndroidBitmap()
+        Color(bitmap.getPixel(bitmap.width / 2, bitmap.height / 2))
+    }.getOrNull()
 
     private fun compose(
         artwork: ImageBitmap,

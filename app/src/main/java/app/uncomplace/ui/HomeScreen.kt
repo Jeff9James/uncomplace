@@ -565,14 +565,6 @@ fun HomeScreen(
                                 },
                             )
                         }
-                        // The gag that makes the XP set read as a desktop rather than as teal with a
-                        // grey bar: a folder window with three stacked error dialogs in it, drawn
-                        // and not interactive. It is a picture of a desktop, and the code says so.
-                        if (themeset.id == "windows-xp") {
-                            item(key = "xp-window", span = { GridItemSpan(maxLineSpan) }) {
-                                XpFolderWindow(modifier = Modifier.padding(bottom = 10.dp))
-                            }
-                        }
                         // The instrument blocks are the instrument set's furniture. Windows XP is a
                         // desktop: the picture he sent has a bare teal ground with icons on it and
                         // a taskbar at the foot, and no bracketed readout blocks above the grid.
@@ -997,6 +989,20 @@ fun HomeScreen(
     // screen are two things in one place. Not while the settings page is open: the page is opaque
     // and covers the screen, and only a glass theme has a dock, which is why the overlap showed on
     // liquid glass and nowhere else.
+
+    // The XP folder window floats over the desktop rather than taking a block in the list. A window
+    // that pushes the grid down is a widget stacked on a page; a window that sits on top of the
+    // icons is a desktop with a window open on it, which is the whole reading. It has no pointer
+    // handling of its own, so a tap on the desktop around it still reaches the grid underneath.
+    if (themeset.id == "windows-xp" && !showSettings) {
+        Box(Modifier.fillMaxSize()) {
+            XpFolderWindow(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(start = 14.dp, end = 14.dp, top = 96.dp),
+            )
+        }
+    }
 
     if (selection.isNotEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {

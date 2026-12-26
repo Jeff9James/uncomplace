@@ -8,13 +8,13 @@
     "insetDp": 0,
     "style": "pixel",
     "tint": false,
-    "plate": "none",
+    "plate": "artwork",
     "shadow": false,
     "pixelCells": 16
   },
   "palette": {
     "mode": "static",
-    "background": "#3A6EA5",
+    "background": "#008080",
     "surface": "#D4D0C8",
     "onSurface": "#101010",
     "primary": "#3C81F3",
