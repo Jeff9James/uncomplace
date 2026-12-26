@@ -205,66 +205,23 @@ if tap_text "uncomplace settings"; then
     dump
     cp shots/rec.xml shots/tree-flow-before.png 2>/dev/null || true
     # The master switch is the trailing control of the Action Center row. It is a control of the
-    # app's own, not a platform switch, so it is not a checkable node in the dump: the row's own
-    # bounds are read and the switch is tapped where it sits, at the trailing edge of that row.
-    ROW="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'text="Action Center"' \
-      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
-      | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
-    # Every clickable node on the page, with its bounds: the switch is the one on this row and to
-    # the right of the label. Guessing an offset from the label's end put the tap in empty space
-    # for two takes, so the node is found rather than computed.
-    tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'clickable="true"' \
-      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/clickable \1 \2 \3 \4/p' | head -n 20
-    if [ -n "$ROW" ]; then
-      set -- $ROW
-      # The bounds above are the row's LABEL, which ends where the text ends, not the row. The
-      # switch sits at the trailing edge of the row, so it is measured from the screen's own width:
-      # about 20dp in from the right, which at this density is inside the switch's touch target.
+    # The switch carries its own accessible name now, so it is found by that name and tapped at
+    # its own centre. Before this nothing on the page was a clickable node in the dump, and every
+    # offset computed from the label landed in empty space.
+    SW="$(bounds_of "Action Center switch")"
+    if [ -n "$SW" ]; then
+      set -- $SW
+      SWX=$(( ($1 + $3) / 2 ))
       SWY=$(( ($2 + $4) / 2 ))
-      ROWY1=$2
-      ROWY2=$4
-      ROWX2=$3
-      SWX=""
-      for CAND in $(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'clickable="true"' \
-        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1,\2,\3,\4/p'); do
-        X1=$(echo "$CAND" | cut -d, -f1); Y1=$(echo "$CAND" | cut -d, -f2)
-        X2=$(echo "$CAND" | cut -d, -f3); Y2=$(echo "$CAND" | cut -d, -f4)
-        CY=$(( (Y1 + Y2) / 2 ))
-        if [ "$CY" -ge $(( ROWY1 - 30 )) ] && [ "$CY" -le $(( ROWY2 + 30 )) ] && [ "$X1" -ge "$ROWX2" ]; then
-          SWX=$(( (X1 + X2) / 2 ))
-          SWY=$CY
-          echo "the switch on this row is the clickable node at [$X1,$Y1][$X2,$Y2]"
-          break
-        fi
-      done
-      if [ -z "$SWX" ]; then
-        SWX=$(( SCREEN_W - 90 ))
-        echo "no clickable node beside the label; falling back to the screen's trailing edge"
-      fi
+      echo "the switch is at [$1,$2][$3,$4]"
       adb shell input tap "$SWX" "$SWY" || true
       sleep 4
       adb exec-out screencap -p > shots/flow-switched-on.png || true
       dump
       cp shots/rec.xml shots/tree-flow-after.png 2>/dev/null || true
-      echo "tapped the Action Center switch at $SWX,$SWY on row [$1,$2][$3,$4]"
-      # The state has to be read from the switch in this row and no other: the page carries more
-      # than one On/Off, and reading the first one on the page reported this switch as off when it
-      # had just been turned on, so the next line turned it off again. That is what kept the handle
-      # off the screen in the eighth take.
-      RY1=$2
-      RY2=$4
-      FLOW_STATE="$(tr '<' '\n' < shots/rec.xml 2>/dev/null \
-        | sed -n 's/.*text="\(On\|Off\)".*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \3 \4/p' \
-        | awk -v a="$RY1" -v b="$RY2" '{ m = ($2 + $3) / 2; if (m >= a - 10 && m <= b + 10) { print $1; exit } }')"
-      echo "the Action Center row's switch reads: ${FLOW_STATE:-nothing}"
-      if [ "$FLOW_STATE" = "Off" ]; then
-        echo "the switch did not move; tapping it once more"
-        adb shell input tap "$SWX" "$SWY" || true
-        sleep 4
-        adb exec-out screencap -p > shots/flow-switched-on.png || true
-      fi
+      echo "tapped the Action Center switch at $SWX,$SWY"
     else
-      echo "no Action Center row on the page, so the switch cannot be found"
+      echo "no node on the page is named Action Center switch"
       echo "no-flow-switch" > no-flow-switch.txt
     fi
   fi

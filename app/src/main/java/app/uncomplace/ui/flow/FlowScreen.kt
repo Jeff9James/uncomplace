@@ -143,7 +143,7 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                             // switch with no idea what it switches, and nothing outside the app
                             // could find it either. It is named for what it does.
                             modifier = Modifier.semantics {
-                                contentDescription = "Action Center"
+                                contentDescription = "Action Center switch"
                                 role = androidx.compose.ui.semantics.Role.Switch
                             },
                             checked = store.enabled,
