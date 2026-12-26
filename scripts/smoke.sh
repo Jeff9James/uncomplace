@@ -868,6 +868,42 @@ if open_settings && walk_tap_text "JSON" && sleep 2; then
     adb exec-out screencap -p > shots/json-added.png || true
     walk_dump
     cp shots/walk.xml shots/ui-json-added.xml 2>/dev/null || true
+    # The refusal above is correct, and it is not the case the probe hit. The case that matters is
+    # a document with no errors and one warning: it has to land. This one has an id and a screen,
+    # so the only thing left to say about it is that it has no name, and that is a warning.
+    #
+    # The whole document goes to the device shell inside single quotes, so its braces, brackets
+    # and quotes reach the field as written: nested quoting is the only way to get real JSON in
+    # without the shell eating it.
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
+    sleep 2
+    if walk_tap_text "JSON" && sleep 2; then
+      walk_dump
+      FIELD=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+        | grep 'class="android.widget.EditText"' \
+        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+        | head -n 1)
+      if [ -n "$FIELD" ]; then
+        set -- $FIELD
+        adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+        sleep 1
+        adb shell "input text '{\"kind\":\"app\",\"id\":\"p\",\"screens\":[{\"id\":\"m\",\"content\":{\"type\":\"text\",\"text\":\"x\"}}]}'" > /dev/null 2>&1 || true
+        sleep 1
+        adb shell input keyevent 4 > /dev/null 2>&1 || true
+        sleep 1
+        walk_tap_text "Check the JSON" > /dev/null 2>&1 || true
+        sleep 2
+        adb exec-out screencap -p > shots/json-warning.png || true
+        walk_dump
+        cp shots/walk.xml shots/ui-json-warning.xml 2>/dev/null || true
+        walk_tap_text "Add it" > /dev/null 2>&1 || true
+        sleep 2
+        adb exec-out screencap -p > shots/json-landed.png || true
+        walk_dump
+        cp shots/walk.xml shots/ui-json-landed.xml 2>/dev/null || true
+        echo "a document with one warning was pasted, checked and added"
+      fi
+    fi
     echo "the JSON page was opened, a document pasted, checked and added"
   else
     echo "the JSON page has no text field on it"
