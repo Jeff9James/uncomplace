@@ -110,7 +110,9 @@ object PromptBook {
             "- A tap goes on a column, a row or a box, never on text.\n" +
                 "- Every action a screen uses must have its capability declared in \"capabilities\".\n" +
                 "- \"start\" must name a screen. \"nav\" may only name a screen that exists.\n" +
-                "- State keys are read in text as {state.key} and written with a state action."
+                "- State keys are read in text as {state.key} and written with a state action." +
+                "\n- Any node may carry \"when\":\"state.h1=done\" or \"whenNot\":\"...\" and draws only " +
+                "when that holds, which is how a tick appears on a finished habit."
     }
 
     fun schema(kind: JsonKind): String = when (kind) {
@@ -230,10 +232,16 @@ object PromptBook {
             }
             NODE is one of:
             ${nodeBlock()}
+            (over its own state, where a prefix is what the keys have in common with the dot
+             included - keys m.1 to m.4 are counted by {count.m.} - :
+             {count.<prefix>} is how many keys start with that prefix,
+             {done.<prefix>} how many of them read "done", {percent.<prefix>} their share as a
+             number, {sum.<prefix>} the sum of their numbers)
             ACTION is one of the same verbs a widget uses:
               ${JsonRegistry.buildableIds.joinToString(", ")}
             plus these actions, which only an app has:
               {"type":"state","key":"...","value":"..."}
+              {"type":"state","key":"...","toggle":["done",""]}
               {"type":"nav","screen":"screen id"}
               {"type":"close"}
             A screen's text may read its own data as {state.key}.

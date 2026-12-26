@@ -28,6 +28,8 @@ class JsonRunner(
     private val themes: ThemesetStore?,
     private val capabilities: Set<String>,
     private val onState: (key: String, value: String) -> Unit = { _, _ -> },
+    /** What a key reads right now, which is what a toggle needs to know. */
+    private val readState: (key: String) -> String? = { null },
     private val onNavigate: (screen: String) -> Unit = {},
     private val onClose: () -> Unit = {},
     private val onPickContact: (String) -> Unit = {},
@@ -101,6 +103,8 @@ class JsonRunner(
             is JsonAction.ReadFile -> onPickFile(action.key)
             is JsonAction.Biometric -> onBiometric(action.key)
             is JsonAction.SetState -> onState(action.key, action.value)
+            is JsonAction.ToggleState ->
+                onState(action.key, if (readState(action.key) == action.on) action.off else action.on)
             is JsonAction.Navigate -> onNavigate(action.screen)
             JsonAction.Close -> onClose()
         }

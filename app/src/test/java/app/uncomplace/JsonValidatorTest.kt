@@ -434,7 +434,7 @@ class JsonValidatorTest {
     @Test
     fun anAppMayDrawAHeaderABadgeAndARing() {
         val result = app.uncomplace.json.JsonDocs.validate(
-            """{"schemaVersion":1,"kind":"app","id":"chrome","name":"Chrome","capabilities":[],
+            """{"schemaVersion":1,"kind":"app","id":"chrome","name":"Chrome","capabilities":["app.state"],
                 "theme":{"accent":"#90D05A"},"start":"main","screens":[{"id":"main","title":"Chrome",
                 "content":{"type":"column","gap":8,"children":[
                   {"type":"header","title":"habits","subtitle":"$ daily","actionGlyph":"\u21ea",
@@ -447,5 +447,67 @@ class JsonValidatorTest {
             "a header, badge and ring were refused: " + result.errors.joinToString { it.render() },
             result.ok,
         )
+    }
+
+    /**
+     * The arithmetic a tracker needs, over the document's own state: how many are done, out of how
+     * many, as a share. One vocabulary, four readings, and no per-app words in it.
+     */
+    @Test
+    fun countersReadTheDocumentsOwnState() {
+        val facts = app.uncomplace.json.Facts(
+            state = mapOf(
+                "m.1" to "done", "m.2" to "done", "m.3" to "", "m.4" to "",
+                "d.1" to "done", "d.2" to "", "d.3" to "",
+            ),
+        )
+        assertEquals("2/4", facts.fill("{done.m.}/{count.m.}"))
+        assertEquals("50", facts.fill("{percent.m.}"))
+        assertEquals("1/3", facts.fill("{done.d.}/{count.d.}"))
+        assertEquals("33", facts.fill("{percent.d.}"))
+        assertEquals("0", facts.fill("{percent.nothing.}"))
+    }
+
+    @Test
+    fun aConditionHoldsOnAValueOrOnACount() {
+        val facts = app.uncomplace.json.Facts(
+            state = mapOf("h.1" to "done", "h.2" to "", "h.3" to "done"),
+        )
+        assertTrue(facts.holds("state.h.1=done"))
+        assertTrue(!facts.holds("state.h.2=done"))
+        assertTrue(facts.holds("done.h.>=2"))
+        assertTrue(!facts.holds("done.h.>2"))
+        assertTrue(facts.holds("count.h.=3"))
+        assertTrue(facts.holds("state.h.2!=done"))
+    }
+
+    @Test
+    fun aNodeMayCarryAConditionAndATapMayToggle() {
+        val result = app.uncomplace.json.JsonDocs.validate(
+            """{"schemaVersion":1,"kind":"app","id":"ticks","name":"Ticks","capabilities":["app.state"],
+                "state":{"h1":""},"start":"main","screens":[{"id":"main","title":"Ticks","content":
+                {"type":"column","children":[
+                  {"type":"row","tap":[{"type":"state","key":"h1","toggle":["done",""]}],"children":[
+                    {"type":"text","text":"[x]","when":"state.h1=done"},
+                    {"type":"text","text":"[ ]","whenNot":"state.h1=done"}
+                  ]},
+                  {"type":"badge","text":"{done.h.}/{count.h.}"},
+                  {"type":"ring","bind":"percent.h.","size":48}
+                ]}}]}""",
+        )
+        assertTrue(
+            "a conditional tick was refused: " + result.errors.joinToString { it.render() },
+            result.ok,
+        )
+    }
+
+    @Test
+    fun aConditionThatIsNotAConditionIsRefused() {
+        val result = app.uncomplace.json.JsonDocs.validate(
+            """{"schemaVersion":1,"kind":"app","id":"badc","name":"Bad","capabilities":[],
+                "start":"main","screens":[{"id":"main","title":"Bad","content":
+                {"type":"text","text":"x","when":"whenever I feel like it"}}]}""",
+        )
+        assertTrue("a condition with no operator has to be refused", !result.ok)
     }
 }
