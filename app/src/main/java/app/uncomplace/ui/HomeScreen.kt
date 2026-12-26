@@ -363,11 +363,28 @@ fun HomeScreen(
     val screenHeightPx = with(LocalDensity.current) {
         LocalConfiguration.current.screenHeightDp.dp.toPx()
     }
+    // The photo the launcher draws, read once for the whole screen.
+    //
+    // The material used to make its own capture of the wallpaper, on its own coroutine, at its own
+    // moment, and on the device that capture came back empty while the photo underneath was on
+    // screen: two reads of one thing, one of which worked. A glass surface with no backdrop draws
+    // a rim and nothing else, which is what the dock became. So there is one read now, it is the
+    // bitmap the screen actually draws, and the material samples that same bitmap: no second
+    // capture, no null path, and what the shader bends is exactly what the eye sees behind it.
+    val wallpaperBitmap by produceState<android.graphics.Bitmap?>(
+        initialValue = null,
+        screenWidthPx,
+    ) {
+        value = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
+    }
     val glassBackdrop by produceState<GlassBackdrop?>(
         initialValue = null,
+        // The bitmap is a key, not a captured value: it arrives after the first composition, and
+        // a backdrop built from the null before it would never be rebuilt.
         glass.draws(),
         screenWidthPx,
         screenHeightPx,
+        wallpaperBitmap,
     ) {
         if (!glass.draws()) {
             value = null
@@ -378,21 +395,14 @@ fun HomeScreen(
         // thread. One attempt that came back empty left every glass surface on that home without
         // a backdrop for the rest of the session, which is how the dock ended up as a grey slab.
         // So it asks again, a few times, and stops as soon as it has one.
-        var sharp = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
-        var tries = 0
-        while (sharp == null && tries < 12) {
-            kotlinx.coroutines.delay(250)
-            sharp = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
-            tries++
-        }
+        val sharp = wallpaperBitmap
         val soft = WallpaperBackdrop.get(context, screenWidthPx.toInt(), true)
         // One line, because a glass surface with no backdrop draws a rim and nothing else, and
         // from a frame that is indistinguishable from a material whose tint happens to be zero.
         // The log says which it is; the frame cannot.
         android.util.Log.i(
             "uncomplace",
-            "glass backdrop sharp=" + (sharp != null) + " tries=" + tries +
-                " w=" + screenWidthPx.toInt(),
+            "glass backdrop sharp=" + (sharp != null) + " w=" + screenWidthPx.toInt(),
         )
         value = if (sharp == null) {
             null
@@ -425,7 +435,7 @@ fun HomeScreen(
             // the detail the rim is meant to bend, so a glass theme draws the sharp capture and
             // lets its own material be the only thing between the photo and the eye.
             if (glass.draws()) {
-                SharpWallpaper()
+                SharpWallpaper(wallpaperBitmap)
             } else if (wallpaperBlur) {
                 BlurredWallpaper()
             }
@@ -1156,14 +1166,7 @@ private fun BlurredWallpaper() {
  * every edge. This is the same cached capture the blurred path uses, with the blur left off.
  */
 @Composable
-private fun SharpWallpaper() {
-    val context = LocalContext.current
-    val widthPx = with(LocalDensity.current) {
-        LocalConfiguration.current.screenWidthDp.dp.roundToPx()
-    }
-    val backdrop by produceState<android.graphics.Bitmap?>(initialValue = null, widthPx) {
-        value = WallpaperBackdrop.get(context, widthPx, false)
-    }
+private fun SharpWallpaper(backdrop: android.graphics.Bitmap?) {
     backdrop?.let { bitmap ->
         Image(
             bitmap = bitmap.asImageBitmap(),
