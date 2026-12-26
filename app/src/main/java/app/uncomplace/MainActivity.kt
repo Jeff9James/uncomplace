@@ -212,6 +212,7 @@ class MainActivity : ComponentActivity() {
                         // A page named by the caller, so the smoke lands on it rather than
                         // walking to it: "am start ... --es settings_page JSON".
                         startSettingsPage = intent?.getStringExtra("settings_page"),
+                        startJsonApp = intent?.getStringExtra("json_app"),
                         onLaunch = ::launchApp,
                         onSetAsDefault = ::requestDefaultLauncher,
                         onOpenAppInfo = ::openAppInfo,

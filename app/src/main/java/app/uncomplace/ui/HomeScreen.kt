@@ -228,6 +228,11 @@ fun HomeScreen(
      * and does nothing else, so it is safe in a release build, which is the build the smoke runs.
      */
     startSettingsPage: String? = null,
+    /**
+     * A JSON app to open on the first frame, by its key. Same reason as [startSettingsPage]: a
+     * frame of an app page must not depend on a walk finding the row that opens it.
+     */
+    startJsonApp: String? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -1038,6 +1043,14 @@ fun HomeScreen(
                     onOpenAccessibilityDisclosure = onOpenAccessibilityDisclosure,
                 )
             }
+        }
+    }
+
+    // Opened by name, once the store has its items: the harness asks for an app page the same way
+    // it asks for a settings page, instead of walking to it.
+    LaunchedEffect(startJsonApp, jsonStore.items.size) {
+        if (openJsonApp == null && startJsonApp != null) {
+            openJsonApp = jsonStore.items.firstOrNull { it.key() == startJsonApp }
         }
     }
 

@@ -941,6 +941,23 @@ if json_page && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
       fi
     fi
     echo "the JSON page was opened, a document pasted, checked and added"
+    # The app page itself, opened by name, with the tree and the frame taken together. A tap that
+    # lands somewhere other than what is drawn is the one defect that cannot be seen in a
+    # screenshot alone: the tree carries the layout bounds, the frame carries the drawing, and the
+    # two together say whether the offset is in the layout or in the input.
+    adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+    sleep 1
+    adb shell am start -W -n app.uncomplace/.MainActivity --es json_app app/p > /dev/null 2>&1 || true
+    sleep 6
+    adb exec-out screencap -p > shots/json-app.png || true
+    walk_dump
+    cp shots/walk.xml shots/ui-json-app.xml 2>/dev/null || true
+    # One tap on a row, and a second frame: if the row below the tapped one changes, the offset is
+    # real and the frames show which row moved.
+    adb shell input tap 200 720 > /dev/null 2>&1 || true
+    sleep 2
+    adb exec-out screencap -p > shots/json-app-tapped.png || true
+    echo "the JSON app page was opened by name, with its tree and two frames"
   else
     echo "the JSON page has no text field on it"
   fi
