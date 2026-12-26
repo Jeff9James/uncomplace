@@ -660,6 +660,23 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     echo "pixelated settings captured"
   fi
 fi
+# The liquid-glass home, twice, on the device: the material can only be judged where there is a
+# real backdrop behind it and a real shader, which a Robolectric frame has neither of. The two
+# frames are taken with the tiles over different parts of the wallpaper, so if the inside of a
+# tile does not change when what is behind it changes, there is no refraction whatever the code
+# says.
+if open_settings; then
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 5
+  adb exec-out screencap -p > shots/glass-home-1.png || true
+  # Move the desktop under the tiles: a swipe on the grid scrolls it, and a scrolled grid puts
+  # different wallpaper behind the same tiles.
+  adb shell input swipe 540 1400 540 900 500 > /dev/null 2>&1 || true
+  sleep 4
+  adb exec-out screencap -p > shots/glass-home-2.png || true
+  echo "captured the liquid glass home twice, on the device"
+fi
+
 # Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
 # The exit, recorded rather than sampled: one screencap takes longer than the whole animation.
 adb shell rm -f /sdcard/exit.mp4 > /dev/null 2>&1 || true
