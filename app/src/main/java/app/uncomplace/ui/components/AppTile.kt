@@ -332,12 +332,13 @@ fun AppTile(
             // One line: one size for every app, cut with an ellipsis when it does not fit. Two
             // lines: the name is shrunk only if a word would otherwise be split in half, which is
             // a different fault from a grid of names at different sizes.
-            val fittedStyle = if (lines > 1) {
-                remember(labelText, labelStyle, labelWidth, lines) {
-                    fitLabelToWidth(measurer, labelText, labelStyle, labelWidth, lines)
-                }
-            } else {
-                labelStyle
+            // Every name is measured at the width it will really get, one line or two. A one
+            // line name used to be drawn at the role's size and clipped at the cell edge, so
+            // "Instagram" read "Instagra": a cut name is the last resort in either shape, and the
+            // last resort is only reached after the type has been given every step down to the
+            // floor.
+            val fittedStyle = remember(labelText, labelStyle, labelWidth, lines) {
+                fitLabelToWidth(measurer, labelText, labelStyle, labelWidth, lines)
             }
             Text(
                 text = labelText,
@@ -357,7 +358,10 @@ fun AppTile(
                     // The plate hugs the name instead of spanning the cell, so it reads as a
                     // caption and not as a bar. It is still bounded by the cell, which is what
                     // gives the ellipsis something to cut against.
-                    .widthIn(max = with(LocalDensity.current) { labelWidth.toDp() })
+                    // The cell's width, not the measured width: the plate's padding is inside
+                    // this modifier, so the name's own width is what is left after it. Narrowing
+                    // this as well subtracted the padding twice and split "Google" into "Googl".
+                    .widthIn(max = with(LocalDensity.current) { availableWidth.toDp() })
                     .then(
                         if (labelPlateColor != null) {
                             Modifier
