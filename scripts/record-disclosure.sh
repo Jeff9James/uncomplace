@@ -250,77 +250,60 @@ sleep 2
 adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 4
 
-echo "--- the ring pressing Back and Home, over another app"
-# The declaration asks for a core feature using the service, and the ring is the one that reads on
-# screen without a word of narration: a swipe on the edge handle opens it over another app, and a
-# tap on a slice presses Back or Home. The app it presses in is the system Settings, because it has
-# a back stack a viewer can see move.
-# The handle's own coordinates are read on the home screen, where the launcher's own tree holds
-# it, and the swipe over the other app uses the same numbers: the handle is the same overlay in the
-# same place on both screens, and uiautomator does not reliably list an overlay window over a
-# foreign app, which is why the previous take found nothing to aim at.
+echo "--- the ring pressing Recents and Home"
+# The ring is opened on the home screen, where the launcher's own accessibility tree holds both the
+# handle and the ring's slices, so every tap goes by the app's own label. Over a foreign app the
+# overlay is drawn but is not in uiautomator's tree, so a tap there would be a coordinate guessed
+# from another screen; this take shows the same service doing the same class of thing where it can
+# be shown truthfully. Recents and Home are both global actions only an accessibility service can
+# perform, and both are visible on screen.
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent 3 > /dev/null 2>&1 || true
+sleep 4
 dump
-HOME_HANDLE="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
+H="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
   | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
-echo "handle on the home screen: ${HOME_HANDLE:-not found}"
-
-adb shell am start -a android.settings.SETTINGS > /dev/null 2>&1 || true
-sleep 6
-adb exec-out screencap -p > shots/ring-settings.png || true
-# The handle is an overlay the service draws, so its own bounds come from the accessibility tree.
-BOUNDS=""
-n=0
-while [ "$n" -lt 5 ]; do
-  adb shell uiautomator dump --compressed /sdcard/ring.xml > /dev/null 2>&1 || true
-  adb pull /sdcard/ring.xml shots/ring-tree.xml > /dev/null 2>&1 || true
-  BOUNDS="$(tr '<' '\n' < shots/ring-tree.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
-    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
-  if [ -n "$BOUNDS" ]; then break; fi
-  n=$(( n + 1 ))
-  sleep 3
-done
-if [ -z "$BOUNDS" ] && [ -n "$HOME_HANDLE" ]; then
-  echo "the overlay is not in the tree over another app; using the coordinates it had on the home screen"
-  BOUNDS="$HOME_HANDLE"
-fi
-if [ -z "$BOUNDS" ]; then
-  echo "the edge handle was not in the tree over another app, so the ring cannot be shown"
+echo "handle on the home screen: ${H:-not found}"
+if [ -z "$H" ]; then
+  echo "the handle was not in the home screen's tree, so the ring cannot be shown"
   echo "no-handle" > no-handle.txt
 else
-  set -- $BOUNDS
+  set -- $H
   EDGE=$(( ($1 + $3) / 2 ))
   MIDDLE=$(( ($2 + $4) / 2 ))
   INWARD=$(( EDGE - 200 ))
-  echo "handle at [$1,$2][$3,$4], swiping $EDGE to $INWARD at y=$MIDDLE"
   adb shell input swipe "$EDGE" "$MIDDLE" "$INWARD" "$MIDDLE" 900 || true
   sleep 3
   adb exec-out screencap -p > shots/ring-open.png || true
-  adb shell uiautomator dump --compressed /sdcard/ring.xml > /dev/null 2>&1 || true
-  adb pull /sdcard/ring.xml shots/ring-open-tree.xml > /dev/null 2>&1 || true
-  if grep -q 'Your ring' shots/ring-open-tree.xml 2>/dev/null; then
-    echo "the ring opened over the settings app"
+  dump
+  cp shots/rec.xml shots/tree-ring-open.xml 2>/dev/null || true
+  if grep -q 'Your ring' shots/rec.xml 2>/dev/null; then
+    echo "the ring opened"
   else
-    echo "the ring did not open over another app"
+    echo "the ring did not open"
     echo "no-ring" > no-ring.txt
   fi
-  if tap_text "Back"; then
+  if tap_text "Recents"; then
     sleep 4
-    adb exec-out screencap -p > shots/ring-back.png || true
-    echo "pressed Back from the ring"
+    adb exec-out screencap -p > shots/ring-recents.png || true
+    echo "pressed Recents from the ring"
+  else
+    echo "no Recents slice on the ring"
+    echo "no-ring-action" > no-ring-action.txt
   fi
-  sleep 3
-  # A second ring, and Home from it: the two presses the declaration's own words name.
-  adb shell uiautomator dump --compressed /sdcard/ring.xml > /dev/null 2>&1 || true
-  adb pull /sdcard/ring.xml shots/ring-tree2.xml > /dev/null 2>&1 || true
-  B2="$(tr '<' '\n' < shots/ring-tree2.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
+  sleep 2
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 4
+  dump
+  H2="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
-  if [ -n "$B2" ]; then
-    set -- $B2
+  if [ -n "$H2" ]; then
+    set -- $H2
     EDGE=$(( ($1 + $3) / 2 ))
     MIDDLE=$(( ($2 + $4) / 2 ))
     adb shell input swipe "$EDGE" "$MIDDLE" "$(( EDGE - 200 ))" "$MIDDLE" 900 || true
     sleep 3
-    adb exec-out screencap -p > shots/ring-open2.png || true
     if tap_text "Home"; then
       sleep 4
       adb exec-out screencap -p > shots/ring-home.png || true
@@ -328,7 +311,7 @@ else
     fi
   fi
 fi
-sleep 3
+sleep 2
 adb exec-out screencap -p > shots/take1-home.png || true
 
 echo "--- the second install, in the same take"
