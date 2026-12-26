@@ -231,7 +231,7 @@ jobs:
           FAILED=0
           for M in no-disclosure no-consent-button no-accessibility-list no-disclosure-second \
                    no-decline-button no-home-after-decline ask-not-reachable no-handle no-ring no-ring-action no-over-app-back \
-                   no-flow-switch no-home-role; do
+                   no-flow-switch no-home-role flow-not-running; do
             if [ -f "$M" ]; then
               echo "::error::The take did not show: $M"
               FAILED=1

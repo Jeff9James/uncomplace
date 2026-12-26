@@ -210,13 +210,37 @@ if tap_text "uncomplace settings"; then
     ROW="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'text="Action Center"' \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
       | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
+    # Every clickable node on the page, with its bounds: the switch is the one on this row and to
+    # the right of the label. Guessing an offset from the label's end put the tap in empty space
+    # for two takes, so the node is found rather than computed.
+    tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'clickable="true"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/clickable \1 \2 \3 \4/p' | head -n 20
     if [ -n "$ROW" ]; then
       set -- $ROW
       # The bounds above are the row's LABEL, which ends where the text ends, not the row. The
       # switch sits at the trailing edge of the row, so it is measured from the screen's own width:
       # about 20dp in from the right, which at this density is inside the switch's touch target.
-      SWX=$(( SCREEN_W - 90 ))
       SWY=$(( ($2 + $4) / 2 ))
+      ROWY1=$2
+      ROWY2=$4
+      ROWX2=$3
+      SWX=""
+      for CAND in $(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'clickable="true"' \
+        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1,\2,\3,\4/p'); do
+        X1=$(echo "$CAND" | cut -d, -f1); Y1=$(echo "$CAND" | cut -d, -f2)
+        X2=$(echo "$CAND" | cut -d, -f3); Y2=$(echo "$CAND" | cut -d, -f4)
+        CY=$(( (Y1 + Y2) / 2 ))
+        if [ "$CY" -ge $(( ROWY1 - 30 )) ] && [ "$CY" -le $(( ROWY2 + 30 )) ] && [ "$X1" -ge "$ROWX2" ]; then
+          SWX=$(( (X1 + X2) / 2 ))
+          SWY=$CY
+          echo "the switch on this row is the clickable node at [$X1,$Y1][$X2,$Y2]"
+          break
+        fi
+      done
+      if [ -z "$SWX" ]; then
+        SWX=$(( SCREEN_W - 90 ))
+        echo "no clickable node beside the label; falling back to the screen's trailing edge"
+      fi
       adb shell input tap "$SWX" "$SWY" || true
       sleep 4
       adb exec-out screencap -p > shots/flow-switched-on.png || true
@@ -251,6 +275,15 @@ adb shell input keyevent 4 > /dev/null 2>&1 || true
 sleep 2
 adb shell input keyevent 4 > /dev/null 2>&1 || true
 sleep 2
+# Flow's overlay service is the thing that draws the handle and the ring. If it is not running, the
+# switch did not take, whatever the page says, and the ring steps below cannot work.
+FLOW_RUNNING="$(adb shell dumpsys activity services app.uncomplace 2>/dev/null | tr -d '\r' | grep -c 'FlowOverlayService' || true)"
+echo "FlowOverlayService entries in the app's services: $FLOW_RUNNING"
+if [ "${FLOW_RUNNING:-0}" = "0" ]; then
+  echo "the overlay service is not running, so Flow is still off"
+  echo "flow-not-running" > flow-not-running.txt
+fi
+
 adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 4
 
@@ -365,12 +398,16 @@ PYE
   adb exec-out screencap -p > shots/ring-over-back.png || true
   FRONT_AFTER="$(adb shell dumpsys activity activities 2>/dev/null | tr -d '\r' | grep -m1 -E 'topResumedActivity|mResumedActivity' || true)"
   echo "in front after: $FRONT_AFTER"
-  if [ "$FRONT_BEFORE" = "$FRONT_AFTER" ]; then
-    echo "the screen in front did not change, so the ring did not press Back over another app"
-    echo "no-over-app-back" > no-over-app-back.txt
-  else
-    echo "the app in front changed, so the service pressed Back over another app"
-  fi
+  # Only the launcher coming to the front counts. A tap that misses the ring lands on the Settings
+  # page and can open a sub-page, which is also a change of activity: the eleventh take called that
+  # a success, and it was a tap that missed. The check is the launcher, and nothing else.
+  case "$FRONT_AFTER" in
+    *app.uncomplace*)
+      echo "the launcher is in front, so the service pressed Back over another app" ;;
+    *)
+      echo "the launcher is not in front after the tap, so this was not a Back over another app"
+      echo "no-over-app-back" > no-over-app-back.txt ;;
+  esac
   adb shell input keyevent 3 > /dev/null 2>&1 || true
   sleep 3
 fi
