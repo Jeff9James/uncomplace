@@ -208,7 +208,16 @@ if tap_text "uncomplace settings"; then
     # The switch carries its own accessible name now, so it is found by that name and tapped at
     # its own centre. Before this nothing on the page was a clickable node in the dump, and every
     # offset computed from the label landed in empty space.
-    SW="$(bounds_of "Action Center switch")"
+    # The page slides in, so the first dump after the tap can still be the page that was there
+    # before. Four looks, three seconds apart, before deciding the switch is not named.
+    SW=""
+    TRY=0
+    while [ "$TRY" -lt 4 ]; do
+      SW="$(bounds_of "Action Center switch")"
+      if [ -n "$SW" ]; then break; fi
+      TRY=$(( TRY + 1 ))
+      sleep 3
+    done
     if [ -n "$SW" ]; then
       set -- $SW
       SWX=$(( ($1 + $3) / 2 ))
