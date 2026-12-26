@@ -994,16 +994,33 @@ fun HomeScreen(
     // that pushes the grid down is a widget stacked on a page; a window that sits on top of the
     // icons is a desktop with a window open on it, which is the whole reading. It has no pointer
     // handling of its own, so a tap on the desktop around it still reaches the grid underneath.
+    // A desktop has no status bar: the theme's own taskbar carries the clock and the tray, and
+    // two clocks on one screen is the kind of detail that makes a set look assembled rather than
+    // designed. The system bar is hidden for this set only, and put back for every other one.
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.LaunchedEffect(themeset.id) {
+        val window = (hostView.context as? android.app.Activity)?.window ?: return@LaunchedEffect
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, hostView)
+        if (themeset.id == "windows-xp") {
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
+    }
+
     if (themeset.id == "windows-xp" && !showSettings) {
         Box(Modifier.fillMaxSize()) {
             // Sized and placed so the desktop reads as a desktop: the window covers most of the
             // middle, and the first row of icons sits above it with the last column showing beside
             // it. Full width at the top hid the whole grid, which is a window on a blank page.
+            // A window, not a panel: half the width, its own height from the three dialogs, and
+            // the desktop showing on all four sides of it. Full width at the top hid the grid and
+            // read as a page with a window on it rather than a desktop with a window open.
             XpFolderWindow(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 12.dp, top = 150.dp)
-                    .fillMaxWidth(0.76f),
+                    .padding(start = 10.dp, top = 210.dp)
+                    .fillMaxWidth(0.58f),
             )
         }
     }
