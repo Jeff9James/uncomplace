@@ -81,4 +81,40 @@ class JsonPromptTest {
             )
         }
     }
+
+    /**
+     * The app prompt used to say its nodes were "the same as a widget's" and then not show them,
+     * so a model handed only that prompt had one example's vocabulary and guessed the rest. These
+     * three tests are the vocabulary the app prompt has to carry, checked against the same tables
+     * the validator reads.
+     */
+    @Test
+    fun theAppPromptNamesEveryNodeTypeTheRendererDraws() {
+        val prompt = PromptBook.prompt(JsonKind.APP, "")
+        val widgetPrompt = PromptBook.prompt(JsonKind.WIDGET, "")
+        listOf(
+            "text", "web", "photo", "camera", "icon", "progress",
+            "divider", "spacer", "row", "column", "box", "grid",
+        ).forEach { node ->
+            val named = "\"type\":\"$node\""
+            assertTrue("the widget prompt lost $node", widgetPrompt.contains(named))
+            assertTrue("the app prompt does not name $node", prompt.contains(named))
+        }
+    }
+
+    @Test
+    fun theAppPromptNamesEveryVerbTheValidatorAccepts() {
+        val prompt = PromptBook.prompt(JsonKind.APP, "")
+        app.uncomplace.json.JsonRegistry.buildableIds.forEach { verb ->
+            assertTrue("$verb is missing from the app prompt", prompt.contains(verb))
+        }
+    }
+
+    @Test
+    fun theAppPromptNamesTheClockAndTheAppCount() {
+        val prompt = PromptBook.prompt(JsonKind.APP, "")
+        listOf("{clock.time}", "{clock.date}", "{clock.day}", "{apps.count}").forEach { token ->
+            assertTrue("$token is missing from the app prompt", prompt.contains(token))
+        }
+    }
 }

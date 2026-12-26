@@ -291,12 +291,15 @@ fun JsonAppScreen(
 ) {
     val model = remember(item.json) { JsonDocs.validate(item.json).model as? JsonModel.App }
     if (model == null) {
-        Text("This app no longer reads as an app. Remove it in Settings, JSON.")
+        Text("This app no longer reads as an app, so it cannot open. Its stored data stays on this phone until the launcher's own data is cleared.")
         return
     }
     val context = LocalContext.current
     var screenId by remember(item.id) { mutableStateOf(model.start) }
-    val state = store.state(model.id)
+    // The document's own starting values come first, and anything the person has already set sits
+    // on top of them: a declared "[ ]" is what a habit shows the first time it is opened, and it
+    // never overwrites a value the app has already written.
+    val state = store.stateFor(model)
     val granted = store.granted(model.id).mapNotNull { Capability.of(it) }.toSet()
     val facts = rememberJsonFacts(appsCount, state, granted.map { it.id }.toSet())
     var photoKey by remember(item.id) { mutableStateOf<String?>(null) }

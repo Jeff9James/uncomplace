@@ -154,4 +154,27 @@ class JsonStoreTest {
         val mod = JsonItem(id = "bad", name = "Bad", kind = JsonKind.MOD, json = "{not json")
         assertTrue(ModOverlay.of(listOf(mod)).isEmpty)
     }
+
+    /**
+     * A document's declared starting values are what its screen shows the first time it is opened.
+     * Before this, the screen read only what had been stored, so every {state.*} token drew empty
+     * on a fresh app: a habit showed no box at all until something had written one.
+     */
+    @Test
+    fun anAppShowsItsDeclaredStartingStateUntilItWritesItsOwn() {
+        val store = JsonStore(context)
+        val app = app.uncomplace.json.JsonDocs.validate(
+            """{"schemaVersion":1,"kind":"app","id":"habits","name":"Habits",
+                "capabilities":["app.state"],"state":{"h1":"[ ]"},"start":"main",
+                "screens":[{"id":"main","title":"habits","content":
+                  {"type":"text","text":"{state.h1}"}}]}""",
+        ).model as app.uncomplace.json.JsonModel.App
+
+        assertEquals("[ ]", store.stateFor(app)["h1"])
+
+        store.setState("habits", "h1", "[x]")
+
+        assertEquals("[x]", store.stateFor(app)["h1"])
+        assertEquals("a stored value must win over a declared one", "[x]", store.stateFor(app)["h1"])
+    }
 }

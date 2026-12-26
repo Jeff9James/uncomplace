@@ -170,6 +170,12 @@ class JsonStore(context: Context) {
 
     fun state(appId: String): Map<String, String> = appState[appId].orEmpty()
 
+    /**
+     * What a screen reads: the document's own declared starting values, with anything this phone
+     * has already stored on top of them. A declared value is a starting point, never a reset.
+     */
+    fun stateFor(app: JsonModel.App): Map<String, String> = app.state + state(app.id)
+
     fun setState(appId: String, key: String, value: String) {
         val current = appState[appId].orEmpty().toMutableMap()
         current[key] = value

@@ -598,6 +598,12 @@ data class JsonResult(
 object JsonDocs {
     const val SCHEMA_VERSION = 1
     private const val MAX_NODES = 120
+    /**
+     * A widget is one drawn tree. An app is several screens of them, so it gets its own cap:
+     * four screens' worth at the widget limit. A single tree inside a screen is still held to
+     * MAX_NODES, so raising this cannot make one screen expensive to draw.
+     */
+    private const val MAX_APP_NODES = 480
     private const val MAX_DEPTH = 8
     private const val MAX_CHILDREN = 40
 
@@ -807,8 +813,8 @@ object JsonDocs {
             val node = parseNode(content, "$path.content", 0, counter, allowState = true, errors, warnings)
             screens += AppScreen(screenId, entry.optString("title").ifBlank { name }, node)
         }
-        if (counter.total > MAX_NODES) {
-            errors += JsonIssue("screens", "an app is limited to $MAX_NODES nodes in total; this one has ${counter.total}")
+        if (counter.total > MAX_APP_NODES) {
+            errors += JsonIssue("screens", "an app is limited to $MAX_APP_NODES nodes in total; this one has ${counter.total}")
         }
         val start = root.optString("start").trim().ifBlank { screens.firstOrNull()?.id.orEmpty() }
         if (screens.isNotEmpty() && screens.none { it.id == start }) {

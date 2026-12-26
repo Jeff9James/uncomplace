@@ -165,23 +165,7 @@ object PromptBook {
               "content": NODE
             }
             NODE is one of:
-              {"type":"text","text":"...","size":8-96,"bold":true,"mono":true,
-               "color":${colorList()},"align":"start|center|end","maxLines":1-4,"weight":0-4}
-              {"type":"web","url":"https://...","label":"shown until it loads","maxChars":20-400,
-               "size":8-48,"color":${colorList()},"weight":0-4}
-              {"type":"web","url":"https://api.example/v1/now","path":"main.temp","label":"--"}
-               (path takes one value out of a JSON answer: main.temp, items.0.name)
-              {"type":"photo","stateKey":"chosen","label":"Choose a photo","height":60-400,"corner":0-48}
-              {"type":"camera","stateKey":"shot","label":"Take a photo","height":60-400,"corner":0-48}
-              {"type":"icon","app":"package name","size":12-96}
-              {"type":"progress","bind":${numericList()},"max":1-1000,"height":2-32}
-              {"type":"divider"}
-              {"type":"spacer","size":0-64}
-              {"type":"row","children":[NODE,...],"gap":0-32,"align":"start|center|end","tap":[ACTION,...]}
-              {"type":"column","children":[NODE,...],"gap":0-32,"align":"start|center|end","tap":[ACTION,...]}
-              {"type":"box","children":[NODE,...],"padding":0-32,"background":${backgroundList()},
-               "corner":0-40,"tap":[ACTION,...]}
-              {"type":"grid","children":[NODE,...],"columns":1-6,"gap":0-24}
+            ${nodeBlock()}
             BINDINGS (the only values that may be shown):
               ${Bindings.ALL.joinToString(", ")}
         """.trimIndent()
@@ -228,7 +212,8 @@ object PromptBook {
               "name": "string, the app's name",
               "iconApp": "package name whose icon it uses, optional",
               "capabilities": [${Capability.ALL_IDS.joinToString(", ") { "\"" + it + "\"" }}],
-              (values a screen can show: {location.lat} {location.lon} {location.accuracy}
+              (values a screen can show: {clock.time} {clock.date} {clock.day} {apps.count}
+               {device.android} {location.lat} {location.lon} {location.accuracy}
                {sensor.steps} {sensor.accel} {sensor.light} {calendar.next}
                {battery.level} {battery.charging}
                {storage.freeGb} {storage.usedPercent} {network.type} {device.model})
@@ -238,7 +223,11 @@ object PromptBook {
                 {"id":"main","title":"string","content":NODE}
               ]
             }
-            NODE and ACTION are the same as a widget's, plus these actions:
+            NODE is one of:
+            ${nodeBlock()}
+            ACTION is one of the same verbs a widget uses:
+              ${JsonRegistry.buildableIds.joinToString(", ")}
+            plus these actions, which only an app has:
               {"type":"state","key":"...","value":"..."}
               {"type":"nav","screen":"screen id"}
               {"type":"close"}
@@ -292,6 +281,33 @@ object PromptBook {
                ]}}]}
         """.trimIndent()
     }
+
+    /**
+     * The node vocabulary, written once and used by both the widget prompt and the app prompt.
+     *
+     * The app prompt used to say only that its nodes were "the same as a widget's" and never
+     * showed them, so a model handed the app prompt had one example's worth of vocabulary and had
+     * to guess the rest. One text, named by both, is what keeps them from drifting apart.
+     */
+    private fun nodeBlock(): String = """
+              {"type":"text","text":"...","size":8-96,"bold":true,"mono":true,
+               "color":${colorList()},"align":"start|center|end","maxLines":1-4,"weight":0-4}
+              {"type":"web","url":"https://...","label":"shown until it loads","maxChars":20-400,
+               "size":8-48,"color":${colorList()},"weight":0-4}
+              {"type":"web","url":"https://api.example/v1/now","path":"main.temp","label":"--"}
+               (path takes one value out of a JSON answer: main.temp, items.0.name)
+              {"type":"photo","stateKey":"chosen","label":"Choose a photo","height":60-400,"corner":0-48}
+              {"type":"camera","stateKey":"shot","label":"Take a photo","height":60-400,"corner":0-48}
+              {"type":"icon","app":"package name","size":12-96}
+              {"type":"progress","bind":${numericList()},"max":1-1000,"height":2-32}
+              {"type":"divider"}
+              {"type":"spacer","size":0-64}
+              {"type":"row","children":[NODE,...],"gap":0-32,"align":"start|center|end","tap":[ACTION,...]}
+              {"type":"column","children":[NODE,...],"gap":0-32,"align":"start|center|end","tap":[ACTION,...]}
+              {"type":"box","children":[NODE,...],"padding":0-32,"background":${backgroundList()},
+               "corner":0-40,"tap":[ACTION,...]}
+              {"type":"grid","children":[NODE,...],"columns":1-6,"gap":0-24}
+    """.trimIndent()
 
     private fun screenList(): String =
         JsonDocs.SETTINGS_SCREENS.joinToString("|") { "\"" + it + "\"" }

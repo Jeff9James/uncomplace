@@ -345,4 +345,36 @@ class JsonValidatorTest {
             assertTrue(node + " " + with.errors, with.ok)
         }
     }
+
+    /**
+     * A widget is one drawn tree, so 120 nodes is the right cap for it. An app is several screens
+     * of them, and the old cap refused an app of three ordinary screens: the Habits remake this
+     * came from used 111 nodes for one screen and would have been refused at the second.
+     */
+    @Test
+    fun anAppMayHoldMoreNodesThanAWidgetButNotWithoutLimit() {
+        fun appWithTexts(count: Int): String {
+            val perColumn = 30
+            val columns = (count + perColumn - 1) / perColumn
+            val children = (0 until columns).joinToString(",") { c ->
+                val texts = (0 until perColumn)
+                    .map { t -> c * perColumn + t }
+                    .filter { it < count }
+                    .joinToString(",") { "{\"type\":\"text\",\"text\":\"row $it\"}" }
+                "{\"type\":\"column\",\"children\":[$texts]}"
+            }
+            return """{"schemaVersion":1,"kind":"app","id":"big","name":"Big","capabilities":[],
+                       "start":"main","screens":[{"id":"main","title":"Big","content":
+                       {"type":"column","children":[$children]}}]}"""
+        }
+
+        val twoHundred = app.uncomplace.json.JsonDocs.validate(appWithTexts(200))
+        assertTrue(
+            "an app of 200 nodes was refused: " + twoHundred.errors.joinToString { it.render() },
+            twoHundred.ok,
+        )
+
+        val tooBig = app.uncomplace.json.JsonDocs.validate(appWithTexts(520))
+        assertTrue("an app of 520 nodes has to be refused", !tooBig.ok)
+    }
 }
