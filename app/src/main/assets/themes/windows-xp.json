@@ -3,19 +3,20 @@
   "id": "windows-xp",
   "name": "Windows XP",
   "icon": {
-    "shape": "rounded",
-    "cornerRadiusDp": 6,
-    "insetDp": 2,
-    "style": "plain",
+    "shape": "square",
+    "cornerRadiusDp": 0,
+    "insetDp": 0,
+    "style": "pixel",
     "tint": false,
     "plate": "none",
-    "shadow": true
+    "shadow": false,
+    "pixelCells": 16
   },
   "palette": {
     "mode": "static",
-    "background": "#245EDB",
-    "surface": "#3C81F3",
-    "onSurface": "#FFFFFF",
+    "background": "#3A6EA5",
+    "surface": "#D4D0C8",
+    "onSurface": "#101010",
     "primary": "#3C81F3",
     "onPrimary": "#FFFFFF",
     "secondary": "#245EDB",
@@ -43,12 +44,12 @@
   },
   "grid": {
     "columns": 5,
-    "iconSizeDp": 40,
+    "iconSizeDp": 56,
     "labelLines": 2,
-    "tileCornerRadiusDp": 2,
-    "columnSpacingDp": 0,
-    "rowSpacingDp": 6,
-    "edgePaddingDp": 4,
+    "tileCornerRadiusDp": 0,
+    "columnSpacingDp": 4,
+    "rowSpacingDp": 10,
+    "edgePaddingDp": 6,
     "labelGapDp": 4
   },
   "clock": {
@@ -67,7 +68,7 @@
   },
   "texture": {
     "style": "grid",
-    "alpha": 0.05,
+    "alpha": 0.0,
     "scaleDp": 12
   },
   "surfaces": {
@@ -80,8 +81,8 @@
   },
   "wallpaper": {
     "blur": false,
-    "solid": false,
-    "scrim": 0.22
+    "solid": true,
+    "scrim": 0.0
   },
   "motion": {
     "profile": "soft",

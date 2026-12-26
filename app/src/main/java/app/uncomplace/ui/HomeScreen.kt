@@ -115,6 +115,7 @@ import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.LATTICE_ALPHA
 import app.uncomplace.ui.components.LATTICE_SPACING
 import app.uncomplace.ui.panel.PanelFooter
+import app.uncomplace.ui.panel.XpTaskbar
 import app.uncomplace.ui.panel.PanelHeader
 import app.uncomplace.ui.panel.PanelHeaderBlock
 import app.uncomplace.ui.panel.PanelBand
@@ -792,6 +793,20 @@ fun HomeScreen(
                         onLaunch = onLaunch,
                     )
                 }
+                // Windows XP draws its own band: a taskbar with a Start button, a quick launch
+                // strip and a tray, and no readout table or status line at all. It is laid out in
+                // this same column, so the grid's viewport ends above it exactly as it ends above
+                // the readout everywhere else.
+                if (themeset.id == "windows-xp") {
+                    XpTaskbar(
+                        appCount = state.apps.size,
+                        clock = remember {
+                            java.time.LocalTime.now().format(
+                                java.time.format.DateTimeFormatter.ofPattern("h:mm a"),
+                            )
+                        },
+                    )
+                } else {
                 // Band 6: the readout table, label left, value right.
                 PanelTable(
                     // Three facts, once each. APPS and NETWORK belong to the status line under
@@ -808,6 +823,7 @@ fun HomeScreen(
                     readings = readings,
                     modifier = Modifier.padding(top = 1.dp),
                 )
+                }
             }
         }
         
