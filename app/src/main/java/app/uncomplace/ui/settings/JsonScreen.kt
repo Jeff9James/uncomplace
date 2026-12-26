@@ -156,11 +156,25 @@ fun JsonScreen(onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        verdict.warnings.firstOrNull()?.let {
+                        // Every problem, with its path and its reason, under the count. The count
+                        // alone told a person their document was bad and gave them nothing to fix:
+                        // "1 problem." with nothing under it is the same refusal as a prompt that
+                        // says no. A warning is listed too, and not only the first one, because a
+                        // document with three notes was showing one of them.
+                        verdict.errors.forEach { issue ->
                             Text(
-                                text = it.render(),
+                                text = "\u00b7 " + issue.render(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(start = 12.dp, top = 2.dp),
+                            )
+                        }
+                        verdict.warnings.forEach { issue ->
+                            Text(
+                                text = "\u00b7 " + issue.render(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp, top = 2.dp),
                             )
                         }
                     }
