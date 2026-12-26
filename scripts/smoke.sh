@@ -665,7 +665,12 @@ fi
 # frames are taken with the tiles over different parts of the wallpaper, so if the inside of a
 # tile does not change when what is behind it changes, there is no refraction whatever the code
 # says.
-if open_settings; then
+# Liquid glass has to be the theme in force when the shot is taken, not one that was applied
+# earlier in this walk: the walk ends on another set, and the first two attempts photographed the
+# settings page and then the hacker terminal home. The theme is applied here, immediately before
+# the capture, and the applied badge is checked.
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 \
+   && walk_to_top && walk_find_text "Liquid glass" && sleep 2 && walk_theme_applied "Liquid glass"; then
   # The settings page is a state inside the home activity, so HOME returns to it rather than to
   # the grid. Back out of it first, then go home: without this the two captures are both the
   # settings page, which is what the first attempt produced.
