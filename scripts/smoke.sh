@@ -666,6 +666,11 @@ fi
 # tile does not change when what is behind it changes, there is no refraction whatever the code
 # says.
 if open_settings; then
+  # The settings page is a state inside the home activity, so HOME returns to it rather than to
+  # the grid. Back out of it first, then go home: without this the two captures are both the
+  # settings page, which is what the first attempt produced.
+  adb shell input keyevent 4 > /dev/null 2>&1 || true
+  sleep 2
   adb shell input keyevent 3 > /dev/null 2>&1 || true
   sleep 5
   adb exec-out screencap -p > shots/glass-home-1.png || true
