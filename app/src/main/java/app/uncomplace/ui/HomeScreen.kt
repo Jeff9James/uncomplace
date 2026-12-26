@@ -558,6 +558,11 @@ fun HomeScreen(
                                 modifier = Modifier.padding(bottom = 2.dp),
                             )
                         }
+                        // The instrument blocks are the instrument set's furniture. Windows XP is a
+                        // desktop: the picture he sent has a bare teal ground with icons on it and
+                        // a taskbar at the foot, and no bracketed readout blocks above the grid.
+                        // The clock above stays, because a desktop still says the time.
+                        if (themeset.id != "windows-xp") {
                         // Band 2: what the phone is doing, drawn as squares and brackets.
                         item(key = "panel-glyphs", span = { GridItemSpan(maxLineSpan) }) {
                             PanelBlock {
@@ -651,6 +656,7 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                     if (state.isLoading) {
