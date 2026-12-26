@@ -676,15 +676,32 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   # settings page, which is what the first attempt produced.
   adb shell input keyevent 4 > /dev/null 2>&1 || true
   sleep 2
+  # The AVD runs at 320x640, where a 58dp tile is 58 pixels wide: the rim, the bend and the split
+  # are each about a pixel, and no frame from it can settle whether the material refracts. Raise
+  # the panel and the density for this capture only, and put both back afterwards so nothing later
+  # in the walk depends on the bigger screen. Both are best-effort: a failure here costs the
+  # capture, never the verdict.
+  adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+  adb shell wm density 420 > /dev/null 2>&1 || true
+  sleep 4
   adb shell input keyevent 3 > /dev/null 2>&1 || true
   sleep 5
   adb exec-out screencap -p > shots/glass-home-1.png || true
-  # Move the desktop under the tiles: a swipe on the grid scrolls it, and a scrolled grid puts
-  # different wallpaper behind the same tiles.
-  adb shell input swipe 540 1400 540 900 500 > /dev/null 2>&1 || true
-  sleep 4
+  # The two frames have to differ in what is behind the tiles, or the comparison is between a
+  # frame and itself, which is what the first attempt produced. A swipe on the grid only scrolls it
+  # when there are more apps than fit; on this AVD there are not, so the backdrop is moved the one
+  # way it always moves: the device is turned, the wallpaper goes with it, and the tiles land on a
+  # different part of it.
+  adb shell settings put system accelerometer_rotation 0 > /dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1 > /dev/null 2>&1 || true
+  sleep 5
   adb exec-out screencap -p > shots/glass-home-2.png || true
-  echo "captured the liquid glass home twice, on the device"
+  adb shell settings put system user_rotation 0 > /dev/null 2>&1 || true
+  sleep 4
+  adb exec-out screencap -p > shots/glass-home-3.png || true
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
+  echo "captured the liquid glass home three times, on the device"
 fi
 
 # Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
