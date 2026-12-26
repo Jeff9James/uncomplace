@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -67,6 +68,7 @@ import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.settings.ThemePickerScreen
 import app.uncomplace.ui.components.AppMark
 import app.uncomplace.ui.theme.LocalReducedMotion
+import app.uncomplace.ui.theme.ThemeSurface
 import app.uncomplace.ui.theme.UncomplaceTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -289,6 +291,54 @@ class InsetScreenshotTest {
      * its frame-time plot. The frame times are recorded by a real [FrameStats] as the test clock
      * advances, so the plot is the shape of actual frames rather than a drawn sample.
      */
+    /**
+     * The home's structure is the home's, not the theme's: every built-in themeset has to draw the
+     * clock, the status and segment blocks, the apps readout, the labelled grid and the footer.
+     *
+     * One composition, switched theme by theme, because a test rule takes a single setContent.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun everyThemesetDrawsTheWholeHome() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = ThemesetStore(context)
+        val settings = SettingsStore(context)
+        val widgets = WidgetStore(context)
+        widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
+        val themes = store.builtIns
+        val index = mutableIntStateOf(0)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            SimulatedDevice {
+                ThemeSurface(themes[index.intValue]) {
+                    CompositionLocalProvider(LocalReducedMotion provides true) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                apps = PanelApps,
+                                isLoading = false,
+                                isDefaultLauncher = true,
+                            ),
+                            settings = settings,
+                            widgets = widgets,
+                            frameStats = FrameStats(),
+                            onLaunch = { _, _ -> },
+                            onSetAsDefault = {},
+                            onOpenAppInfo = {},
+                            onUninstall = {},
+                        )
+                    }
+                }
+            }
+        }
+        themes.indices.forEach { i ->
+            index.intValue = i
+            composeRule.mainClock.advanceTimeBy(1_000)
+            composeRule.onRoot().captureRoboImage(
+                "../docs/screenshots/structure-${themes[i].id}.png",
+            )
+        }
+    }
+
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
     fun instrumentPanelDark() = renderPanel("home-panel-dark")
