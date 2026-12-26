@@ -409,19 +409,24 @@ fun HomeScreen(
             )
         }
             .collectLatest {
-                delay(70)
+                // The first capture waits for the home to settle: a readback started while the
+                // first frames are still being composed puts seconds between the launch and the
+                // first idle window, and a device that never goes idle is a device no automation
+                // can walk.
+                delay(600)
                 // The first capture can land before the layer has drawn anything at all, and one
                 // empty capture would leave the sheet with no backdrop until the next scroll. It
                 // asks a few times and stops as soon as it has pixels.
                 repeat(4) { attempt ->
+                    val started = android.os.SystemClock.elapsedRealtime()
                     val captured = runCatching {
                         val source = contentLayer.toImageBitmap().asAndroidBitmap()
-                        // Half resolution: a bend is a low-frequency effect, and a quarter of the
-                        // pixels is a quarter of the copy.
+                        // A third of the screen: a bend is a low-frequency effect, and a ninth of
+                        // the pixels is a ninth of the copy. The readback is the cost that matters.
                         android.graphics.Bitmap.createScaledBitmap(
                             source,
-                            (source.width / 2).coerceAtLeast(1),
-                            (source.height / 2).coerceAtLeast(1),
+                            (source.width / 3).coerceAtLeast(1),
+                            (source.height / 3).coerceAtLeast(1),
                             true,
                         )
                     }.onFailure {
@@ -431,7 +436,8 @@ fun HomeScreen(
                         android.util.Log.i(
                             "uncomplace",
                             "glass content capture w=" + captured.width +
-                                " h=" + captured.height + " try=" + attempt,
+                                " h=" + captured.height + " try=" + attempt +
+                                " ms=" + (android.os.SystemClock.elapsedRealtime() - started),
                         )
                         glassContent = captured
                         return@collectLatest

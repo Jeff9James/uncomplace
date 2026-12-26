@@ -490,8 +490,11 @@ echo "accessibility check done"
 # force. Every row is found in the app's own tree, and the picker is scrolled when the theme it
 # wants is below the fold, because the list is nine long and only the first four fit.
 walk_dump() {
-  adb shell uiautomator dump --compressed /sdcard/w.xml > /dev/null 2>&1 || true
-  adb pull /sdcard/w.xml shots/walk.xml > /dev/null 2>&1 || true
+  # The dump's own words are kept, not discarded: "could not get idle state" and "no such file" are
+  # the two ways this fails, and both were invisible while the output went to /dev/null, which is
+  # how six failed attempts to find the settings gear read like a missing control in the app.
+  adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1 || true
+  adb pull /sdcard/w.xml shots/walk.xml >> shots/dump.log 2>&1 || true
 }
 walk_bounds() {
   # The largest node carrying that text, not the first: a list holds the row's own text and also
@@ -543,7 +546,9 @@ open_settings() {
   walk_dump
   G="$(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep 'content-desc="uncomplace settings"' | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)"
   if [ -z "$G" ]; then
-    echo "no settings gear on the home screen"
+    echo "no settings gear on the home screen: $(tail -n 2 shots/dump.log | tr '\n' ' ')"
+    cp shots/walk.xml shots/ui-no-gear.xml 2>/dev/null || true
+    adb logcat -d -t 200 > shots/no-gear-logcat.txt 2>/dev/null || true
     return 1
   fi
   set -- $G
