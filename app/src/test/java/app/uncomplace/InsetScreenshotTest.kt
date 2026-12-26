@@ -298,7 +298,7 @@ class InsetScreenshotTest {
      * One test per theme, because a test rule takes a single setContent and a theme switched
      * inside one composition did not recompose: eleven identical pictures are not evidence.
      */
-    private fun renderStructure(id: String) {
+    private fun renderStructure(id: String, apps: List<InstalledApp> = PanelApps, suffix: String = "") {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val themeset = ThemesetStore(context).builtIns.first { it.id == id }
         val settings = SettingsStore(context)
@@ -311,7 +311,7 @@ class InsetScreenshotTest {
                     CompositionLocalProvider(LocalReducedMotion provides true) {
                         HomeScreen(
                             state = HomeUiState(
-                                apps = PanelApps,
+                                apps = apps,
                                 isLoading = false,
                                 isDefaultLauncher = true,
                             ),
@@ -328,8 +328,21 @@ class InsetScreenshotTest {
             }
         }
         composeRule.mainClock.advanceTimeBy(1_000)
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/structure-$id.png")
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/structure-$id$suffix.png")
     }
+
+    /**
+     * The experiment that settles the footer overlap: a grid that fits without scrolling, and one
+     * that overflows, on the same theme. If the footer overlaps the short grid too, the grid's
+     * padded bounds extend under the band whatever the app count.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureFewApps() = renderStructure("liquid-glass", PanelApps.take(6), "-few")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun structureManyApps() = renderStructure("liquid-glass", PanelApps, "-many")
 
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
