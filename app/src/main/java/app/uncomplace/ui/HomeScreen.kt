@@ -373,7 +373,18 @@ fun HomeScreen(
             value = null
             return@produceState
         }
-        val sharp = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
+        // A null here is not "there is no wallpaper", it is "the wallpaper was not readable yet":
+        // this runs as the screen is first composed, and the capture is a decode on another
+        // thread. One attempt that came back empty left every glass surface on that home without
+        // a backdrop for the rest of the session, which is how the dock ended up as a grey slab.
+        // So it asks again, a few times, and stops as soon as it has one.
+        var sharp = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
+        var tries = 0
+        while (sharp == null && tries < 12) {
+            kotlinx.coroutines.delay(250)
+            sharp = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
+            tries++
+        }
         val soft = WallpaperBackdrop.get(context, screenWidthPx.toInt(), true)
         value = if (sharp == null) {
             null

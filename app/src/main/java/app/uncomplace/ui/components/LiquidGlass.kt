@@ -412,13 +412,16 @@ object GlassDraw {
         density: Float,
     ) {
         val recipe = GlassPlan.fallback()
-        val tint = if (backdrop != null) {
+        // No backdrop means no tint. A placeholder colour here is what made the dock an opaque
+        // grey slab on the device: with nothing to sample, this painted white at 55 per cent over
+        // a near-black wallpaper and the sheet read as 144,144,146 at every point, a third colour
+        // on a two-tone screen. Without a backdrop the sheet keeps its rim and its haze and leaves
+        // its body alone, so what is actually behind it shows through.
+        val tint = backdrop?.let {
             GlassGeometry.adaptiveTint(
-                GlassGeometry.averageUnder(backdrop, rect),
+                GlassGeometry.averageUnder(it, rect),
                 material.tintSaturation,
             )
-        } else {
-            Color(0x33FFFFFF)
         }
         val path = Path().apply {
             addRoundRect(
@@ -433,7 +436,7 @@ object GlassDraw {
         if (recipe.blur && backdrop?.blurred != null) {
             canvas.drawBitmap(backdrop.blurred, backdrop.matrix, Paint(Paint.FILTER_BITMAP_FLAG))
         }
-        if (recipe.tint) {
+        if (recipe.tint && tint != null) {
             canvas.drawRect(
                 rect.left,
                 rect.top,
