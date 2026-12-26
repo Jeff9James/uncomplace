@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The ring is a drag target, not a row of buttons: the whole slice answers for the whole gesture.
@@ -28,10 +30,18 @@ class OneHandedSlideTest {
         holePx = 120f,
     )
 
+    /** A point at [radius] px from the centre, [angleDeg] round from straight up. */
+    private fun at(radius: Float, angleDeg: Float): Pair<Float, Float> {
+        val radians = Math.toRadians(angleDeg.toDouble())
+        return (layout.centreX + radius * sin(radians)).toFloat() to
+            (layout.centreY - radius * cos(radians)).toFloat()
+    }
+
     @Test
     fun aPointInsideTheBandPicksASlice() {
-        // Straight up, on the band's own centre line.
-        val pick = OneHandedGeometry.pickSlide(layout, 540f, 960f - 300f)
+        // Thirty degrees round, which is the middle of the first slice.
+        val (x, y) = at(300f, 30f)
+        val pick = OneHandedGeometry.pickSlide(layout, x, y)
         assertTrue(pick.any)
         assertFalse(pick.outer)
     }
@@ -39,31 +49,34 @@ class OneHandedSlideTest {
     @Test
     fun aPointJustOutsideTheHoleStillPicksASlice() {
         // Ten px clear of the hole: the old band test called this nothing, which is the dead ring.
-        val pick = OneHandedGeometry.pickSlide(layout, 540f, 960f - 130f)
-        assertTrue(pick.any)
+        val (x, y) = at(130f, 30f)
+        assertTrue(OneHandedGeometry.pickSlide(layout, x, y).any)
     }
 
     @Test
     fun aPointJustInsideTheOuterEdgeStillPicksASlice() {
-        val pick = OneHandedGeometry.pickSlide(layout, 540f, 960f - 365f)
-        assertTrue(pick.any)
+        val (x, y) = at(365f, 30f)
+        assertTrue(OneHandedGeometry.pickSlide(layout, x, y).any)
     }
 
     @Test
     fun theHoleIsItsOwnTarget() {
-        assertFalse(OneHandedGeometry.pickSlide(layout, 540f, 960f).any)
+        assertFalse(OneHandedGeometry.pickSlide(layout, layout.centreX, layout.centreY).any)
     }
 
     @Test
     fun beyondTheOuterEdgeIsNothingSoAReleaseCancels() {
-        assertFalse(OneHandedGeometry.pickSlide(layout, 540f, 960f - 400f).any)
+        val (x, y) = at(400f, 30f)
+        assertFalse(OneHandedGeometry.pickSlide(layout, x, y).any)
     }
 
     @Test
     fun theSliceFollowsTheAngle() {
-        val right = OneHandedGeometry.pickSlide(layout, 540f + 300f, 960f)
-        val up = OneHandedGeometry.pickSlide(layout, 540f, 960f - 300f)
-        assertTrue(right.any && up.any)
-        assertTrue(right.index != up.index)
+        val (ux, uy) = at(300f, 30f)
+        val (rx, ry) = at(300f, 90f)
+        val up = OneHandedGeometry.pickSlide(layout, ux, uy)
+        val right = OneHandedGeometry.pickSlide(layout, rx, ry)
+        assertTrue(up.any && right.any)
+        assertTrue(up.index != right.index)
     }
 }
