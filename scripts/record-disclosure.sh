@@ -218,17 +218,44 @@ if tap_text "uncomplace settings"; then
       TRY=$(( TRY + 1 ))
       sleep 3
     done
+    if [ -z "$SW" ]; then
+      # Nothing in the tree names the switch, so it is driven the way a switch-access user drives
+      # an app: focus moves with TAB and the focused control is activated with ENTER. After each
+      # activation the phone is asked whether Flow's overlay service is running, so "the switch
+      # took" is the system's answer and not the page's word for it.
+      echo "walking the page's focus instead of tapping"
+      KEY=0
+      while [ "$KEY" -lt 12 ]; do
+        adb shell input keyevent 61 > /dev/null 2>&1 || true
+        sleep 1
+        adb shell input keyevent 66 > /dev/null 2>&1 || true
+        sleep 2
+        RUN_NOW="$(adb shell dumpsys activity services app.uncomplace 2>/dev/null | tr -d '\r' | grep -c 'FlowOverlayService' || true)"
+        echo "after focus step $KEY: FlowOverlayService entries $RUN_NOW"
+        if [ "${RUN_NOW:-0}" != "0" ]; then
+          SW="found"
+          adb exec-out screencap -p > shots/flow-switched-on.png || true
+          echo "Flow came on at focus step $KEY"
+          break
+        fi
+        KEY=$(( KEY + 1 ))
+      done
+    fi
     if [ -n "$SW" ]; then
       set -- $SW
       SWX=$(( ($1 + $3) / 2 ))
       SWY=$(( ($2 + $4) / 2 ))
-      echo "the switch is at [$1,$2][$3,$4]"
-      adb shell input tap "$SWX" "$SWY" || true
-      sleep 4
-      adb exec-out screencap -p > shots/flow-switched-on.png || true
-      dump
-      cp shots/rec.xml shots/tree-flow-after.png 2>/dev/null || true
-      echo "tapped the Action Center switch at $SWX,$SWY"
+      if [ "$SW" = "found" ]; then
+        echo "the switch was driven by the keyboard"
+      else
+        echo "the switch is at [$1,$2][$3,$4]"
+        adb shell input tap "$SWX" "$SWY" || true
+        sleep 4
+        adb exec-out screencap -p > shots/flow-switched-on.png || true
+        dump
+        cp shots/rec.xml shots/tree-flow-after.png 2>/dev/null || true
+        echo "tapped the Action Center switch at $SWX,$SWY"
+      fi
     else
       echo "no node on the page is named Action Center switch"
       echo "no-flow-switch" > no-flow-switch.txt
