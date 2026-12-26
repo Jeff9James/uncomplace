@@ -728,6 +728,14 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   adb shell input swipe 540 900 540 620 400 > /dev/null 2>&1 || true
   sleep 3
   adb exec-out screencap -p > shots/glass-home-scrolled2.png || true
+  # Three more offsets. A bend can only be judged where a straight edge crosses the sheet's rim,
+  # and which block's edge lands there is a matter of where the scroll stops, so the walk takes
+  # several and the frames are compared rather than hoped at.
+  for N in 3 4 5; do
+    adb shell input swipe 540 900 540 780 400 > /dev/null 2>&1 || true
+    sleep 3
+    adb exec-out screencap -p > "shots/glass-home-scrolled$N.png" || true
+  done
   adb shell wm size 1080x1920 > /dev/null 2>&1 || true
   sleep 3
   adb shell wm size reset > /dev/null 2>&1 || true

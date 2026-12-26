@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.IntSize
@@ -332,7 +334,14 @@ fun LiquidGlassSurface(
     val lensShape = shape
     // Read here, in the composable: a CompositionLocal cannot be read from inside a draw or a
     // graphics-layer block, and the block is not a composable.
-    val lensTint = LocalGlassTint.current
+    // The body is the sheet's own ground, and the wallpaper only leans it.
+    //
+    // A sheet coloured from the wallpaper imports a third colour into a two-tone palette: oxblood
+    // and cream in dark, paper and oxblood in light, and no accent anywhere. So the body starts at
+    // the theme's own background and the wallpaper's hue moves it a few points, which keeps the
+    // material physical without letting the phone's photograph decide the launcher's colour.
+    val paletteGround = MaterialTheme.colorScheme.background
+    val lensTint = lerp(paletteGround, LocalGlassTint.current ?: paletteGround, 0.08f)
     val lensing = lens && contentLayer != null &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && material.draws()
     if (lensing && contentLayer != null) {
@@ -503,7 +512,7 @@ object GlassDraw {
             shader.setFloatUniform("tint", body.red, body.green, body.blue)
             shader.setFloatUniform(
                 "tintAmount",
-                if (tint == null) 0f else (material.tintAmount * 1.6f).coerceIn(0f, 0.5f),
+                if (tint == null) 0f else (material.tintAmount * 2.2f).coerceIn(0f, 0.5f),
             )
             shader.setFloatUniform("specular", material.specular)
             shader.setFloatUniform("counter", material.counter)
