@@ -190,7 +190,10 @@ fun AppTile(
         LabelStyle.PLATE_TINT -> tintPlate
         else -> null
     }
-    val labelColor = if (labelPlateColor == palette.onSurface) palette.background
+    val labelColor = labelSpec.color?.let {
+        runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(it)) }
+            .getOrNull()
+    } ?: if (labelPlateColor == palette.onSurface) palette.background
     else MaterialTheme.colorScheme.onSurface
 
     // Everything a finger can do to a tile, in one chain, so a row and a cell behave the same.

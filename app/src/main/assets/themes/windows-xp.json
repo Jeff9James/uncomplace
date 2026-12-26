@@ -61,7 +61,8 @@
   "label": {
     "shadow": true,
     "plate": "none",
-    "align": "center"
+    "align": "center",
+    "color": "#FFFFFF"
   },
   "footer": {
     "style": "status"

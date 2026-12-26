@@ -697,7 +697,10 @@ fun HomeScreen(
                             )
                         }
                     }
-                    if (panel) {
+                    // The footer strip is the shared readout's last band. Windows XP has a taskbar
+                    // instead, and its taskbar carries the clock and the tray, so the strip would
+                    // be a second band under a band: not drawn in that set at all.
+                    if (panel && themeset.id != "windows-xp") {
                         item(key = "panel-footer", span = { GridItemSpan(maxLineSpan) }) {
                             PanelFooter(readings, Modifier.padding(top = 12.dp))
                         }

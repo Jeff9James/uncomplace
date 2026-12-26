@@ -454,6 +454,8 @@ data class Themeset(
                     shadow = label?.optBoolean("shadow") ?: fallback.label.shadow,
                     plate = label.enumOr("plate", LabelStyle.PLATES, fallback.label.plate),
                     align = label.enumOr("align", LabelStyle.ALIGNS, fallback.label.align),
+                    color = label?.optString("color")?.takeIf { it.isNotBlank() }
+                        ?: fallback.label.color,
                 ),
                 footer = FooterStyle(
                     style = footer.enumOr("style", FooterStyle.STYLES, fallback.footer.style),
@@ -775,6 +777,12 @@ data class LabelStyle(
     val shadow: Boolean = true,
     val plate: String = PLATE_NONE,
     val align: String = "center",
+    /**
+     * The name's own colour, when the theme's ink is the wrong one for its ground. Windows XP is
+     * the case that asked for it: a white name on the teal desktop, where the theme's ink is the
+     * near-black that its panels need. Null means the theme's ink, which is every other set.
+     */
+    val color: String? = null,
 ) {
     companion object {
         const val PLATE_NONE = "none"
