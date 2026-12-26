@@ -476,7 +476,9 @@ private fun signatureOf(theme: Themeset, builtInIds: Set<String>): String {
         "none" -> ", no clock"
         else -> ""
     }
-    val names = if (theme.label.show) "" else " \u00b7 no names"
+    // Every theme names its apps now, so there is no "no names" to report. A line that says
+    // otherwise is a page describing a state the app cannot be in.
+    val names = ""
     val face = when {
         theme.type.family == "pixel" -> " \u00b7 dot-matrix type"
         theme.type.labelStyle != "normal" -> " \u00b7 ${theme.type.labelStyle} names"

@@ -303,7 +303,8 @@ fun AppTile(
                 )
             }
         }
-        if (!themeset.label.show) return@Column
+        // A theme styles the name; it does not get to remove it. This used to be a theme field, and
+        // every set that left it out drew a wall of icons nobody could name.
         Spacer(Modifier.height(themeset.grid.labelGapDp.dp))
         // A name is never broken mid-word. A theme that reserves one line gets exactly one line:
         // the label shrinks until the name fits the cell, and only if it is still too wide at the
