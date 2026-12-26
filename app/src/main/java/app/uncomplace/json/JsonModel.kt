@@ -80,26 +80,8 @@ object Bindings {
         "sensor.accel",
     )
 
-    /**
-     * The one arithmetic vocabulary: four readings over the document's own state keys.
-     *
-     * A prefix names a group of keys - "m." is every key that starts with "m." - and the four
-     * readings are how many keys are in it, how many of them read "done", what share that is, and
-     * their sum. That covers a [3/4] counter, a "done 5/9" and a percentage, and none of it is
-     * about habits.
-     */
-    val AGGREGATES = listOf("count", "done", "percent", "sum")
-
-    /** The value a key reads when the thing it stands for is finished. */
-    const val DONE = "done"
-
-    fun isAggregate(path: String): Boolean =
-        AGGREGATES.any { path.startsWith("$it.") && path.length > it.length + 1 }
-
     fun isKnown(path: String, allowState: Boolean): Boolean =
-        path in ALL ||
-            (allowState && (isAggregate(path) ||
-                (path.startsWith(STATE_PREFIX) && path.length > STATE_PREFIX.length)))
+        path in ALL || (allowState && path.startsWith(STATE_PREFIX) && path.length > STATE_PREFIX.length)
 }
 
 /**
@@ -155,9 +137,6 @@ data class Facts(
         path == "sensor.light" ->
             lightLux?.let { String.format(java.util.Locale.US, "%.0f lx", it) }
         path == "calendar.next" -> nextEvent
-        Bindings.isAggregate(path) -> aggregate(path)?.let {
-            String.format(java.util.Locale.US, "%.0f", it)
-        }
         path.startsWith(Bindings.STATE_PREFIX) -> state[path.removePrefix(Bindings.STATE_PREFIX)]
         else -> null
     }
@@ -172,59 +151,7 @@ data class Facts(
         "sensor.steps" -> steps?.toFloat()
         "sensor.accel" -> acceleration
         "sensor.light" -> lightLux
-        else -> if (Bindings.isAggregate(path)) aggregate(path) else resolve(path)?.toFloatOrNull()
-    }
-
-    /**
-     * One aggregate over the state keys that start with the path's prefix.
-     *
-     * Read as a number as well as printed, so a bar or a ring can take the same token a counter
-     * prints and a condition can compare it.
-     */
-    fun aggregate(path: String): Float? {
-        val dot = path.indexOf('.')
-        if (dot <= 0) return null
-        val fn = path.substring(0, dot)
-        val prefix = path.substring(dot + 1)
-        if (fn !in Bindings.AGGREGATES) return null
-        val keys = state.keys.filter { it.startsWith(prefix) }
-        val done = keys.count { state[it] == Bindings.DONE }
-        return when (fn) {
-            "count" -> keys.size.toFloat()
-            "done" -> done.toFloat()
-            "percent" -> if (keys.isEmpty()) 0f else Math.round(100f * done / keys.size).toFloat()
-            "sum" -> keys.sumOf { (state[it]?.toFloatOrNull() ?: 0f).toDouble() }.toFloat()
-            else -> null
-        }
-    }
-
-    /**
-     * Whether a node draws, from a condition like `state.h1=done` or `done.m.>=3`.
-     *
-     * A number on both sides compares as a number, anything else as text. A condition that does
-     * not parse is refused at paste, so an unreadable one here is simply false.
-     */
-    fun holds(raw: String): Boolean {
-        val condition = Conditions.parse(raw) ?: return false
-        val left = resolve(condition.left)
-        val leftNumber = number(condition.left)
-        val rightNumber = condition.right.toFloatOrNull()
-        if (leftNumber != null && rightNumber != null) {
-            return when (condition.op) {
-                "=" -> leftNumber == rightNumber
-                "!=" -> leftNumber != rightNumber
-                ">" -> leftNumber > rightNumber
-                "<" -> leftNumber < rightNumber
-                ">=" -> leftNumber >= rightNumber
-                "<=" -> leftNumber <= rightNumber
-                else -> false
-            }
-        }
-        return when (condition.op) {
-            "=" -> left == condition.right
-            "!=" -> left != condition.right
-            else -> false
-        }
+        else -> resolve(path)?.toFloatOrNull()
     }
 
     /** Fills `{binding}` tokens in a text node, leaving anything unknown visibly empty. */
@@ -235,28 +162,6 @@ data class Facts(
 
     private companion object {
         val TOKEN = Patterns.TOKEN
-    }
-}
-
-/** One comparison a node draws by: a token, an operator, and the value it is compared with. */
-data class Condition(val left: String, val op: String, val right: String)
-
-object Conditions {
-    /** Longest first, so ">=" is never read as ">". */
-    val OPS = listOf(">=", "<=", "!=", "=", ">", "<")
-
-    fun parse(raw: String): Condition? {
-        val text = raw.trim()
-        if (text.isEmpty()) return null
-        for (op in OPS) {
-            val at = text.indexOf(op)
-            if (at <= 0) continue
-            val left = text.substring(0, at).trim()
-            val right = text.substring(at + op.length).trim()
-            if (left.isEmpty() || right.isEmpty()) return null
-            return Condition(left, op, right)
-        }
-        return null
     }
 }
 
@@ -358,9 +263,6 @@ sealed interface UiNode {
         val tap: List<JsonAction> = emptyList(),
     ) : UiNode
 
-    /** Draws its child only when the condition holds, or only when it does not. */
-    data class Gate(val condition: String, val negate: Boolean, val child: UiNode) : UiNode
-
     data class Divider(val color: String = "outline") : UiNode
 
     data class Spacer(val size: Int = 8) : UiNode
@@ -438,9 +340,6 @@ sealed interface JsonAction {
     data class ReadFile(val key: String) : JsonAction
     data class Biometric(val key: String) : JsonAction
     data class SetState(val key: String, val value: String) : JsonAction
-
-    /** Sets a key to [on] when it does not already read [on], and to [off] when it does. */
-    data class ToggleState(val key: String, val on: String, val off: String) : JsonAction
     data class Navigate(val screen: String) : JsonAction
     data object Close : JsonAction
 
@@ -471,7 +370,7 @@ sealed interface JsonAction {
             is WatchLocation -> Capability.LOCATION
             is ReadFile -> Capability.FILES
             is Biometric -> Capability.BIOMETRICS
-            is SetState, is ToggleState, is Navigate, Close -> Capability.APP_STATE
+            is SetState, is Navigate, Close -> Capability.APP_STATE
             is Toast -> null
         }
 }
@@ -1047,12 +946,10 @@ object JsonDocs {
         is UiNode.Row -> tap
         is UiNode.Column -> tap
         is UiNode.Header -> tap
-        is UiNode.Gate -> child.tapActions()
         else -> emptyList()
     }
 
     fun childrenOf(node: UiNode): List<UiNode> = when (node) {
-        is UiNode.Gate -> childrenOf(node.child)
         is UiNode.Box -> node.children
         is UiNode.Row -> node.children
         is UiNode.Column -> node.children
@@ -1062,42 +959,7 @@ object JsonDocs {
 
     private class NodeCounter(var total: Int = 0)
 
-    /**
-     * A node, and the condition it draws by.
-     *
-     * A document that wants a tick only when a habit is done writes the tick with "when", and the
-     * node is wrapped here rather than every node type carrying a condition of its own.
-     */
     private fun parseNode(
-        json: JSONObject,
-        path: String,
-        depth: Int,
-        counter: NodeCounter,
-        allowState: Boolean,
-        errors: MutableList<JsonIssue>,
-        warnings: MutableList<JsonIssue>,
-    ): UiNode {
-        val body = parseNodeBody(json, path, depth, counter, allowState, errors, warnings)
-        val whenRaw = json.optString("when").trim()
-        val whenNotRaw = json.optString("whenNot").trim()
-        if (whenRaw.isEmpty() && whenNotRaw.isEmpty()) return body
-        if (whenRaw.isNotEmpty() && whenNotRaw.isNotEmpty()) {
-            errors += JsonIssue("$path.when", "use when or whenNot, not both")
-            return body
-        }
-        val raw = whenRaw.ifEmpty { whenNotRaw }
-        if (Conditions.parse(raw) == null) {
-            errors += JsonIssue(
-                "$path.when",
-                "a condition is a value, one of ${Conditions.OPS.joinToString(" ")}, and what to " +
-                    "compare it with, like state.h1=done",
-            )
-            return body
-        }
-        return UiNode.Gate(raw, whenRaw.isEmpty(), body)
-    }
-
-    private fun parseNodeBody(
         json: JSONObject,
         path: String,
         depth: Int,
@@ -1122,7 +984,7 @@ object JsonDocs {
         // worst outcome for a document written by a model: it looks right and draws wrong.
         NODE_KEYS[type]?.let { allowed ->
             json.keys().forEach { key ->
-                if (key !in allowed && key != "when" && key != "whenNot") {
+                if (key !in allowed) {
                     warnings += JsonIssue("$path.$key", "$type has no \"$key\"; it was ignored", Severity.WARNING)
                 }
             }
@@ -1155,12 +1017,8 @@ object JsonDocs {
             }
             "progress" -> {
                 val bind = json.optString("bind").trim()
-                if (bind !in Bindings.NUMERIC && !Bindings.isAggregate(bind)) {
-                    errors += JsonIssue(
-                        "$path.bind",
-                        "a progress bar needs one of ${Bindings.NUMERIC.joinToString(", ")} " +
-                            "or an aggregate over its own state, like percent.m.",
-                    )
+                if (bind !in Bindings.NUMERIC) {
+                    errors += JsonIssue("$path.bind", "a progress bar needs one of ${Bindings.NUMERIC.joinToString(", ")}")
                 }
                 UiNode.Progress(
                     bind = bind,
@@ -1217,8 +1075,7 @@ object JsonDocs {
                 tone = json.optString("tone", "muted").takeIf { it in TEXT_COLORS } ?: "muted",
             )
             "ring" -> UiNode.Ring(
-                bind = json.optString("bind", "battery.level")
-                    .takeIf { it in Bindings.NUMERIC || Bindings.isAggregate(it) } ?: "battery.level",
+                bind = json.optString("bind", "battery.level").takeIf { it in Bindings.NUMERIC } ?: "battery.level",
                 size = json.optInt("size", 64).coerceIn(24, 160),
                 color = json.optString("color", "primary").takeIf { it in TEXT_COLORS } ?: "primary",
             )
@@ -1496,18 +1353,8 @@ object JsonDocs {
             } else {
                 val key = entry.optString("key").trim()
                 if (key.isBlank()) errors += JsonIssue("$path.key", "a state key is required")
-                val toggle = entry.optJSONArray("toggle")
-                when {
-                    toggle != null && toggle.length() == 2 -> key.takeIf { it.isNotBlank() }?.let {
-                        JsonAction.ToggleState(it, toggle.optString(0), toggle.optString(1))
-                    }
-                    toggle != null -> {
-                        errors += JsonIssue("$path.toggle", "toggle takes two values: on, then off")
-                        null
-                    }
-                    else -> key.takeIf { it.isNotBlank() }?.let {
-                        JsonAction.SetState(it, entry.opt("value")?.toString().orEmpty())
-                    }
+                key.takeIf { it.isNotBlank() }?.let {
+                    JsonAction.SetState(it, entry.opt("value")?.toString().orEmpty())
                 }
             }
         }

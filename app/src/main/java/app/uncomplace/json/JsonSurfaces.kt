@@ -391,7 +391,6 @@ fun JsonAppScreen(
             themes = themes,
             capabilities = granted.map { it.id }.toSet(),
             onState = { key, value -> store.setState(model.id, key, value) },
-            readState = { key -> store.stateFor(model)[key] },
             onNavigate = { screen -> screenId = screen },
             onClose = onClose,
             confirmed = store.confirmed(model.id),

@@ -129,13 +129,4 @@ class JsonPromptTest {
             assertTrue("$key is missing from the app prompt", prompt.contains(key))
         }
     }
-
-    /** The counters and conditions are useless if the prompt does not name them. */
-    @Test
-    fun theAppPromptNamesTheCountersTheConditionsAndTheToggle() {
-        val prompt = PromptBook.prompt(JsonKind.APP, "")
-        listOf("{count.", "{done.", "{percent.", "{sum.", "\"when\"", "whenNot", "toggle").forEach { key ->
-            assertTrue("$key is missing from the app prompt", prompt.contains(key))
-        }
-    }
 }

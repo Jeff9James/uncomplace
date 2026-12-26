@@ -264,10 +264,6 @@ fun JsonContent(
             )
         }
 
-        is UiNode.Gate -> if (facts.holds(node.condition) != node.negate) {
-            JsonContent(node.child, facts, onAction, modifier)
-        }
-
         is UiNode.Badge -> Box(
             modifier = modifier
                 .background(background("surfaceHigh"), RoundedCornerShape(6.dp))
@@ -447,7 +443,6 @@ private val UiNode.layoutWeight: Float
         is UiNode.Row -> weight
         is UiNode.Column -> weight
         is UiNode.Grid -> weight
-        is UiNode.Gate -> child.layoutWeight
         else -> 0f
     }
 
