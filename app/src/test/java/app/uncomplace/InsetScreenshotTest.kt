@@ -307,7 +307,10 @@ class InsetScreenshotTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val themeset = ThemesetStore(context).builtIns.first { it.id == id }
         val settings = SettingsStore(context)
-        columns?.let { settings.updateGridColumns(it) }
+        // The column count lives in the app's own preferences, so a test that set three columns
+        // would leave three columns for every test after it. Each render states its own count, and
+        // a render that does not name one is auto.
+        settings.updateGridColumns(columns ?: SettingsStore.COLUMNS_AUTO)
         val widgets = WidgetStore(context)
         widgets.slots.forEach { slot -> slot.active?.let { widgets.remove(it.appWidgetId) } }
         composeRule.mainClock.autoAdvance = false
@@ -337,37 +340,175 @@ class InsetScreenshotTest {
         composeRule.onRoot().captureRoboImage("../docs/screenshots/structure-$id$suffix.png")
     }
 
-    /**
-     * The experiment that settles the footer overlap: a grid that fits without scrolling, and one
-     * that overflows, on the same theme. If the footer overlaps the short grid too, the grid's
-     * padded bounds extend under the band whatever the app count.
-     */
+
+    // Every set, at both app counts and at every column count the launcher offers.
+    // The sets are structured separately, so one set holding is not evidence about another:
+    // a set that draws its own dock or its own readout has to answer for itself.
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun structureFewApps() = renderStructure("liquid-glass", PanelApps.take(6), "-few")
-
+    fun bottomFewDefault() = renderStructure("default", PanelApps.take(6), "-few")
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun structureManyApps() = renderStructure("liquid-glass", PanelApps, "-many")
-
-    /**
-     * The names at every column count the launcher offers. A name is never truncated: it wraps to
-     * two lines, then the type drops a step, and only then does the column count give. These three
-     * renders are the proof for that at three, four and five columns on the theme whose names were
-     * the ones being cut.
-     */
+    fun bottomManyDefault() = renderStructure("default", PanelApps, "-many")
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun namesThreeColumns() = renderStructure("liquid-glass", PanelApps, "-cols3", columns = 3)
-
+    fun names3ColsDefault() = renderStructure("default", PanelApps, "-cols3", columns = 3)
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun namesFourColumns() = renderStructure("liquid-glass", PanelApps, "-cols4", columns = 4)
-
+    fun names4ColsDefault() = renderStructure("default", PanelApps, "-cols4", columns = 4)
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun namesFiveColumns() = renderStructure("liquid-glass", PanelApps, "-cols5", columns = 5)
-
+    fun names5ColsDefault() = renderStructure("default", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewCyberpunk() = renderStructure("cyberpunk", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyCyberpunk() = renderStructure("cyberpunk", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsCyberpunk() = renderStructure("cyberpunk", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsCyberpunk() = renderStructure("cyberpunk", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsCyberpunk() = renderStructure("cyberpunk", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewLiquidGlass() = renderStructure("liquid-glass", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewWindowsXp() = renderStructure("windows-xp", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyWindowsXp() = renderStructure("windows-xp", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsWindowsXp() = renderStructure("windows-xp", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsWindowsXp() = renderStructure("windows-xp", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsWindowsXp() = renderStructure("windows-xp", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewInstrument() = renderStructure("instrument", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyInstrument() = renderStructure("instrument", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsInstrument() = renderStructure("instrument", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsInstrument() = renderStructure("instrument", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsInstrument() = renderStructure("instrument", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewTuiRetro() = renderStructure("tui-retro", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyTuiRetro() = renderStructure("tui-retro", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsTuiRetro() = renderStructure("tui-retro", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsTuiRetro() = renderStructure("tui-retro", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsTuiRetro() = renderStructure("tui-retro", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewPixelated() = renderStructure("pixelated", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyPixelated() = renderStructure("pixelated", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsPixelated() = renderStructure("pixelated", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsPixelated() = renderStructure("pixelated", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsPixelated() = renderStructure("pixelated", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewMaterialYou() = renderStructure("material-you", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyMaterialYou() = renderStructure("material-you", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsMaterialYou() = renderStructure("material-you", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsMaterialYou() = renderStructure("material-you", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsMaterialYou() = renderStructure("material-you", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewNoir() = renderStructure("noir", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyNoir() = renderStructure("noir", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsNoir() = renderStructure("noir", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsNoir() = renderStructure("noir", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsNoir() = renderStructure("noir", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewHackerTerminal() = renderStructure("hacker-terminal", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyHackerTerminal() = renderStructure("hacker-terminal", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsHackerTerminal() = renderStructure("hacker-terminal", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsHackerTerminal() = renderStructure("hacker-terminal", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsHackerTerminal() = renderStructure("hacker-terminal", PanelApps, "-cols5", columns = 5)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomFewDot() = renderStructure("dot", PanelApps.take(6), "-few")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun bottomManyDot() = renderStructure("dot", PanelApps, "-many")
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names3ColsDot() = renderStructure("dot", PanelApps, "-cols3", columns = 3)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names4ColsDot() = renderStructure("dot", PanelApps, "-cols4", columns = 4)
+    @Test
+    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
+    fun names5ColsDot() = renderStructure("dot", PanelApps, "-cols5", columns = 5)
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
     fun structureDefault() = renderStructure("default")

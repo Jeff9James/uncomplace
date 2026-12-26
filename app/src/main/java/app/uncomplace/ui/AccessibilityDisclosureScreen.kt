@@ -102,12 +102,17 @@ fun AccessibilityDisclosureScreen(
 
                 Band("WHY IT IS NEEDED") {
                     Text(
-                        "Pressing Back, Home and Recents inside another app, drawing a handle " +
-                            "over another app, and dimming the notification shade are things " +
-                            "Android only allows an accessibility service to do. That is why " +
-                            "uncomplace appears in the accessibility list at all: Flow, the edge " +
-                            "handle, the lock screen tab, one handed mode and the screen filter " +
-                            "all depend on it. The home screen itself does not.",
+                        // Short sentences, in the order a person would ask: what it is for, why
+                        // it takes this permission, what needs it, what does not. The first
+                        // version of this paragraph was one 65 word sentence with a three item
+                        // list inside it, which read at grade 11: above the reading level the
+                        // declaration is judged against.
+                        "Android lets an accessibility service press Back, Home and Recents " +
+                            "inside another app. It is the only way to draw a handle over " +
+                            "another app. It is the only way to dim the notification shade. " +
+                            "That is why uncomplace is in the accessibility list at all. Flow, " +
+                            "the edge handle, the lock screen tab, one handed mode and the " +
+                            "screen filter need it. The home screen itself does not.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = ink,
                     )

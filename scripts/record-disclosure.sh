@@ -146,6 +146,74 @@ adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 6
 adb exec-out screencap -p > shots/take1-home.png || true
 
+echo "--- the ring pressing Back and Home, over another app"
+# The declaration asks for a core feature using the service, and the ring is the one that reads on
+# screen without a word of narration: a swipe on the edge handle opens it over another app, and a
+# tap on a slice presses Back or Home. The app it presses in is the system Settings, because it has
+# a back stack a viewer can see move.
+adb shell am start -a android.settings.SETTINGS > /dev/null 2>&1 || true
+sleep 6
+adb exec-out screencap -p > shots/ring-settings.png || true
+# The handle is an overlay the service draws, so its own bounds come from the accessibility tree.
+BOUNDS=""
+n=0
+while [ "$n" -lt 5 ]; do
+  adb shell uiautomator dump --compressed /sdcard/ring.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/ring.xml shots/ring-tree.xml > /dev/null 2>&1 || true
+  BOUNDS="$(tr '<' '\n' < shots/ring-tree.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
+  if [ -n "$BOUNDS" ]; then break; fi
+  n=$(( n + 1 ))
+  sleep 3
+done
+if [ -z "$BOUNDS" ]; then
+  echo "the edge handle was not in the tree over another app, so the ring cannot be shown"
+  echo "no-handle" > no-handle.txt
+else
+  set -- $BOUNDS
+  EDGE=$(( ($1 + $3) / 2 ))
+  MIDDLE=$(( ($2 + $4) / 2 ))
+  INWARD=$(( EDGE - 200 ))
+  echo "handle at [$1,$2][$3,$4], swiping $EDGE to $INWARD at y=$MIDDLE"
+  adb shell input swipe "$EDGE" "$MIDDLE" "$INWARD" "$MIDDLE" 900 || true
+  sleep 3
+  adb exec-out screencap -p > shots/ring-open.png || true
+  adb shell uiautomator dump --compressed /sdcard/ring.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/ring.xml shots/ring-open-tree.xml > /dev/null 2>&1 || true
+  if grep -q 'Your ring' shots/ring-open-tree.xml 2>/dev/null; then
+    echo "the ring opened over the settings app"
+  else
+    echo "the ring did not open over another app"
+    echo "no-ring" > no-ring.txt
+  fi
+  if tap_text "Back"; then
+    sleep 4
+    adb exec-out screencap -p > shots/ring-back.png || true
+    echo "pressed Back from the ring"
+  fi
+  sleep 3
+  # A second ring, and Home from it: the two presses the declaration's own words name.
+  adb shell uiautomator dump --compressed /sdcard/ring.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/ring.xml shots/ring-tree2.xml > /dev/null 2>&1 || true
+  B2="$(tr '<' '\n' < shots/ring-tree2.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
+  if [ -n "$B2" ]; then
+    set -- $B2
+    EDGE=$(( ($1 + $3) / 2 ))
+    MIDDLE=$(( ($2 + $4) / 2 ))
+    adb shell input swipe "$EDGE" "$MIDDLE" "$(( EDGE - 200 ))" "$MIDDLE" 900 || true
+    sleep 3
+    adb exec-out screencap -p > shots/ring-open2.png || true
+    if tap_text "Home"; then
+      sleep 4
+      adb exec-out screencap -p > shots/ring-home.png || true
+      echo "pressed Home from the ring"
+    fi
+  fi
+fi
+sleep 3
+adb exec-out screencap -p > shots/take1-home.png || true
+
 echo "--- the second install, in the same take"
 adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
 sleep 2
