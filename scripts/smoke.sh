@@ -753,12 +753,21 @@ veil_find_tab() {
   for TAB in "Screen filter" "Permissions" "Per-app rules" "Schedules"; do
     walk_tap_text "$TAB" > /dev/null 2>&1 || continue
     sleep 2
-    walk_dump
-    cp shots/walk.xml "shots/ui-tab-$(echo "$TAB" | tr ' ' '-').xml" 2>/dev/null || true
-    if tr '<' '\n' < shots/walk.xml 2>/dev/null | grep -qi 'text="[^"]*privacy'; then
-      echo "the privacy row is on the $TAB tab"
-      return 0
-    fi
+    # Each tab is longer than the screen: the black-out veil fills the first screen of the Veil
+    # tab, so the row being looked for can be several screens down and a single dump will never
+    # show it. Scroll the tab, dumping as it goes, and stop on the first screen that carries it.
+    STEP=0
+    while [ $STEP -lt 6 ]; do
+      walk_dump
+      cp shots/walk.xml "shots/ui-tab-$(echo "$TAB" | tr ' ' '-')-$STEP.xml" 2>/dev/null || true
+      if tr '<' '\n' < shots/walk.xml 2>/dev/null | grep -qiE 'text="[^"]*privacy|text="[^"]*veil"'; then
+        echo "the privacy row is on the $TAB tab, screen $STEP"
+        return 0
+      fi
+      adb shell input swipe 160 470 160 240 400 > /dev/null 2>&1 || true
+      sleep 3
+      STEP=$(( STEP + 1 ))
+    done
   done
   echo "no tab on the filter page carries a privacy row"
   return 1
