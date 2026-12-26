@@ -147,6 +147,7 @@ import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.GlassBackdrop
 import app.uncomplace.ui.components.GlassDock
 import app.uncomplace.ui.components.LocalGlassContentLayer
+import app.uncomplace.ui.components.LocalGlassTint
 import app.uncomplace.ui.components.LiquidGlassSurface
 import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.SettingsRing
@@ -472,9 +473,23 @@ fun HomeScreen(
         )
     }
 
+    // The wallpaper's own colour, from the system, for the material's body. No permission is
+    // needed for this and none is asked for; when the system has no colours to give, the body has
+    // no tint rather than a guess.
+    val glassTint by produceState<androidx.compose.ui.graphics.Color?>(initialValue = null) {
+        value = runCatching {
+            val colors = android.app.WallpaperManager.getInstance(context)
+                .getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
+            colors?.primaryColor?.toArgb()?.let { androidx.compose.ui.graphics.Color(it) }
+        }.onFailure {
+            android.util.Log.w("uncomplace", "the wallpaper has no colours to give", it)
+        }.getOrNull()
+    }
+
     CompositionLocalProvider(
         LocalGlassBackdrop provides glassBackdrop,
         LocalGlassContentLayer provides contentLayer,
+        LocalGlassTint provides glassTint,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
         // The wallpaper is the launcher's background now, and a photo is not something white

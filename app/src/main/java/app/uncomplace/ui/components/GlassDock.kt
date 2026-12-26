@@ -44,7 +44,7 @@ fun GlassDock(
     // The radius the apps inside the sheet are set at: the sheet's, less its padding.
     val innerRadiusDp = (sheetRadiusDp - pad.value).coerceAtLeast(0f)
     LiquidGlassSurface(
-        material = glass,
+        material = sheetGlass(glass),
         // The dock is the sheet that has content under it: it bends the grid, not a bitmap.
         lens = true,
         modifier = modifier
@@ -80,3 +80,21 @@ fun GlassDock(
         }
     }
 }
+
+/**
+ * The sheet's own material numbers.
+ *
+ * A tile's band is measured against a 72dp icon; a sheet is four hundred pixels wide, and the same
+ * nine dp of thickness on it is a hairline that bends nothing anyone can see. The band, the pull
+ * at the rim and the colour fringe all go up together, and the rim and the edge highlight with
+ * them: a wider band with a hairline highlight round it reads as a smear with a line on it.
+ */
+private fun sheetGlass(glass: GlassStyle): GlassStyle = glass.copy(
+    thicknessDp = glass.thicknessDp * 2.2f,
+    bendDp = glass.bendDp * 2.2f,
+    splitDp = glass.splitDp * 1.8f,
+    specular = (glass.specular * 1.15f).coerceAtMost(1f),
+    counter = (glass.counter * 1.15f).coerceAtMost(1f),
+    haze = (glass.haze * 1.6f).coerceAtMost(1f),
+    shade = (glass.shade * 1.3f).coerceAtMost(1f),
+)

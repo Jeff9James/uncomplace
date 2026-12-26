@@ -289,6 +289,16 @@ val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null }
 val LocalGlassContentLayer = staticCompositionLocalOf<GraphicsLayer?> { null }
 
 /**
+ * The wallpaper's own colour, as the system reports it.
+ *
+ * `WallpaperManager.getWallpaperColors` needs no permission and returns the colours the wallpaper
+ * is made of, which is a real value from the phone rather than an invented one. The bitmap the
+ * tint used to be sampled from cannot be read at all, so this is the only honest source for the
+ * colour of the material's body.
+ */
+val LocalGlassTint = staticCompositionLocalOf<Color?> { null }
+
+/**
  * One piece of glass: the shape, its rim, and whatever is put inside it.
  *
  * The shape's position on the screen is a uniform, not a guess, because the backdrop is sampled in
@@ -345,6 +355,7 @@ fun LiquidGlassSurface(
                             heightPx = nodeSize.height.toFloat(),
                             radiusPx = radiusPx,
                             density = density.density,
+                            tint = LocalGlassTint.current,
                         )?.asComposeRenderEffect()
                     },
             ) {
@@ -468,6 +479,7 @@ object GlassDraw {
         heightPx: Float,
         radiusPx: Float,
         density: Float,
+        tint: Color? = null,
     ): android.graphics.RenderEffect? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
         if (widthPx <= 0f || heightPx <= 0f) return null
@@ -482,8 +494,14 @@ object GlassDraw {
             shader.setFloatUniform("thickness", material.thicknessDp * density)
             shader.setFloatUniform("bend", material.bendDp * density)
             shader.setFloatUniform("split", material.splitDp * density)
-            shader.setFloatUniform("tint", 0.5f, 0.5f, 0.5f)
-            shader.setFloatUniform("tintAmount", 0f)
+            // The body takes the wallpaper's colour and not a fill: the content behind stays
+            // visible through it, which is the whole difference between glass and paint.
+            val body = tint ?: Color.Transparent
+            shader.setFloatUniform("tint", body.red, body.green, body.blue)
+            shader.setFloatUniform(
+                "tintAmount",
+                if (tint == null) 0f else (material.tintAmount * 1.6f).coerceIn(0f, 0.5f),
+            )
             shader.setFloatUniform("specular", material.specular)
             shader.setFloatUniform("counter", material.counter)
             shader.setFloatUniform("haze", material.haze)

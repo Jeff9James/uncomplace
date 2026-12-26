@@ -723,6 +723,11 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
   adb shell input swipe 540 900 540 420 400 > /dev/null 2>&1 || true
   sleep 3
   adb exec-out screencap -p > shots/glass-home-scrolled.png || true
+  # A second offset, because the first one only proves the grid moved: whether a label's edge
+  # actually crosses the sheet's rim is luck, and the bend can only be seen where it does.
+  adb shell input swipe 540 900 540 620 400 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-home-scrolled2.png || true
   adb shell wm size 1080x1920 > /dev/null 2>&1 || true
   sleep 3
   adb shell wm size reset > /dev/null 2>&1 || true
