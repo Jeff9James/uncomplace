@@ -514,6 +514,10 @@ fun JsonAppScreen(
             Text(
                 text = screen.title,
                 style = MaterialTheme.typography.titleMedium,
+                // The page title sits inside the app's own palette, so it takes the app's ink.
+                // Without this it inherits whatever the launcher's surface handed down, which on
+                // a dark app was nearly invisible.
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

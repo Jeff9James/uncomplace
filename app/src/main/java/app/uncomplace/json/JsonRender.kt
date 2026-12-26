@@ -367,7 +367,17 @@ fun JsonContent(
             verticalAlignment = vertical(node.align),
         ) {
             node.children.forEach { child ->
-                Weighted(child) { JsonContent(child, facts, onAction) }
+                // A row is as wide as the screen and no wider. Anything that can shrink must
+                // shrink inside its own bounds rather than run off the edge: a text child with
+                // no weight of its own takes what is left and ellipsizes there.
+                when {
+                    child.layoutWeight > 0f -> Weighted(child) { JsonContent(child, facts, onAction) }
+                    child is UiNode.Text ->
+                        Box(modifier = Modifier.weight(1f, fill = false)) {
+                            JsonContent(child, facts, onAction)
+                        }
+                    else -> JsonContent(child, facts, onAction)
+                }
             }
         }
 
