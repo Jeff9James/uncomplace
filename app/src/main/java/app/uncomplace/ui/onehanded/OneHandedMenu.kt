@@ -561,7 +561,14 @@ fun OneHandedLayer(
 
         /** What a point is over: an outer-band slice, an inner-band slice, or nothing. */
         fun pickAt(position: Offset): OneHandedGeometry.OneHandedPick {
-            val pick = OneHandedGeometry.pick(ringLayout, position.x, position.y, slackPx)
+            // The ring is a drag target: the whole slice answers, at any distance from the band's
+            // centre line, so a thumb sliding out from the middle never crosses a dead ring. The
+            // edge arc keeps the strict band test, because there the band really is a line.
+            val pick = if (arc != null) {
+                OneHandedGeometry.pick(ringLayout, position.x, position.y, slackPx)
+            } else {
+                OneHandedGeometry.pickSlide(ringLayout, position.x, position.y)
+            }
             if (pick.any) {
                 val list = if (pick.outer) liveOuterItems else liveItems
                 val angle = OneHandedGeometry.angleDeg(
@@ -642,17 +649,34 @@ fun OneHandedLayer(
                             seekWritten = false
                             val downAt = System.currentTimeMillis()
                             var at = down.position
-                            var last = pickAt(down.position)
+                            // The ring is a drag target, so nothing locks under a thumb that lands
+                            // and lifts: a slice only becomes the choice once the thumb has
+                            // travelled past the slop. Eight dp is above the platform's own touch
+                            // slop, so a resting thumb never fires a slice, and it is short enough
+                            // that a deliberate slide locks within a few millimetres.
+                            val lockPx = with(density) { SLIDE_LOCK_DP.dp.toPx() }
+                            var locked = false
+                            var last = OneHandedGeometry.OneHandedPick(outer = false, index = -1)
                             select(last)
                             var released = false
                             while (!released) {
                                 val event = awaitPointerEvent(PointerEventPass.Main)
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 at = change.position
-                                val pick = pickAt(change.position)
-                                if (pick != last) {
-                                    last = pick
-                                    select(pick)
+                                val travelled = OneHandedGeometry.distance(
+                                    at.x - down.position.x,
+                                    at.y - down.position.y,
+                                )
+                                val pick = pickAt(at)
+                                if (!locked && travelled >= lockPx) {
+                                    locked = true
+                                    haptic(1)
+                                }
+                                // Until the thumb has moved, the ring shows no choice at all.
+                                val choice = if (locked) pick else OneHandedGeometry.OneHandedPick(false, -1)
+                                if (choice != last) {
+                                    last = choice
+                                    select(choice)
                                     haptic(2)
                                 }
                                 change.consume()
@@ -2127,6 +2151,9 @@ private const val TILE_DP = 44
 
 /** How long a slice has to be held before its second action is the one that runs. */
 private const val HOLD_MS = 500L
+
+/** How far a thumb travels before a slice locks, in dp. */
+private const val SLIDE_LOCK_DP = 8f
 
 /** A degree in radians, as a Float: the tile positions are a rotation and nothing else. */
 private const val DEGREES_TO_RADIANS = 0.017453292f

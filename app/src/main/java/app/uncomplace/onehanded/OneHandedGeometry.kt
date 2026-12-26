@@ -212,6 +212,40 @@ fun bandIndex(
  * [slackPx] widens each band by a few pixels, because a finger is not a point and a slice that
  * needs a pixel-perfect hit is a slice that does not work.
  */
+/**
+ * What a thumb is over while it slides, in the model the ring is built on: a drag, not a tap.
+ *
+ * The whole slice is the target for the whole gesture. A point inside the ring's outer edge and
+ * outside its hole belongs to a slice, whatever its distance from the band's centre line, so
+ * there is no dead ring between the hole and the band and no slack to miss by. The hole itself is
+ * the centre, which is its own target, and anything beyond the outer edge is nothing: releasing
+ * there cancels.
+ *
+ * [pick] stays as the strict band test for the edge arc, where the band really is a line.
+ */
+fun pickSlide(layout: OneHandedLayout, x: Float, y: Float): OneHandedPick {
+    val dx = x - layout.centreX
+    val dy = y - layout.centreY
+    val distance = distance(dx, dy)
+    val angle = angleDeg(dx, dy)
+
+    if (layout.outerCount > 0 && layout.outerBandPx > 0f) {
+        val outerInner = layout.outerPathRadiusPx - layout.outerBandPx / 2f
+        if (distance >= outerInner) {
+            val index = bandIndex(angle, layout.startDeg, layout.sweepDeg, layout.outerCount, layout.gapDeg)
+            return OneHandedPick(outer = true, index = index)
+        }
+    }
+
+    if (layout.holePx > 0f && distance < layout.holePx) return OneHandedPick(false, -1)
+
+    val outerEdge = layout.pathRadiusPx + layout.bandPx / 2f
+    if (distance > outerEdge) return OneHandedPick(false, -1)
+
+    val index = bandIndex(angle, layout.startDeg, layout.sweepDeg, layout.count, layout.gapDeg)
+    return OneHandedPick(outer = false, index = index)
+}
+
 fun pick(layout: OneHandedLayout, x: Float, y: Float, slackPx: Float = 0f): OneHandedPick {
     val dx = x - layout.centreX
     val dy = y - layout.centreY
