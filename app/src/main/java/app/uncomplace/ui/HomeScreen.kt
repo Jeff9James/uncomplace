@@ -229,6 +229,10 @@ fun HomeScreen(
     // The pinned readout table and footer are measured, not guessed: the grid's viewport ends
     // exactly where they begin, so no row and no label can be drawn underneath them.
     var bottomBandsPx by remember { mutableStateOf(0) }
+    // The dock sheet's own height, measured apart from the bands it sits in: the grid has to end
+    // above the readout table and the footer, which it may not scroll under, and at the same time
+    // run behind the sheet, which it must. Two different numbers, so two measurements.
+    var dockBandPx by remember { mutableStateOf(0) }
     // The pinned bands at the foot of the home are measured, not guessed, and the grid's viewport
     // ends above them. On the first frame that measurement is not known yet, and a grid that draws
     // before it is known puts a row into space the bands own and then corrects it, which is a row
@@ -443,9 +447,13 @@ fun HomeScreen(
                             // material can refract on a home screen. The band's height moves to
                             // the content padding below, so the last row can still be scrolled
                             // clear of the sheet instead of ending underneath it.
-                            bottom = if (panel && !(glass.draws() && glass.dock)) {
+                            bottom = if (panel) {
                                 with(androidx.compose.ui.platform.LocalDensity.current) {
-                                    bottomBandsPx.toDp() + navBarBottom + 2.dp
+                                    // Everything the bands take except the sheet: the readout and
+                                    // the footer are not content the grid may slide under, the
+                                    // sheet is exactly that.
+                                    (bottomBandsPx - dockBandPx).coerceAtLeast(0).toDp() +
+                                        navBarBottom + 2.dp
                                 }
                             } else {
                                 navBarBottom
@@ -495,7 +503,7 @@ fun HomeScreen(
                         bottom = innerPadding.calculateBottomPadding() + 8.dp +
                             if (glass.draws() && glass.dock) {
                                 with(androidx.compose.ui.platform.LocalDensity.current) {
-                                    bottomBandsPx.toDp()
+                                    dockBandPx.toDp()
                                 }
                             } else {
                                 0.dp
@@ -814,6 +822,7 @@ fun HomeScreen(
                 // both showed the overlap, which is what said it was structural and not the
                 // scroll edge.
                 if (glass.draws() && glass.dock && state.apps.isNotEmpty()) {
+                    Box(modifier = Modifier.onGloballyPositioned { dockBandPx = it.size.height }) {
                     GlassDock(
                         apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
                         glass = glass,
@@ -824,6 +833,7 @@ fun HomeScreen(
                         bottomInset = 0.dp,
                         onLaunch = onLaunch,
                     )
+                    }
                 }
                 // Windows XP draws its own band: a taskbar with a Start button, a quick launch
                 // strip and a tray, and no readout table or status line at all. It is laid out in
