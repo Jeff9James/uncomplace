@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import app.uncomplace.data.IconStyle
@@ -137,6 +138,10 @@ class GlassTileProbeTest {
                 "firstArtworkPx=$firstArtwork paddingPx=$paddingPx " +
                 "glassInsetPx=$glassInsetPx samples=[$samples]",
         )
+        // The picture is the evidence: a printed line does not leave the runner, and the renders
+        // artifact does. One glass tile at 72dp, so the material's own pixels can be measured
+        // afterwards rather than argued about.
+        composeRule.onNodeWithTag("probe").captureRoboImage("../docs/screenshots/glass-probe.png")
         assertTrue(
             "no artwork pixel on the probe tile's mid row, so the tile did not draw at all",
             firstArtwork >= 0,
