@@ -41,16 +41,27 @@ class LauncherRepository(private val context: Context) {
             val flattened = componentName.flattenToString()
             val cacheKey = AppIconCache.key(flattened, iconPixels)
             // Decoded once at the size the grid draws, then reused for the life of the process.
-            val icon = AppIconCache.get(cacheKey)
-                ?: getBadgedIcon(densityDpi)
-                    .toBitmap(iconPixels, iconPixels)
+            val drawn = runCatching {
+                AppIconCache.get(cacheKey)
+                    ?: getBadgedIcon(densityDpi)
+                        .toBitmap(iconPixels, iconPixels)
+                        .asImageBitmap()
+                        .also { AppIconCache.put(cacheKey, it) }
+            }
+            // An icon the system would not give is not a reason to lose the app: the tile draws a
+            // dithered monogram in its place, which is a mark this design already has.
+            val hasIcon = drawn.isSuccess
+            val icon = drawn.getOrElse {
+                android.graphics.Bitmap
+                    .createBitmap(iconPixels, iconPixels, android.graphics.Bitmap.Config.ARGB_8888)
                     .asImageBitmap()
-                    .also { AppIconCache.put(cacheKey, it) }
+            }
             val badgeable = getBadgedIcon(densityDpi)
             InstalledApp(
                 componentName = componentName,
                 label = (label ?: componentName.packageName).toString().trim(),
                 icon = icon,
+                hasIcon = hasIcon,
                 isSystemApp = (applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                 artworkCoverage = IconArtwork.coverage(icon),
                 glyph = IconArtwork.foreground(badgeable, iconPixels),

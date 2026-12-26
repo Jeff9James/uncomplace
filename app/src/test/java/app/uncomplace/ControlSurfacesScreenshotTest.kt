@@ -30,6 +30,7 @@ import app.uncomplace.permissions.Access
 import app.uncomplace.ui.LocalSystemBars
 import app.uncomplace.ui.LocalSystemGestures
 import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.ControlErrorMark
 import app.uncomplace.ui.components.ControlSnackbar
 import app.uncomplace.ui.components.DialogAction
@@ -179,6 +180,11 @@ class ControlSurfacesScreenshotTest {
                                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                             )
                             ControlErrorMark(visible = true)
+                            Text(
+                                text = "Not a colour. Six digits after the #, like #BCB0A0.",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
                             Spacer(Modifier.height(24.dp))
                             Text("A field that is right", style = MaterialTheme.typography.bodyLarge)
                             OutlinedTextField(
@@ -195,6 +201,47 @@ class ControlSurfacesScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         captureScreenRoboImage("../docs/screenshots/control-error-mark.png")
+    }
+
+    /** An app the system gave no icon for: a dithered block with its initial, not a grey square. */
+    @Test
+    fun theMonogramFallback() {
+        val apps = listOf("Amazon" to false, "Maps" to false, "Photos" to true).mapIndexed { index, (label, hasIcon) ->
+            InstalledApp(
+                componentName = ComponentName("app.uncomplace.sample", label),
+                label = label,
+                icon = squareIcon(0xFF1F6F54),
+                isSystemApp = false,
+                artworkCoverage = 1f,
+                hasIcon = hasIcon,
+            )
+        }
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    PhoneFrame {
+                        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                            Text("Two apps with no icon, one with its own", style = MaterialTheme.typography.bodyLarge)
+                            Spacer(Modifier.height(16.dp))
+                            androidx.compose.foundation.layout.Row {
+                                apps.forEach { app ->
+                                    AppTile(
+                                        app = app,
+                                        onClick = { _ -> },
+                                        onLongClick = {},
+                                        iconSizeDp = 56,
+                                        modifier = Modifier.padding(end = 16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        captureScreenRoboImage("../docs/screenshots/control-monogram.png")
     }
 
     @Test

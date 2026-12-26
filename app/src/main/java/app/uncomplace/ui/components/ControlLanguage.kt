@@ -593,7 +593,7 @@ fun ControlErrorMark(modifier: Modifier = Modifier, visible: Boolean = true) {
         level = 0.2f,
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 4.dp)
+            .padding(top = 6.dp)
             .height(6.dp),
         cell = 3.dp,
         cells = 2,

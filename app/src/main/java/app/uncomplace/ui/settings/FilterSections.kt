@@ -284,8 +284,17 @@ internal fun FilterCustomTintSection(store: FilterStore) {
                     label = { Text(stringResource(R.string.filter_tint_hex)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                 )
-                // The mark, not a colour: what is wrong is a hex the parser could not read.
+                // The mark, not a colour, and always with the sentence under it: a comb on its own
+                // is decoration, and the words are what tell a person what to fix.
                 ControlErrorMark(visible = bad)
+                if (bad) {
+                    Text(
+                        text = "Not a colour. Six digits after the #, like #BCB0A0.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
             TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     val colour = TintHex.parse(text)

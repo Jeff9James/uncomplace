@@ -27,6 +27,12 @@ data class InstalledApp(
      * read separately.
      */
     val glyph: ImageBitmap? = null,
+    /**
+     * False when the system could not give this app an icon at all. The app is still drawn: the
+     * tile falls back to a dithered monogram rather than the app disappearing from the grid,
+     * because an app that is installed and cannot be seen is worse than one drawn plainly.
+     */
+    val hasIcon: Boolean = true,
 ) {
     val packageName: String get() = componentName.packageName
 }

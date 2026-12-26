@@ -394,8 +394,50 @@ fun AppTile(
  * A cell and a row draw the same icon the same way: the bitmap comes from [IconComposition] with
  * the theme's own style, and the tile adds nothing to it, no second shape and no plate ring.
  */
+/** The fallback icon: a dithered block in the theme's ink, with the app's first letter on it. */
+@Composable
+private fun MonogramIcon(label: String, side: Dp, selected: Boolean) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier = Modifier.size(side).clip(IconGeometry.shape(side.value)),
+        contentAlignment = Alignment.Center,
+    ) {
+        app.uncomplace.ui.panel.DitherField(
+            level = 0.3f,
+            modifier = Modifier.matchParentSize(),
+            cell = 2.dp,
+            cells = 4,
+            color = ink.copy(alpha = 0.35f),
+        )
+        Text(
+            text = label.trim().take(1).uppercase(),
+            style = MaterialTheme.typography.titleLarge,
+            color = ink,
+        )
+        if (selected) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(20.dp)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                    .padding(2.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
+    // An app the system gave no icon for is drawn as a dithered block with its initial, in the
+    // theme's ink: the same ordered screen the rest of the design uses, and a mark a person can
+    // still tell apart from the app next to it.
+    if (!app.hasIcon) {
+        MonogramIcon(label = app.label, side = side, selected = selected)
+        return
+    }
     val themeset = LocalThemeset.current
     val palette = LocalResolvedPalette.current
     val iconStyle = themeset.icon
