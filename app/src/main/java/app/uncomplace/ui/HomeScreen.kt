@@ -115,6 +115,7 @@ import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.LATTICE_ALPHA
 import app.uncomplace.ui.components.LATTICE_SPACING
 import app.uncomplace.ui.panel.PanelFooter
+import app.uncomplace.ui.panel.XpFolderWindow
 import app.uncomplace.ui.panel.XpTaskbar
 import app.uncomplace.ui.panel.PanelHeader
 import app.uncomplace.ui.panel.PanelHeaderBlock
@@ -557,6 +558,14 @@ fun HomeScreen(
                                 date = dateText,
                                 modifier = Modifier.padding(bottom = 2.dp),
                             )
+                        }
+                        // The gag that makes the XP set read as a desktop rather than as teal with a
+                        // grey bar: a folder window with three stacked error dialogs in it, drawn
+                        // and not interactive. It is a picture of a desktop, and the code says so.
+                        if (themeset.id == "windows-xp") {
+                            item(key = "xp-window", span = { GridItemSpan(maxLineSpan) }) {
+                                XpFolderWindow(modifier = Modifier.padding(bottom = 10.dp))
+                            }
                         }
                         // The instrument blocks are the instrument set's furniture. Windows XP is a
                         // desktop: the picture he sent has a bare teal ground with icons on it and
