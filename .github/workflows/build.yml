@@ -51,9 +51,11 @@ jobs:
       - name: Unit tests
         run: ./gradlew --stacktrace testDebugUnitTest -Proborazzi.test.record=true
 
-      # A red test says which assertion failed and nothing else. The report is the message.
+      # The report is the message, and it is needed on a green run as much as a red one: a green
+      # run that cannot show which tests passed is a claim rather than a check. Until 26 Dec this
+      # uploaded only on failure, so every green run had no per-test line to read.
       - name: The test reports
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: uncomplace-test-reports
