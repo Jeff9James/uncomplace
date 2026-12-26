@@ -91,6 +91,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.uncomplace.BuildInfo
@@ -504,7 +505,12 @@ fun HomeScreen(
                     contentLayer.record(
                         density = this,
                         layoutDirection = this.layoutDirection,
-                        size = this.size,
+                        // Rounded up, so the layer is never a pixel narrower than the content it
+                        // holds and the right and bottom edges are not cropped out of the capture.
+                        size = IntSize(
+                            kotlin.math.ceil(size.width.toDouble()).toInt(),
+                            kotlin.math.ceil(size.height.toDouble()).toInt(),
+                        ),
                     ) {
                         this@drawWithContent.drawContent()
                     }
