@@ -197,16 +197,24 @@ if tap_text "uncomplace settings"; then
     sleep 4
     dump
     cp shots/rec.xml shots/tree-flow-before.png 2>/dev/null || true
-    SW="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'checkable="true"' | head -n 1 \
-      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
-    if [ -n "$SW" ]; then
-      set -- $SW
-      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+    # The master switch is the trailing control of the Action Center row. It is a control of the
+    # app's own, not a platform switch, so it is not a checkable node in the dump: the row's own
+    # bounds are read and the switch is tapped where it sits, at the trailing edge of that row.
+    ROW="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'text="Action Center"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+      | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
+    if [ -n "$ROW" ]; then
+      set -- $ROW
+      SWX=$(( $3 - 46 ))
+      SWY=$(( ($2 + $4) / 2 ))
+      adb shell input tap "$SWX" "$SWY" || true
       sleep 4
       adb exec-out screencap -p > shots/flow-switched-on.png || true
-      echo "switched Flow on at [$1,$2][$3,$4]"
+      dump
+      cp shots/rec.xml shots/tree-flow-after.png 2>/dev/null || true
+      echo "tapped the Action Center switch at $SWX,$SWY on row [$1,$2][$3,$4]"
     else
-      echo "no switch on the Flow page"
+      echo "no Action Center row on the page, so the switch cannot be found"
       echo "no-flow-switch" > no-flow-switch.txt
     fi
   fi
@@ -374,7 +382,7 @@ if tap_text "uncomplace settings"; then
     adb exec-out screencap -p > shots/take2-flow-page.png || true
     dump
     cp shots/rec.xml shots/tree-flow-page.xml 2>/dev/null || true
-    if tap_any "What Flow can see through Android's accessibility service" ; then
+    if tap_any "Accessibility disclosure"; then
       sleep 4
       adb exec-out screencap -p > shots/take2-ask-reachable.png || true
       if has_text "I AGREE - TURN FLOW ON"; then
