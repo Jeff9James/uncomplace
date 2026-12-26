@@ -22,6 +22,17 @@ object OneHandedGeometry {
 
     fun distance(dx: Float, dy: Float): Float = hypot(dx, dy)
 
+    /**
+     * Whether a point is inside the ring's hole.
+     *
+     * [holePx] is the hole's radius, which is the same number the ring draws its centre disc with.
+     * It used to be halved here, so the tappable centre was a quarter of the disc a person could
+     * see: a thumb that landed on the visible middle but not on its inner half closed the ring and
+     * did nothing else, which read as a dead centre.
+     */
+    fun inHole(centreX: Float, centreY: Float, holePx: Float, x: Float, y: Float): Boolean =
+        distance(x - centreX, y - centreY) < holePx
+
     /** How much of the circle one slice owns, gaps included. */
     fun sliceSweepDeg(count: Int): Float = if (count <= 0) 0f else 360f / count
 

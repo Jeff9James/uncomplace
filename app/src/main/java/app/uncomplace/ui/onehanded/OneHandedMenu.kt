@@ -596,9 +596,13 @@ fun OneHandedLayer(
         /** Whether a point is in the ring's hole, which is the centre and the way back. */
         fun inHole(position: Offset): Boolean {
             if (arc != null) return false
-            val dx = position.x - ringLayout.centreX
-            val dy = position.y - ringLayout.centreY
-            return OneHandedGeometry.distance(dx, dy) < ringLayout.holePx / 2f
+            return OneHandedGeometry.inHole(
+                centreX = ringLayout.centreX,
+                centreY = ringLayout.centreY,
+                holePx = ringLayout.holePx,
+                x = position.x,
+                y = position.y,
+            )
         }
 
         /** Keep the two bands' selections exclusive: a pick is on one of them or neither. */
