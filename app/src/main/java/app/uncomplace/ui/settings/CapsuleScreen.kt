@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import app.uncomplace.R
 import app.uncomplace.permissions.Access
+import app.uncomplace.ui.panel.PanelSectionStrip
 import app.uncomplace.ui.settings.rememberAccessGranted
 import app.uncomplace.capsule.CapsuleAction
 import app.uncomplace.capsule.CapsuleAppRules
