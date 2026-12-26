@@ -219,6 +219,15 @@ echo "--- the ring pressing Back and Home, over another app"
 # screen without a word of narration: a swipe on the edge handle opens it over another app, and a
 # tap on a slice presses Back or Home. The app it presses in is the system Settings, because it has
 # a back stack a viewer can see move.
+# The handle's own coordinates are read on the home screen, where the launcher's own tree holds
+# it, and the swipe over the other app uses the same numbers: the handle is the same overlay in the
+# same place on both screens, and uiautomator does not reliably list an overlay window over a
+# foreign app, which is why the previous take found nothing to aim at.
+dump
+HOME_HANDLE="$(tr '<' '\n' < shots/rec.xml 2>/dev/null | grep 'content-desc="Handle"' | head -n 1 \
+  | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
+echo "handle on the home screen: ${HOME_HANDLE:-not found}"
+
 adb shell am start -a android.settings.SETTINGS > /dev/null 2>&1 || true
 sleep 6
 adb exec-out screencap -p > shots/ring-settings.png || true
@@ -234,6 +243,10 @@ while [ "$n" -lt 5 ]; do
   n=$(( n + 1 ))
   sleep 3
 done
+if [ -z "$BOUNDS" ] && [ -n "$HOME_HANDLE" ]; then
+  echo "the overlay is not in the tree over another app; using the coordinates it had on the home screen"
+  BOUNDS="$HOME_HANDLE"
+fi
 if [ -z "$BOUNDS" ]; then
   echo "the edge handle was not in the tree over another app, so the ring cannot be shown"
   echo "no-handle" > no-handle.txt
