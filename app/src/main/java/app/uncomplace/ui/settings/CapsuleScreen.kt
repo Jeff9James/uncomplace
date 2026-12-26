@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -636,15 +637,25 @@ private fun Chips(
     selected: String,
     onSelect: (String) -> Unit,
 ) {
+    // A chip's label never breaks inside a word: the row scrolls sideways instead, so "no
+    // touch bar" reads as a name and not as a column of letters.
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
     ) {
         options.forEach { (id, label) ->
             FilterChip(
                 selected = selected == id,
                 onClick = { onSelect(id) },
-                label = { Text(label) },
+                label = {
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                },
             )
         }
     }
