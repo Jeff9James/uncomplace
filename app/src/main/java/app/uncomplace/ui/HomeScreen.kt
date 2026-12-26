@@ -883,14 +883,9 @@ fun HomeScreen(
         AppActionsSheet(
             app = app,
             hasWidgets = hasWidgets,
-            isPinned = packageName in settings.pinnedApps,
             onDismiss = { actionsTarget = null },
             onSelect = {
                 selection = setOf(packageName)
-                actionsTarget = null
-            },
-            onAddToHome = {
-                settings.togglePinned(packageName)
                 actionsTarget = null
             },
             onOpenAppInfo = {

@@ -49,10 +49,8 @@ import app.uncomplace.ui.widgets.WidgetOffer
 fun AppActionsSheet(
     app: InstalledApp,
     hasWidgets: Boolean,
-    isPinned: Boolean,
     onDismiss: () -> Unit,
     onSelect: () -> Unit,
-    onAddToHome: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onUninstall: () -> Unit,
     onWidgets: () -> Unit,
@@ -63,8 +61,6 @@ fun AppActionsSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding(),
         ) {
-            TabRow()
-
             ControlRow(
                 leading = {
                     Image(
@@ -88,18 +84,6 @@ fun AppActionsSheet(
                 },
             ) {
                 Text(stringResource(R.string.app_select))
-            }
-            ControlRow(
-                onClick = onAddToHome,
-                leading = {
-                    Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null)
-                },
-            ) {
-                Text(
-                    stringResource(
-                        if (isPinned) R.string.app_remove_from_home else R.string.app_add_to_home,
-                    ),
-                )
             }
             if (!app.isSystemApp) {
                 ControlRow(
@@ -141,26 +125,6 @@ fun AppActionsSheet(
 }
 
 /** The single tab above the actions, the way the Samsung sheet opens on its New tab. */
-@Composable
-private fun TabRow() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.app_tab_new),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.secondaryContainer)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-        )
-    }
-}
 
 /**
  * The widgets one app offers: its name and icon at the top, the count on the right, and a card
