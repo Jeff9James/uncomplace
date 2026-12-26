@@ -10,6 +10,7 @@ import app.uncomplace.permissions.Access
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -177,17 +178,24 @@ fun RulesScreen(onBack: () -> Unit) {
                 ControlRow(
                     headline = { Text(stringResource(R.string.rules_mute_mode)) },
                     supporting = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // A choice's name is never cut short: the row scrolls sideways and every
+                        // chip keeps its whole label on one line.
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .horizontalScroll(rememberScrollState())
+                                .padding(vertical = 2.dp),
+                        ) {
                             ControlChip(
-                label = stringResource(R.string.rules_mute_default),
-                selected = store.muteMode != RuleStore.MUTE_HIGH,
-                onClick = { store.updateMuteMode(RuleStore.MUTE_DEFAULT) },
-            )
+                                label = stringResource(R.string.rules_mute_default),
+                                selected = store.muteMode != RuleStore.MUTE_HIGH,
+                                onClick = { store.updateMuteMode(RuleStore.MUTE_DEFAULT) },
+                            )
                             ControlChip(
-                label = stringResource(R.string.rules_mute_high),
-                selected = store.muteMode == RuleStore.MUTE_HIGH,
-                onClick = { store.updateMuteMode(RuleStore.MUTE_HIGH) },
-            )
+                                label = stringResource(R.string.rules_mute_high),
+                                selected = store.muteMode == RuleStore.MUTE_HIGH,
+                                onClick = { store.updateMuteMode(RuleStore.MUTE_HIGH) },
+                            )
                         }
                     },
                 )
@@ -226,11 +234,10 @@ fun RulesScreen(onBack: () -> Unit) {
             val folderNames = folded.keys.filter { it.isNotEmpty() }
             folderNames.forEach { folder ->
                 item(key = "folder_$folder") {
-                    Text(
-                        text = folder.uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp),
+                    app.uncomplace.ui.panel.PanelSectionStrip(
+                        label = folder,
+                        strong = true,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                     )
                 }
                 items(folded.getValue(folder), key = { it.id }) { rule -> RuleRow(rule, store, onEdit = { editing = rule }) }
@@ -238,11 +245,10 @@ fun RulesScreen(onBack: () -> Unit) {
             val loose = folded[""].orEmpty()
             if (loose.isNotEmpty() && folderNames.isNotEmpty()) {
                 item(key = "folder_none") {
-                    Text(
-                        text = "NO FOLDER",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 8.dp),
+                    app.uncomplace.ui.panel.PanelSectionStrip(
+                        label = "No folder",
+                        strong = true,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                     )
                 }
             }
