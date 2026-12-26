@@ -838,7 +838,10 @@ if open_settings && walk_tap_text "JSON" && sleep 2; then
     set -- $FIELD
     adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
     sleep 1
-    adb shell input text '{"kind":"app"}' > /dev/null 2>&1 || true
+    # The quotes have to survive two shells to reach the field: a bare '{"kind":"app"}' arrives
+    # with them eaten, and every check of this page so far was checking a document nobody wrote.
+    # Backslashing them for the device shell is what puts real JSON in the field.
+    adb shell input text '{\"kind\":\"app\"}' > /dev/null 2>&1 || true
     sleep 1
     adb shell input keyevent 4 > /dev/null 2>&1 || true
     sleep 1
@@ -847,7 +850,15 @@ if open_settings && walk_tap_text "JSON" && sleep 2; then
     adb exec-out screencap -p > shots/json-verdict.png || true
     walk_dump
     cp shots/walk.xml shots/ui-json-verdict.xml 2>/dev/null || true
-    echo "the JSON page was opened, a document pasted and checked"
+    # Then add it. A document with one warning and no errors is valid, and the whole complaint
+    # from the probe was that such a document could never land. If it lands, the page says so and
+    # the installed list grows; the frame and the tree are the proof either way.
+    walk_tap_text "Add it" > /dev/null 2>&1 || true
+    sleep 2
+    adb exec-out screencap -p > shots/json-added.png || true
+    walk_dump
+    cp shots/walk.xml shots/ui-json-added.xml 2>/dev/null || true
+    echo "the JSON page was opened, a document pasted, checked and added"
   else
     echo "the JSON page has no text field on it"
   fi

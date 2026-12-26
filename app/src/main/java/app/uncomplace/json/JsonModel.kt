@@ -724,11 +724,21 @@ data class JsonResult(
     val warnings: List<JsonIssue>,
 ) {
     val ok: Boolean get() = model != null && errors.isEmpty()
+    /**
+     * The count, and which kind it is counting.
+     *
+     * One undifferentiated "problem" told a person their document was bad without saying whether
+     * it would land: a document whose only note is a missing name is valid, and reads as broken
+     * when the word on the screen is "problem". Errors stop the document; warnings do not.
+     */
     val summary: String
         get() = when {
-            ok && warnings.isEmpty() -> "Valid."
-            ok -> "Valid, with ${warnings.size} note${if (warnings.size == 1) "" else "s"}."
-            else -> "${errors.size} problem${if (errors.size == 1) "" else "s"}."
+            errors.isNotEmpty() ->
+                "${errors.size} error${if (errors.size == 1) "" else "s"}."
+            model == null -> "This is not a document."
+            warnings.isNotEmpty() ->
+                "${warnings.size} warning${if (warnings.size == 1) "" else "s"}."
+            else -> "Valid."
         }
 }
 
