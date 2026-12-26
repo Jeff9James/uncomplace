@@ -261,10 +261,13 @@ fun HomeScreen(
         else -> 3
     }
     val themeset = LocalThemeset.current
-    // The instrument layout: readings and a plot as drawn blocks above the grid, inside a frame.
-    val panel = themeset.home.layout == "panel"
-    // Only the panel layout polls the system, and only while it is the layout on screen.
-    val liveReadings by if (panel && readingsOverride == null) {
+    // The home's structure is the home's, not the theme's. The clock, the status line, the frame,
+    // the load and segment blocks, the apps readout, the grid with its labels and the footer are
+    // drawn by every themeset; a theme supplies colour, texture and type. It used to be one field
+    // in the theme JSON — `"layout": "panel"` — which meant a theme could delete the whole home
+    // and leave a bare grid, and every set except instrument did exactly that.
+    val panel = true
+    val liveReadings by if (readingsOverride == null) {
         rememberPanelReadings(state.apps.size)
     } else {
         remember { mutableStateOf(PanelReadings()) }
@@ -293,7 +296,9 @@ fun HomeScreen(
     // JSON mod's override, then the theme's own default.
     val wallpaperBlur = settings.wallpaperBlur && (overlay.wallpaperBlur ?: true)
     val iconSizeDp = themeset.grid.iconSizeDp
-    val labelLines = themeset.grid.labelLines
+    // A theme styles the label; it does not get to remove it. A grid with no labels is a wall of
+    // icons nobody can name.
+    val labelLines = themeset.grid.labelLines.coerceAtLeast(1)
 
     // Pinned apps first, in the order they were already in; sortedBy is stable, so nothing else
     // moves when one is pinned.
