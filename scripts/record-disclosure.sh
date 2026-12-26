@@ -188,12 +188,12 @@ if tap_text "uncomplace settings"; then
   N=0
   while [ "$N" -lt 6 ]; do
     dump
-    if grep -q 'text="Flow"' shots/rec.xml 2>/dev/null; then break; fi
+    if grep -q 'text="Action Center"' shots/rec.xml 2>/dev/null; then break; fi
     adb shell input swipe 540 "$STEP_TO" 540 "$STEP_FROM" 500 || true
     sleep 2
     N=$(( N + 1 ))
   done
-  if tap_any "Flow"; then
+  if tap_any "Action Center"; then
     sleep 4
     dump
     cp shots/rec.xml shots/tree-flow-before.png 2>/dev/null || true
@@ -211,6 +211,12 @@ if tap_text "uncomplace settings"; then
     fi
   fi
 fi
+# The settings page is a state inside the home activity, so HOME returns to it rather than to the
+# grid, and the handle is on the grid. Back out of the page first, then go home, then look.
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+sleep 2
+adb shell input keyevent 4 > /dev/null 2>&1 || true
+sleep 2
 adb shell input keyevent 3 > /dev/null 2>&1 || true
 sleep 4
 
@@ -357,13 +363,13 @@ if tap_text "uncomplace settings"; then
   N=0
   while [ "$N" -lt 6 ]; do
     dump
-    if grep -q 'text="Flow"' shots/rec.xml 2>/dev/null; then break; fi
+    if grep -q 'text="Action Center"' shots/rec.xml 2>/dev/null; then break; fi
     adb shell input swipe 540 "$STEP_TO" 540 "$STEP_FROM" 500 || true
     sleep 2
     N=$(( N + 1 ))
   done
   cp shots/rec.xml shots/tree-settings-flow-row.xml 2>/dev/null || true
-  if tap_any "Flow"; then
+  if tap_any "Action Center"; then
     sleep 4
     adb exec-out screencap -p > shots/take2-flow-page.png || true
     dump

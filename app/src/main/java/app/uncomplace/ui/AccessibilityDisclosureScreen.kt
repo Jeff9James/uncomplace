@@ -179,7 +179,10 @@ fun AccessibilityDisclosureScreen(
                             "there. What you lose is Flow, the lock tab, one handed mode over " +
                             "other apps and the shade dim, because those are the parts that " +
                             "cannot work without the service. You can come back to this page " +
-                            "from Settings, Flow whenever you want.",
+                            // The row is called Action Center in this app. It said Flow, which is
+                            // the name of the feature and not the name of the row a person has to
+                            // tap, so the page promised a path that is not on the settings page.
+                            "from Settings, Action Center whenever you want.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = ink,
                     )
