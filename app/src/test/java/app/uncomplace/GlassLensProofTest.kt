@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -67,7 +66,25 @@ class GlassLensProofTest {
     }
 
     @Test
-    fun theSameShapeAtThreeBends() {
+    fun bendZero() = render("bend0", glassTheme.glass.copy(bendDp = 0f))
+
+    @Test
+    fun bendTheme() = render("bendTheme", glassTheme.glass)
+
+    @Test
+    fun bendAbsurd() = render("bendAbsurd", glassTheme.glass.copy(bendDp = 88f))
+
+    /**
+     * One frame per test, at the same place on the same photo.
+     *
+     * The first version of this put all three boxes side by side in one composition and the three
+     * frames came back different all over, not just at the rim: each box sat over a different part
+     * of the photo, and the material tints itself from the backdrop under it, so the tint differed
+     * because the position differed. A comparison of three positions is not a comparison of three
+     * bends. Each frame is now drawn alone, at the same origin, so the only thing that changes
+     * between them is the bend.
+     */
+    private fun render(name: String, material: GlassStyle) {
         val backdrop = GlassBackdrop(
             bitmap = wallpaper,
             blurred = null,
@@ -75,27 +92,16 @@ class GlassLensProofTest {
             offsetX = 0f,
             offsetY = 0f,
         )
-        val flat = glassTheme.glass.copy(bendDp = 0f)
-        val theme = glassTheme.glass
-        val absurd = glassTheme.glass.copy(bendDp = 88f)
         composeRule.setContent {
             ThemeSurface(glassTheme) {
                 CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
-                    // Three boxes side by side, each its own capture: the compose rule allows one
-                    // setContent per test, so all three frames have to come from one screen.
-                    Row {
-                        LensBox("bend0", flat)
-                        LensBox("bendTheme", theme)
-                        LensBox("bendAbsurd", absurd)
-                    }
+                    LensBox(name, material)
                 }
             }
         }
         composeRule.waitForIdle()
-        listOf("bend0", "bendTheme", "bendAbsurd").forEach { name ->
-            composeRule.onNodeWithTag("lens-$name")
-                .captureRoboImage("../docs/screenshots/glass-lens-$name.png")
-        }
+        composeRule.onNodeWithTag("lens-$name")
+            .captureRoboImage("../docs/screenshots/glass-lens-$name.png")
     }
 
     @androidx.compose.runtime.Composable
