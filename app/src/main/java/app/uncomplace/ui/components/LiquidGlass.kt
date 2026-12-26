@@ -167,6 +167,9 @@ object GlassGeometry {
     /** The mean colour of the wallpaper under [rect], sampled on a small grid, in ARGB. */
     fun averageUnder(backdrop: GlassBackdrop, rect: Rect): Int {
         val bitmap = backdrop.bitmap
+        // Pixel access is refused on a hardware bitmap, and a guessed average is worse than no
+        // tint: the caller draws the material without one rather than inventing a colour.
+        if (backdrop.hardware) return 0x00000000
         var r = 0L
         var g = 0L
         var b = 0L
@@ -228,16 +231,31 @@ class GlassBackdrop(
     val offsetX: Float,
     val offsetY: Float,
 ) {
+    /**
+     * True when the capture came back as a hardware bitmap.
+     *
+     * A layer captured off the GPU is a `Config.HARDWARE` bitmap, and Android refuses both of the
+     * things this material used to assume: `getPixel` throws "pixel access is not supported on
+     * Config#HARDWARE bitmaps", which took the launcher down on the Liquid glass home, and the
+     * pixel read behind the adaptive tint is exactly that call. So the material asks first and
+     * takes a tint-free path when the pixels cannot be read, rather than sampling and dying.
+     */
+    val hardware: Boolean = bitmap.config == Bitmap.Config.HARDWARE
+
     /** A shader over the whole screen, in screen pixels: what the runtime shader samples. */
-    val shader: BitmapShader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        .apply {
-            setLocalMatrix(
-                Matrix().apply {
-                    setScale(scale, scale)
-                    postTranslate(offsetX, offsetY)
-                },
-            )
-        }
+    val shader: BitmapShader? = runCatching {
+        BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            .apply {
+                setLocalMatrix(
+                    Matrix().apply {
+                        setScale(scale, scale)
+                        postTranslate(offsetX, offsetY)
+                    },
+                )
+            }
+    }.onFailure {
+        android.util.Log.w("uncomplace", "the backdrop could not be used as a shader", it)
+    }.getOrNull()
 
     /** The matrix the blurred copy is drawn with, which is the same cover transform. */
     val matrix: Matrix = Matrix().apply {
@@ -317,7 +335,7 @@ object GlassDraw {
         drawShadow(canvas, rect, radiusPx, material, density)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val shader = backdrop?.let { GlassShaders.runtime() }
-            if (backdrop != null && shader != null &&
+            if (backdrop != null && shader != null && backdrop.shader != null &&
                 GlassPlan.refracts(Build.VERSION.SDK_INT, true)
             ) {
                 drawRefracted(canvas, backdrop, shader, rect, radiusPx, material, density)
@@ -368,12 +386,15 @@ object GlassDraw {
         material: GlassStyle,
         density: Float,
     ) {
-        val tint = GlassGeometry.adaptiveTint(
-            GlassGeometry.averageUnder(backdrop, rect),
-            material.tintSaturation,
-        )
+        val average = GlassGeometry.averageUnder(backdrop, rect)
+        val tint = if (android.graphics.Color.alpha(average) == 0) {
+            Color.Transparent
+        } else {
+            GlassGeometry.adaptiveTint(average, material.tintSaturation)
+        }
+        val tintAmount = if (tint == Color.Transparent) 0f else material.tintAmount
         val light = normalisedLight(material)
-        shader.setInputShader("backdrop", backdrop.shader)
+        shader.setInputShader("backdrop", backdrop.shader ?: return)
         shader.setFloatUniform("size", rect.width, rect.height)
         shader.setFloatUniform("origin", rect.left, rect.top)
         shader.setFloatUniform("radius", radiusPx)
@@ -381,7 +402,7 @@ object GlassDraw {
         shader.setFloatUniform("bend", material.bendDp * density)
         shader.setFloatUniform("split", material.splitDp * density)
         shader.setFloatUniform("tint", tint.red, tint.green, tint.blue)
-        shader.setFloatUniform("tintAmount", material.tintAmount)
+        shader.setFloatUniform("tintAmount", tintAmount)
         shader.setFloatUniform("specular", material.specular)
         shader.setFloatUniform("counter", material.counter)
         shader.setFloatUniform("haze", material.haze)
