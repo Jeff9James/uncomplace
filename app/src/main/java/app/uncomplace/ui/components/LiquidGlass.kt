@@ -330,6 +330,9 @@ fun LiquidGlassSurface(
     val radiusPx = with(density) { cornerRadius.toPx() }
     val shape = remember(radiusPx) { RoundedCornerShape(cornerRadius) }
     val lensShape = shape
+    // Read here, in the composable: a CompositionLocal cannot be read from inside a draw or a
+    // graphics-layer block, and the block is not a composable.
+    val lensTint = LocalGlassTint.current
     val lensing = lens && contentLayer != null &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && material.draws()
     if (lensing && contentLayer != null) {
@@ -355,7 +358,7 @@ fun LiquidGlassSurface(
                             heightPx = nodeSize.height.toFloat(),
                             radiusPx = radiusPx,
                             density = density.density,
-                            tint = LocalGlassTint.current,
+                            tint = lensTint,
                         )?.asComposeRenderEffect()
                     },
             ) {
