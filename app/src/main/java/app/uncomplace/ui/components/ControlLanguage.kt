@@ -576,6 +576,29 @@ fun ControlDialog(
     }
 }
 
+/**
+ * An error mark: a dithered bar under the field that is wrong.
+ *
+ * The app has one ground and one ink, and an error must not introduce a colour the palette never
+ * had, so the mark carries the signal and the words stay in the ink. A bar under the field is
+ * enough to find it; a field that also needs corner brackets gets them from its own surface.
+ */
+@Composable
+fun ControlErrorMark(modifier: Modifier = Modifier, visible: Boolean = true) {
+    if (!visible) return
+    val ink = MaterialTheme.colorScheme.onSurface
+    app.uncomplace.ui.panel.DitherField(
+        level = 1f,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .height(3.dp),
+        cell = 2.dp,
+        cells = 2,
+        color = ink,
+    )
+}
+
 /** A button whose ground, edge and corner come from the theme's primary or secondary rule. */
 @Composable
 fun ControlButton(

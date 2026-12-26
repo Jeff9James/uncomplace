@@ -28,6 +28,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.uncomplace.ui.components.ControlErrorMark
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.R
 import app.uncomplace.ui.components.ControlSwitch
@@ -270,18 +271,22 @@ internal fun FilterCustomTintSection(store: FilterStore) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = {
-                    text = it
-                    bad = false
-                },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                isError = bad,
-                label = { Text(stringResource(R.string.filter_tint_hex)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = {
+                        text = it
+                        bad = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = bad,
+                    label = { Text(stringResource(R.string.filter_tint_hex)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                )
+                // The mark, not a colour: what is wrong is a hex the parser could not read.
+                ControlErrorMark(visible = bad)
+            }
             TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     val colour = TintHex.parse(text)
                     if (colour == null) {

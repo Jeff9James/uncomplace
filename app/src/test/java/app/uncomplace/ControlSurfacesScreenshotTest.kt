@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ import app.uncomplace.permissions.Access
 import app.uncomplace.ui.LocalSystemBars
 import app.uncomplace.ui.LocalSystemGestures
 import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.ControlErrorMark
 import app.uncomplace.ui.components.ControlSnackbar
 import app.uncomplace.ui.components.DialogAction
 import app.uncomplace.data.InstalledApp
@@ -155,6 +158,43 @@ class ControlSurfacesScreenshotTest {
         }
         composeRule.mainClock.advanceTimeBy(1_000)
         captureScreenRoboImage("../docs/screenshots/control-step-aside.png")
+    }
+
+    /** An error is a mark under the field, not a red the palette never had. */
+    @Test
+    fun theErrorMark() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            UncomplaceTheme {
+                CompositionLocalProvider(LocalReducedMotion provides true) {
+                    PhoneFrame {
+                        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                            Text("A field that is wrong", style = MaterialTheme.typography.bodyLarge)
+                            OutlinedTextField(
+                                value = "#12ZZ",
+                                onValueChange = {},
+                                singleLine = true,
+                                isError = true,
+                                label = { Text("Tint") },
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            )
+                            ControlErrorMark(visible = true)
+                            Spacer(Modifier.height(24.dp))
+                            Text("A field that is right", style = MaterialTheme.typography.bodyLarge)
+                            OutlinedTextField(
+                                value = "#BCB0A0",
+                                onValueChange = {},
+                                singleLine = true,
+                                label = { Text("Tint") },
+                                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(1_000)
+        captureScreenRoboImage("../docs/screenshots/control-error-mark.png")
     }
 
     @Test

@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.uncomplace.capsule.CapsuleAction
 import app.uncomplace.ui.components.ControlDialogButton
+import app.uncomplace.ui.components.ControlErrorMark
 import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.capsule.CapsuleTarget
 import app.uncomplace.capsule.CapsuleTargets
@@ -168,6 +169,8 @@ private fun WebsitePicker(action: CapsuleAction, targets: CapsuleTargets, onDism
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // The mark, not a colour: the address is not one a browser could open.
+                ControlErrorMark(visible = text.isNotBlank() && normalised == null)
             }
     }
 }

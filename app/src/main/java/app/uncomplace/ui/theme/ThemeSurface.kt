@@ -187,6 +187,13 @@ fun schemeFrom(palette: Palette) = UncomplaceDarkColors.copy(
     surfaceDim = palette.background,
     inverseSurface = palette.onSurface,
     inverseOnSurface = palette.background,
+    // An error is a mark, not a hue. The palette has no red in it, and a red borrowed from
+    // Material would be the loudest colour on a page that is already under stress, so the error
+    // roles are the theme's own ink and the mark under the field carries the signal.
+    error = palette.onSurface,
+    onError = palette.background,
+    errorContainer = lerp(palette.surface, palette.onSurface, 0.22f),
+    onErrorContainer = palette.onSurface,
     primary = palette.primary,
     onPrimary = palette.onPrimary,
     secondary = palette.secondary,
