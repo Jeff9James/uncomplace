@@ -139,6 +139,13 @@ private fun FlowScreenBody(onBack: () -> Unit) {
                     },
                     trailing = {
                         ControlSwitch(
+                            // The switch had no accessible name: a screen reader announced a
+                            // switch with no idea what it switches, and nothing outside the app
+                            // could find it either. It is named for what it does.
+                            modifier = Modifier.semantics {
+                                contentDescription = "Action Center"
+                                role = androidx.compose.ui.semantics.Role.Switch
+                            },
                             checked = store.enabled,
                             onCheckedChange = { on ->
                                 // Turning Flow on is the moment the service is first needed, so
