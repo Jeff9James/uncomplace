@@ -164,6 +164,7 @@ import app.uncomplace.ui.widgets.rememberWidgetHost
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clipToBounds
 import app.uncomplace.data.ClockStyle
 import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.GridStyle
