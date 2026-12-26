@@ -209,6 +209,9 @@ class MainActivity : ComponentActivity() {
                         json = viewModel.json,
                         pie = viewModel.pie,
                         frameStats = frameStats,
+                        // A page named by the caller, so the smoke lands on it rather than
+                        // walking to it: "am start ... --es settings_page JSON".
+                        startSettingsPage = intent?.getStringExtra("settings_page"),
                         onLaunch = ::launchApp,
                         onSetAsDefault = ::requestDefaultLauncher,
                         onOpenAppInfo = ::openAppInfo,

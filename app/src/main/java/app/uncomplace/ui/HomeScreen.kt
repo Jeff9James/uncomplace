@@ -151,6 +151,7 @@ import app.uncomplace.ui.components.LocalGlassTint
 import app.uncomplace.ui.components.LiquidGlassSurface
 import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.SettingsRing
+import app.uncomplace.ui.settings.SettingsPage
 import app.uncomplace.ui.settings.SettingsScreen
 import app.uncomplace.ui.components.AppWidgetsSheet
 import app.uncomplace.ui.onehanded.OneHandedLayer
@@ -219,12 +220,20 @@ fun HomeScreen(
      * battery and no memory stats. Null on the phone, which is where they are read for real.
      */
     readingsOverride: PanelReadings? = null,
+    /**
+     * A settings page to open on the first frame, named by its enum constant.
+     *
+     * It exists so a frame of a page never depends on a walk finding a row: the smoke starts the
+     * activity with this extra and lands on the page. It opens a page of this app's own settings
+     * and does nothing else, so it is safe in a release build, which is the build the smoke runs.
+     */
+    startSettingsPage: String? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
-    var showSettings by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(startSettingsPage != null) }
 
     // Widgets: hosted here, added through the picker, and hidden per surface rather than
     // deleted, so a long press on the surface they are hidden on brings the same ones back.
@@ -1017,6 +1026,9 @@ fun HomeScreen(
                 SettingsScreen(
                     settings = settings,
                     frameStats = frameStats,
+                    startPage = startSettingsPage?.let {
+                        runCatching { SettingsPage.valueOf(it) }.getOrNull()
+                    },
                     onBack = { showSettings = false },
                     // The theme picker previews the home screen with the icons already in hand,
                     // so a theme can be judged without applying it first.
