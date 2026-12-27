@@ -1022,7 +1022,14 @@ if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.x
         adb exec-out screencap -p > shots/json-landed.png || true
         walk_dump
         cp shots/walk.xml shots/ui-json-landed.xml 2>/dev/null || true
-        echo "a document with one warning was pasted, checked and added"
+        # The sheet asks about the capability the document declared. Both answers are taken: the
+        # sheet itself, then Allow, then the app page that says what it now holds.
+        walk_tap_text "Allow these" > /dev/null 2>&1 || true
+        sleep 2
+        adb exec-out screencap -p > shots/json-allowed.png || true
+        walk_dump
+        cp shots/walk.xml shots/ui-json-allowed.xml 2>/dev/null || true
+        echo "a document with one warning was pasted, checked, added, and its capability asked about"
       fi
     fi
     echo "the JSON page was opened, a document pasted, checked and added"
