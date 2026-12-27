@@ -1,0 +1,68 @@
+name: arm64 probe
+
+# Does an arm64 Android image boot on this runner, and how long does it take?
+#
+# LiquidDroid ships native libraries for arm64-v8a only, so if this project adopts it the
+# certification frames have to come from an arm64 device. The runners are x86_64, which means an
+# arm64 image runs under full emulation with no KVM. This workflow answers one question with a
+# number: does it reach boot_completed inside the job limit, and after how many seconds. It builds
+# nothing and installs nothing, so it cannot be mistaken for a build gate.
+on:
+  push:
+    branches: ["probe/arm64"]
+    paths: [".github/workflows/arm64-emulator.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: arm64-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    # The real job limit on this account is what decides the answer, so the probe runs inside the
+    # same limit a smoke would: if it needs more than this, it is not a CI path.
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Is KVM available on this runner?
+        id: kvm
+        run: |
+          set -euo pipefail
+          ls -l /dev/kvm || true
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm || true; fi
+          if [ -w /dev/kvm ]; then echo "available=true" >> "$GITHUB_OUTPUT"
+          else echo "available=false" >> "$GITHUB_OUTPUT"; fi
+          # KVM does not help an arm64 guest on an x86 host: it is full emulation either way. The
+          # number below is the whole answer.
+
+      - name: Boot an arm64 image and time it
+        id: boot
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: default
+          arch: arm64-v8a
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: sh scripts/arm64-probe.sh
+
+      - name: The answer
+        if: always()
+        run: |
+          set -euo pipefail
+          echo "probe outcome: ${{ steps.boot.outcome }}"
+          if [ -f probe.txt ]; then cat probe.txt; else echo "no probe.txt: the emulator never got far enough to write one"; fi
+
+      - name: The screenshot, if there is one
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: arm64-probe
+          path: |
+            probe.txt
+            probe.png
+          if-no-files-found: warn
