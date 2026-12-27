@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,11 @@ fun AppActionsSheet(
     onUninstall: () -> Unit,
     onWidgets: () -> Unit,
 ) {
+    // The launcher's own icon is not an app like the others. Uninstalling it from its own sheet
+    // would remove the launcher the sheet is drawn on, and its widget list is our own widgets,
+    // which the launcher already offers where widgets belong. Every other app keeps both rows.
+    val ownPackage = LocalContext.current.packageName
+    val own = app.packageName == ownPackage
     ControlSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
@@ -85,7 +91,7 @@ fun AppActionsSheet(
             ) {
                 Text(stringResource(R.string.app_select))
             }
-            if (!app.isSystemApp) {
+            if (!app.isSystemApp && !own) {
                 ControlRow(
                     onClick = onUninstall,
                     leading = {
@@ -98,7 +104,7 @@ fun AppActionsSheet(
                     Text(stringResource(R.string.uninstall))
                 }
             }
-            if (hasWidgets) {
+            if (hasWidgets && !own) {
                 ControlRow(
                     onClick = onWidgets,
                     leading = {
