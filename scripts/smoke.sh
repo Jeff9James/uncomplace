@@ -684,12 +684,23 @@ glass_theme() {
 # whole capture was skipped: a timing flake in one assertion cost the frames the material is
 # judged on. The theme is applied by the tap, so the capture runs either way, and the line says
 # which of the two happened.
-if glass_theme || glass_theme; then
-  echo "the Liquid glass row reported APPLIED"
+# The theme has to be in force, and the badge is not the proof of that: on 0.9.187 the badge was
+# never read and the frames came back on Hacker terminal, with no sheet in them at all. The dock is
+# the proof. A glass home composes a dock, so its icons are in the tree; a theme without one is not
+# the theme these frames are about.
+glass_dock_present() {
+  walk_dump
+  grep -q 'Calendar' shots/walk.xml 2>/dev/null
+}
+GLASS_READY=0
+if glass_theme || glass_theme; then :; fi
+if glass_dock_present || { glass_theme && glass_dock_present; }; then
+  GLASS_READY=1
+  echo "the Liquid glass home is in force: the dock is in the tree"
 else
-  echo "the Liquid glass badge was not read twice; capturing anyway"
+  echo "the dock is not in the tree after two attempts; the glass frames are not being taken"
 fi
-if true; then
+if [ "$GLASS_READY" = "1" ]; then
   # The settings page is a state inside the home activity, so HOME returns to it rather than to
   # the grid. Back out of it first, then go home: without this the two captures are both the
   # settings page, which is what the first attempt produced.
