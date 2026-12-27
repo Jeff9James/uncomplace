@@ -97,7 +97,7 @@ class JsonResolveCostTest {
             .toString()
     }
 
-    private fun time(label: String, iterations: Int, body: () -> Unit) {
+    private fun time(label: String, iterations: Int = 60, body: () -> Unit) {
         // Warm up first: the first pass through the parser loads classes and builds the regexes,
         // and a cold first call is not what a second paste costs.
         repeat(5) { body() }
