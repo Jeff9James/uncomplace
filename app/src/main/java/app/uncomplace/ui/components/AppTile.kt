@@ -493,9 +493,18 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
         // tint are drawn by the material, not by the icon.
         LiquidGlassSurface(
             material = tileGlass(glass),
-            // The tile is the glass now. The dock was the only surface that asked for the lens and
-            // it is gone; the icon is what he looks at, and the material should be in it.
-            lens = true,
+            // The tile does not take the lens, and this is not a preference.
+            //
+            // The lens reads the page the launcher records into a layer as it draws. A tile is
+            // inside that page, so the layer it would read is the layer being written at the same
+            // moment: the tile draws itself into the recording that it is trying to read, and what
+            // comes back is empty. An empty sample multiplied by the coverage is a black plate,
+            // which is what twelve tiles measured on 0.9.228 to 0.9.230: 18,920 near-black pixels
+            // on 0.9.228, 13,680 in one tile region on 0.9.230. A sheet and a dialog are separate
+            // windows, outside the recorded page, which is why the same program works there.
+            // The tile keeps the bitmap path it has had since 0.9.175: real glass, sampled from the
+            // page as it was a frame ago.
+            lens = false,
             surface = "appTile",
             modifier = Modifier.size(side),
             cornerRadius = glass.cornerRadiusDp.dp,

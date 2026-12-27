@@ -32,7 +32,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -44,16 +43,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.GlassStyle
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.hypot
-import kotlin.math.roundToInt
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -420,42 +414,23 @@ fun LiquidGlassSurface(
     // own pull, fringe and speculars, and substituting our reach into them is what made it read as
     // our material with their constants sprinkled on. The one rule of ours that survives here is
     // the floor: a surface too small for any bend is drawn flat and says so.
-    // The reach of their sampling, in pixels.
-    //
-    // Their program pulls the sample toward the centre by 0.62 to 1.08 of the distance to the rim,
-    // and the fringe reads another 3.5 per cent out, so no sample it takes lands further than 1.12
-    // half diagonals from the centre. The input layer is the node plus that reach on every side:
-    // the layer covers every pixel the program can read, so a sample past the rim lands on the
-    // recorded page instead of on nothing, which is what made it a black slab. It is not the whole
-    // page: a full-window layer per surface would be twelve full-screen shader passes on the home
-    // screen, and the same pixels for forty times the area.
-    val padPx = if (nodeSize.width <= 0 || nodeSize.height <= 0) 0f else {
-        ceil(
-            0.12f * 0.5f * hypot(nodeSize.width.toFloat(), nodeSize.height.toFloat()),
-        ).toFloat() + 2f
-    }
-    val layerWidth = nodeSize.width + 2f * padPx
-    val layerHeight = nodeSize.height + 2f * padPx
-    val lensEffect = remember(nodeSize, padPx, radiusPx, material, lensTint, density.density) {
+    val lensEffect = remember(nodeSize, radiusPx, material, lensTint, density.density) {
         if (nodeSize.width <= 0 || nodeSize.height <= 0 || tooSmall) {
             null
         } else {
             GlassDraw.lens(
                 material = material,
-                widthPx = layerWidth,
-                heightPx = layerHeight,
+                widthPx = nodeSize.width.toFloat(),
+                heightPx = nodeSize.height.toFloat(),
                 radiusPx = radiusPx,
                 density = density.density,
-                insetPx = padPx,
                 tint = lensTint,
             )?.asComposeRenderEffect().also {
                 android.util.Log.i(
                     "uncomplace",
                     "lens effect=" + (if (it != null) "built" else "null") +
                         " program=drop-lens" +
-                        " size=" + layerWidth + "x" + layerHeight +
-                        " node=" + nodeSize.width + "x" + nodeSize.height +
-                        " padPx=" + padPx +
+                        " size=" + nodeSize.width + "x" + nodeSize.height +
                         " radiusPx=" + radiusPx,
                 )
             }
@@ -503,26 +478,21 @@ fun LiquidGlassSurface(
         ) {
             Box(
                 modifier = Modifier
-                    // The node plus the reach of the program's sampling, hung off the node's own
-                    // top-left by -pad so the node's rect lands where it belongs inside it.
-                    .requiredSize(
-                        width = with(density) { layerWidth.toDp() },
-                        height = with(density) { layerHeight.toDp() },
-                    )
-                    .offset { IntOffset(-padPx.roundToInt(), -padPx.roundToInt()) }
+                    .matchParentSize()
                     .graphicsLayer {
                         compositingStrategy = CompositingStrategy.Offscreen
-                        // No clip here any more. The shader's coverage clips the result to the
-                        // node's own shape, and a clip on the layer would cut to the padded box's
-                        // corner rather than the node's, which is a different rectangle.
-                        clip = false
+                        clip = true
+                        // The scope's own `shape` shadows the composable's, so the corner radius
+                        // is read into a local first: `this.shape = shape` would assign the
+                        // property to itself and clip to a rectangle.
+                        this.shape = lensShape
                         renderEffect = lensEffect
                     },
             ) {
-                // The recorded page, positioned so the pixels behind this node land where the
-                // node is: the layer's top-left is the window origin less the pad.
+                // The content, positioned so the part of the screen behind this sheet lands
+                // inside it: the sheet's own top-left is the window origin of the drawing.
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    translate(left = -(origin.x - padPx), top = -(origin.y - padPx)) {
+                    translate(left = -origin.x, top = -origin.y) {
                         drawLayer(contentLayer)
                     }
                 }
@@ -639,7 +609,6 @@ object GlassDraw {
         heightPx: Float,
         radiusPx: Float,
         density: Float,
-        insetPx: Float = 0f,
         tint: Color? = null,
     ): android.graphics.RenderEffect? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
@@ -652,9 +621,6 @@ object GlassDraw {
             // The plumbing: the node's size and its corner radius. Nothing else goes in, because
             // every other number in the program is theirs and is written in the program.
             shader.setFloatUniform("size", widthPx, heightPx)
-            // How far the node's rect sits inside the layer it is drawn on. Zero would be the old
-            // node-sized box; the caller passes the sampling reach so the page is there to read.
-            shader.setFloatUniform("inset", insetPx)
             shader.setFloatUniform("radius", radiusPx)
             RenderEffect.createRuntimeShaderEffect(shader, "backdrop")
         }.onFailure {
@@ -847,7 +813,6 @@ private object GlassShaders {
     private const val SOURCE = """
         uniform shader backdrop;
         uniform float2 size;
-        uniform float inset;
         uniform float radius;
 
         float sdRoundRect(float2 p, float2 b, float r) {
@@ -861,15 +826,9 @@ private object GlassShaders {
             // constants. What this file supplies is the plumbing only: the shape's size and
             // radius, the recorded backdrop as the input shader, and the coverage that clips the
             // result to the node.
-            // The input is the recorded page, not the node: the layer this program runs on is the
-            // node plus the reach of its own sampling, and the node's rect sits inside it at
-            // `inset`. The shape, the rim and the distance field are the node's, exactly as
-            // before; what changed is that a sample past the rim now lands on wallpaper instead
-            // of on nothing.
             float2 centre = size * 0.5;
             float2 q = p - centre;
-            float2 node = size - float2(2.0 * inset, 2.0 * inset);
-            float d = sdRoundRect(q, node, radius);
+            float d = sdRoundRect(q, size, radius);
             float cover = clamp(0.5 - d, 0.0, 1.0);
             if (cover <= 0.0) {
                 return half4(0.0);
@@ -883,16 +842,10 @@ private object GlassShaders {
             // Their pull, their numbers: the sample is drawn toward the centre by this factor, so
             // the middle of the shape magnifies and the edge gathers.
             float pull = 0.62 + 0.46 * pow(rim, 5.0);
-            // No clamp on the rim any more. The layer covers the node plus the whole reach of
-            // this sampling, so their program reads the recorded page past the rim exactly as it
-            // does on the site. The bound below is the layer's own edge, and it only bites where
-            // the node touches the screen.
-            float2 lo = float2(0.5, 0.5);
-            float2 hi = size - float2(0.5, 0.5);
             float3 glass = float3(
-                backdrop.eval(clamp(centre + q * pull * (1.0 - 0.035 * edge), lo, hi)).r,
-                backdrop.eval(clamp(centre + q * pull, lo, hi)).g,
-                backdrop.eval(clamp(centre + q * pull * (1.0 + 0.035 * edge), lo, hi)).b
+                backdrop.eval(centre + q * pull * (1.0 - 0.035 * edge)).r,
+                backdrop.eval(centre + q * pull).g,
+                backdrop.eval(centre + q * pull * (1.0 + 0.035 * edge)).b
             );
 
             float2 light = normalize(float2(-0.55, -0.84));
