@@ -29,6 +29,13 @@ import app.uncomplace.perf.FrameStats
 import kotlin.math.roundToInt
 
 /**
+ * True only for a frame taken to prove the glass bends: the blocks' own horizontal inset is
+ * dropped so a border runs through the sheet's band instead of stopping short of it. It is read
+ * here rather than passed down through every block, and it changes nothing when it is false.
+ */
+val LocalFlushContent = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
  * The panel's parts: drawn frames, bracketed labels, block readouts and a dot-matrix plot.
  *
  * These are components rather than theme fields because a frame with corner ticks and a plot with
@@ -100,7 +107,7 @@ fun PanelHeaderBlock(
 ) {
     val ink = inkOverride ?: MaterialTheme.colorScheme.onSurface
     val hair = ink.copy(alpha = 0.18f)
-    Box(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+    Box(modifier = modifier.fillMaxWidth().padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp)) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val tick = 6.dp.toPx()
             val right = size.width
@@ -325,7 +332,7 @@ fun PanelStatusLine(readings: PanelReadings, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 2.dp),
+            .padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -360,7 +367,7 @@ fun InstrumentStatusLine(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 2.dp),
+            .padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -487,7 +494,7 @@ fun PanelMeters(
     if (rows.isEmpty()) return
     val ink = MaterialTheme.colorScheme.onSurface
     val faint = ink.copy(alpha = 0.18f)
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp, vertical = 2.dp)) {
         rows.forEach { (label, fraction, value) ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -535,7 +542,7 @@ fun PanelCodeBlock(numbers: List<Long>, modifier: Modifier = Modifier, groupsPer
     }
     if (digits.isEmpty()) return
     val lines = digits.chunked(groupsPerLine).map { it.joinToString(".") }
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp, vertical = 3.dp)) {
         lines.forEach { line ->
             Text(
                 text = line,
@@ -579,7 +586,7 @@ fun PanelGlyphRow(
     val ink = MaterialTheme.colorScheme.onSurface
     val faint = ink.copy(alpha = 0.18f)
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -627,7 +634,7 @@ fun PanelDotPlot(
     val ink = MaterialTheme.colorScheme.onSurface
     val faint = ink.copy(alpha = 0.10f)
     val taken = samples.takeLast(columns)
-    Canvas(modifier = modifier.fillMaxWidth().height((rows * 9).dp).padding(horizontal = 14.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth().height((rows * 9).dp).padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp)) {
         val cell = size.width / columns
         val rowH = size.height / rows
         val dot = minOf(cell, rowH) * 0.62f
@@ -653,7 +660,7 @@ fun PanelSpectrum(
 ) {
     if (values.isEmpty()) return
     val ink = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier = modifier.fillMaxWidth().height(34.dp).padding(horizontal = 14.dp)) {
+    Canvas(modifier = modifier.fillMaxWidth().height(34.dp).padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp)) {
         val count = values.size
         val bar = size.width / (count * 2f)
         values.forEachIndexed { index, value ->
@@ -680,7 +687,7 @@ fun PanelSpectrum(
 @Composable
 fun PanelTable(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     if (rows.isEmpty()) return
-    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = if (LocalFlushContent.current) 0.dp else 14.dp, vertical = 2.dp)) {
         rows.forEach { (label, value) ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),

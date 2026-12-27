@@ -510,6 +510,7 @@ fun HomeScreen(
     }
 
     CompositionLocalProvider(
+        app.uncomplace.ui.panel.LocalFlushContent provides flushContentPadding,
         LocalGlassBackdrop provides glassBackdrop,
         LocalGlassContentLayer provides contentLayer,
         LocalGlassTint provides glassTint,
