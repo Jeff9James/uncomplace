@@ -112,7 +112,6 @@
     "shadow": 0.45,
     "lightX": -0.7,
     "lightY": -0.7,
-    "dock": true,
     "glyphScale": 0.684
   },
   "controls": {

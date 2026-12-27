@@ -24,7 +24,6 @@ enum class Control(val id: String, val label: String) {
     BANNER("banner", "Banner"),
     DIALOG("dialog", "Dialog"),
     SHEET("sheet", "Sheet"),
-    DOCK("dock", "Dock"),
     APP_TILE("appTile", "App tile"),
     APP_LABEL("appLabel", "App label"),
     CLOCK("clock", "Clock"),
@@ -232,13 +231,24 @@ data class Controls(
         val EMPTY = Controls()
 
         /** Reads the block, filling every unstated field from the theme's own default rule. */
-        fun fromJson(json: JSONObject?, fallback: Controls = EMPTY): Controls {
+        fun fromJson(
+            json: JSONObject?,
+            fallback: Controls = EMPTY,
+            ignored: MutableList<String>? = null,
+        ): Controls {
             if (json == null) return fallback
             val base = ruleOf(json.optJSONObject("default"), fallback.default)
             val rules = LinkedHashMap<String, ControlRule>()
             json.keys().forEach { key ->
-                if (key == "default") return@forEach
-                if (key !in Control.BY_ID) return@forEach
+                if (key == "default" || key == "modal") return@forEach
+                // A rule for a control this build does not have is ignored, and named in the
+                // report rather than refusing the whole themeset. A dock rule and a search field
+                // rule were both in the contract once and both are gone, and a themeset written
+                // against them still has to apply: one dead key is not a broken theme.
+                if (key !in Control.BY_ID) {
+                    ignored?.add("controls." + key)
+                    return@forEach
+                }
                 rules[key] = ruleOf(json.optJSONObject(key), base)
             }
             return Controls(default = base, rules = rules, modal = Modal.fromJson(json.optJSONObject("modal"), fallback.modal))

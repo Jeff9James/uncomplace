@@ -158,7 +158,6 @@ data class Themeset(
             .put("shadow", glass.shadow.toDouble())
             .put("lightX", glass.lightX.toDouble())
             .put("lightY", glass.lightY.toDouble())
-            .put("dock", glass.dock)
             .put("glyphScale", glass.glyphScale.toDouble()))
 
     companion object {
@@ -304,7 +303,6 @@ data class Themeset(
                 "shadow": "0-0.6, the contact shadow the glass casts on the wallpaper",
                 "lightX": "-1 to 1, the light direction across the screen",
                 "lightY": "-1 to 1, the light direction down the screen; -1 is above",
-                "dock": "true sets the first apps on one glass sheet at the foot of the screen",
                 "glyphScale": "0.3-1, how much of a glass icon the app's own artwork fills"
               }
             }
@@ -342,7 +340,7 @@ data class Themeset(
             val motion = json.optJSONObject("motion")
             val home = json.optJSONObject("home")
             val glass = json.optJSONObject("glass")
-            val controls = Controls.fromJson(json.optJSONObject("controls"), fallback.controls)
+            val controls = Controls.fromJson(json.optJSONObject("controls"), fallback.controls, ignored)
 
             // v1 wrote a lattice of dots as grid.dots; it is the same thing as texture "dots".
             val legacyDots = grid?.optBoolean("dots") == true
@@ -520,7 +518,6 @@ data class Themeset(
                     shadow = glass.floatOr("shadow", fallback.glass.shadow).coerceIn(0f, 0.6f),
                     lightX = glass.floatOr("lightX", fallback.glass.lightX).coerceIn(-1f, 1f),
                     lightY = glass.floatOr("lightY", fallback.glass.lightY).coerceIn(-1f, 1f),
-                    dock = glass?.optBoolean("dock") ?: fallback.glass.dock,
                     glyphScale = glass.floatOr("glyphScale", fallback.glass.glyphScale)
                         .coerceIn(0.3f, 1f),
                 )
@@ -865,8 +862,6 @@ data class GlassStyle(
     val lightX: Float = -0.7f,
     /** The light direction down the screen: -1 is from above. */
     val lightY: Float = -0.7f,
-    /** True sets the first apps on one glass sheet at the foot of the screen. */
-    val dock: Boolean = true,
     /** How much of a glass icon the app's own artwork fills, inset inside the glass. */
     val glyphScale: Float = 0.58f,
 ) {

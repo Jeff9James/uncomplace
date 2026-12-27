@@ -1214,8 +1214,7 @@ fun HomeScreen(
         android.util.Log.i(
             "uncomplace",
             "theme id=" + themeset.id +
-                " glass=" + themeset.glass.draws() +
-                " dock=" + themeset.glass.dock,
+                " glass=" + themeset.glass.draws(),
         )
     }
     androidx.compose.runtime.LaunchedEffect(themeset.id) {
