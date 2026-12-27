@@ -955,7 +955,11 @@ json_page() {
   sleep 6
 }
 INCOMPLETE_B64=$(printf '%s' '{"kind":"app"}' | base64 -w0)
-if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
+# The page rendering is not the claim: the claim is that the field holds the document. So the
+# dump has to carry a run from the document itself before any frame is taken. "Paste JSON" in the
+# tree only says the page drew, and a page can draw with an empty field and pass that.
+if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.xml \
+   && grep -q 'kind' shots/walk.xml; then
   if walk_bounds_small "Paste JSON" > /dev/null 2>&1 || true; then :; fi
   # The field is the largest node on the page; tapping its centre puts the cursor in it.
   walk_dump
@@ -994,7 +998,8 @@ if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.x
     # Back into the page by name, not by walking: this step failed twice because the row could
     # not be found after backing out, and it is the only path that proves the grants ask.
     WARNING_B64=$(printf '%s' '{"kind":"app","id":"p","screens":[{"id":"m","content":{"type":"text","text":"x"}}]}' | base64 -w0)
-    if json_page "$WARNING_B64" && sleep 1 && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
+    if json_page "$WARNING_B64" && sleep 1 && walk_dump && grep -q 'Paste JSON' shots/walk.xml \
+       && grep -q 'screens' shots/walk.xml; then
       walk_dump
       FIELD=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
         | grep 'class="android.widget.EditText"' \
@@ -1038,6 +1043,12 @@ if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.x
   else
     echo "the JSON page has no text field on it"
   fi
+fi
+
+# Said loudly, once, in the log and in the artifact: an empty field behind a page that drew is
+# exactly the defect that cost four launches, and it must not read as a pass.
+if ! grep -q 'kind' shots/ui-json-page.xml 2>/dev/null; then
+  echo "THE JSON FIELD DID NOT HOLD THE HANDED-IN DOCUMENT"
 fi
 
 # Leaving the page: the grid is still composed in this build, so what the exit does is the cost.
