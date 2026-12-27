@@ -773,13 +773,19 @@ if [ "$GLASS_READY" = "1" ]; then
   # frame is the material, and one that does not is a painted tile.
   adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
   sleep 1
+  # The tile pair is taken on the phone-sized panel: at 320 wide the tile is 54 px and its icon
+  # covers all but a 4 px ring of it, which is not a surface anything can be measured on. At 1080
+  # the tile is 152 px with a 14 px ring of material around its icon.
+  adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+  adb shell wm density 420 > /dev/null 2>&1 || true
+  sleep 4
   adb shell am start -W -n app.uncomplace/.MainActivity --ez hide_glass true > /dev/null 2>&1 || true
   sleep 6
   # The app grid is below the panel blocks, so both frames are taken after the same three swipes,
   # inside the viewport, and each keeps its own tree so the pair can be aligned by the content
   # rather than by the clock.
   for N in 1 2 3; do
-    adb shell input swipe 160 430 160 140 300 > /dev/null 2>&1 || true
+    adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true
     sleep 1
   done
   sleep 2
@@ -791,7 +797,7 @@ if [ "$GLASS_READY" = "1" ]; then
   adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
   sleep 6
   for N in 1 2 3; do
-    adb shell input swipe 160 430 160 140 300 > /dev/null 2>&1 || true
+    adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true
     sleep 1
   done
   sleep 2
@@ -800,6 +806,8 @@ if [ "$GLASS_READY" = "1" ]; then
   cp shots/walk.xml shots/ui-tile-glass.xml 2>/dev/null || true
   adb logcat -d -s uncomplace | grep -E 'theme id=|glass path=|lens effect=' | tail -n 20 > shots/tile-path.txt || true
   cat shots/tile-path.txt || true
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
   # The bend frame: the same home with the grid's own horizontal padding dropped, so a block's
   # border passes through the sheet's band instead of stopping 23 px short of it. Two offsets,
   # because a displacement is only a displacement against a second position of the same edge.
@@ -881,7 +889,7 @@ if [ "$GLASS_READY" = "1" ]; then
   # at y=469, so the swipe runs from 430 to 140, and each offset keeps its own tree so the frame
   # and the geometry it was taken at stay together.
   for N in 1 2 3 4; do
-    adb shell input swipe 160 430 160 140 300 > /dev/null 2>&1 || true
+    adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true
     sleep 2
     walk_dump
     cp shots/walk.xml "shots/ui-real-$N.xml" 2>/dev/null || true
