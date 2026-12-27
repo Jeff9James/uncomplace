@@ -140,19 +140,7 @@
       "insetDp": 20,
       "type": "title"
     },
-    "searchField": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "capsule",
-      "radiusDp": 22,
-      "heightDp": 44,
-      "insetDp": 16,
-      "type": "search"
-    },
-    "settingsHubRow": {
+        "settingsHubRow": {
       "surface": "glass",
       "edge": "rim",
       "light": "directional",

@@ -111,19 +111,7 @@
       "insetDp": 12,
       "type": "title"
     },
-    "searchField": {
-      "surface": "terminal",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 37,
-      "insetDp": 12,
-      "type": "search"
-    },
-    "settingsHubRow": {
+        "settingsHubRow": {
       "surface": "terminal",
       "edge": "rule",
       "light": "flat",

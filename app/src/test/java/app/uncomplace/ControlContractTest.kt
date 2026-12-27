@@ -80,7 +80,7 @@ class ControlContractTest {
             "the contract lost a component: $named",
             named.containsAll(
                 listOf(
-                    "topBar", "searchField", "settingsHubRow", "settingsRow", "toggle",
+                    "topBar", "settingsHubRow", "settingsRow", "toggle",
                     "sliderRail", "sliderKnob", "segmentedChips", "primaryButton",
                     "secondaryButton", "banner", "dialog", "sheet", "dock", "appTile", "appLabel",
                     "clock", "drawerRow", "toast",

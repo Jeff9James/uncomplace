@@ -13,7 +13,6 @@ import org.json.JSONObject
  */
 enum class Control(val id: String, val label: String) {
     TOP_BAR("topBar", "Top bar"),
-    SEARCH_FIELD("searchField", "Search field"),
     SETTINGS_HUB_ROW("settingsHubRow", "Settings hub row"),
     SETTINGS_ROW("settingsRow", "Settings row with description"),
     TOGGLE("toggle", "Toggle"),
