@@ -689,8 +689,10 @@ glass_theme() {
 # the proof. A glass home composes a dock, so its icons are in the tree; a theme without one is not
 # the theme these frames are about.
 glass_dock_present() {
-  walk_dump
-  grep -q 'Calendar' shots/walk.xml 2>/dev/null
+  # The theme in force, read from the app's own log rather than from the accessibility tree: every
+  # theme draws app labels, so "Calendar is in the tree" was true of a Hacker terminal home and the
+  # walk took a whole set of frames of the wrong home on 0.9.206.
+  adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 1 | grep -q 'theme id=liquid-glass'
 }
 GLASS_READY=0
 if glass_theme || glass_theme; then :; fi
@@ -885,6 +887,8 @@ if [ "$GLASS_READY" = "1" ]; then
     cp shots/walk.xml "shots/ui-realwide-$N.xml" 2>/dev/null || true
     adb exec-out screencap -p > "shots/glass-realwide-$N.png" || true
   done
+  adb logcat -d -s uncomplace | grep 'glass path=' | tail -n 6 > shots/glass-path.txt || true
+  cat shots/glass-path.txt || true
   cp shots/ui-realwide-4.xml shots/ui-realwide-end.xml 2>/dev/null || true
   if cmp -s shots/ui-realwide-before.xml shots/ui-realwide-end.xml; then
     echo "the phone-sized grid did not move, so no phone-sized bend frame was taken"

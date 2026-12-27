@@ -344,6 +344,19 @@ fun LiquidGlassSurface(
     val lensTint = lerp(paletteGround, LocalGlassTint.current ?: paletteGround, 0.08f)
     val lensing = lens && contentLayer != null &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && material.draws()
+    // Which path this surface takes, once per change, because the two look alike in a frame and
+    // only one of them bends anything: a measurement that reads zero cannot say whether the shader
+    // is weak or simply not running, and this line is what tells them apart.
+    androidx.compose.runtime.LaunchedEffect(lensing, contentLayer != null) {
+        android.util.Log.i(
+            "uncomplace",
+            "glass path=" + (if (lensing) "lens" else "fallback") +
+                " layer=" + (contentLayer != null) +
+                " draws=" + material.draws() +
+                " lensAsked=" + lens +
+                " sdk=" + Build.VERSION.SDK_INT,
+        )
+    }
     if (lensing && contentLayer != null) {
         Box(
             modifier = modifier.onGloballyPositioned {

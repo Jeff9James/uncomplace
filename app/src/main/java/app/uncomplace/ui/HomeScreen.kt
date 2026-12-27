@@ -1203,6 +1203,18 @@ fun HomeScreen(
     // two clocks on one screen is the kind of detail that makes a set look assembled rather than
     // designed. The system bar is hidden for this set only, and put back for every other one.
     val hostView = androidx.compose.ui.platform.LocalView.current
+    // The theme actually in force, once per change. The smoke's dock check greps the tree for an
+    // app label, which every theme has, so a walk that failed to select Liquid glass passed its
+    // own precondition and produced a set of frames of the wrong home. A frame that cannot say
+    // which theme it is, is not evidence of anything.
+    androidx.compose.runtime.LaunchedEffect(themeset.id) {
+        android.util.Log.i(
+            "uncomplace",
+            "theme id=" + themeset.id +
+                " glass=" + themeset.glass.draws() +
+                " dock=" + themeset.glass.dock,
+        )
+    }
     androidx.compose.runtime.LaunchedEffect(themeset.id) {
         val window = (hostView.context as? android.app.Activity)?.window ?: return@LaunchedEffect
         val controller = androidx.core.view.WindowCompat.getInsetsController(window, hostView)
