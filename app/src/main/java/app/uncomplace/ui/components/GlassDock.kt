@@ -93,7 +93,13 @@ fun GlassDock(
  */
 private fun sheetGlass(glass: GlassStyle): GlassStyle = glass.copy(
     thicknessDp = glass.thicknessDp * 2.2f,
-    bendDp = glass.bendDp * 2.2f,
+    // The sheet's bend is set in dp, not scaled from the tile's, because the sheet is the only
+    // surface that runs the lens and the only one whose displacement is ever seen. The shader
+    // displaces by bend * (1 - depth/thickness)^2, so 1.6 dp is 4.2 px at the rim and about
+    // 2.6 px ten pixels in at a 420 dpi panel: the two to three pixels that read as glass
+    // without turning a label into soup. Scaled from the theme's 22 dp it was 127 px at the rim,
+    // which is a funhouse mirror, and it had never run to show it.
+    bendDp = 1.6f,
     splitDp = glass.splitDp * 1.8f,
     specular = (glass.specular * 1.15f).coerceAtMost(1f),
     counter = (glass.counter * 1.15f).coerceAtMost(1f),

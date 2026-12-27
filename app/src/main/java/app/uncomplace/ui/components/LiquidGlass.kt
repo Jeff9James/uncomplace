@@ -328,7 +328,6 @@ fun LiquidGlassSurface(
     val contentLayer = LocalGlassContentLayer.current
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val lensEffectReported = remember { mutableStateOf(false) }
     var nodeSize by remember { mutableStateOf(IntSize.Zero) }
     val radiusPx = with(density) { cornerRadius.toPx() }
     val shape = remember(radiusPx) { RoundedCornerShape(cornerRadius) }
@@ -345,6 +344,36 @@ fun LiquidGlassSurface(
     val lensTint = lerp(paletteGround, LocalGlassTint.current ?: paletteGround, 0.08f)
     val lensing = lens && contentLayer != null &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && material.draws()
+    // Built here, in the composition, and keyed on the node's size.
+    //
+    // It used to be built inside the graphics layer, which runs its first time before layout,
+    // when the node is 0 by 0. `GlassDraw.lens` refuses a zero size and returns null, and the
+    // layer kept the null: the lens branch ran, the content was drawn through the clip with no
+    // shader on it, and the sheet measured as a rim with a painted body for as long as anyone
+    // looked at it. A 127 px push at the rim and 0.02 px of measured movement in the same frame
+    // is what that looks like from outside. Keyed on the size, the effect is rebuilt the moment
+    // the node has one.
+    val lensEffect = remember(nodeSize, radiusPx, material, lensTint, density.density) {
+        if (nodeSize.width <= 0 || nodeSize.height <= 0) {
+            null
+        } else {
+            GlassDraw.lens(
+                material = material,
+                widthPx = nodeSize.width.toFloat(),
+                heightPx = nodeSize.height.toFloat(),
+                radiusPx = radiusPx,
+                density = density.density,
+                tint = lensTint,
+            )?.asComposeRenderEffect().also {
+                android.util.Log.i(
+                    "uncomplace",
+                    "lens effect=" + (if (it != null) "built" else "null") +
+                        " size=" + nodeSize.width + "x" + nodeSize.height +
+                        " radiusPx=" + radiusPx,
+                )
+            }
+        }
+    }
     // Which path this surface takes, once per change, because the two look alike in a frame and
     // only one of them bends anything: a measurement that reads zero cannot say whether the shader
     // is weak or simply not running, and this line is what tells them apart.
@@ -383,28 +412,7 @@ fun LiquidGlassSurface(
                         // is read into a local first: `this.shape = shape` would assign the
                         // property to itself and clip to a rectangle.
                         this.shape = lensShape
-                        val effect = GlassDraw.lens(
-                            material = material,
-                            widthPx = nodeSize.width.toFloat(),
-                            heightPx = nodeSize.height.toFloat(),
-                            radiusPx = radiusPx,
-                            density = density.density,
-                            tint = lensTint,
-                        )
-                        // The lens path can be taken and still bend nothing: if the effect comes
-                        // back null the content is drawn through the clip with no shader on it,
-                        // which is a frame that looks exactly like a working lens whose number is
-                        // zero. This line is the difference between those two.
-                        if (!lensEffectReported.value) {
-                            lensEffectReported.value = true
-                            android.util.Log.i(
-                                "uncomplace",
-                                "lens effect=" + (if (effect != null) "built" else "null") +
-                                    " size=" + nodeSize.width + "x" + nodeSize.height +
-                                    " radiusPx=" + radiusPx,
-                            )
-                        }
-                        renderEffect = effect?.asComposeRenderEffect()
+                        renderEffect = lensEffect
                     },
             ) {
                 // The content, positioned so the part of the screen behind this sheet lands
