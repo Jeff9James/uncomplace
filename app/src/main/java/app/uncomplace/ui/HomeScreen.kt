@@ -549,6 +549,17 @@ fun HomeScreen(
     // path every other surface does, and it returns before the home is composed: the frame is the
     // surface, not the surface on top of a home screen.
     if (startSurfaceGallery != null) {
+        // The theme in force, logged here because the home's own theme line is below this return
+        // and never runs in gallery mode. Without this line the harness cannot tell a surface with
+        // no material from a surface measured under a theme that has none.
+        androidx.compose.runtime.LaunchedEffect(startSurfaceGallery, themeset.id) {
+            android.util.Log.i(
+                "uncomplace",
+                "surface gallery id=" + startSurfaceGallery +
+                    " theme=" + themeset.id +
+                    " glass=" + themeset.glass.draws(),
+            )
+        }
         app.uncomplace.ui.debug.SurfaceGallery(startSurfaceGallery)
         return@CompositionLocalProvider
     }

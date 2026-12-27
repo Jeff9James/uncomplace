@@ -436,7 +436,11 @@ fun LiquidGlassSurface(
     // Which path this surface takes, once per change, because the two look alike in a frame and
     // only one of them bends anything: a measurement that reads zero cannot say whether the shader
     // is weak or simply not running, and this line is what tells them apart.
-    androidx.compose.runtime.LaunchedEffect(lensing, contentLayer != null, material) {
+    // Keyed on the size as well as the flags: the first run of this effect is before layout, when
+    // the node is 0 by 0, and a line logged then reports a short side of 0, a reach of 0 and a
+    // thickness of 0 for a surface that is 296 by 157 a frame later. The line has to be the numbers
+    // the material was actually built with, or it is a number that cannot be attributed.
+    androidx.compose.runtime.LaunchedEffect(lensing, contentLayer != null, material, nodeSize) {
         // The bend the shader would apply at the rim, in pixels, next to the bend it was given.
         // A lens that runs with a push of tens of pixels cannot produce a sub-pixel measurement,
         // so this number and a frame either agree or one of them is wrong about which path ran.

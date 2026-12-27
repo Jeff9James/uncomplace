@@ -1295,7 +1295,7 @@ for SURFACE in dialog sheet primaryButton settingsRow toggle; do
   # A frame only counts if the surface said it was drawn: the theme in force, and this surface's
   # own line with a size in it. Anything else is recorded as no frame, because a frame of the
   # wrong theme reads exactly like a material that failed.
-  if ! adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 1 | grep -q 'theme id=liquid-glass'; then
+  if ! adb logcat -d -s uncomplace 2>/dev/null | grep "surface gallery id=$SURFACE" | tail -n 1 | grep -q 'theme=liquid-glass glass=true'; then
     echo "the theme in force is not liquid glass, so $SURFACE has no material to certify"
     echo "not-liquid-glass" > "shots/surface-$SURFACE-NOFRAME.txt"
   elif ! grep -q "size=" "shots/surface-$SURFACE-log.txt" 2>/dev/null; then
