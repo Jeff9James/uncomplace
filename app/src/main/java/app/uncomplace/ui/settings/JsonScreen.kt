@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +57,8 @@ fun JsonScreen(onBack: () -> Unit, initialPaste: String? = null) {
     val context = LocalContext.current
     val store = remember { JsonStore(context) }
     var pasted by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<JsonResult?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
 
     // A document handed in by the caller, put in the field exactly as a paste would. It exists
     // because a hundred and twelve characters typed through adb lose characters, and every frame
@@ -67,8 +70,6 @@ fun JsonScreen(onBack: () -> Unit, initialPaste: String? = null) {
             notice = null
         }
     }
-    var result by remember { mutableStateOf<JsonResult?>(null) }
-    var notice by remember { mutableStateOf<String?>(null) }
     val noLongerReads = stringResource(R.string.json_no_longer_reads)
     // A document that declares capabilities is asked about, once, here. The store could always
     // hold a grant and nothing ever wrote one, so a pasted app that asked for app.state got
