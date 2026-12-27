@@ -173,6 +173,10 @@ fun ControlSurface(
             // across, where a 152 px tile has a ring. They were never asked for the lens, which is
             // why every one of them logged fallback.
             lens = true,
+            // Named so the log says which surface the numbers belong to: every surface now has its
+            // own reach and its own thickness, and one line for all of them is a number nobody can
+            // attribute to a surface.
+            surface = control.id,
             modifier = painted,
             cornerRadius = rule.radiusDp.dp,
         ) {

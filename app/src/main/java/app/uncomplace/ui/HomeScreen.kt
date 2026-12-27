@@ -255,6 +255,12 @@ fun HomeScreen(
      * frames; only its drawing goes.
      */
     hideGlassForFrame: Boolean = false,
+    /**
+     * One control surface, alone, for a frame. The smoke starts the launcher with
+     * `--es surface_gallery <control id>` and takes the same frame twice, once with the material
+     * and once with hide_glass, so each surface is certified on its own size and offset.
+     */
+    startSurfaceGallery: String? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -539,6 +545,13 @@ fun HomeScreen(
         LocalGlassTint provides glassTint,
         app.uncomplace.ui.components.LocalHideGlass provides hideGlassForFrame,
     ) {
+    // One surface, alone, for a frame. It is inside the provider above so it gets the same glass
+    // path every other surface does, and it returns before the home is composed: the frame is the
+    // surface, not the surface on top of a home screen.
+    if (startSurfaceGallery != null) {
+        app.uncomplace.ui.debug.SurfaceGallery(startSurfaceGallery)
+        return@CompositionLocalProvider
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.

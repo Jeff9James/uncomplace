@@ -804,7 +804,7 @@ if [ "$GLASS_READY" = "1" ]; then
   adb exec-out screencap -p > shots/glass-tile-glass.png || true
   walk_dump
   cp shots/walk.xml shots/ui-tile-glass.xml 2>/dev/null || true
-  adb logcat -d -s uncomplace | grep -E 'theme id=|glass path=|lens effect=' | tail -n 20 > shots/tile-path.txt || true
+  adb logcat -d -s uncomplace | grep -E 'theme id=|glass surface=|lens effect=' | tail -n 20 > shots/tile-path.txt || true
   cat shots/tile-path.txt || true
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
@@ -927,7 +927,7 @@ if [ "$GLASS_READY" = "1" ]; then
     cp shots/walk.xml "shots/ui-realwide-$N.xml" 2>/dev/null || true
     adb exec-out screencap -p > "shots/glass-realwide-$N.png" || true
   done
-  adb logcat -d -s uncomplace | grep 'glass path=' | tail -n 20 > shots/glass-path.txt || true
+  adb logcat -d -s uncomplace | grep 'glass surface=' | tail -n 20 > shots/glass-path.txt || true
   adb logcat -d -s uncomplace | grep 'lensAsked=true' | tail -n 4 >> shots/glass-path.txt || true
   adb logcat -d -s uncomplace | grep 'theme id=' | tail -n 2 >> shots/glass-path.txt || true
   adb logcat -d -s uncomplace | grep -E 'lens effect=|lens could not be built|lens shader did not compile' | tail -n 4 >> shots/glass-path.txt || true
@@ -1266,6 +1266,39 @@ sleep 2
 adb exec-out screencap -p > shots/home-after-settings.png || true
 echo "home after settings captured"
 echo "theme walk done"
+
+# One surface per frame, with the material and without it, at the same offset.
+#
+# The order is the one this pass is certified on: each surface gets its own reach and its own
+# thickness from its own short side, so each one needs its own pair. The screen is a gallery that
+# draws exactly one surface through the component the app draws it with, started the same way twice
+# and differing only in hide_glass, so a difference between the two frames is the material and not
+# the page.
+#
+# The precondition is the surface's own log line: it names the surface, and it has to report a
+# size. A surface that never laid out, or one the app does not draw at all, produces no line, and
+# then there is no frame to certify rather than a frame of something else.
+for SURFACE in dialog sheet primaryButton settingsRow toggle; do
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb logcat -c > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --es surface_gallery "$SURFACE" > /dev/null 2>&1 || true
+  sleep 6
+  adb exec-out screencap -p > "shots/surface-$SURFACE-glass.png" || true
+  adb logcat -d -s uncomplace 2>/dev/null | grep "glass surface=$SURFACE " | tail -n 2 > "shots/surface-$SURFACE-log.txt" || true
+  if grep -q "size=0x0" "shots/surface-$SURFACE-log.txt" 2>/dev/null; then
+    echo "surface $SURFACE laid out at nothing, so its frame is not a frame of it"
+  fi
+  cat "shots/surface-$SURFACE-log.txt" || true
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity --es surface_gallery "$SURFACE" --ez hide_glass true > /dev/null 2>&1 || true
+  sleep 6
+  adb exec-out screencap -p > "shots/surface-$SURFACE-control.png" || true
+  echo "surface $SURFACE captured, with and without the material"
+done
+adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+sleep 1
 
 # The numbers, last, on the same emulator: cold start, first frame, and dropped frames while the
 # ring is swiped open and while the drawer is flung. Nothing here can fail the smoke; it prints

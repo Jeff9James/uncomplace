@@ -496,6 +496,7 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
             // The tile is the glass now. The dock was the only surface that asked for the lens and
             // it is gone; the icon is what he looks at, and the material should be in it.
             lens = true,
+            surface = "appTile",
             modifier = Modifier.size(side),
             cornerRadius = glass.cornerRadiusDp.dp,
         ) {
@@ -700,8 +701,11 @@ internal fun monoTint(color: Color): ColorMatrix {
  * crossing, not the ratio of bend to size.
  */
 private fun tileGlass(glass: GlassStyle): GlassStyle = glass.copy(
-    thicknessDp = 24.8f,
-    bendDp = 1.6f,
+    // The reach and the bend are no longer set here: LiquidGlassSurface derives both from the
+    // surface's own short side by the sheet's method, and a tile is 152 px, which gives the same
+    // 65 px of reach and 4.2 px at the rim this line used to hard-code.
+    thicknessDp = glass.thicknessDp,
+    bendDp = glass.bendDp,
     splitDp = glass.splitDp * 1.8f,
     haze = (glass.haze * 1.6f).coerceAtMost(1f),
     shade = (glass.shade * 1.3f).coerceAtMost(1f),

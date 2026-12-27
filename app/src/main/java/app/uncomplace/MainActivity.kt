@@ -233,6 +233,9 @@ class MainActivity : ComponentActivity() {
                         startJsonApp = launchIntent.value?.getStringExtra("json_app"),
                         flushContentPadding = launchIntent.value?.getBooleanExtra("flush_content", false) ?: false,
                         hideGlassForFrame = launchIntent.value?.getBooleanExtra("hide_glass", false) ?: false,
+                        // One control surface, alone, at its own size, so a frame of it is a frame
+                        // of that surface: "am start ... --es surface_gallery dialog".
+                        startSurfaceGallery = launchIntent.value?.getStringExtra("surface_gallery"),
                         // Base64, because a document has quotes, braces and newlines that a shell
                         // and a text injector between them cannot be trusted to carry.
                         // A path first: it survives every shell in the chain, where a base64

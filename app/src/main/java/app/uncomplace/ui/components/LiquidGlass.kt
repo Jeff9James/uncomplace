@@ -317,6 +317,25 @@ val LocalGlassTint = staticCompositionLocalOf<Color?> { null }
  */
 val LocalHideGlass = androidx.compose.runtime.compositionLocalOf { false }
 
+/**
+ * The bend, in one place, applied to every surface by the same method.
+ *
+ * The reach is a fraction of the surface's short side, taken from the sheet the material was
+ * designed on: 92 px of reach on a 216 px side is 43 per cent. The displacement at the rim stays at
+ * 1.6 dp on every surface, because that is the part the eye reads at the crossing.
+ */
+const val GLASS_REACH_FRACTION = 0.43f
+const val GLASS_RIM_BEND_DP = 1.6f
+
+/**
+ * Below this short side a surface is drawn flat.
+ *
+ * 36 dp is where the reach falls under about 15 dp and the shape becomes all rim: a toggle, a chip,
+ * a small button. A rim there is a hairline around the content, not material behind it, so those
+ * surfaces keep their ground and their edge and carry no lens at all.
+ */
+const val MIN_GLASS_SHORT_SIDE_DP = 36f
+
 @Composable
 fun LiquidGlassSurface(
     material: GlassStyle,
@@ -332,6 +351,12 @@ fun LiquidGlassSurface(
      * nothing to show for it.
      */
     lens: Boolean = false,
+    /**
+     * Which surface this is, for the log and for nothing else. A measurement has to say which
+     * surface it measured, and the numbers now differ per surface, so a line without a name is a
+     * number nobody can attribute.
+     */
+    surface: String = "surface",
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     // The control frame: the surface keeps its box and its content and draws no material, so a
@@ -369,12 +394,30 @@ fun LiquidGlassSurface(
     // looked at it. A 127 px push at the rim and 0.02 px of measured movement in the same frame
     // is what that looks like from outside. Keyed on the size, the effect is rebuilt the moment
     // the node has one.
+    // The bend, per surface, from the surface's own size.
+    //
+    // The sheet's numbers were 92 px of reach on a 216 px short side, which is 43 per cent, with a
+    // rim displacement of 1.6 dp. The tile keeps them because it is the same method on its own
+    // 152 px: 65 px of reach. A dialog, a row and a button are not the tile and do not get its
+    // numbers: each one's reach is 43 per cent of its own short side, and the rim displacement
+    // stays 1.6 dp because that is what the eye reads at the crossing, not a ratio.
+    //
+    // A surface whose short side is under 36 dp is left flat. At that size the reach is 15 dp, the
+    // whole shape is rim, and the rim reads as a hairline drawn around the content rather than as
+    // material the content sits behind. A flat surface that says it is flat is honest; a rim that
+    // pretends to be glass is not.
+    val shortSidePx = if (nodeSize.width <= 0 || nodeSize.height <= 0) 0
+        else minOf(nodeSize.width, nodeSize.height)
+    val shortSideDp = shortSidePx / density.density
+    val tooSmall = shortSidePx > 0 && shortSideDp < MIN_GLASS_SHORT_SIDE_DP
+    val reachDp = shortSideDp * GLASS_REACH_FRACTION
+    val bent = material.copy(thicknessDp = reachDp, bendDp = GLASS_RIM_BEND_DP)
     val lensEffect = remember(nodeSize, radiusPx, material, lensTint, density.density) {
-        if (nodeSize.width <= 0 || nodeSize.height <= 0) {
+        if (nodeSize.width <= 0 || nodeSize.height <= 0 || tooSmall) {
             null
         } else {
             GlassDraw.lens(
-                material = material,
+                material = bent,
                 widthPx = nodeSize.width.toFloat(),
                 heightPx = nodeSize.height.toFloat(),
                 radiusPx = radiusPx,
@@ -397,21 +440,23 @@ fun LiquidGlassSurface(
         // The bend the shader would apply at the rim, in pixels, next to the bend it was given.
         // A lens that runs with a push of tens of pixels cannot produce a sub-pixel measurement,
         // so this number and a frame either agree or one of them is wrong about which path ran.
-        val pushAtRim = material.bendDp * density.density
-        val thicknessPx = material.thicknessDp * density.density
+        val pushAtRim = GLASS_RIM_BEND_DP * density.density
+        val thicknessPx = reachDp * density.density
         android.util.Log.i(
             "uncomplace",
-            "glass path=" + (if (lensing) "lens" else "fallback") +
-                " layer=" + (contentLayer != null) +
-                " draws=" + material.draws() +
-                " lensAsked=" + lens +
-                " pushAtRimPx=" + pushAtRim +
-                " thicknessPx=" + thicknessPx +
+            "glass surface=" + surface +
+                " path=" + (if (lensing && !tooSmall) "lens" else "fallback") +
+                (if (tooSmall) " flat=too-small" else "") +
+                " size=" + nodeSize.width + "x" + nodeSize.height +
+                " shortDp=" + String.format("%.1f", shortSideDp) +
+                " reachDp=" + String.format("%.1f", reachDp) +
+                " pushAtRimPx=" + String.format("%.2f", pushAtRim) +
+                " thicknessPx=" + String.format("%.1f", thicknessPx) +
                 " density=" + density.density +
                 " sdk=" + Build.VERSION.SDK_INT,
         )
     }
-    if (lensing && contentLayer != null) {
+    if (lensing && contentLayer != null && !tooSmall) {
         Box(
             modifier = modifier.onGloballyPositioned {
                 origin = it.positionInWindow()
