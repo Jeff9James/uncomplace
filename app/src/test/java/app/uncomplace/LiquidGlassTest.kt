@@ -64,7 +64,8 @@ class LiquidGlassTest {
         assertTrue(glass.glass.draws())
         assertEquals(IconStyle.STYLE_GLASS, glass.icon.style)
         assertFalse("the material refracts the sharp wallpaper", glass.wallpaper.blur)
-        assertTrue("the dock is one sheet", glass.glass.dock)
+        // The dock flag is gone from the material: the launcher has no dock in any theme, so a
+        // field that says the first apps sit on one sheet was a promise nothing kept.
         assertTrue(
             "a theme with no glass block must not grow one",
             !Themeset.fromJson("""{"id":"plainish"}""").glass.draws(),
