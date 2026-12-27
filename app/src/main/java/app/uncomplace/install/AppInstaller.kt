@@ -181,21 +181,23 @@ object AppInstaller {
             return "Android refused to open an install session: ${it.message ?: "no reason given"}"
         }
         return runCatching {
-            installer.openSession(sessionId).use { session ->
+            val session = installer.openSession(sessionId)
+            try {
                 session.openWrite("uncomplace", 0, apk.length()).use { sink ->
                     apk.inputStream().use { input -> input.copyTo(sink) }
                 }
-                session.fsync(sink = null)
+                val callback = PendingIntent.getBroadcast(
+                    context,
+                    sessionId,
+                    Intent(context, InstallResultReceiver::class.java)
+                        .setAction(InstallResultReceiver.ACTION)
+                        .putExtra(InstallResultReceiver.EXTRA_SESSION, sessionId),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+                session.commit(callback.intentSender)
+            } finally {
+                session.close()
             }
-            val callback = PendingIntent.getBroadcast(
-                context,
-                sessionId,
-                Intent(context, InstallResultReceiver::class.java)
-                    .setAction(InstallResultReceiver.ACTION)
-                    .putExtra(InstallResultReceiver.EXTRA_SESSION, sessionId),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-            )
-            installer.getSession(sessionId).commit(callback.intentSender)
             "Android is asking you to confirm the install."
         }.getOrElse {
             runCatching { installer.abandonSession(sessionId) }

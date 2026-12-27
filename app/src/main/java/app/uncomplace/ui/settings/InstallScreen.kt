@@ -95,7 +95,7 @@ fun InstallScreen(onBack: () -> Unit) {
                 backLabel = stringResource(R.string.back),
                 onBack = onBack,
                 modifier = Modifier.windowInsetsPadding(
-                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    WindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
             )
         },
