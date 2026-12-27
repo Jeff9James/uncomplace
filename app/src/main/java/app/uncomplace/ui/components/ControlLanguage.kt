@@ -450,7 +450,13 @@ fun ControlDialogFrame(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(horizontal = DIALOG_SIDE_DP.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    // A dialog needs a ground of its own. Without one its text was drawn straight
+                    // over the page's text, so a sheet asking about a capability printed over the
+                    // button that opened it and the two sets of lines crossed. The theme's own
+                    // background, at full opacity, over the scrim: the page steps back and the
+                    // dialog stands on something.
+                    .background(MaterialTheme.colorScheme.background),
             ) {
                 Column {
                     if (title != null) {
@@ -513,7 +519,13 @@ fun ControlDialogFrame(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(horizontal = DIALOG_SIDE_DP.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    // A dialog needs a ground of its own. Without one its text was drawn straight
+                    // over the page's text, so a sheet asking about a capability printed over the
+                    // button that opened it and the two sets of lines crossed. The theme's own
+                    // background, at full opacity, over the scrim: the page steps back and the
+                    // dialog stands on something.
+                    .background(MaterialTheme.colorScheme.background),
             ) {
                 Column {
                     if (title != null) {

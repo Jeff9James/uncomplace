@@ -101,6 +101,8 @@ fun SettingsScreen(
     startPage: SettingsPage? = null,
     // Play requires the disclosure to be reachable on request, not only on the first launch.
     onOpenAccessibilityDisclosure: () -> Unit = {},
+    // A document to put in the paste field, for a caller that cannot type it.
+    initialPaste: String? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -124,7 +126,7 @@ fun SettingsScreen(
     }
 
     if (showJson) {
-        PlainSettings { JsonScreen(onBack = { showJson = false }) }
+        PlainSettings { JsonScreen(onBack = { showJson = false }, initialPaste = initialPaste) }
         return
     }
 

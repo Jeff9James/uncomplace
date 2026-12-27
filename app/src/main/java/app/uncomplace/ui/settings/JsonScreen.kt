@@ -52,10 +52,21 @@ import app.uncomplace.json.JsonDocs
  * first error's own text, which already names the field it is about.
  */
 @Composable
-fun JsonScreen(onBack: () -> Unit) {
+fun JsonScreen(onBack: () -> Unit, initialPaste: String? = null) {
     val context = LocalContext.current
     val store = remember { JsonStore(context) }
     var pasted by remember { mutableStateOf("") }
+
+    // A document handed in by the caller, put in the field exactly as a paste would. It exists
+    // because a hundred and twelve characters typed through adb lose characters, and every frame
+    // of this page that depended on typing was a frame that might not arrive.
+    LaunchedEffect(initialPaste) {
+        if (initialPaste != null && pasted.isEmpty()) {
+            pasted = initialPaste
+            result = null
+            notice = null
+        }
+    }
     var result by remember { mutableStateOf<JsonResult?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val noLongerReads = stringResource(R.string.json_no_longer_reads)
@@ -278,15 +289,17 @@ fun JsonScreen(onBack: () -> Unit) {
     pendingApp?.let { app ->
         ControlDialogFrame(
             title = "${app.name} asks for",
-            onDismiss = { pendingApp = null; pendingGrants = emptyList() },
+            onDismiss = { pendingApp = null; pendingGrants = emptyList(); pasted = "" },
             confirm = DialogAction("Allow these") {
                 pendingGrants.forEach { store.grant(app.id, it) }
                 pendingApp = null
                 pendingGrants = emptyList()
+                pasted = ""
             },
             dismiss = DialogAction("Not now") {
                 pendingApp = null
                 pendingGrants = emptyList()
+                pasted = ""
             },
         ) {
             pendingGrants.forEach { capability ->

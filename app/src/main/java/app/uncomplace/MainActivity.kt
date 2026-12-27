@@ -214,6 +214,13 @@ class MainActivity : ComponentActivity() {
                         startSettingsPage = intent?.getStringExtra("settings_page"),
                         startJsonApp = intent?.getStringExtra("json_app"),
                         flushContentPadding = intent?.getBooleanExtra("flush_content", false) ?: false,
+                        // Base64, because a document has quotes, braces and newlines that a shell
+                        // and a text injector between them cannot be trusted to carry.
+                        startJsonDocument = intent?.getStringExtra("json_document_b64")?.let { b64 ->
+                            runCatching {
+                                String(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP))
+                            }.getOrNull()
+                        },
                         onLaunch = ::launchApp,
                         onSetAsDefault = ::requestDefaultLauncher,
                         onOpenAppInfo = ::openAppInfo,

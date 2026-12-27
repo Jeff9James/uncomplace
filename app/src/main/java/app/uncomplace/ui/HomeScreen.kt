@@ -242,6 +242,8 @@ fun HomeScreen(
      * and the frame that proves the bend is taken with the content flush.
      */
     flushContentPadding: Boolean = false,
+    /** A document to put in the paste field, base64, for a caller that cannot type it. */
+    startJsonDocument: String? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -1045,6 +1047,7 @@ fun HomeScreen(
                     startPage = startSettingsPage?.let {
                         runCatching { SettingsPage.valueOf(it) }.getOrNull()
                     },
+                    initialPaste = startJsonDocument,
                     onBack = { showSettings = false },
                     // The theme picker previews the home screen with the icons already in hand,
                     // so a theme can be judged without applying it first.
