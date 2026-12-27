@@ -758,6 +758,11 @@ if true; then
   # The bend frame: the same home with the grid's own horizontal padding dropped, so a block's
   # border passes through the sheet's band instead of stopping 23 px short of it. Two offsets,
   # because a displacement is only a displacement against a second position of the same edge.
+  # On the raised panel again: the frames above reset the display before this step, and a bend
+  # measured on a 320 wide screen is a different question from the one being asked.
+  adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+  adb shell wm density 420 > /dev/null 2>&1 || true
+  sleep 4
   adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
   sleep 1
   adb shell am start -W -n app.uncomplace/.MainActivity --ez flush_content true > /dev/null 2>&1 || true
@@ -769,6 +774,9 @@ if true; then
   adb shell input swipe 540 900 540 700 400 > /dev/null 2>&1 || true
   sleep 3
   adb exec-out screencap -p > shots/glass-flush-3.png || true
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
+  sleep 2
   echo "captured the flush-content frames for the bend"
 fi
 
