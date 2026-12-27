@@ -56,20 +56,14 @@ import app.uncomplace.json.JsonDocs
 fun JsonScreen(onBack: () -> Unit, initialPaste: String? = null) {
     val context = LocalContext.current
     val store = remember { JsonStore(context) }
-    var pasted by remember { mutableStateOf("") }
+    // A document handed in by the caller is the field's first value, not something written into
+    // it after the first frame. The first attempt did it in a LaunchedEffect, and on 0.9.190 the
+    // page came up with its header and footer drawn and its body empty on every launch through
+    // that route: a state write during the first composition of this page is not worth the risk
+    // when the same thing can be the initial value and nothing has to run at all.
+    var pasted by remember { mutableStateOf(initialPaste ?: "") }
     var result by remember { mutableStateOf<JsonResult?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
-
-    // A document handed in by the caller, put in the field exactly as a paste would. It exists
-    // because a hundred and twelve characters typed through adb lose characters, and every frame
-    // of this page that depended on typing was a frame that might not arrive.
-    LaunchedEffect(initialPaste) {
-        if (initialPaste != null && pasted.isEmpty()) {
-            pasted = initialPaste
-            result = null
-            notice = null
-        }
-    }
     val noLongerReads = stringResource(R.string.json_no_longer_reads)
     // A document that declares capabilities is asked about, once, here. The store could always
     // hold a grant and nothing ever wrote one, so a pasted app that asked for app.state got
