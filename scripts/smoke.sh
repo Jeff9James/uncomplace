@@ -934,9 +934,9 @@ if json_page && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
     # The whole document goes to the device shell inside single quotes, so its braces, brackets
     # and quotes reach the field as written: nested quoting is the only way to get real JSON in
     # without the shell eating it.
-    adb shell input keyevent 4 > /dev/null 2>&1 || true
-    sleep 2
-    if walk_tap_text "JSON" && sleep 2; then
+    # Back into the page by name, not by walking: this step failed twice because the row could
+    # not be found after backing out, and it is the only path that proves the grants ask.
+    if json_page && sleep 1 && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
       walk_dump
       FIELD=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
         | grep 'class="android.widget.EditText"' \
