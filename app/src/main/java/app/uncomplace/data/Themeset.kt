@@ -273,7 +273,7 @@ data class Themeset(
 
               "controls": {
                 "default": "a rule every control falls back to; a built-in theme states every control itself",
-                "topBar | settingsHubRow | settingsRow | toggle | sliderRail | sliderKnob | segmentedChips | primaryButton | secondaryButton | banner | dialog | sheet | dock | appTile | appLabel | clock | drawerRow | toast": {
+                "topBar | settingsHubRow | settingsRow | toggle | sliderRail | sliderKnob | segmentedChips | primaryButton | secondaryButton | banner | dialog | sheet | dock | appTile | clock | toast": {
                   "surface": "glass | panel | terminal | block | none",
                   "edge": "rim | rule | bracket | border | none",
                   "light": "directional | flat | none",

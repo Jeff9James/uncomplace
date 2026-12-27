@@ -162,19 +162,7 @@
       "insetDp": 20,
       "type": "body"
     },
-    "dock": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "contact",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 64,
-      "insetDp": 12,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "none",
       "edge": "none",
       "light": "flat",
@@ -186,19 +174,7 @@
       "insetDp": 0,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "none",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 0,
-      "type": "caption"
-    },
-    "clock": {
+        "clock": {
       "surface": "none",
       "edge": "none",
       "light": "flat",
@@ -210,31 +186,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "drawerRow": {
-      "surface": "none",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 44,
-      "insetDp": 12,
-      "type": "row"
-    },
-    "iconButton": {
-      "surface": "none",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "capsule",
-      "radiusDp": 48,
-      "heightDp": 40,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "permissionRow": {
+            "permissionRow": {
       "surface": "none",
       "edge": "rule",
       "light": "flat",
@@ -270,67 +222,7 @@
       "insetDp": 14,
       "type": "caption"
     },
-    "footerBand": {
-      "surface": "none",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 28,
-      "insetDp": 12,
-      "type": "caption"
-    },
-    "oneHandedLayer": {
-      "surface": "none",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 0,
-      "type": "label"
-    },
-    "oneHandedRing": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "contact",
-      "tint": "ink",
-      "shape": "capsule",
-      "radiusDp": 48,
-      "heightDp": 40,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 14,
-      "type": "body"
-    },
-    "appLabelSecondLine": {
-      "surface": "none",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 0,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "blinds",
       "amount": 0.72,
       "note": "the page is lit through slats: hard bands of black, so a dialog is the one thing in the room that is not behind a blind"

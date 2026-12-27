@@ -246,19 +246,7 @@
       "insetDp": 16,
       "type": "title"
     },
-    "dock": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 64,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "block",
       "edge": "border",
       "light": "flat",
@@ -270,19 +258,7 @@
       "insetDp": 0,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 6,
-      "type": "label"
-    },
-    "clock": {
+        "clock": {
       "surface": "block",
       "edge": "none",
       "light": "flat",
@@ -294,19 +270,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "iconButton": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 40,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "permissionRow": {
+        "permissionRow": {
       "surface": "block",
       "edge": "border",
       "light": "flat",
@@ -330,19 +294,7 @@
       "insetDp": 10,
       "type": "label"
     },
-    "drawerRow": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 44,
-      "insetDp": 10,
-      "type": "row"
-    },
-    "toast": {
+        "toast": {
       "surface": "block",
       "edge": "border",
       "light": "flat",
@@ -354,67 +306,7 @@
       "insetDp": 10,
       "type": "label"
     },
-    "footerBand": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 40,
-      "insetDp": 10,
-      "type": "section"
-    },
-    "oneHandedLayer": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 16,
-      "type": "title"
-    },
-    "oneHandedRing": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 220,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 96,
-      "insetDp": 10,
-      "type": "label"
-    },
-    "appLabelSecondLine": {
-      "surface": "block",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 6,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "hatch",
       "amount": 0.5,
       "note": "a second impression over the first: the page greys back and takes a dot hatch, the way a poster under another poster reads"

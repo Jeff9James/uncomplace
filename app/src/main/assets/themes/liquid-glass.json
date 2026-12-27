@@ -271,19 +271,7 @@
       "insetDp": 20,
       "type": "title"
     },
-    "dock": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "capsule",
-      "radiusDp": 30,
-      "heightDp": 76,
-      "insetDp": 12,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "glass",
       "edge": "rim",
       "light": "directional",
@@ -295,19 +283,7 @@
       "insetDp": 5,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "rounded",
-      "radiusDp": 10,
-      "heightDp": 0,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "clock": {
+        "clock": {
       "surface": "none",
       "edge": "none",
       "light": "none",
@@ -319,31 +295,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "drawerRow": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "capsule",
-      "radiusDp": 18,
-      "heightDp": 52,
-      "insetDp": 14,
-      "type": "row"
-    },
-    "iconButton": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "capsule",
-      "radiusDp": 28,
-      "heightDp": 56,
-      "insetDp": 12,
-      "type": "label"
-    },
-    "permissionRow": {
+            "permissionRow": {
       "surface": "glass",
       "edge": "rim",
       "light": "directional",
@@ -379,67 +331,7 @@
       "insetDp": 18,
       "type": "label"
     },
-    "footerBand": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "rounded",
-      "radiusDp": 0,
-      "heightDp": 40,
-      "insetDp": 20,
-      "type": "section"
-    },
-    "oneHandedLayer": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "rounded",
-      "radiusDp": 30,
-      "heightDp": 0,
-      "insetDp": 20,
-      "type": "title"
-    },
-    "oneHandedRing": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "capsule",
-      "radiusDp": 30,
-      "heightDp": 220,
-      "insetDp": 12,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "rounded",
-      "radiusDp": 20,
-      "heightDp": 96,
-      "insetDp": 16,
-      "type": "body"
-    },
-    "appLabelSecondLine": {
-      "surface": "glass",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "contact",
-      "tint": "adaptive",
-      "shape": "rounded",
-      "radiusDp": 10,
-      "heightDp": 0,
-      "insetDp": 8,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "dim",
       "amount": 0.55,
       "note": "the page stays where it is and loses its light; the glass is the only lit thing left, so the dialog wins by being the light source"

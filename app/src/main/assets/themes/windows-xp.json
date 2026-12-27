@@ -246,19 +246,7 @@
       "insetDp": 8,
       "type": "sheetTitle"
     },
-    "dock": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 12,
-      "heightDp": 58,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "panel",
       "edge": "border",
       "light": "flat",
@@ -270,19 +258,7 @@
       "insetDp": 8,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 8,
-      "heightDp": 0,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "clock": {
+        "clock": {
       "surface": "none",
       "edge": "none",
       "light": "none",
@@ -294,31 +270,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "drawerRow": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 4,
-      "heightDp": 40,
-      "insetDp": 8,
-      "type": "row"
-    },
-    "iconButton": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 8,
-      "heightDp": 43,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "permissionRow": {
+            "permissionRow": {
       "surface": "panel",
       "edge": "border",
       "light": "flat",
@@ -354,67 +306,7 @@
       "insetDp": 8,
       "type": "label"
     },
-    "footerBand": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 4,
-      "heightDp": 31,
-      "insetDp": 8,
-      "type": "section"
-    },
-    "oneHandedLayer": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 4,
-      "heightDp": 0,
-      "insetDp": 8,
-      "type": "title"
-    },
-    "oneHandedRing": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 4,
-      "heightDp": 169,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 4,
-      "heightDp": 74,
-      "insetDp": 8,
-      "type": "body"
-    },
-    "appLabelSecondLine": {
-      "surface": "panel",
-      "edge": "border",
-      "light": "flat",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 4,
-      "heightDp": 0,
-      "insetDp": 8,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "stripe",
       "amount": 0.25,
       "note": "Windows XP: the page takes the theme's own grid over it, one cell at a time"

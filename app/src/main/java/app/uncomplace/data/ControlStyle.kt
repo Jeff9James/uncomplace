@@ -25,22 +25,11 @@ enum class Control(val id: String, val label: String) {
     DIALOG("dialog", "Dialog"),
     SHEET("sheet", "Sheet"),
     APP_TILE("appTile", "App tile"),
-    APP_LABEL("appLabel", "App label"),
     CLOCK("clock", "Clock"),
-    DRAWER_ROW("drawerRow", "Drawer row"),
-    ICON_BUTTON("iconButton", "Round icon button"),
     PERMISSION_ROW("permissionRow", "Permission row with state"),
     ROW_ACTION("rowAction", "Action inside a row"),
     TOAST("toast", "Toast"),
 
-    // What main added after the contract was written: the band at the foot of the home screen,
-    // the one-handed layer and its ring, the live-content block, and the second line of an app's
-    // name. Each is a component a theme has to have an opinion about, or it falls back to Material.
-    FOOTER_BAND("footerBand", "Footer status band"),
-    ONE_HANDED_LAYER("oneHandedLayer", "One-handed layer"),
-    ONE_HANDED_RING("oneHandedRing", "One-handed ring"),
-    LIVE_BLOCK("liveBlock", "Live content block"),
-    APP_LABEL_LINE("appLabelSecondLine", "Second line of an app name"),
     ;
 
     companion object {

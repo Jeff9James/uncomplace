@@ -162,19 +162,7 @@
       "insetDp": 20,
       "type": "body"
     },
-    "dock": {
-      "surface": "panel",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "contact",
-      "tint": "surface",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 60,
-      "insetDp": 12,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "panel",
       "edge": "none",
       "light": "flat",
@@ -186,19 +174,7 @@
       "insetDp": 0,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "none",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 0,
-      "insetDp": 0,
-      "type": "caption"
-    },
-    "clock": {
+        "clock": {
       "surface": "none",
       "edge": "none",
       "light": "flat",
@@ -210,31 +186,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "drawerRow": {
-      "surface": "none",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 44,
-      "insetDp": 14,
-      "type": "row"
-    },
-    "iconButton": {
-      "surface": "panel",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "surface",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 40,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "permissionRow": {
+            "permissionRow": {
       "surface": "panel",
       "edge": "none",
       "light": "flat",
@@ -270,67 +222,7 @@
       "insetDp": 16,
       "type": "caption"
     },
-    "footerBand": {
-      "surface": "panel",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "surface",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 28,
-      "insetDp": 12,
-      "type": "caption"
-    },
-    "oneHandedLayer": {
-      "surface": "none",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 0,
-      "insetDp": 0,
-      "type": "label"
-    },
-    "oneHandedRing": {
-      "surface": "panel",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "contact",
-      "tint": "surface",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 40,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "panel",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "surface",
-      "shape": "rounded",
-      "radiusDp": 21,
-      "heightDp": 0,
-      "insetDp": 16,
-      "type": "body"
-    },
-    "appLabelSecondLine": {
-      "surface": "none",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 0,
-      "insetDp": 0,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "halftone",
       "amount": 0.42,
       "note": "the page becomes print: dots grow toward the edges and the dialog sits in the one clean patch of the sheet"

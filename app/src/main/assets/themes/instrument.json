@@ -258,19 +258,7 @@
    "insetDp": 18,
    "type": "sheetTitle"
   },
-  "dock": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 8,
-   "heightDp": 76,
-   "insetDp": 18,
-   "type": "label"
-  },
-  "appTile": {
+    "appTile": {
    "surface": "block",
    "edge": "rule",
    "light": "flat",
@@ -282,19 +270,7 @@
    "insetDp": 18,
    "type": "label"
   },
-  "appLabel": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 8,
-   "heightDp": 0,
-   "insetDp": 18,
-   "type": "label"
-  },
-  "clock": {
+    "clock": {
    "surface": "none",
    "edge": "none",
    "light": "none",
@@ -306,31 +282,7 @@
    "insetDp": 0,
    "type": "display"
   },
-  "drawerRow": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 0,
-   "heightDp": 52,
-   "insetDp": 18,
-   "type": "row"
-  },
-  "iconButton": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 4,
-   "heightDp": 56,
-   "insetDp": 18,
-   "type": "label"
-  },
-  "permissionRow": {
+      "permissionRow": {
    "surface": "block",
    "edge": "rule",
    "light": "flat",
@@ -366,67 +318,7 @@
    "insetDp": 18,
    "type": "label"
   },
-  "footerBand": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 0,
-   "heightDp": 40,
-   "insetDp": 18,
-   "type": "section"
-  },
-  "oneHandedLayer": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 0,
-   "heightDp": 0,
-   "insetDp": 18,
-   "type": "title"
-  },
-  "oneHandedRing": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 0,
-   "heightDp": 220,
-   "insetDp": 18,
-   "type": "label"
-  },
-  "liveBlock": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 0,
-   "heightDp": 96,
-   "insetDp": 18,
-   "type": "body"
-  },
-  "appLabelSecondLine": {
-   "surface": "block",
-   "edge": "rule",
-   "light": "flat",
-   "shadow": "none",
-   "tint": "ink",
-   "shape": "square",
-   "radiusDp": 0,
-   "heightDp": 0,
-   "insetDp": 18,
-   "type": "caption"
-  },
-  "modal": {
+            "modal": {
    "scrim": "vignette",
    "amount": 0.25,
    "note": "Instrument: the ground is solid, so the modal closes the frame in from the edges"

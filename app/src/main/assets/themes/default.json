@@ -246,19 +246,7 @@
       "insetDp": 16,
       "type": "sheetTitle"
     },
-    "dock": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "capsule",
-      "radiusDp": 24,
-      "heightDp": 76,
-      "insetDp": 16,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "panel",
       "edge": "rule",
       "light": "flat",
@@ -270,19 +258,7 @@
       "insetDp": 16,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 8,
-      "heightDp": 0,
-      "insetDp": 16,
-      "type": "label"
-    },
-    "clock": {
+        "clock": {
       "surface": "none",
       "edge": "none",
       "light": "none",
@@ -294,31 +270,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "drawerRow": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 16,
-      "heightDp": 52,
-      "insetDp": 16,
-      "type": "row"
-    },
-    "iconButton": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 20,
-      "heightDp": 56,
-      "insetDp": 16,
-      "type": "label"
-    },
-    "permissionRow": {
+            "permissionRow": {
       "surface": "panel",
       "edge": "rule",
       "light": "flat",
@@ -354,67 +306,7 @@
       "insetDp": 16,
       "type": "label"
     },
-    "footerBand": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 16,
-      "heightDp": 40,
-      "insetDp": 16,
-      "type": "section"
-    },
-    "oneHandedLayer": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 16,
-      "heightDp": 0,
-      "insetDp": 16,
-      "type": "title"
-    },
-    "oneHandedRing": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 16,
-      "heightDp": 220,
-      "insetDp": 16,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 16,
-      "heightDp": 96,
-      "insetDp": 16,
-      "type": "body"
-    },
-    "appLabelSecondLine": {
-      "surface": "panel",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 16,
-      "heightDp": 0,
-      "insetDp": 16,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "frost",
       "amount": 0.35,
       "note": "Default: the page takes a dot screen, the second impression of a printed page"

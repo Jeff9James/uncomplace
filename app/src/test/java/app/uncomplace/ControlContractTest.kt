@@ -82,8 +82,8 @@ class ControlContractTest {
                 listOf(
                     "topBar", "settingsHubRow", "settingsRow", "toggle",
                     "sliderRail", "sliderKnob", "segmentedChips", "primaryButton",
-                    "secondaryButton", "banner", "dialog", "sheet", "dock", "appTile", "appLabel",
-                    "clock", "drawerRow", "toast",
+                    "secondaryButton", "banner", "dialog", "sheet", "dock", "appTile",
+                    "clock", "toast",
                 ),
             ),
         )

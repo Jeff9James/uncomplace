@@ -245,19 +245,7 @@
       "insetDp": 16,
       "type": "title"
     },
-    "dock": {
-      "surface": "terminal",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 46,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "terminal",
       "edge": "none",
       "light": "flat",
@@ -269,19 +257,7 @@
       "insetDp": 0,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "terminal",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 16,
-      "insetDp": 0,
-      "type": "label"
-    },
-    "clock": {
+        "clock": {
       "surface": "terminal",
       "edge": "none",
       "light": "flat",
@@ -293,31 +269,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "drawerRow": {
-      "surface": "terminal",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 30,
-      "insetDp": 10,
-      "type": "row"
-    },
-    "iconButton": {
-      "surface": "terminal",
-      "edge": "bracket",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 28,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "permissionRow": {
+            "permissionRow": {
       "surface": "terminal",
       "edge": "none",
       "light": "flat",
@@ -353,67 +305,7 @@
       "insetDp": 10,
       "type": "label"
     },
-    "footerBand": {
-      "surface": "terminal",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 40,
-      "insetDp": 10,
-      "type": "section"
-    },
-    "oneHandedLayer": {
-      "surface": "terminal",
-      "edge": "bracket",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 16,
-      "type": "title"
-    },
-    "oneHandedRing": {
-      "surface": "terminal",
-      "edge": "rule",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 220,
-      "insetDp": 8,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "terminal",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 96,
-      "insetDp": 10,
-      "type": "body"
-    },
-    "appLabelSecondLine": {
-      "surface": "terminal",
-      "edge": "none",
-      "light": "flat",
-      "shadow": "none",
-      "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
-      "heightDp": 0,
-      "insetDp": 0,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "darker",
       "amount": 0.62,
       "note": "the field goes dark and the scanlines keep running through it; the dialog is a brighter terminal than the one behind it"

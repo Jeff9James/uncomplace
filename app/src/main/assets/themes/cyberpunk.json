@@ -244,19 +244,7 @@
       "insetDp": 14,
       "type": "sheetTitle"
     },
-    "dock": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 14,
-      "heightDp": 76,
-      "insetDp": 14,
-      "type": "label"
-    },
-    "appTile": {
+        "appTile": {
       "surface": "panel",
       "edge": "rim",
       "light": "directional",
@@ -268,19 +256,7 @@
       "insetDp": 14,
       "type": "label"
     },
-    "appLabel": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 8,
-      "heightDp": 0,
-      "insetDp": 14,
-      "type": "label"
-    },
-    "clock": {
+        "clock": {
       "surface": "none",
       "edge": "none",
       "light": "none",
@@ -292,31 +268,7 @@
       "insetDp": 0,
       "type": "display"
     },
-    "drawerRow": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 6,
-      "heightDp": 52,
-      "insetDp": 14,
-      "type": "row"
-    },
-    "iconButton": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 10,
-      "heightDp": 56,
-      "insetDp": 14,
-      "type": "label"
-    },
-    "permissionRow": {
+            "permissionRow": {
       "surface": "panel",
       "edge": "rim",
       "light": "directional",
@@ -352,67 +304,7 @@
       "insetDp": 14,
       "type": "label"
     },
-    "footerBand": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 6,
-      "heightDp": 40,
-      "insetDp": 14,
-      "type": "section"
-    },
-    "oneHandedLayer": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 6,
-      "heightDp": 0,
-      "insetDp": 14,
-      "type": "title"
-    },
-    "oneHandedRing": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 6,
-      "heightDp": 220,
-      "insetDp": 14,
-      "type": "label"
-    },
-    "liveBlock": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 6,
-      "heightDp": 96,
-      "insetDp": 14,
-      "type": "body"
-    },
-    "appLabelSecondLine": {
-      "surface": "panel",
-      "edge": "rim",
-      "light": "directional",
-      "shadow": "hard",
-      "tint": "ink",
-      "shape": "rounded",
-      "radiusDp": 6,
-      "heightDp": 0,
-      "insetDp": 14,
-      "type": "caption"
-    },
-    "modal": {
+                        "modal": {
       "scrim": "scanline",
       "amount": 0.55,
       "note": "Cyberpunk: the page is scanned back the way the theme's own texture scans it"
