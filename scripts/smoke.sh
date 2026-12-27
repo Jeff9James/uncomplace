@@ -774,9 +774,36 @@ if true; then
   adb shell input swipe 540 900 540 700 400 > /dev/null 2>&1 || true
   sleep 3
   adb exec-out screencap -p > shots/glass-flush-3.png || true
+  # A mid-block border across the band: the same content scrolled so the sheet's rim cuts a
+  # block through the middle of its height, where its own corner cannot be the explanation.
+  adb shell input swipe 540 1000 540 850 300 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-flush-mid.png || true
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
   sleep 2
+  # The control: the same flush content on a theme with no glass at all. Whatever curve the
+  # blocks' own corners have shows up here, and only what is left after subtracting it is the
+  # material.
+  if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 \
+     && walk_to_top && walk_find_text "Hacker terminal" && sleep 2; then
+    adb shell input tap 160 470 > /dev/null 2>&1 || true
+    sleep 3
+    adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+    adb shell wm density 420 > /dev/null 2>&1 || true
+    sleep 4
+    adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+    sleep 1
+    adb shell am start -W -n app.uncomplace/.MainActivity --ez flush_content true > /dev/null 2>&1 || true
+    sleep 6
+    adb exec-out screencap -p > shots/glass-control-1.png || true
+    adb shell input swipe 540 1000 540 850 300 > /dev/null 2>&1 || true
+    sleep 3
+    adb exec-out screencap -p > shots/glass-control-2.png || true
+    adb shell wm size reset > /dev/null 2>&1 || true
+    adb shell wm density reset > /dev/null 2>&1 || true
+    echo "captured the no-glass control frames"
+  fi
   echo "captured the flush-content frames for the bend"
 fi
 
