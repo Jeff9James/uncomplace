@@ -940,13 +940,22 @@ fi
 # The JSON page, reached by name rather than by walking to it: the walk to it failed once the
 # page had been left, and a frame that depends on finding a row after backing out is a frame that
 # disappears the next time a row moves. The activity takes the page as an extra.
+# The document is handed in as base64 and the page puts it in the field itself. Typing it through
+# adb lost characters on every run that tried, and a frame that depends on a hundred and twelve
+# characters surviving two shells is a frame that may not arrive.
 json_page() {
   adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
   sleep 1
-  adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page JSON > /dev/null 2>&1 || true
+  if [ -n "${1:-}" ]; then
+    adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page JSON \
+      --es json_document_b64 "$1" > /dev/null 2>&1 || true
+  else
+    adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page JSON > /dev/null 2>&1 || true
+  fi
   sleep 6
 }
-if json_page && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
+INCOMPLETE_B64=$(printf '%s' '{"kind":"app"}' | base64 -w0)
+if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
   if walk_bounds_small "Paste JSON" > /dev/null 2>&1 || true; then :; fi
   # The field is the largest node on the page; tapping its centre puts the cursor in it.
   walk_dump
@@ -962,10 +971,6 @@ if json_page && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
     # The quotes have to survive two shells to reach the field: a bare '{"kind":"app"}' arrives
     # with them eaten, and every check of this page so far was checking a document nobody wrote.
     # Backslashing them for the device shell is what puts real JSON in the field.
-    adb shell input text '{\"kind\":\"app\"}' > /dev/null 2>&1 || true
-    sleep 1
-    adb shell input keyevent 4 > /dev/null 2>&1 || true
-    sleep 1
     walk_tap_text "Check the JSON" > /dev/null 2>&1 || true
     sleep 2
     adb exec-out screencap -p > shots/json-verdict.png || true
@@ -988,7 +993,8 @@ if json_page && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
     # without the shell eating it.
     # Back into the page by name, not by walking: this step failed twice because the row could
     # not be found after backing out, and it is the only path that proves the grants ask.
-    if json_page && sleep 1 && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
+    WARNING_B64=$(printf '%s' '{"kind":"app","id":"p","screens":[{"id":"m","content":{"type":"text","text":"x"}}]}' | base64 -w0)
+    if json_page "$WARNING_B64" && sleep 1 && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
       walk_dump
       FIELD=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
         | grep 'class="android.widget.EditText"' \
@@ -997,10 +1003,6 @@ if json_page && walk_dump && grep -q 'Paste JSON' shots/walk.xml; then
       if [ -n "$FIELD" ]; then
         set -- $FIELD
         adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
-        sleep 1
-        adb shell "input text '{\"kind\":\"app\",\"id\":\"p\",\"screens\":[{\"id\":\"m\",\"content\":{\"type\":\"text\",\"text\":\"x\"}}]}'" > /dev/null 2>&1 || true
-        sleep 1
-        adb shell input keyevent 4 > /dev/null 2>&1 || true
         sleep 1
         walk_tap_text "Check the JSON" > /dev/null 2>&1 || true
         sleep 2
