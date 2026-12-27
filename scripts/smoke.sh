@@ -775,6 +775,14 @@ if [ "$GLASS_READY" = "1" ]; then
   sleep 1
   adb shell am start -W -n app.uncomplace/.MainActivity --ez hide_glass true > /dev/null 2>&1 || true
   sleep 6
+  # The app grid is below the panel blocks, so both frames are taken after the same three swipes,
+  # inside the viewport, and each keeps its own tree so the pair can be aligned by the content
+  # rather than by the clock.
+  for N in 1 2 3; do
+    adb shell input swipe 160 430 160 140 300 > /dev/null 2>&1 || true
+    sleep 1
+  done
+  sleep 2
   adb exec-out screencap -p > shots/glass-tile-control.png || true
   walk_dump
   cp shots/walk.xml shots/ui-tile-control.xml 2>/dev/null || true
@@ -782,6 +790,11 @@ if [ "$GLASS_READY" = "1" ]; then
   sleep 1
   adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
   sleep 6
+  for N in 1 2 3; do
+    adb shell input swipe 160 430 160 140 300 > /dev/null 2>&1 || true
+    sleep 1
+  done
+  sleep 2
   adb exec-out screencap -p > shots/glass-tile-glass.png || true
   walk_dump
   cp shots/walk.xml shots/ui-tile-glass.xml 2>/dev/null || true
