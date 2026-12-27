@@ -755,6 +755,21 @@ if true; then
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
   echo "captured the liquid glass home three times, on the device, and once scrolled"
+  # The bend frame: the same home with the grid's own horizontal padding dropped, so a block's
+  # border passes through the sheet's band instead of stopping 23 px short of it. Two offsets,
+  # because a displacement is only a displacement against a second position of the same edge.
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez flush_content true > /dev/null 2>&1 || true
+  sleep 6
+  adb exec-out screencap -p > shots/glass-flush-1.png || true
+  adb shell input swipe 540 900 540 620 400 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-flush-2.png || true
+  adb shell input swipe 540 900 540 700 400 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-flush-3.png || true
+  echo "captured the flush-content frames for the bend"
 fi
 
 # The veil on the device. He said at 11:23 that he sees no effect, and the arithmetic says it

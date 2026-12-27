@@ -233,6 +233,15 @@ fun HomeScreen(
      * frame of an app page must not depend on a walk finding the row that opens it.
      */
     startJsonApp: String? = null,
+    /**
+     * Drops the grid's own horizontal padding, for one frame.
+     *
+     * The material's band reaches 52 px in from the sheet's rim, and the blocks' left border sits
+     * 75 px in, so on the real geometry no straight edge ever passes through the place the bend
+     * acts. This moves the content, not the sheet: the product keeps the inset a dock should have,
+     * and the frame that proves the bend is taken with the content flush.
+     */
+    flushContentPadding: Boolean = false,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -629,8 +638,9 @@ fun HomeScreen(
                     // plus 8dp, the right keeps the theme's. A grid that starts and ends at the
                     // same inset reads as a printed page, not as a home screen.
                     contentPadding = PaddingValues(
-                        start = themeset.grid.edgePaddingDp.dp + 8.dp,
-                        end = themeset.grid.edgePaddingDp.dp,
+                        start = if (flushContentPadding) 0.dp
+                        else themeset.grid.edgePaddingDp.dp + 8.dp,
+                        end = if (flushContentPadding) 0.dp else themeset.grid.edgePaddingDp.dp,
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
                         // The panel's readout table and footer are pinned at the foot of the
                         // screen, so the grid ends above them instead of scrolling under them.

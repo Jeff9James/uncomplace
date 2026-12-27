@@ -213,6 +213,7 @@ class MainActivity : ComponentActivity() {
                         // walking to it: "am start ... --es settings_page JSON".
                         startSettingsPage = intent?.getStringExtra("settings_page"),
                         startJsonApp = intent?.getStringExtra("json_app"),
+                        flushContentPadding = intent?.getBooleanExtra("flush_content", false) ?: false,
                         onLaunch = ::launchApp,
                         onSetAsDefault = ::requestDefaultLauncher,
                         onOpenAppInfo = ::openAppInfo,

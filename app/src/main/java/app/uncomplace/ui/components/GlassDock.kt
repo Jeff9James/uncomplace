@@ -49,11 +49,9 @@ fun GlassDock(
         lens = true,
         modifier = modifier
             .fillMaxWidth()
-            // Thirty-two a side. Sixteen made the sheet a pane, but it did not reach the content:
-            // the blocks' own left border sits 75 px inside the rim there, and the band is 52 px,
-            // so a straight border was still outside the only place the bend acts. At 32 the rim is
-            // 84 px in, the band covers 84 to 136, and the border at 120 is inside it.
-            .padding(horizontal = 32.dp)
+            // Sixteen a side: the sheet is a pane rather than a bar. The proof of the bend is not
+            // bought by moving the product's inset; the content is moved for the frame instead.
+            .padding(horizontal = 16.dp)
             .padding(bottom = bottomInset + 10.dp),
         cornerRadius = sheetRadiusDp.dp,
     ) {
