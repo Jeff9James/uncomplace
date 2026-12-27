@@ -836,6 +836,35 @@ if [ "$GLASS_READY" = "1" ]; then
     echo "the real-geometry grid moved to its end; taking the bend frame"
   fi
   adb exec-out screencap -p > shots/glass-real-end.png || true
+  # The same walk on a phone-sized panel with no debug flag at all. The 320x640 AVD is not a
+  # phone, and at that width the dock's four icons sit in the same four columns as the grid's row,
+  # so every grid border has a dock icon edge within a couple of pixels below the rim and the two
+  # cannot be told apart. At 1080 wide the grid's columns are 270 px and the dock's icons 152, so
+  # a grid border that crosses the rim has nothing of its own directly under it.
+  adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+  adb shell wm density 420 > /dev/null 2>&1 || true
+  sleep 4
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 6
+  walk_dump
+  cp shots/walk.xml shots/ui-realwide-before.xml 2>/dev/null || true
+  for N in 1 2 3 4; do
+    adb shell input swipe 540 1500 540 900 300 > /dev/null 2>&1 || true
+    sleep 2
+    walk_dump
+    cp shots/walk.xml "shots/ui-realwide-$N.xml" 2>/dev/null || true
+    adb exec-out screencap -p > "shots/glass-realwide-$N.png" || true
+  done
+  cp shots/ui-realwide-4.xml shots/ui-realwide-end.xml 2>/dev/null || true
+  if cmp -s shots/ui-realwide-before.xml shots/ui-realwide-end.xml; then
+    echo "the phone-sized grid did not move, so no phone-sized bend frame was taken"
+  else
+    echo "the phone-sized grid moved; its frames are the real-geometry bend"
+  fi
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
   sleep 2
