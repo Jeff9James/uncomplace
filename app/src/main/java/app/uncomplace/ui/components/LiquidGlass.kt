@@ -347,13 +347,21 @@ fun LiquidGlassSurface(
     // Which path this surface takes, once per change, because the two look alike in a frame and
     // only one of them bends anything: a measurement that reads zero cannot say whether the shader
     // is weak or simply not running, and this line is what tells them apart.
-    androidx.compose.runtime.LaunchedEffect(lensing, contentLayer != null) {
+    androidx.compose.runtime.LaunchedEffect(lensing, contentLayer != null, material) {
+        // The bend the shader would apply at the rim, in pixels, next to the bend it was given.
+        // A lens that runs with a push of tens of pixels cannot produce a sub-pixel measurement,
+        // so this number and a frame either agree or one of them is wrong about which path ran.
+        val pushAtRim = material.bendDp * density.density
+        val thicknessPx = material.thicknessDp * density.density
         android.util.Log.i(
             "uncomplace",
             "glass path=" + (if (lensing) "lens" else "fallback") +
                 " layer=" + (contentLayer != null) +
                 " draws=" + material.draws() +
                 " lensAsked=" + lens +
+                " pushAtRimPx=" + pushAtRim +
+                " thicknessPx=" + thicknessPx +
+                " density=" + density.density +
                 " sdk=" + Build.VERSION.SDK_INT,
         )
     }

@@ -887,7 +887,9 @@ if [ "$GLASS_READY" = "1" ]; then
     cp shots/walk.xml "shots/ui-realwide-$N.xml" 2>/dev/null || true
     adb exec-out screencap -p > "shots/glass-realwide-$N.png" || true
   done
-  adb logcat -d -s uncomplace | grep 'glass path=' | tail -n 6 > shots/glass-path.txt || true
+  adb logcat -d -s uncomplace | grep 'glass path=' | tail -n 20 > shots/glass-path.txt || true
+  adb logcat -d -s uncomplace | grep 'lensAsked=true' | tail -n 4 >> shots/glass-path.txt || true
+  adb logcat -d -s uncomplace | grep 'theme id=' | tail -n 2 >> shots/glass-path.txt || true
   cat shots/glass-path.txt || true
   cp shots/ui-realwide-4.xml shots/ui-realwide-end.xml 2>/dev/null || true
   if cmp -s shots/ui-realwide-before.xml shots/ui-realwide-end.xml; then
