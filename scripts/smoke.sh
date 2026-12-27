@@ -804,6 +804,32 @@ if [ "$GLASS_READY" = "1" ]; then
     echo "the grid moved; taking the bend frame"
   fi
   adb exec-out screencap -p > shots/glass-flush-mid.png || true
+  # The real geometry, which is the only one that answers whether the bend is visible in use:
+  # no size override, no debug flag, the glass home as it ships. With the sheet's height no
+  # longer reserved in the content padding the grid scrolls to a point where a block's own
+  # border crosses the sheet's rim, and that crossing is the frame the visibility question needs.
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
+  sleep 3
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 6
+  walk_dump
+  cp shots/walk.xml shots/ui-real-before.xml 2>/dev/null || true
+  for N in 1 2 3 4 5; do
+    adb shell input swipe 160 560 160 180 300 > /dev/null 2>&1 || true
+    sleep 1
+  done
+  sleep 2
+  walk_dump
+  cp shots/walk.xml shots/ui-real-end.xml 2>/dev/null || true
+  if cmp -s shots/ui-real-before.xml shots/ui-real-end.xml; then
+    echo "the real-geometry grid did not move, so no real-geometry bend frame was taken"
+  else
+    echo "the real-geometry grid moved to its end; taking the bend frame"
+  fi
+  adb exec-out screencap -p > shots/glass-real-end.png || true
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
   sleep 2

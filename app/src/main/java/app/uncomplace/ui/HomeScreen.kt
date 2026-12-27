@@ -656,17 +656,12 @@ fun HomeScreen(
                         top = innerPadding.calculateTopPadding() + if (panel) 6.dp else 4.dp,
                         // The panel's readout table and footer are pinned at the foot of the
                         // screen, so the grid ends above them instead of scrolling under them.
-                        // A glass dock is different: the viewport runs behind the sheet, so the
-                        // space the sheet takes is given back here, as padding inside the scroll,
-                        // where it lets the last row come out from under the sheet.
-                        bottom = innerPadding.calculateBottomPadding() + 8.dp +
-                            if (glass.draws() && glass.dock) {
-                                with(androidx.compose.ui.platform.LocalDensity.current) {
-                                    dockBandPx.toDp()
-                                }
-                            } else {
-                                0.dp
-                            },
+                        // A glass dock is different: the viewport runs behind the sheet and the
+                        // sheet bends what is under it, so its height is not given back here. The
+                        // grid's own content runs under the sheet, which is the thing the material
+                        // refracts on a home screen, and a bend that only ever happens inside a
+                        // debug geometry is not a material anyone sees.
+                        bottom = innerPadding.calculateBottomPadding() + 8.dp,
                     ),
                     // The theme's own spacing, which until now was parsed and then ignored: the
                     // grid hardcoded 4dp, so Windows XP's 0dp and Instrument's 8dp never applied.

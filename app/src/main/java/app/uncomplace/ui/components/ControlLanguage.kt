@@ -627,10 +627,15 @@ fun ControlButton(
     val control = if (primary) Control.PRIMARY_BUTTON else Control.SECONDARY_BUTTON
     val rule = controlRule(control)
     val tint = if (primary) rule.tintColor() else Color.Transparent
-    val ink = if (primary && rule.tint == ControlRule.TINT_ACCENT) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurface
+    // The label sits on whatever was just painted behind it. A primary button filled with the
+    // accent takes the accent's own on-colour; one filled with the theme's ink takes the theme's
+    // ground. Left as the ink it was the ink drawn on the ink: the Hacker terminal theme's
+    // primary button came out as a solid green block with no word in it.
+    val ink = when {
+        !primary -> MaterialTheme.colorScheme.onSurface
+        rule.tint == ControlRule.TINT_ACCENT -> MaterialTheme.colorScheme.onPrimary
+        rule.tint == ControlRule.TINT_INK -> MaterialTheme.colorScheme.background
+        else -> MaterialTheme.colorScheme.onSurface
     }
     ControlSurface(
         control = control,
