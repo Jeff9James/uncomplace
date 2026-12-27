@@ -737,4 +737,18 @@
     <string name="onehanded_notifications_failed">Android would not clear them.</string>
     <string name="onehanded_no_app_in_front">No app in front to act on.</string>
     <string name="onehanded_needs_usage_access">Android needs usage access before the ring can tell which app is in front.</string>
+
+    <string name="install_title">Install</string>
+    <string name="install_section">Install an app</string>
+    <string name="page_install">Install an app</string>
+    <string name="page_install_desc">An agent built an app: hand it over as a ZIP or a link and uncomplace installs it.</string>
+    <string name="install_permission_title">Allow installs from uncomplace</string>
+    <string name="install_permission_detail">Android asks this app for permission before it may install anything. You grant it once, on the system screen, the same way a browser asks.</string>
+    <string name="install_permission_action">Allow</string>
+    <string name="install_zip_title">From a ZIP</string>
+    <string name="install_zip_detail">Pick the archive your agent gave you. uncomplace finds the built APK inside it and hands it to Android.</string>
+    <string name="install_zip_action">Choose</string>
+    <string name="install_url_label">https://…/app.apk</string>
+    <string name="install_url_action">Fetch and install</string>
+    <string name="install_note">Android shows its own confirmation for every install, and the app installs like any other: you can uninstall it from the phone. A ZIP of source is refused, because uncomplace installs a built APK and does not build one here.</string>
 </resources>

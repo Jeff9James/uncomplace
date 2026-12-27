@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Where an APK is written before it is handed to the system installer. Cache only: a package the
+  user chose not to install is not worth keeping, and the cache is the one place Android can clear
+  on its own.
+-->
+<paths>
+    <cache-path name="install" path="install/" />
+</paths>

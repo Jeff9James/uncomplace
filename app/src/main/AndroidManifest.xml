@@ -20,6 +20,9 @@
          connected to. Neither is needed to compile or to run: without them the notice says
          "Wi-Fi" and "A Bluetooth device" instead of the names. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Installing the app an agent built. Android still shows its own confirmation sheet for
+         every install; this permission is what lets the app ask at all. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!--
@@ -350,6 +353,26 @@
         <receiver
             android:name=".json.JsonScheduleReceiver"
             android:exported="false" />
+
+        <!-- Where the system installer reports what it did with a package this app handed it. -->
+        <receiver
+            android:name=".install.InstallResultReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.uncomplace.install.RESULT" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The APK a URL handed over, shared with the installer by content URI. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.installed"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/install_file_paths" />
+        </provider>
 
         <!-- A JSON document's camera photo lands in a cache file this provider hands to the camera
              app, so no storage permission is needed on any version the app supports. -->
