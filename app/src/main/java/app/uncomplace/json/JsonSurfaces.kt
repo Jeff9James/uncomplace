@@ -522,6 +522,19 @@ fun JsonAppScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // What this app was actually granted, on its own screen. The page asks for it, the
+            // store keeps it, and this is where a person can see the answer without going back
+            // into the library to look for it.
+            if (granted.isNotEmpty()) {
+                Text(
+                    text = granted.sortedBy { it.id }.joinToString(" \u00b7 ") { it.title },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+            }
             TextButton(onClick = onClose) { Text("Close") }
         }
         Column(

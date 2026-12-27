@@ -29,7 +29,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlDialogFrame
+import app.uncomplace.ui.components.DialogAction
+import app.uncomplace.json.Capability
 import app.uncomplace.json.JsonItem
+import app.uncomplace.json.JsonModel
 import app.uncomplace.json.JsonResult
 import app.uncomplace.json.JsonStore
 import app.uncomplace.json.JsonDocs
@@ -55,6 +59,11 @@ fun JsonScreen(onBack: () -> Unit) {
     var result by remember { mutableStateOf<JsonResult?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val noLongerReads = stringResource(R.string.json_no_longer_reads)
+    // A document that declares capabilities is asked about, once, here. The store could always
+    // hold a grant and nothing ever wrote one, so a pasted app that asked for app.state got
+    // nothing, silently, and its own screen simply refused. The answer is stored with the app.
+    var pendingGrants by remember { mutableStateOf<List<Capability>>(emptyList()) }
+    var pendingApp by remember { mutableStateOf<JsonModel.App?>(null) }
 
     LazyColumn(
         modifier = Modifier
@@ -138,6 +147,15 @@ fun JsonScreen(onBack: () -> Unit) {
                         notice = context.getString(R.string.json_added, model.name)
                         pasted = ""
                         result = null
+                        if (model is JsonModel.App) {
+                            val asking = model.capabilities.filterNot {
+                                it.id in store.granted(model.id)
+                            }
+                            if (asking.isNotEmpty()) {
+                                pendingApp = model
+                                pendingGrants = asking
+                            }
+                        }
                     },
                     enabled = pasted.isNotBlank(),
                     modifier = Modifier.testTag("json_add"),
@@ -254,4 +272,41 @@ fun JsonScreen(onBack: () -> Unit) {
             }
         }
     }
+    }
+
+    pendingApp?.let { app ->
+        ControlDialogFrame(
+            title = "${app.name} asks for",
+            onDismiss = { pendingApp = null; pendingGrants = emptyList() },
+            confirm = DialogAction("Allow these") {
+                pendingGrants.forEach { store.grant(app.id, it) }
+                pendingApp = null
+                pendingGrants = emptyList()
+            },
+            dismiss = DialogAction("Not now") {
+                pendingApp = null
+                pendingGrants = emptyList()
+            },
+        ) {
+            pendingGrants.forEach { capability ->
+                Text(
+                    text = capability.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = capability.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = "Nothing is granted until you say so, and the app says what it holds on " +
+                    "its own screen.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
 }
