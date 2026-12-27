@@ -427,6 +427,7 @@ fun LiquidGlassSurface(
                 android.util.Log.i(
                     "uncomplace",
                     "lens effect=" + (if (it != null) "built" else "null") +
+                        " program=drop-lens" +
                         " size=" + nodeSize.width + "x" + nodeSize.height +
                         " radiusPx=" + radiusPx,
                 )
@@ -619,7 +620,6 @@ object GlassDraw {
             shader.setFloatUniform("size", widthPx, heightPx)
             shader.setFloatUniform("origin", 0f, 0f)
             shader.setFloatUniform("radius", radiusPx)
-            shader.setFloatUniform("thickness", material.thicknessDp * density)
             shader.setFloatUniform("bend", material.bendDp * density)
             shader.setFloatUniform("split", material.splitDp * density)
             // The body takes the wallpaper's colour and not a fill: the content behind stays
@@ -631,7 +631,6 @@ object GlassDraw {
                 if (tint == null) 0f else (material.tintAmount * 2.2f).coerceIn(0f, 0.5f),
             )
             shader.setFloatUniform("specular", material.specular)
-            shader.setFloatUniform("counter", material.counter)
             shader.setFloatUniform("haze", material.haze)
             shader.setFloatUniform("shade", material.shade)
             shader.setFloatUniform("light", light.first, light.second)
@@ -828,13 +827,11 @@ private object GlassShaders {
         uniform float2 size;
         uniform float2 origin;
         uniform float radius;
-        uniform float thickness;
         uniform float bend;
         uniform float split;
         uniform float3 tint;
         uniform float tintAmount;
         uniform float specular;
-        uniform float counter;
         uniform float haze;
         uniform float shade;
         uniform float2 light;
@@ -851,57 +848,65 @@ private object GlassShaders {
             if (coverage <= 0.0) {
                 return half4(0.0);
             }
-            float inside = max(-d, 0.0);
-            float t = clamp(inside / max(thickness, 0.001), 0.0, 1.0);
-            float rim = (1.0 - t) * (1.0 - t);
 
-            float2 n = float2(
-                sdRoundRect(q + float2(0.5, 0.0), size, radius) -
-                    sdRoundRect(q - float2(0.5, 0.0), size, radius),
-                sdRoundRect(q + float2(0.0, 0.5), size, radius) -
-                    sdRoundRect(q - float2(0.0, 0.5), size, radius)
-            );
-            float nl = length(n);
-            n = nl > 0.0001 ? n / nl : float2(0.0, 0.0);
+            // The lens, ported from the site's own program rather than re-invented.
+            //
+            // Their field: the distance from the centre as a fraction of the distance from the
+            // centre to the rim, so it runs 0 at the middle to 1 at the edge and slightly past 1
+            // just inside it. That ratio is the whole trick, because it is what makes the pull a
+            // property of the position rather than of the rim band: the middle of their drop
+            // magnifies, and the edge gathers.
+            float2 halfSize = size * 0.5;
+            float2 fromCentre = q - halfSize;
+            float radiusFromCentre = length(fromCentre);
+            float rim = radiusFromCentre / max(radiusFromCentre - d, 1e-5);
+            float edge = smoothstep(0.55, 1.0, rim);
+            float2 n = fromCentre / max(radiusFromCentre, 1e-5);
 
-            // The refraction: the backdrop is sampled further out the closer the pixel is to the
-            // rim, so what is behind the glass is pulled in and compressed at the edge. The middle
-            // of the shape is left exactly where it is.
-            float push = bend * rim;
-            float fringe = split * rim;
-            half4 cr = backdrop.eval(p + n * (push + fringe));
-            half4 cg = backdrop.eval(p + n * push);
-            // What is behind the sheet, from the capture's own alpha. The capture holds the
-            // launcher's content and nothing else, so a transparent pixel is a place with nothing
-            // to bend. Painting a body there would put a slab of an unchosen colour over the
-            // wallpaper, which is the grey dock again in a different hue; so the body's coverage
-            // follows the capture, and empty space leaves the sheet clear with its rim and haze.
-            half4 cb = backdrop.eval(p + n * (push - fringe));
+            // Their pull is a multiplier on the distance from the centre, 0.62 in the middle rising
+            // to about 1.08 at the rim, in their units. Ours is the theme's: the displacement at
+            // the rim is `bend`, and the interior magnifies in the same proportion. So the shape of
+            // their curve is kept and its magnitude is set by the surface's own size rule, which is
+            // what keeps a button and a dialog from being bent by the same number of pixels.
+            float reach = max(min(halfSize.x, halfSize.y), 1.0);
+            float pull = 1.0 + (bend / reach) * mix(0.55, 1.0, pow(rim, 5.0));
+            float2 offset = fromCentre * (pull - 1.0);
 
-            half3 body = mix(half3(cr.r, cg.g, cb.b), half3(tint), half(tintAmount));
-            body = body + half3(0.02);
+            // One tap per channel, with the offsets spreading at the edge: the colour fringe of a
+            // real lens, and the reason the rim of theirs looks like glass rather than like a glow.
+            float fringe = split * edge;
+            half4 cr = backdrop.eval(p + offset * (1.0 - fringe));
+            half4 cg = backdrop.eval(p + offset);
+            half4 cb = backdrop.eval(p + offset * (1.0 + fringe));
+            half3 glass = half3(cr.r, cg.g, cb.b);
 
-            // The material itself, near the rim: light scatters at the edge of glass, so the edge
-            // carries a milky band the middle does not. Without it a clear tile is a lens, not a
-            // piece of anything.
-            float milk = rim * haze;
+            // Their speculars: a facing rim, a counter rim, then a thin bright line on the
+            // boundary itself, then a glint shaped like a tilted ellipse near the light.
+            float facing = dot(n, light);
+            float lit = max(facing, 0.0);
+            float far = max(-facing, 0.0);
+            float line = 1.0 - smoothstep(0.8, 2.6, -d);
+            glass = mix(glass, half3(1.0), half(0.09 * edge + 0.34 * edge * edge * pow(far, 3.0)));
+            glass = glass + half3(0.3 * edge * edge * pow(lit, 4.0) * specular);
+            glass = mix(glass, half3(1.0), half(line * (0.38 + 0.57 * facing * facing)));
+            float2 glintQ = fromCentre - light * reach * 0.62;
+            float2 glintLocal = float2(
+                glintQ.x * 0.84 + glintQ.y * 0.55,
+                glintQ.x * -0.55 + glintQ.y * 0.84
+            ) / float2(reach * 0.2, reach * 0.09);
+            float glint = 1.0 - smoothstep(0.35, 1.0, length(glintLocal));
+            glass = mix(glass, half3(1.0), half(0.8 * glint));
+
+            // The theme still owns the colour and the body: the ported optics decide what the
+            // material does to the backdrop, and the tint, the haze and the far-rim shade decide
+            // what it is made of, so a themeset can still be a themeset.
+            half3 body = mix(glass, half3(tint), half(tintAmount));
+            float milk = edge * haze;
             body = mix(body, half3(tint) * half(0.5) + half3(0.5), half(milk));
-
-            float lit = max(dot(n, light), 0.0);
-            float far = max(dot(n, -light), 0.0);
-            // The far rim is shaded: that shade is the material's thickness, seen edge on.
-            body = body * half(1.0 - pow(far, 1.5) * rim * shade);
-
-            // A narrower band than the bend. Apple's highlight is a line along the very edge, not
-            // a wash across the whole thickness: the optical band can be ten dp wide and still
-            // read as glass, but a specular that wide reads as a painted stroke.
-            float shine = pow(lit, 2.0) * pow(rim, 3.0) * specular;
-            float shineBack = pow(far, 3.0) * pow(rim, 3.0) * counter;
-            body = body * half(1.0 - 0.55 * shine) + half3(shine);
-            body = body * half(1.0 - 0.45 * shineBack) + half3(shineBack * 0.55);
+            body = body * half(1.0 - pow(far, 1.5) * edge * shade);
 
             float ground = cg.a;
-            float material = clamp(ground + rim * 0.85 + tintAmount * 0.35, 0.0, 1.0);
+            float material = clamp(ground + edge * 0.85 + tintAmount * 0.35, 0.0, 1.0);
             float alpha = coverage * material;
             return half4(body * half(alpha), half(alpha));
         }
