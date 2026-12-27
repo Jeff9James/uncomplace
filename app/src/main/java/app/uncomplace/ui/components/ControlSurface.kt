@@ -168,6 +168,11 @@ fun ControlSurface(
     if (rule.surface == ControlRule.SURFACE_GLASS && themeset.glass.draws()) {
         LiquidGlassSurface(
             material = themeset.glass,
+            // The control surfaces are the largest and emptiest shapes in the app, which is where a
+            // lens actually reads: a dialog, a sheet, a row and a field all have width to bend
+            // across, where a 152 px tile has a ring. They were never asked for the lens, which is
+            // why every one of them logged fallback.
+            lens = true,
             modifier = painted,
             cornerRadius = rule.radiusDp.dp,
         ) {

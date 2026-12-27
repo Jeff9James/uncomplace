@@ -1181,6 +1181,32 @@ if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.x
         adb exec-out screencap -p > shots/json-landed.png || true
         walk_dump
         cp shots/walk.xml shots/ui-json-landed.xml 2>/dev/null || true
+        # The same sheet with every surface's material removed. A dialog is the largest empty
+        # shape in the app, so it is the first place a lens should read, and this is the pair that
+        # says whether it does: same content, same offset, one frame with the material and one
+        # without.
+        adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+        sleep 3
+        adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page JSON \
+          --ez hide_glass true --es json_document_b64 "$WARNING_B64" > /dev/null 2>&1 || true
+        sleep 6
+        walk_dump
+        NFIELD=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+          | grep 'class="android.widget.EditText"' \
+          | sed -n 's/.*bounds="\[\([0-9]*\),\?\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+          | head -n 1)
+        if [ -n "$NFIELD" ]; then
+          set -- $NFIELD
+          adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+          sleep 1
+          walk_tap_text "Check the JSON" > /dev/null 2>&1 || true
+          sleep 2
+          walk_tap_text "Add it" > /dev/null 2>&1 || true
+          sleep 2
+          adb exec-out screencap -p > shots/json-landed-noglass.png || true
+          walk_dump
+          cp shots/walk.xml shots/ui-json-landed-noglass.xml 2>/dev/null || true
+        fi
         # The sheet asks about the capability the document declared. Both answers are taken: the
         # sheet itself, then Allow, then the app page that says what it now holds.
         walk_tap_text "Allow these" > /dev/null 2>&1 || true
