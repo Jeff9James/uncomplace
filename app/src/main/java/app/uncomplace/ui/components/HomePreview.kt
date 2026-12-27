@@ -289,7 +289,6 @@ private fun rememberPreviewBackdrop(glass: GlassStyle, widthPx: Int, heightPx: I
 private const val PREVIEW_WALLPAPER = "wallpapers/detail.png"
 
 /** The band a glass dock needs under the grid: the sheet, and the air under it. */
-private const val DOCK_BAND_DP = 98
 
 /** Ticks over only when the displayed minute changes, so the preview shows the real time. */
 @Composable
