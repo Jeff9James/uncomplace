@@ -79,10 +79,14 @@ class ControlContractTest {
         assertTrue(
             "the contract lost a component: $named",
             named.containsAll(
+                // Fifteen, one for each component the app draws. Every name that was here and is
+                // gone now was a rule for something nothing drew: the dock, the search field, the
+                // footer band, the one-handed layer and its ring, the live block, the drawer row,
+                // the icon button, the app label and its second line.
                 listOf(
                     "topBar", "settingsHubRow", "settingsRow", "toggle",
                     "sliderRail", "sliderKnob", "segmentedChips", "primaryButton",
-                    "secondaryButton", "banner", "dialog", "sheet", "dock", "appTile",
+                    "secondaryButton", "banner", "dialog", "sheet", "appTile",
                     "clock", "toast",
                 ),
             ),
