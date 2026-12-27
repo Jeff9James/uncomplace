@@ -842,10 +842,18 @@ private object GlassShaders {
             // Their pull, their numbers: the sample is drawn toward the centre by this factor, so
             // the middle of the shape magnifies and the edge gathers.
             float pull = 0.62 + 0.46 * pow(rim, 5.0);
+            // One deviation from their program, and it is forced by our plumbing rather than
+            // chosen: their scene is the whole page, so a sample past the rim still lands on
+            // picture. Our input is the node's own recorded box, so the same sample falls outside
+            // it and comes back empty, which the program then writes with alpha one: a black slab
+            // where the lens should be. Clamping keeps every sample inside the box, so the gather
+            // at the rim reads the edge of the tile's own backdrop instead of nothing.
+            float2 lo = float2(0.5, 0.5);
+            float2 hi = size - float2(0.5, 0.5);
             float3 glass = float3(
-                backdrop.eval(centre + q * pull * (1.0 - 0.035 * edge)).r,
-                backdrop.eval(centre + q * pull).g,
-                backdrop.eval(centre + q * pull * (1.0 + 0.035 * edge)).b
+                backdrop.eval(clamp(centre + q * pull * (1.0 - 0.035 * edge), lo, hi)).r,
+                backdrop.eval(clamp(centre + q * pull, lo, hi)).g,
+                backdrop.eval(clamp(centre + q * pull * (1.0 + 0.035 * edge), lo, hi)).b
             );
 
             float2 light = normalize(float2(-0.55, -0.84));
