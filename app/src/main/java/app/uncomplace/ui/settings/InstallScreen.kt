@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import app.uncomplace.ui.components.ControlButton
 import app.uncomplace.ui.components.ControlDialogFrame
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.components.ControlTopBar
+import app.uncomplace.ui.systemBarsInsets
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -81,11 +83,9 @@ fun InstallScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         canInstall = AppInstaller.canInstall(context)
-        InstallResultReceiver.lastStatus?.let { message ->
-            status = message
-            // An install that landed is written into the record here, where the answer arrives.
-            if (message == "Installed.") apps = AgentApps.all(context)
-        }
+        // A landed install is written into the record by the receiver, so the list is re-read here.
+        apps = AgentApps.all(context)
+        InstallResultReceiver.lastStatus?.let { status = it }
     }
 
     // Fetch and read the package before offering it: the card has to be able to say what the thing
@@ -113,8 +113,8 @@ fun InstallScreen(
         }
     }
 
-    if (startUrl != null && cardFacts == null && cardError == null && !busy) {
-        remember(startUrl) { fetchAndRead(startUrl) }
+    LaunchedEffect(startUrl) {
+        if (startUrl != null && cardFacts == null && cardError == null) fetchAndRead(startUrl)
     }
 
     val pickFile = rememberLauncherForActivityResult(
@@ -151,7 +151,7 @@ fun InstallScreen(
                 backLabel = stringResource(R.string.back),
                 onBack = onBack,
                 modifier = Modifier.windowInsetsPadding(
-                    WindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    systemBarsInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
             )
         },
@@ -240,11 +240,15 @@ fun InstallScreen(
                                 fullWidth = false,
                                 onClick = {
                                     val apk = cardApk ?: return@ControlButton
-                                    status = AppInstaller.install(context, apk)
                                     val existing = AgentApps.find(context, facts.pkg)
-                                    if (existing == null || facts.fingerprint == existing.fingerprint) {
-                                        AgentApps.remember(
+                                    status = if (
+                                        existing != null && facts.fingerprint != existing.fingerprint
+                                    ) {
+                                        context.getString(R.string.install_signer_changed)
+                                    } else {
+                                        AppInstaller.install(
                                             context,
+                                            apk,
                                             AgentApp(
                                                 pkg = facts.pkg,
                                                 label = facts.label,
@@ -256,9 +260,6 @@ fun InstallScreen(
                                                 installedAt = System.currentTimeMillis(),
                                             ),
                                         )
-                                        apps = AgentApps.all(context)
-                                    } else {
-                                        status = context.getString(R.string.install_signer_changed)
                                     }
                                     cardFacts = null
                                     cardApk = null
@@ -339,14 +340,21 @@ fun InstallScreen(
                                                                 "That is the version already installed."
                                                             fresh.fingerprint != app.fingerprint ->
                                                                 context.getString(R.string.install_signer_changed)
-                                                            else -> AppInstaller.install(context, result.file)
+                                                            else -> AppInstaller.install(
+                                                                context,
+                                                                result.file,
+                                                                app.copy(
+                                                                    versionCode = fresh.versionCode,
+                                                                    versionName = fresh.versionName,
+                                                                    fingerprint = fresh.fingerprint,
+                                                                ),
+                                                            )
                                                         }
                                                     }
                                                 }
                                             }
                                         },
                                     )
-                                    Spacer(Modifier.fillMaxWidth().height(0.dp))
                                 }
                                 ControlButton(
                                     label = stringResource(R.string.install_list_remove),

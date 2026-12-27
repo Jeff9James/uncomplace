@@ -171,7 +171,7 @@ object AppInstaller {
      * Android then shows its own confirmation sheet. There is no silent path here and there is not
      * meant to be: the user sees every install.
      */
-    fun install(context: Context, apk: File): String {
+    fun install(context: Context, apk: File, record: AgentApp? = null): String {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(
             PackageInstaller.SessionParams.MODE_FULL_INSTALL,
@@ -195,6 +195,7 @@ object AppInstaller {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
                 )
                 session.commit(callback.intentSender)
+                InstallResultReceiver.pending = record
             } finally {
                 session.close()
             }
