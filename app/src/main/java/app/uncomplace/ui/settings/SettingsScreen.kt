@@ -106,13 +106,20 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    // A page opened by name opens the page itself, not just the hub row that leads to it.
+    //
+    // These flags were only ever set by a tap, so startPage = JSON put the hub into its JSON
+    // state and left the paste page uncomposed: the header and footer drew and the body was
+    // empty, which is what the tester saw four times and what I misread as a state write.
     var showThemes by remember { mutableStateOf(false) }
-    var showFilter by remember { mutableStateOf(false) }
-    var showJson by remember { mutableStateOf(false) }
-    var showIsland by remember { mutableStateOf(false) }
+    var showFilter by remember { mutableStateOf(startPage == SettingsPage.FILTER) }
+    // The paste page is the one opened by name from outside, so it is the one that has to start
+    // open. The rest are still reached by tapping the hub, as they always were.
+    var showJson by remember { mutableStateOf(startPage == SettingsPage.JSON) }
+    var showIsland by remember { mutableStateOf(startPage == SettingsPage.DYNAMIC_ISLAND) }
     var showFlow by remember { mutableStateOf(false) }
     var showRules by remember { mutableStateOf(false) }
-    var showOneHanded by remember { mutableStateOf(false) }
+    var showOneHanded by remember { mutableStateOf(startPage == SettingsPage.ONE_HAND) }
     var page by remember { mutableStateOf<SettingsPage?>(startPage) }
     var showNumbers by remember { mutableStateOf(false) }
     val themesetStore = LocalThemesetStore.current
