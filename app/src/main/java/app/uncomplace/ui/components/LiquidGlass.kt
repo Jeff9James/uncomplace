@@ -410,14 +410,16 @@ fun LiquidGlassSurface(
         else minOf(nodeSize.width, nodeSize.height)
     val shortSideDp = shortSidePx / density.density
     val tooSmall = shortSidePx > 0 && shortSideDp < MIN_GLASS_SHORT_SIDE_DP
-    val reachDp = shortSideDp * GLASS_REACH_FRACTION
-    val bent = material.copy(thicknessDp = reachDp, bendDp = GLASS_RIM_BEND_DP)
+    // The optics take the node's size and radius and nothing else: the site's program carries its
+    // own pull, fringe and speculars, and substituting our reach into them is what made it read as
+    // our material with their constants sprinkled on. The one rule of ours that survives here is
+    // the floor: a surface too small for any bend is drawn flat and says so.
     val lensEffect = remember(nodeSize, radiusPx, material, lensTint, density.density) {
         if (nodeSize.width <= 0 || nodeSize.height <= 0 || tooSmall) {
             null
         } else {
             GlassDraw.lens(
-                material = bent,
+                material = material,
                 widthPx = nodeSize.width.toFloat(),
                 heightPx = nodeSize.height.toFloat(),
                 radiusPx = radiusPx,
@@ -445,13 +447,15 @@ fun LiquidGlassSurface(
         // The bend the shader would apply at the rim, in pixels, next to the bend it was given.
         // A lens that runs with a push of tens of pixels cannot produce a sub-pixel measurement,
         // so this number and a frame either agree or one of them is wrong about which path ran.
-        val pushAtRim = GLASS_RIM_BEND_DP * density.density
-        val thicknessPx = reachDp * density.density
         android.util.Log.i(
             "uncomplace",
             "glass surface=" + surface +
                 " path=" + (if (lensing && !tooSmall) "lens" else "fallback") +
                 (if (tooSmall) " flat=too-small" else "") +
+                // The optics are the site's program, with its own constants, so there is no
+                // per-surface reach or thickness to report: what a surface supplies is its size
+                // and its radius. The floor below 36 dp is ours, and this is where it is said.
+                " optics=site-drop" +
                 // Whether the recorded content layer is present, and whether this surface is in a
                 // dialog window: a lens with no backdrop can only draw its own rim, and that looks
                 // like a material that failed unless the line says which it was.
@@ -461,9 +465,6 @@ fun LiquidGlassSurface(
                 " layer=" + (contentLayer != null) +
                 " size=" + nodeSize.width + "x" + nodeSize.height +
                 " shortDp=" + String.format("%.1f", shortSideDp) +
-                " reachDp=" + String.format("%.1f", reachDp) +
-                " pushAtRimPx=" + String.format("%.2f", pushAtRim) +
-                " thicknessPx=" + String.format("%.1f", thicknessPx) +
                 " density=" + density.density +
                 " sdk=" + Build.VERSION.SDK_INT,
         )
@@ -617,23 +618,10 @@ object GlassDraw {
         return runCatching {
             // The input is bound by the effect itself, not by setInputShader: the shader's
             // "backdrop" uniform is fed the node's own content when the effect is created.
+            // The plumbing: the node's size and its corner radius. Nothing else goes in, because
+            // every other number in the program is theirs and is written in the program.
             shader.setFloatUniform("size", widthPx, heightPx)
-            shader.setFloatUniform("origin", 0f, 0f)
             shader.setFloatUniform("radius", radiusPx)
-            shader.setFloatUniform("bend", material.bendDp * density)
-            shader.setFloatUniform("split", material.splitDp * density)
-            // The body takes the wallpaper's colour and not a fill: the content behind stays
-            // visible through it, which is the whole difference between glass and paint.
-            val body = tint ?: Color.Transparent
-            shader.setFloatUniform("tint", body.red, body.green, body.blue)
-            shader.setFloatUniform(
-                "tintAmount",
-                if (tint == null) 0f else (material.tintAmount * 2.2f).coerceIn(0f, 0.5f),
-            )
-            shader.setFloatUniform("specular", material.specular)
-            shader.setFloatUniform("haze", material.haze)
-            shader.setFloatUniform("shade", material.shade)
-            shader.setFloatUniform("light", light.first, light.second)
             RenderEffect.createRuntimeShaderEffect(shader, "backdrop")
         }.onFailure {
             android.util.Log.w("uncomplace", "the lens could not be built", it)
@@ -825,16 +813,7 @@ private object GlassShaders {
     private const val SOURCE = """
         uniform shader backdrop;
         uniform float2 size;
-        uniform float2 origin;
         uniform float radius;
-        uniform float bend;
-        uniform float split;
-        uniform float3 tint;
-        uniform float tintAmount;
-        uniform float specular;
-        uniform float haze;
-        uniform float shade;
-        uniform float2 light;
 
         float sdRoundRect(float2 p, float2 b, float r) {
             float2 q = abs(p - b * 0.5) - (b * 0.5 - r);
@@ -842,73 +821,49 @@ private object GlassShaders {
         }
 
         half4 main(float2 p) {
-            float2 q = p - origin;
+            // The site's lens, as written. Everything below the shape is theirs: the rim ratio,
+            // the pull, the fringe, the speculars, the edge line and the glint, with their
+            // constants. What this file supplies is the plumbing only: the shape's size and
+            // radius, the recorded backdrop as the input shader, and the coverage that clips the
+            // result to the node.
+            float2 centre = size * 0.5;
+            float2 q = p - centre;
             float d = sdRoundRect(q, size, radius);
-            float coverage = clamp(0.5 - d, 0.0, 1.0);
-            if (coverage <= 0.0) {
+            float cover = clamp(0.5 - d, 0.0, 1.0);
+            if (cover <= 0.0) {
                 return half4(0.0);
             }
 
-            // The lens, ported from the site's own program rather than re-invented.
-            //
-            // Their field: the distance from the centre as a fraction of the distance from the
-            // centre to the rim, so it runs 0 at the middle to 1 at the edge and slightly past 1
-            // just inside it. That ratio is the whole trick, because it is what makes the pull a
-            // property of the position rather than of the rim band: the middle of their drop
-            // magnifies, and the edge gathers.
-            float2 halfSize = size * 0.5;
-            float2 fromCentre = q - halfSize;
-            float radiusFromCentre = length(fromCentre);
+            float radiusFromCentre = length(q);
             float rim = radiusFromCentre / max(radiusFromCentre - d, 1e-5);
+            float2 n = q / max(radiusFromCentre, 1e-5);
             float edge = smoothstep(0.55, 1.0, rim);
-            float2 n = fromCentre / max(radiusFromCentre, 1e-5);
 
-            // Their pull is a multiplier on the distance from the centre, 0.62 in the middle rising
-            // to about 1.08 at the rim, in their units. Ours is the theme's: the displacement at
-            // the rim is `bend`, and the interior magnifies in the same proportion. So the shape of
-            // their curve is kept and its magnitude is set by the surface's own size rule, which is
-            // what keeps a button and a dialog from being bent by the same number of pixels.
-            float reach = max(min(halfSize.x, halfSize.y), 1.0);
-            float pull = 1.0 + (bend / reach) * mix(0.55, 1.0, pow(rim, 5.0));
-            float2 offset = fromCentre * (pull - 1.0);
+            // Their pull, their numbers: the sample is drawn toward the centre by this factor, so
+            // the middle of the shape magnifies and the edge gathers.
+            float pull = 0.62 + 0.46 * pow(rim, 5.0);
+            float3 glass = float3(
+                backdrop.eval(centre + q * pull * (1.0 - 0.035 * edge)).r,
+                backdrop.eval(centre + q * pull).g,
+                backdrop.eval(centre + q * pull * (1.0 + 0.035 * edge)).b
+            );
 
-            // One tap per channel, with the offsets spreading at the edge: the colour fringe of a
-            // real lens, and the reason the rim of theirs looks like glass rather than like a glow.
-            float fringe = split * edge;
-            half4 cr = backdrop.eval(p + offset * (1.0 - fringe));
-            half4 cg = backdrop.eval(p + offset);
-            half4 cb = backdrop.eval(p + offset * (1.0 + fringe));
-            half3 glass = half3(cr.r, cg.g, cb.b);
-
-            // Their speculars: a facing rim, a counter rim, then a thin bright line on the
-            // boundary itself, then a glint shaped like a tilted ellipse near the light.
+            float2 light = normalize(float2(-0.55, -0.84));
             float facing = dot(n, light);
-            float lit = max(facing, 0.0);
-            float far = max(-facing, 0.0);
             float line = 1.0 - smoothstep(0.8, 2.6, -d);
-            glass = mix(glass, half3(1.0), half(0.09 * edge + 0.34 * edge * edge * pow(far, 3.0)));
-            glass = glass + half3(0.3 * edge * edge * pow(lit, 4.0) * specular);
-            glass = mix(glass, half3(1.0), half(line * (0.38 + 0.57 * facing * facing)));
-            float2 glintQ = fromCentre - light * reach * 0.62;
+            glass = mix(glass, float3(1.0), 0.09 * edge + 0.34 * edge * edge * pow(max(-facing, 0.0), 3.0));
+            glass += 0.3 * edge * edge * pow(max(facing, 0.0), 4.0);
+            glass = mix(glass, float3(1.0), line * (0.38 + 0.57 * facing * facing));
+            float2 glintQ = q - light * radius * 0.62;
             float2 glintLocal = float2(
                 glintQ.x * 0.84 + glintQ.y * 0.55,
                 glintQ.x * -0.55 + glintQ.y * 0.84
-            ) / float2(reach * 0.2, reach * 0.09);
-            float glint = 1.0 - smoothstep(0.35, 1.0, length(glintLocal));
-            glass = mix(glass, half3(1.0), half(0.8 * glint));
+            ) / float2(radius * 0.2, radius * 0.09);
+            float glint = length(glintLocal);
+            glass = mix(glass, float3(1.0), 0.8 * (1.0 - smoothstep(0.35, 1.0, glint)));
 
-            // The theme still owns the colour and the body: the ported optics decide what the
-            // material does to the backdrop, and the tint, the haze and the far-rim shade decide
-            // what it is made of, so a themeset can still be a themeset.
-            half3 body = mix(glass, half3(tint), half(tintAmount));
-            float milk = edge * haze;
-            body = mix(body, half3(tint) * half(0.5) + half3(0.5), half(milk));
-            body = body * half(1.0 - pow(far, 1.5) * edge * shade);
-
-            float ground = cg.a;
-            float material = clamp(ground + edge * 0.85 + tintAmount * 0.35, 0.0, 1.0);
-            float alpha = coverage * material;
-            return half4(body * half(alpha), half(alpha));
+            glass = min(glass, float3(1.0));
+            return half4(half3(glass) * half(cover), half(cover));
         }
     """
 }
