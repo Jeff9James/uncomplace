@@ -99,6 +99,9 @@ fun SettingsScreen(
     pie: OneHandedStore? = null,
     // A proof render opens one page directly. The hub is the default, as it is for a person.
     startPage: SettingsPage? = null,
+    /** A link an agent handed over, opened straight onto the install surface's card. */
+    installUrl: String? = null,
+    installSource: String? = null,
     // Play requires the disclosure to be reachable on request, not only on the first launch.
     onOpenAccessibilityDisclosure: () -> Unit = {},
     // A document to put in the paste field, for a caller that cannot type it.
@@ -139,7 +142,13 @@ fun SettingsScreen(
     }
 
     if (showInstall) {
-        PlainSettings { InstallScreen(onBack = { showInstall = false }) }
+        PlainSettings {
+            InstallScreen(
+                onBack = { showInstall = false },
+                startUrl = installUrl,
+                startSource = installSource,
+            )
+        }
         return
     }
 

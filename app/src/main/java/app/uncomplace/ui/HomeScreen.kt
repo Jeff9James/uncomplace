@@ -228,6 +228,9 @@ fun HomeScreen(
      * and does nothing else, so it is safe in a release build, which is the build the smoke runs.
      */
     startSettingsPage: String? = null,
+    /** A link an agent handed over, and the name it came from. Opens the install surface. */
+    startInstallUrl: String? = null,
+    startInstallSource: String? = null,
     /**
      * A JSON app to open on the first frame, by its key. Same reason as [startSettingsPage]: a
      * frame of an app page must not depend on a walk finding the row that opens it.
@@ -260,7 +263,7 @@ fun HomeScreen(
     val reducedMotion = LocalReducedMotion.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
-    var showSettings by remember { mutableStateOf(startSettingsPage != null) }
+    var showSettings by remember { mutableStateOf(startSettingsPage != null || startInstallUrl != null) }
 
     // And open it when the page arrives after the first frame. The initial value above only
     // covers a cold start: when the activity is already in a task, the intent is delivered to the
@@ -1053,8 +1056,10 @@ fun HomeScreen(
                     frameStats = frameStats,
                     startPage = startSettingsPage?.let {
                         runCatching { SettingsPage.valueOf(it) }.getOrNull()
-                    },
+                    } ?: if (startInstallUrl != null) SettingsPage.INSTALL else null,
                     initialPaste = startJsonDocument,
+                    installUrl = startInstallUrl,
+                    installSource = startInstallSource,
                     onBack = { showSettings = false },
                     // The theme picker previews the home screen with the icons already in hand,
                     // so a theme can be judged without applying it first.

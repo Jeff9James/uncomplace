@@ -751,4 +751,19 @@
     <string name="install_url_label">https://…/app.apk</string>
     <string name="install_url_action">Fetch and install</string>
     <string name="install_note">Android shows its own confirmation for every install, and the app installs like any other: you can uninstall it from the phone. A ZIP of source is refused, because uncomplace installs a built APK and does not build one here.</string>
+    <string name="install_card_from">From</string>
+    <string name="install_card_size">Download size</string>
+    <string name="install_card_signer">Signer</string>
+    <string name="install_card_action">Install</string>
+    <string name="install_signer_changed">That build is signed by a different key from the one installed, so it is not the same app. Remove the old one first if you want it.</string>
+    <string name="install_working">Working…</string>
+    <string name="install_list_section">Apps from your agent</string>
+    <string name="install_list_empty">Nothing yet. An agent hands an app over by sharing a link to uncomplace, or by opening uncomplace://install?url=…</string>
+    <string name="install_list_from">from</string>
+    <string name="install_list_update">Update</string>
+    <string name="install_list_remove">Remove</string>
+    <string name="install_file_title">Choose a file instead</string>
+    <string name="install_file_detail">The fallback, for when a file is all there is: pick the ZIP or APK your agent gave you.</string>
+    <string name="install_file_action">Choose</string>
+    <string name="install_build_note">The build happens where your agent runs. uncomplace downloads, checks and installs a built app, and never compiles one on the phone. Android shows its own confirmation for every install, and an app installed here uninstalls like any other.</string>
 </resources>

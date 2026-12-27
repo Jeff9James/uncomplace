@@ -230,6 +230,17 @@ class MainActivity : ComponentActivity() {
                         // A page named by the caller, so the smoke lands on it rather than
                         // walking to it: "am start ... --es settings_page JSON".
                         startSettingsPage = launchIntent.value?.getStringExtra("settings_page"),
+                        // An agent's handover, from a share or from uncomplace://install. The URL
+                        // and the name it came from are all the install surface needs to show the
+                        // card; nothing downloads until its one button is pressed.
+                        startInstallUrl = app.uncomplace.install.AgentApps.urlFrom(
+                            launchIntent.value?.getStringExtra(Intent.EXTRA_TEXT),
+                        ) ?: launchIntent.value?.data?.takeIf {
+                            it.scheme == "uncomplace" && it.host == "install"
+                        }?.getQueryParameter("url"),
+                        startInstallSource = launchIntent.value?.data?.takeIf {
+                            it.scheme == "uncomplace" && it.host == "install"
+                        }?.getQueryParameter("source"),
                         startJsonApp = launchIntent.value?.getStringExtra("json_app"),
                         flushContentPadding = launchIntent.value?.getBooleanExtra("flush_content", false) ?: false,
                         hideGlassForFrame = launchIntent.value?.getBooleanExtra("hide_glass", false) ?: false,

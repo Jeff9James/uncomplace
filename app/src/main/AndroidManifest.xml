@@ -109,6 +109,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- An agent hands an app over without the user touching a file: share the link to
+                 uncomplace, or fire uncomplace://install?url=…&source=…. Both land on the same
+                 confirmation card, and nothing installs until that card's one button is pressed. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="uncomplace" android:host="install" />
+            </intent-filter>
             <!-- The long-press shortcuts, which are also what Samsung's Edge panel lists. -->
             <meta-data
                 android:name="android.app.shortcuts"
