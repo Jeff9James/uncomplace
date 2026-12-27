@@ -354,7 +354,12 @@ fun ControlSheet(
             ) {
                 ControlSurface(
                     control = Control.SHEET,
-                    modifier = Modifier.fillMaxWidth(),
+                    // The same explicit ground the dialog carries. Without it the sheet's material
+                    // had nothing of its own under it: the measured pair came back identical inside
+                    // the sheet at 92 in every column, with the rim visible only above the top edge.
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.background),
                 ) {
                     Column(content = content)
                 }

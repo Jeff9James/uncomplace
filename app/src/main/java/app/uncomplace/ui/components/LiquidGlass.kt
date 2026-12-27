@@ -451,6 +451,13 @@ fun LiquidGlassSurface(
             "glass surface=" + surface +
                 " path=" + (if (lensing && !tooSmall) "lens" else "fallback") +
                 (if (tooSmall) " flat=too-small" else "") +
+                // Whether the recorded content layer is present, and whether this surface is in a
+                // dialog window: a lens with no backdrop can only draw its own rim, and that looks
+                // like a material that failed unless the line says which it was.
+                // Whether the recorded content layer reached this surface at all. A lens with no
+                // backdrop draws only its own rim, and the rim alone looks exactly like a material
+                // that failed, so the line has to say which one it was.
+                " layer=" + (contentLayer != null) +
                 " size=" + nodeSize.width + "x" + nodeSize.height +
                 " shortDp=" + String.format("%.1f", shortSideDp) +
                 " reachDp=" + String.format("%.1f", reachDp) +
