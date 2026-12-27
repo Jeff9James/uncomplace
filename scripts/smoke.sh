@@ -880,7 +880,7 @@ if [ "$GLASS_READY" = "1" ]; then
   # dock's rim at 1358. A swipe from 1500 starts on the dock, which is the same mistake as the
   # 320-wide one in a different place: the touch never reaches the scroll and four frames come
   # back identical.
-  for N in 1 2 3 4; do
+  for N in 1 2 3 4 5 6; do
     adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true
     sleep 2
     walk_dump
@@ -906,7 +906,7 @@ if [ "$GLASS_READY" = "1" ]; then
   sleep 1
   adb shell am start -W -n app.uncomplace/.MainActivity --ez hide_dock true > /dev/null 2>&1 || true
   sleep 6
-  for N in 1 2 3 4; do
+  for N in 1 2 3 4 5 6; do
     adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true
     sleep 2
     walk_dump

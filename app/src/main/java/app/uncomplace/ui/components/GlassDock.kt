@@ -92,7 +92,13 @@ fun GlassDock(
  * them: a wider band with a hairline highlight round it reads as a smear with a line on it.
  */
 private fun sheetGlass(glass: GlassStyle): GlassStyle = glass.copy(
-    thicknessDp = glass.thicknessDp * 2.2f,
+    // How far into the sheet the bend reaches, and the other half of the number: the shader
+    // displaces by bend * (1 - depth/thickness)^2, so at 1.6 dp the push is 4.2 px at the rim and
+    // only 1.0 px twenty-three pixels in at the old reach of 17.6 dp. That reach is shorter than
+    // the distance at which content actually crosses the rim, so the band read as a rim with a
+    // painted body even once the lens ran. Doubled, the same rim value holds 2.6 px twenty pixels
+    // in, which is the two to three the frame is supposed to show.
+    thicknessDp = glass.thicknessDp * 4.4f,
     // The sheet's bend is set in dp, not scaled from the tile's, because the sheet is the only
     // surface that runs the lens and the only one whose displacement is ever seen. The shader
     // displaces by bend * (1 - depth/thickness)^2, so 1.6 dp is 4.2 px at the rim and about
