@@ -232,6 +232,7 @@ class MainActivity : ComponentActivity() {
                         startSettingsPage = launchIntent.value?.getStringExtra("settings_page"),
                         startJsonApp = launchIntent.value?.getStringExtra("json_app"),
                         flushContentPadding = launchIntent.value?.getBooleanExtra("flush_content", false) ?: false,
+                        hideDockForFrame = launchIntent.value?.getBooleanExtra("hide_dock", false) ?: false,
                         // Base64, because a document has quotes, braces and newlines that a shell
                         // and a text injector between them cannot be trusted to carry.
                         // A path first: it survives every shell in the chain, where a base64

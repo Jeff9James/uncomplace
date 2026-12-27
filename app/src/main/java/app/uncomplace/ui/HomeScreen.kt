@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -244,6 +245,17 @@ fun HomeScreen(
     flushContentPadding: Boolean = false,
     /** A document to put in the paste field, base64, for a caller that cannot type it. */
     startJsonDocument: String? = null,
+    /**
+     * Draws the dock with no material at all, for one frame.
+     *
+     * This is the control the bend measurement needs and did not have: the same content, at the
+     * same scroll offset, with the sheet's own pixels absent. Whatever a border does inside the
+     * band in the ordinary frame can then be compared with where the grid itself puts that border,
+     * which is the only way to tell a displacement from a border that was always there. The dock
+     * keeps its box, so the layout, the viewport and the scroll range are identical in both
+     * frames; only its drawing goes.
+     */
+    hideDockForFrame: Boolean = false,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -986,6 +998,7 @@ fun HomeScreen(
                         // inset for it a second time.
                         bottomInset = 0.dp,
                         onLaunch = onLaunch,
+                        modifier = if (hideDockForFrame) Modifier.alpha(0f) else Modifier,
                     )
                     }
                 }

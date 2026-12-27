@@ -867,6 +867,26 @@ if [ "$GLASS_READY" = "1" ]; then
   else
     echo "the phone-sized grid moved; its frames are the real-geometry bend"
   fi
+  # The control the measurement needs and did not have: the same content at the same four offsets
+  # with the dock's own pixels gone. The dock keeps its box, so the layout, the viewport and the
+  # scroll range are identical in both sets; only its drawing is dropped. A border that sits still
+  # here and moves in the frames above is the material; a border that moves in both is the content.
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez hide_dock true > /dev/null 2>&1 || true
+  sleep 6
+  for N in 1 2 3 4; do
+    adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true
+    sleep 2
+    walk_dump
+    cp shots/walk.xml "shots/ui-nodock-$N.xml" 2>/dev/null || true
+    adb exec-out screencap -p > "shots/glass-nodock-$N.png" || true
+  done
+  if cmp -s shots/ui-nodock-1.xml shots/ui-realwide-1.xml; then
+    echo "the no-dock control landed on the same offset as the docked frame"
+  else
+    echo "the no-dock control is at a different offset from the docked frame; the offsets are reported, not assumed"
+  fi
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
   adb shell wm size reset > /dev/null 2>&1 || true
