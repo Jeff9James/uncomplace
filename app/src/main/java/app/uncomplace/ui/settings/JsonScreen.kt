@@ -108,7 +108,11 @@ fun JsonScreen(onBack: () -> Unit, initialPaste: String? = null) {
                     .testTag("json_paste_field"),
                 textStyle = MaterialTheme.typography.bodySmall,
                 label = { Text(stringResource(R.string.json_paste)) },
-                placeholder = { Text("{ \"kind\": \"app\", \"id\": \"habits\", \"name\": \"Habits\" }") },
+                // Not a document. The placeholder used to be a real Habits header, and a person
+                // tapping the empty field to paste saw it fill with someone else's document and
+                // read it as a stored draft. A placeholder says what to do here; an example
+                // belongs in the note below, where it cannot be mistaken for content.
+                placeholder = { Text(stringResource(R.string.json_paste_here)) },
             )
         }
 
@@ -288,11 +292,16 @@ fun JsonScreen(onBack: () -> Unit, initialPaste: String? = null) {
             onDismiss = { pendingApp = null; pendingGrants = emptyList(); pasted = "" },
             confirm = DialogAction("Allow these") {
                 pendingGrants.forEach { store.grant(app.id, it) }
+                // The page says what it just recorded. Without this the same sentence came up
+                // whether the answer was Allow or Not now, and only the app's own screen knew.
+                notice = "Added ${app.name}. It may " +
+                    pendingGrants.joinToString(", ") { it.title.lowercase() } + "."
                 pendingApp = null
                 pendingGrants = emptyList()
                 pasted = ""
             },
             dismiss = DialogAction("Not now") {
+                notice = "Added ${app.name}. Nothing was granted, so its capability is refused."
                 pendingApp = null
                 pendingGrants = emptyList()
                 pasted = ""
