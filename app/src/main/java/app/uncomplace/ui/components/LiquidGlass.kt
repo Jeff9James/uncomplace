@@ -328,6 +328,7 @@ fun LiquidGlassSurface(
     val contentLayer = LocalGlassContentLayer.current
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(Offset.Zero) }
+    val lensEffectReported = remember { mutableStateOf(false) }
     var nodeSize by remember { mutableStateOf(IntSize.Zero) }
     val radiusPx = with(density) { cornerRadius.toPx() }
     val shape = remember(radiusPx) { RoundedCornerShape(cornerRadius) }
@@ -382,14 +383,28 @@ fun LiquidGlassSurface(
                         // is read into a local first: `this.shape = shape` would assign the
                         // property to itself and clip to a rectangle.
                         this.shape = lensShape
-                        renderEffect = GlassDraw.lens(
+                        val effect = GlassDraw.lens(
                             material = material,
                             widthPx = nodeSize.width.toFloat(),
                             heightPx = nodeSize.height.toFloat(),
                             radiusPx = radiusPx,
                             density = density.density,
                             tint = lensTint,
-                        )?.asComposeRenderEffect()
+                        )
+                        // The lens path can be taken and still bend nothing: if the effect comes
+                        // back null the content is drawn through the clip with no shader on it,
+                        // which is a frame that looks exactly like a working lens whose number is
+                        // zero. This line is the difference between those two.
+                        if (!lensEffectReported.value) {
+                            lensEffectReported.value = true
+                            android.util.Log.i(
+                                "uncomplace",
+                                "lens effect=" + (if (effect != null) "built" else "null") +
+                                    " size=" + nodeSize.width + "x" + nodeSize.height +
+                                    " radiusPx=" + radiusPx,
+                            )
+                        }
+                        renderEffect = effect?.asComposeRenderEffect()
                     },
             ) {
                 // The content, positioned so the part of the screen behind this sheet lands
