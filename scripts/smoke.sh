@@ -1049,6 +1049,12 @@ fi
 # exactly the defect that cost four launches, and it must not read as a pass.
 if ! grep -q 'kind' shots/ui-json-page.xml 2>/dev/null; then
   echo "THE JSON FIELD DID NOT HOLD THE HANDED-IN DOCUMENT"
+  # Whether the extra arrived, whether it decoded, and whether the field ever saw it: three
+  # different faults with one symptom, and the log separates them.
+  adb logcat -d -v brief > shots/json-logcat.txt 2>/dev/null || true
+  grep -E "handed-in document|json field initial" shots/json-logcat.txt | tail -5 || true
+  walk_dump
+  cp shots/walk.xml shots/ui-json-nofield.xml 2>/dev/null || true
 fi
 
 # Leaving the page: the grid is still composed in this build, so what the exit does is the cost.

@@ -219,7 +219,17 @@ class MainActivity : ComponentActivity() {
                         startJsonDocument = intent?.getStringExtra("json_document_b64")?.let { b64 ->
                             runCatching {
                                 String(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP))
-                            }.getOrNull()
+                            }.onFailure {
+                                android.util.Log.w("uncomplace", "the handed-in document would not decode", it)
+                            }.getOrNull().also {
+                                // One line, because whether the extra arrived is the difference
+                                // between a page that cannot fill its field and a field that
+                                // cannot hold what it was given.
+                                android.util.Log.i(
+                                    "uncomplace",
+                                    "handed-in document length=" + (it?.length ?: -1),
+                                )
+                            }
                         },
                         onLaunch = ::launchApp,
                         onSetAsDefault = ::requestDefaultLauncher,

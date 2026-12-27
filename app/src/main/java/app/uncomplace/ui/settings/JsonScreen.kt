@@ -62,6 +62,7 @@ fun JsonScreen(onBack: () -> Unit, initialPaste: String? = null) {
     // that route: a state write during the first composition of this page is not worth the risk
     // when the same thing can be the initial value and nothing has to run at all.
     var pasted by remember { mutableStateOf(initialPaste ?: "") }
+    android.util.Log.i("uncomplace", "json field initial length=" + pasted.length)
     var result by remember { mutableStateOf<JsonResult?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val noLongerReads = stringResource(R.string.json_no_longer_reads)
