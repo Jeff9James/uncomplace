@@ -307,6 +307,16 @@ val LocalGlassTint = staticCompositionLocalOf<Color?> { null }
  * screen pixels: a glass tile in the fourth column has to bend the part of the wallpaper that is
  * behind the fourth column.
  */
+/**
+ * Draws no glass at all, for one frame.
+ *
+ * The control every material measurement needs: the same content, at the same offset, with the
+ * material's own pixels absent, so a border that moves with the glass drawn and sits still without
+ * it is the material rather than the layout. It lives on the material rather than on one caller so
+ * every surface can be measured the same way, one frame each.
+ */
+val LocalHideGlass = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
 fun LiquidGlassSurface(
     material: GlassStyle,
@@ -324,6 +334,12 @@ fun LiquidGlassSurface(
     lens: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
+    // The control frame: the surface keeps its box and its content and draws no material, so a
+    // measurement compares the same content at the same offset with the glass's pixels gone.
+    if (LocalHideGlass.current) {
+        Box(modifier = modifier) { content() }
+        return
+    }
     val backdrop = LocalGlassBackdrop.current
     val contentLayer = LocalGlassContentLayer.current
     val density = LocalDensity.current

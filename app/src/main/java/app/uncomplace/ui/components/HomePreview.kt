@@ -251,22 +251,9 @@ private fun HomePreviewBody(themeset: Themeset, apps: List<InstalledApp>) {
                     shortDateText = shortDate,
                 )
             }
-            if (glass.draws() && glass.dock) {
-                // The dock is a band: the grid stops above it rather than running under it.
-                Spacer(Modifier.height(DOCK_BAND_DP.dp))
-            }
         }
-        if (glass.draws() && glass.dock && apps.isNotEmpty()) {
-            GlassDock(
-                apps = apps.take(GlassStyle.DOCK_SLOTS),
-                glass = glass,
-                sheetRadiusDp = themeset.surfaces.cornerRadiusDp,
-                iconSizeDp = themeset.grid.iconSizeDp,
-                bottomInset = 0.dp,
-                onLaunch = { _, _ -> },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
-        }
+        // The dock is gone from the home, so it is gone from the preview of the home: a preview
+        // that draws a strip the product does not have is a picture of a different launcher.
     }
     }
     }

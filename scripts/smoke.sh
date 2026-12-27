@@ -768,6 +768,25 @@ if [ "$GLASS_READY" = "1" ]; then
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
   echo "captured the liquid glass home three times, on the device, and once scrolled"
+  # The tile is the glass now, so the control frame is the same home with every surface's material
+  # removed. Same layout, same offsets: a tile whose rim or whose bent wallpaper moves against this
+  # frame is the material, and one that does not is a painted tile.
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez hide_glass true > /dev/null 2>&1 || true
+  sleep 6
+  adb exec-out screencap -p > shots/glass-tile-control.png || true
+  walk_dump
+  cp shots/walk.xml shots/ui-tile-control.xml 2>/dev/null || true
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 6
+  adb exec-out screencap -p > shots/glass-tile-glass.png || true
+  walk_dump
+  cp shots/walk.xml shots/ui-tile-glass.xml 2>/dev/null || true
+  adb logcat -d -s uncomplace | grep -E 'theme id=|glass path=|lens effect=' | tail -n 20 > shots/tile-path.txt || true
+  cat shots/tile-path.txt || true
   # The bend frame: the same home with the grid's own horizontal padding dropped, so a block's
   # border passes through the sheet's band instead of stopping 23 px short of it. Two offsets,
   # because a displacement is only a displacement against a second position of the same edge.
@@ -813,7 +832,7 @@ if [ "$GLASS_READY" = "1" ]; then
   # above is the lens, and a border that moves in neither is a capture artefact.
   adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
   sleep 1
-  adb shell am start -W -n app.uncomplace/.MainActivity --ez flush_content true --ez hide_dock true > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez flush_content true --ez hide_glass true > /dev/null 2>&1 || true
   sleep 6
   adb exec-out screencap -p > shots/glass-flush-nodock-1.png || true
   adb shell input swipe 540 900 540 620 400 > /dev/null 2>&1 || true
@@ -904,7 +923,7 @@ if [ "$GLASS_READY" = "1" ]; then
   # here and moves in the frames above is the material; a border that moves in both is the content.
   adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
   sleep 1
-  adb shell am start -W -n app.uncomplace/.MainActivity --ez hide_dock true > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez hide_glass true > /dev/null 2>&1 || true
   sleep 6
   for N in 1 2 3 4 5 6; do
     adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true

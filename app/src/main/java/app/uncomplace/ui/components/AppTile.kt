@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.uncomplace.R
+import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.IconArtwork
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.IconStyle
@@ -491,7 +492,10 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
         // read as one piece of material with one thickness. The refraction, the lit rim and the
         // tint are drawn by the material, not by the icon.
         LiquidGlassSurface(
-            material = glass,
+            material = tileGlass(glass),
+            // The tile is the glass now. The dock was the only surface that asked for the lens and
+            // it is gone; the icon is what he looks at, and the material should be in it.
+            lens = true,
             modifier = Modifier.size(side),
             cornerRadius = glass.cornerRadiusDp.dp,
         ) {
@@ -684,3 +688,21 @@ internal fun monoTint(color: Color): ColorMatrix {
         ),
     )
 }
+
+/**
+ * The material an app tile is drawn with.
+ *
+ * The same method as the sheet's, applied to the tile's own shape rather than scaled from it. A tile
+ * is 152 px square at 1080. The reach is set to 43 per cent of the shape's short side, which is the
+ * proportion the dock's sheet used (92 px of reach on a 216 px sheet), so the lens reads across the
+ * whole tile instead of only its edge: 65 px, which is 24.8 dp at 420 dpi. The bend at the rim is
+ * the same 1.6 dp that gives 4.2 px there, because what the eye reads is the displacement at the
+ * crossing, not the ratio of bend to size.
+ */
+private fun tileGlass(glass: GlassStyle): GlassStyle = glass.copy(
+    thicknessDp = 24.8f,
+    bendDp = 1.6f,
+    splitDp = glass.splitDp * 1.8f,
+    haze = (glass.haze * 1.6f).coerceAtMost(1f),
+    shade = (glass.shade * 1.3f).coerceAtMost(1f),
+)

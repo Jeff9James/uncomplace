@@ -146,7 +146,6 @@ import app.uncomplace.ui.panel.PanelStatusLine
 import app.uncomplace.ui.panel.PanelReadings
 import app.uncomplace.ui.panel.rememberPanelReadings
 import app.uncomplace.ui.components.GlassBackdrop
-import app.uncomplace.ui.components.GlassDock
 import app.uncomplace.ui.components.LocalGlassContentLayer
 import app.uncomplace.ui.components.LocalGlassTint
 import app.uncomplace.ui.components.LiquidGlassSurface
@@ -255,7 +254,7 @@ fun HomeScreen(
      * keeps its box, so the layout, the viewport and the scroll range are identical in both
      * frames; only its drawing goes.
      */
-    hideDockForFrame: Boolean = false,
+    hideGlassForFrame: Boolean = false,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -288,7 +287,8 @@ fun HomeScreen(
     // The dock sheet's own height, measured apart from the bands it sits in: the grid has to end
     // above the readout table and the footer, which it may not scroll under, and at the same time
     // run behind the sheet, which it must. Two different numbers, so two measurements.
-    var dockBandPx by remember { mutableStateOf(0) }
+    // The dock's height used to be measured here and given back to the grid as padding. There is
+    // no dock to measure.
     // The pinned bands at the foot of the home are measured, not guessed, and the grid's viewport
     // ends above them. On the first frame that measurement is not known yet, and a grid that draws
     // before it is known puts a row into space the bands own and then corrects it, which is a row
@@ -537,6 +537,7 @@ fun HomeScreen(
         LocalGlassBackdrop provides glassBackdrop,
         LocalGlassContentLayer provides contentLayer,
         LocalGlassTint provides glassTint,
+        app.uncomplace.ui.components.LocalHideGlass provides hideGlassForFrame,
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
         // The wallpaper is the launcher's background now, and a photo is not something white
@@ -619,10 +620,10 @@ fun HomeScreen(
                             // clear of the sheet instead of ending underneath it.
                             bottom = if (panel) {
                                 with(androidx.compose.ui.platform.LocalDensity.current) {
-                                    // Everything the bands take except the sheet: the readout and
-                                    // the footer are not content the grid may slide under, the
-                                    // sheet is exactly that.
-                                    (bottomBandsPx - dockBandPx).coerceAtLeast(0).toDp() +
+                                    // Everything the bands take: the readout and the footer are not
+                                    // content the grid may slide under. With the dock gone there is
+                                    // no sheet to give that space back for.
+                                    bottomBandsPx.coerceAtLeast(0).toDp() +
                                         navBarBottom + 2.dp
                                 }
                             } else {
@@ -987,21 +988,10 @@ fun HomeScreen(
                 // any app count and in any theme. A render with six apps and one with twenty-six
                 // both showed the overlap, which is what said it was structural and not the
                 // scroll edge.
-                if (glass.draws() && glass.dock && state.apps.isNotEmpty()) {
-                    Box(modifier = Modifier.onGloballyPositioned { dockBandPx = it.size.height }) {
-                    GlassDock(
-                        apps = orderedApps.take(GlassStyle.DOCK_SLOTS),
-                        glass = glass,
-                        sheetRadiusDp = themeset.surfaces.cornerRadiusDp,
-                        iconSizeDp = iconSizeDp,
-                        // The column already sits above the gesture bar, so the dock does not
-                        // inset for it a second time.
-                        bottomInset = 0.dp,
-                        onLaunch = onLaunch,
-                        modifier = if (hideDockForFrame) Modifier.alpha(0f) else Modifier,
-                    )
-                    }
-                }
+                // There is no dock. He is certain the strip does not belong on his home screen and
+                // that he had said so, so it is gone: not hidden, not a setting, not behind a flag.
+                // The grid takes the height it used to take, and the glass moves to the app tiles,
+                // which are the surface he actually looks at.
                 // Windows XP draws its own band: a taskbar with a Start button, a quick launch
                 // strip and a tray, and no readout table or status line at all. It is laid out in
                 // this same column, so the grid's viewport ends above it exactly as it ends above
