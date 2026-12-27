@@ -272,8 +272,9 @@ fun JsonScreen(onBack: () -> Unit) {
             }
         }
     }
-    }
 
+    // The ask sits inside the page's own composable: a dialog declared after the page's closing
+    // brace is a top-level statement, which does not compile.
     pendingApp?.let { app ->
         ControlDialogFrame(
             title = "${app.name} asks for",
