@@ -251,6 +251,15 @@ fun HomeScreen(
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
     var showSettings by remember { mutableStateOf(startSettingsPage != null) }
 
+    // And open it when the page arrives after the first frame. The initial value above only
+    // covers a cold start: when the activity is already in a task, the intent is delivered to the
+    // running instance, startSettingsPage changes, and a remembered value that was initialised
+    // before it arrived would stay false for ever. That is why the page opened on a cold start and
+    // not on a warm one, with the same command.
+    LaunchedEffect(startSettingsPage) {
+        if (startSettingsPage != null) showSettings = true
+    }
+
     // Widgets: hosted here, added through the picker, and hidden per surface rather than
     // deleted, so a long press on the surface they are hidden on brings the same ones back.
     val widgetHost = rememberWidgetHost()
