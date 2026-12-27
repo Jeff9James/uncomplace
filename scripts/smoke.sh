@@ -945,7 +945,10 @@ fi
 # characters surviving two shells is a frame that may not arrive.
 json_page() {
   adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
-  sleep 1
+  # Long enough for the process to be gone before the start, so the start is a cold one: a start
+  # that lands on a live task is delivered to the running instance, which is how a page named on
+  # the command line opened on some runs and not others.
+  sleep 3
   if [ -n "${1:-}" ]; then
     adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page JSON \
       --es json_document_b64 "$1" > /dev/null 2>&1 || true

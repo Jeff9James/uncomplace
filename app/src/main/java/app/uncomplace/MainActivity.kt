@@ -64,9 +64,27 @@ class MainActivity : ComponentActivity() {
     private val requestCamera =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    /**
+     * The intent this activity is serving, as state.
+     *
+     * `intent` is the intent the activity was created with. When the activity is already in a
+     * task, a second `am start` with extras is delivered to the running instance instead, and
+     * nothing in the composition ever sees it: that is why a page named on the command line
+     * opened on a cold start and not on a warm one. Keeping the intent in state and replacing it
+     * on every delivery makes the command behave the same way both times.
+     */
+    private val launchIntent = androidx.compose.runtime.mutableStateOf<Intent?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launchIntent.value = intent
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTiming.markProcessStart()
         super.onCreate(savedInstanceState)
+        launchIntent.value = intent
         enableEdgeToEdge()
 
         // A home screen has nowhere to go back to, so back does nothing here.
@@ -211,12 +229,25 @@ class MainActivity : ComponentActivity() {
                         frameStats = frameStats,
                         // A page named by the caller, so the smoke lands on it rather than
                         // walking to it: "am start ... --es settings_page JSON".
-                        startSettingsPage = intent?.getStringExtra("settings_page"),
-                        startJsonApp = intent?.getStringExtra("json_app"),
-                        flushContentPadding = intent?.getBooleanExtra("flush_content", false) ?: false,
+                        startSettingsPage = launchIntent.value?.getStringExtra("settings_page"),
+                        startJsonApp = launchIntent.value?.getStringExtra("json_app"),
+                        flushContentPadding = launchIntent.value?.getBooleanExtra("flush_content", false) ?: false,
                         // Base64, because a document has quotes, braces and newlines that a shell
                         // and a text injector between them cannot be trusted to carry.
-                        startJsonDocument = intent?.getStringExtra("json_document_b64")?.let { b64 ->
+                        // A path first: it survives every shell in the chain, where a base64
+                        // argument can be mangled by one of them without anyone seeing it.
+                        startJsonDocument = launchIntent.value?.getStringExtra("json_document_file")?.let { path ->
+                            runCatching {
+                                java.io.File(path).readText()
+                            }.onFailure {
+                                android.util.Log.w("uncomplace", "the handed-in document file would not read", it)
+                            }.getOrNull().also {
+                                android.util.Log.i(
+                                    "uncomplace",
+                                    "handed-in document file length=" + (it?.length ?: -1),
+                                )
+                            }
+                        } ?: launchIntent.value?.getStringExtra("json_document_b64")?.let { b64 ->
                             runCatching {
                                 String(android.util.Base64.decode(b64, android.util.Base64.NO_WRAP))
                             }.onFailure {
