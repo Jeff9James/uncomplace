@@ -817,13 +817,19 @@ if [ "$GLASS_READY" = "1" ]; then
   sleep 6
   walk_dump
   cp shots/walk.xml shots/ui-real-before.xml 2>/dev/null || true
-  for N in 1 2 3 4 5; do
-    adb shell input swipe 160 560 160 180 300 > /dev/null 2>&1 || true
-    sleep 1
+  # The swipe has to start inside the grid's viewport. The first attempt began at y=560, which on
+  # this 320x640 panel is the pinned footer: the touch never reached the scroll, the grid did not
+  # move, and the frame would have been read as a material that does not bend. The viewport ends
+  # at y=469, so the swipe runs from 430 to 140, and each offset keeps its own tree so the frame
+  # and the geometry it was taken at stay together.
+  for N in 1 2 3 4; do
+    adb shell input swipe 160 430 160 140 300 > /dev/null 2>&1 || true
+    sleep 2
+    walk_dump
+    cp shots/walk.xml "shots/ui-real-$N.xml" 2>/dev/null || true
+    adb exec-out screencap -p > "shots/glass-real-$N.png" || true
   done
-  sleep 2
-  walk_dump
-  cp shots/walk.xml shots/ui-real-end.xml 2>/dev/null || true
+  cp shots/ui-real-4.xml shots/ui-real-end.xml 2>/dev/null || true
   if cmp -s shots/ui-real-before.xml shots/ui-real-end.xml; then
     echo "the real-geometry grid did not move, so no real-geometry bend frame was taken"
   else
