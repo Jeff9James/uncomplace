@@ -804,6 +804,30 @@ if [ "$GLASS_READY" = "1" ]; then
     echo "the grid moved; taking the bend frame"
   fi
   adb exec-out screencap -p > shots/glass-flush-mid.png || true
+  # The same flush offsets with the dock's own pixels gone. The flush geometry is where the bend
+  # was first measured, and this is the control that says whether that displacement was the
+  # shader or an artefact of the one-third-resolution layer it samples. Same content, same
+  # offsets, dock drawn with no material: a border that sits still here and moves in the frames
+  # above is the lens, and a border that moves in neither is a capture artefact.
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez flush_content true --ez hide_dock true > /dev/null 2>&1 || true
+  sleep 6
+  adb exec-out screencap -p > shots/glass-flush-nodock-1.png || true
+  adb shell input swipe 540 900 540 620 400 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-flush-nodock-2.png || true
+  adb shell input swipe 540 900 540 700 400 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-flush-nodock-3.png || true
+  adb shell input swipe 540 1500 540 900 400 > /dev/null 2>&1 || true
+  sleep 1
+  adb shell input swipe 540 1500 540 900 400 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/glass-flush-nodock-mid.png || true
+  walk_dump
+  cp shots/walk.xml shots/ui-flush-nodock-mid.xml 2>/dev/null || true
+  echo "captured the flush-geometry control frames"
   # The real geometry, which is the only one that answers whether the bend is visible in use:
   # no size override, no debug flag, the glass home as it ships. With the sheet's height no
   # longer reserved in the content padding the grid scrolls to a point where a block's own
