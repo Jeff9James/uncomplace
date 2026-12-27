@@ -1000,7 +1000,10 @@ if json_page "$INCOMPLETE_B64" && walk_dump && grep -q 'Paste JSON' shots/walk.x
     # without the shell eating it.
     # Back into the page by name, not by walking: this step failed twice because the row could
     # not be found after backing out, and it is the only path that proves the grants ask.
-    WARNING_B64=$(printf '%s' '{"kind":"app","id":"p","screens":[{"id":"m","content":{"type":"text","text":"x"}}]}' | base64 -w0)
+    # The same document with one capability declared, so the page asks and the sheet can be
+    # photographed with the ground behind it. The plain one proves a document lands; this one
+    # proves the page asks for what the document says it needs.
+    WARNING_B64=$(printf '%s' '{"kind":"app","id":"p","capabilities":["app.state"],"screens":[{"id":"m","content":{"type":"text","text":"x"}}]}' | base64 -w0)
     if json_page "$WARNING_B64" && sleep 1 && walk_dump && grep -q 'Paste JSON' shots/walk.xml \
        && grep -q 'screens' shots/walk.xml; then
       walk_dump
