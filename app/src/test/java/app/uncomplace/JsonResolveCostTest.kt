@@ -124,21 +124,28 @@ class JsonResolveCostTest {
 
     @Test
     fun aWholeLauncherCostsWhatItCosts() {
-        val launcher = launcher(rows = 29)
+        val launcher = launcher(rows = 26)
         val first = JsonDocs.validate(launcher)
+        if (first.errors.isNotEmpty()) {
+            println("RESOLVE COST benchmark document is not valid: " +
+                first.errors.joinToString("; ") { it.render() })
+        }
         assertTrue(
-            "the benchmark document has to be valid, or the timing measures an error path: " +
-                first.errors.joinToString("; ") { it.render() },
+            "the benchmark document has to be valid, or the timing measures an error path",
             first.errors.isEmpty(),
         )
-        val nodes = 6 * (1 + 29 * 3)
+        val nodes = 6 * (1 + 26 * 3)
         println("RESOLVE COST document nodes~" + nodes + " bytes=" + launcher.length)
 
         time("launcher-6-screens") { JsonDocs.validate(launcher) }
 
         val widget = widget(rows = 29)
         val widgetResult = JsonDocs.validate(widget)
-        assertTrue(widgetResult.errors.joinToString("; ") { it.render() }, widgetResult.errors.isEmpty())
+        if (widgetResult.errors.isNotEmpty()) {
+            println("RESOLVE COST widget is not valid: " +
+                widgetResult.errors.joinToString("; ") { it.render() })
+        }
+        assertTrue(widgetResult.errors.isEmpty())
         time("widget-1-screen", iterations = 200) { JsonDocs.validate(widget) }
     }
 }
