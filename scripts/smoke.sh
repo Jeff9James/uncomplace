@@ -850,8 +850,12 @@ if [ "$GLASS_READY" = "1" ]; then
   sleep 6
   walk_dump
   cp shots/walk.xml shots/ui-realwide-before.xml 2>/dev/null || true
+  # Inside the viewport, which at this panel ends at y=1469 and whose last 111 px are under the
+  # dock's rim at 1358. A swipe from 1500 starts on the dock, which is the same mistake as the
+  # 320-wide one in a different place: the touch never reaches the scroll and four frames come
+  # back identical.
   for N in 1 2 3 4; do
-    adb shell input swipe 540 1500 540 900 300 > /dev/null 2>&1 || true
+    adb shell input swipe 540 1300 540 700 300 > /dev/null 2>&1 || true
     sleep 2
     walk_dump
     cp shots/walk.xml "shots/ui-realwide-$N.xml" 2>/dev/null || true
