@@ -49,7 +49,9 @@ fun GlassDock(
         lens = true,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            // Sixteen a side, so the sheet is a pane rather than a bar, and so the blocks' own
+            // borders sit close enough to the rim for the band to reach them.
+            .padding(horizontal = 16.dp)
             .padding(bottom = bottomInset + 10.dp),
         cornerRadius = sheetRadiusDp.dp,
     ) {
