@@ -776,8 +776,22 @@ if true; then
   adb exec-out screencap -p > shots/glass-flush-3.png || true
   # A mid-block border across the band: the same content scrolled so the sheet's rim cuts a
   # block through the middle of its height, where its own corner cannot be the explanation.
-  adb shell input swipe 540 1000 540 850 300 > /dev/null 2>&1 || true
+  # A scroll that actually moves, and a check that it did. The previous swipe left the grid
+  # exactly where it was, so the frame was captured on an unmoved grid and read as evidence of a
+  # bend when there was nothing continuous to bend.
+  walk_dump
+  cp shots/walk.xml shots/ui-before-scroll.xml 2>/dev/null || true
+  adb shell input swipe 540 1500 540 900 400 > /dev/null 2>&1 || true
+  sleep 1
+  adb shell input swipe 540 1500 540 900 400 > /dev/null 2>&1 || true
   sleep 3
+  walk_dump
+  cp shots/walk.xml shots/ui-after-scroll.xml 2>/dev/null || true
+  if cmp -s shots/ui-before-scroll.xml shots/ui-after-scroll.xml; then
+    echo "the grid did not move, so no bend frame was taken"
+  else
+    echo "the grid moved; taking the bend frame"
+  fi
   adb exec-out screencap -p > shots/glass-flush-mid.png || true
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
