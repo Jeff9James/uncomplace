@@ -575,7 +575,10 @@ fun FilterScreen(onBack: () -> Unit) {
                 item { FilterSchedulesSection(store, runtime.sunriseMinute, runtime.sunsetMinute) }
             }
             if (page == FilterPage.RULES) { item { FilterRulesSection(store) } }
-            if (page == FilterPage.VEIL) { item { FilterVeilSection(store, runtime) } }
+            if (page == FilterPage.VEIL) {
+                item { FilterVeilSection(store, runtime) }
+                item { FilterWidgetSection() }
+            }
             }
 
             item { HorizontalDivider() }

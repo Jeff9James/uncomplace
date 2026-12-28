@@ -124,9 +124,15 @@
             android:noHistory="true"
             android:theme="@style/Theme.Uncomplace.Transparent" />
 
-        <!-- The filter's home-screen widget: the state line, the dim buttons and the veil. -->
+        <!-- The filter's home-screen widget: the state line, the dim buttons and the veil.
+
+             Disabled by default on purpose. A package that declares a widget provider is offered a
+             Widgets entry in every launcher's long-press menu for it, and the user's rule for this
+             app's own icon is that it carries none. The filter's settings page switches it on, and
+             a user who has not asked for the widget never sees the entry. -->
         <receiver
             android:name=".filter.FilterWidgetProvider"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -35,6 +35,7 @@ import app.uncomplace.ui.components.ControlSwitch
 import app.uncomplace.filter.FilterConfig
 import app.uncomplace.filter.FilterPermissions
 import app.uncomplace.filter.FilterRuntimeState
+import app.uncomplace.filter.FilterWidget
 import app.uncomplace.filter.FilterService
 import app.uncomplace.filter.FilterStore
 import app.uncomplace.filter.TintHex
@@ -258,6 +259,39 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
  * the screen, because a colour has no equivalent of "6500 K is no tint".
  */
 @Composable
+/**
+ * The filter's home-screen widget, off until it is asked for.
+ *
+ * The switch is the whole of the control: the widget's provider is declared disabled, so a launcher
+ * offers no Widgets entry for this app until this is switched on, and switching it on is what
+ * registers it. See FilterWidget.
+ */
+internal fun FilterWidgetSection() {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(FilterWidget.isEnabled(context)) }
+    Column {
+        FilterSectionHeader(stringResource(R.string.filter_widget))
+        Text(
+            text = stringResource(R.string.filter_widget_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.filter_widget_switch)) },
+            trailingContent = {
+                Switch(
+                    checked = on,
+                    onCheckedChange = { want ->
+                        FilterWidget.setEnabled(context, want)
+                        on = want
+                    },
+                )
+            },
+        )
+    }
+}
+
 internal fun FilterCustomTintSection(store: FilterStore) {
     val config = store.config
     var text by remember { mutableStateOf(config.customTint?.let(TintHex::format) ?: "") }
