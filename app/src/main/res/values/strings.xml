@@ -186,7 +186,7 @@
     <string name="filter_rule_values">%1$d%%, %2$d K</string>
     <string name="filter_veil">Veil</string>
     <string name="filter_widget">Home-screen widget</string>
-    <string name="filter_widget_note">The filter's state and its dim buttons, on the home screen, without opening the app. Off by default.</string>
+    <string name="filter_widget_note">The filter\'s state and its dim buttons, on the home screen, without opening the app. Off by default.</string>
     <string name="filter_widget_switch">Show the widget</string>
     <string name="filter_veil_note">A black screen over everything until it is lifted on purpose.</string>
     <string name="filter_veil_now">Veil now</string>
