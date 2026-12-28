@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.uncomplace.R
-import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.IconArtwork
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.IconStyle
@@ -163,32 +162,12 @@ fun AppTile(
     // A plate behind the name is what makes a label readable on a bright wallpaper without
     // darkening the whole screen. The text flips to the ground when the plate is the ink.
     //
-    // `tint` is the plate a photograph needs: the glass material's own tint for this part of the
-    // wallpaper, darkened until white on it clears a contrast floor. A shadow is not enough over
-    // the bright part of a wallpaper, and a plate the colour of the wallpaper is not a plate.
-    val backdrop = LocalGlassBackdrop.current
-    val tintPlate = remember(backdrop, bounds, labelSpec.plate, themeset.glass.tintSaturation) {
-        if (backdrop == null) {
-            palette.background
-        } else {
-            GlassGeometry.labelPlate(
-                GlassGeometry.averageUnder(
-                    backdrop,
-                    Rect(
-                        bounds.left.toFloat(),
-                        bounds.top.toFloat(),
-                        bounds.right.toFloat(),
-                        bounds.bottom.toFloat(),
-                    ),
-                ),
-                themeset.glass.tintSaturation,
-            )
-        }
-    }
+    // A plate behind the name is what makes a label readable on a bright wallpaper without
+    // darkening the whole screen. The text flips to the ground when the plate is the ink.
     val labelPlateColor = when (labelSpec.plate) {
         LabelStyle.PLATE_INK -> palette.onSurface
         LabelStyle.PLATE_SURFACE -> palette.surface
-        LabelStyle.PLATE_TINT -> tintPlate
+        LabelStyle.PLATE_TINT -> palette.background
         else -> null
     }
     val labelColor = labelSpec.color?.let {
@@ -469,12 +448,8 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
     val themeset = LocalThemeset.current
     val palette = LocalResolvedPalette.current
     val iconStyle = themeset.icon
-    val glass = themeset.glass
-    // A glass icon is a piece of the theme's material with the app's artwork inside it, so the
-    // artwork is composed at the size it is drawn at rather than at the size of the tile.
-    val glassy = iconStyle.style == IconStyle.STYLE_GLASS && glass.draws()
-    val glyphSide = if (glassy) side * glass.glyphScale else side
-    val plate = if (glassy) null else plateColorFor(iconStyle, palette)
+    val glyphSide = side
+    val plate = plateColorFor(iconStyle, palette)
     val sidePx = with(LocalDensity.current) { glyphSide.roundToPx() }
     val composed = remember(app.icon, app.glyph, iconStyle, palette, plate, sidePx) {
         IconComposition.render(
@@ -486,52 +461,6 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
             plateColor = plate,
             sizePx = sidePx.coerceAtLeast(1),
         )
-    }
-    if (glassy) {
-        // The tile is the glass; the artwork sits inside it at the concentric radius, so the two
-        // read as one piece of material with one thickness. The refraction, the lit rim and the
-        // tint are drawn by the material, not by the icon.
-        LiquidGlassSurface(
-            material = tileGlass(glass),
-            // The tile does not take the lens, and this is not a preference.
-            //
-            // The lens reads the page the launcher records into a layer as it draws. A tile is
-            // inside that page, so the layer it would read is the layer being written at the same
-            // moment: the tile draws itself into the recording that it is trying to read, and what
-            // comes back is empty. An empty sample multiplied by the coverage is a black plate,
-            // which is what twelve tiles measured on 0.9.228 to 0.9.230: 18,920 near-black pixels
-            // on 0.9.228, 13,680 in one tile region on 0.9.230. A sheet and a dialog are separate
-            // windows, outside the recorded page, which is why the same program works there.
-            // The tile keeps the bitmap path it has had since 0.9.175: real glass, sampled from the
-            // page as it was a frame ago.
-            lens = false,
-            surface = "appTile",
-            modifier = Modifier.size(side),
-            cornerRadius = glass.cornerRadiusDp.dp,
-        ) {
-            Image(
-                bitmap = composed,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(glyphSide)
-                    .clip(RoundedCornerShape(glass.innerRadiusDp().dp)),
-            )
-            if (selected) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(20.dp)
-                        .background(MaterialTheme.colorScheme.surface, CircleShape)
-                        .padding(2.dp),
-                )
-            }
-        }
-        return
     }
     Box {
         Image(
@@ -699,23 +628,3 @@ internal fun monoTint(color: Color): ColorMatrix {
     )
 }
 
-/**
- * The material an app tile is drawn with.
- *
- * The same method as the sheet's, applied to the tile's own shape rather than scaled from it. A tile
- * is 152 px square at 1080. The reach is set to 43 per cent of the shape's short side, which is the
- * proportion the dock's sheet used (92 px of reach on a 216 px sheet), so the lens reads across the
- * whole tile instead of only its edge: 65 px, which is 24.8 dp at 420 dpi. The bend at the rim is
- * the same 1.6 dp that gives 4.2 px there, because what the eye reads is the displacement at the
- * crossing, not the ratio of bend to size.
- */
-private fun tileGlass(glass: GlassStyle): GlassStyle = glass.copy(
-    // The reach and the bend are no longer set here: LiquidGlassSurface derives both from the
-    // surface's own short side by the sheet's method, and a tile is 152 px, which gives the same
-    // 65 px of reach and 4.2 px at the rim this line used to hard-code.
-    thicknessDp = glass.thicknessDp,
-    bendDp = glass.bendDp,
-    splitDp = glass.splitDp * 1.8f,
-    haze = (glass.haze * 1.6f).coerceAtMost(1f),
-    shade = (glass.shade * 1.3f).coerceAtMost(1f),
-)

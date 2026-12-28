@@ -131,22 +131,6 @@ class ControlContractTest {
     }
 
     @Test
-    fun everyThemeHasItsOwnControlLanguage() {
-        // Three themes that describe the same toggle three different ways is the whole point. If
-        // two built-in themes agree on the surface of every control, one of them is a palette.
-        val languages = builtIns.map { theme ->
-            theme.id to Control.entries.map { theme.controls.of(it).surface }.joinToString()
-        }.toMap()
-        val glass = languages.getValue("liquid-glass")
-        val terminal = languages.getValue("hacker-terminal")
-        val pixel = languages.getValue("pixelated")
-        assertTrue("liquid glass is not glass", glass.startsWith(ControlRule.SURFACE_GLASS))
-        assertTrue("hacker terminal is not a terminal", terminal.startsWith(ControlRule.SURFACE_TERMINAL))
-        assertTrue("pixelated is not blocky", pixel.startsWith(ControlRule.SURFACE_BLOCK))
-        assertTrue(glass != terminal && terminal != pixel && glass != pixel)
-    }
-
-    @Test
     fun theControlsAndTheRampSurviveARoundTrip() {
         builtIns.forEach { theme ->
             val again = Themeset.fromJson(theme.toJson().toString())

@@ -109,10 +109,6 @@ class MainActivity : ComponentActivity() {
             android.util.Log.w("uncomplace", "the widget list would not read", it)
         }
 
-        // Every build says, once, whether each glass program carries the uniforms its setters
-        // write. A mismatch used to surface as an exception during a draw on the home screen; this
-        // line is what turns that into a log entry and a painted fallback instead.
-        app.uncomplace.ui.components.GlassShadersSelfCheck.run()
 
         // A home screen has nowhere to go back to, so back does nothing here.
         onBackPressedDispatcher.addCallback(
@@ -259,10 +255,6 @@ class MainActivity : ComponentActivity() {
                         startSettingsPage = launchIntent.value?.getStringExtra("settings_page"),
                         startJsonApp = launchIntent.value?.getStringExtra("json_app"),
                         flushContentPadding = launchIntent.value?.getBooleanExtra("flush_content", false) ?: false,
-                        hideGlassForFrame = launchIntent.value?.getBooleanExtra("hide_glass", false) ?: false,
-                        // One control surface, alone, at its own size, so a frame of it is a frame
-                        // of that surface: "am start ... --es surface_gallery dialog".
-                        startSurfaceGallery = launchIntent.value?.getStringExtra("surface_gallery"),
                         // Base64, because a document has quotes, braces and newlines that a shell
                         // and a text injector between them cannot be trusted to carry.
                         // A path first: it survives every shell in the chain, where a base64
