@@ -63,9 +63,7 @@ import app.uncomplace.ui.panel.PanelBlock
 import app.uncomplace.ui.panel.PanelLabel
 import app.uncomplace.ui.panel.PanelLabelStrong
 import app.uncomplace.ui.panel.PanelSectionStrip
-import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.TextureLayer
-import app.uncomplace.ui.components.groundBackdrop
 import app.uncomplace.capsule.CapsuleRuntime
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.OneHandedStore
@@ -176,29 +174,7 @@ fun SettingsScreen(
     val themeset = LocalThemeset.current
     val surface = MaterialTheme.colorScheme.surface
     val ink = MaterialTheme.colorScheme.onSurface
-    val density = LocalDensity.current.density
-    val configuration = LocalConfiguration.current
-    val pageBackdrop = remember(themeset.texture, surface, ink, configuration.screenWidthDp) {
-        // Only a theme with glass has anything to refract, so the other eight allocate nothing.
-        if (!themeset.glass.draws()) {
-            null
-        } else {
-            groundBackdrop(
-                surface = surface,
-                ink = ink,
-                texture = themeset.texture,
-                widthPx = (configuration.screenWidthDp * density).toInt(),
-                heightPx = (configuration.screenHeightDp * density).toInt(),
-                density = density,
-            )
-        }
-    }
-    // The page sits on the theme's own ground, and it hands the glass its own backdrop. The home
-    // screen's glass is made of the wallpaper, which is right there and wrong here: a glass top bar
-    // on a settings page has to be made of the page, not of the phone's lock screen. Both of these
-    // belong to the page rather than to the home screen, so any page themed later gets them too.
     CompositionLocalProvider(
-        LocalGlassBackdrop provides pageBackdrop,
         // Settings is plain Material 3, every page of it: bare rows with no outline and no rule
         // between them, chips as rounded outlines with the chosen one filled, and the slider with
         // its tick marks. The themesets keep the home screen.

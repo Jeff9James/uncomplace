@@ -58,14 +58,11 @@ class ThemesetStore(private val context: Context) {
     /**
      * The id a stored selection means now.
      *
-     * A phone that picked liquid glass before it was renamed holds `liquidGlass`, and a selection
-     * that no longer resolves used to fall through to Default without saying anything: the theme
-     * looked selected and the launcher drew the default one. The old ids are read as what they are.
+     * A selection that no longer resolves must land on a real theme rather than on nothing: the
+     * glass theme is gone, and a phone that had it selected holds an id nothing answers to now.
+     * The lookup that uses this already falls back to Default when an id resolves to no theme.
      */
-    private fun canonicalId(id: String): String = when (id) {
-        Themeset.ID_LEGACY_GLASS, Themeset.ID_LEGACY_LIQUID_GLASS -> Themeset.ID_LIQUID_GLASS
-        else -> id
-    }
+    private fun canonicalId(id: String): String = id
 
     fun all(): List<Themeset> = builtIns + userThemes
 

@@ -145,11 +145,6 @@ import app.uncomplace.ui.panel.PanelReadoutBlock
 import app.uncomplace.ui.panel.PanelStatusLine
 import app.uncomplace.ui.panel.PanelReadings
 import app.uncomplace.ui.panel.rememberPanelReadings
-import app.uncomplace.ui.components.GlassBackdrop
-import app.uncomplace.ui.components.LocalGlassContentLayer
-import app.uncomplace.ui.components.LocalGlassTint
-import app.uncomplace.ui.components.LiquidGlassSurface
-import app.uncomplace.ui.components.LocalGlassBackdrop
 import app.uncomplace.ui.components.SettingsRing
 import app.uncomplace.ui.settings.SettingsPage
 import app.uncomplace.ui.settings.SettingsScreen
@@ -178,7 +173,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.clipToBounds
 import app.uncomplace.data.ClockStyle
-import app.uncomplace.data.GlassStyle
 import app.uncomplace.data.GridStyle
 import app.uncomplace.data.Themeset
 import app.uncomplace.ui.theme.LocalMotionTokens
@@ -244,23 +238,6 @@ fun HomeScreen(
     flushContentPadding: Boolean = false,
     /** A document to put in the paste field, base64, for a caller that cannot type it. */
     startJsonDocument: String? = null,
-    /**
-     * Draws the dock with no material at all, for one frame.
-     *
-     * This is the control the bend measurement needs and did not have: the same content, at the
-     * same scroll offset, with the sheet's own pixels absent. Whatever a border does inside the
-     * band in the ordinary frame can then be compared with where the grid itself puts that border,
-     * which is the only way to tell a displacement from a border that was always there. The dock
-     * keeps its box, so the layout, the viewport and the scroll range are identical in both
-     * frames; only its drawing goes.
-     */
-    hideGlassForFrame: Boolean = false,
-    /**
-     * One control surface, alone, for a frame. The smoke starts the launcher with
-     * `--es surface_gallery <control id>` and takes the same frame twice, once with the material
-     * and once with hide_glass, so each surface is certified on its own size and offset.
-     */
-    startSurfaceGallery: String? = null,
 ) {
     val context = LocalContext.current
     val reducedMotion = LocalReducedMotion.current
@@ -416,13 +393,6 @@ fun HomeScreen(
         if (reducedMotion) contentAlpha.snapTo(1f) else contentAlpha.animateTo(1f, Motion.enterSpec())
     }
 
-    // The glass material samples the wallpaper itself, so it needs the sharp capture at the size
-    // of the screen, once, and the cover transform that puts it there. A blurred copy comes along
-    // for the fallback path on devices that cannot run the shader.
-    val glass = themeset.glass
-    val screenWidthPx = with(LocalDensity.current) {
-        LocalConfiguration.current.screenWidthDp.dp.toPx()
-    }
     // The photo the launcher draws, read once for the whole screen.
     //
     // The material used to make its own capture of the wallpaper, on its own coroutine, at its own
@@ -431,138 +401,18 @@ fun HomeScreen(
     // a rim and nothing else, which is what the dock became. So there is one read now, it is the
     // bitmap the screen actually draws, and the material samples that same bitmap: no second
     // capture, no null path, and what the shader bends is exactly what the eye sees behind it.
+    val screenWidthPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenWidthDp.dp.toPx()
+    }
     val wallpaperBitmap by produceState<android.graphics.Bitmap?>(
         initialValue = null,
         screenWidthPx,
     ) {
         value = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
     }
-    // The material's backdrop is the launcher's own content, captured off its own draw.
-    //
-    // The wallpaper is not available to sample: on this device the system refuses the read
-    // outright (SecurityException, READ_EXTERNAL_STORAGE denied), so every earlier attempt to
-    // feed the shader a wallpaper ended with a null backdrop and a sheet that drew a rim and
-    // nothing else. The content is available, and it is the right thing anyway: glass over
-    // content is the model, and the icons sliding under the dock are what a sheet should bend.
-    val contentLayer = rememberGraphicsLayer()
-    var glassContent by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-
-    LaunchedEffect(contentLayer, glass.draws(), screenWidthPx) {
-        if (!glass.draws()) {
-            glassContent = null
-            return@LaunchedEffect
-        }
-        // Captured when the grid settles, not on every frame of a fling: the readback copies
-        // pixels off the GPU, and a bend does not need the frame it is missing. A scroll that
-        // stops is followed by a capture, so the sheet never keeps a backdrop that is a page old.
-        snapshotFlow {
-            Triple(
-                gridState.firstVisibleItemIndex,
-                gridState.firstVisibleItemScrollOffset,
-                state.apps.size,
-            )
-        }
-            .collectLatest {
-                // The first capture waits for the home to settle: a readback started while the
-                // first frames are still being composed puts seconds between the launch and the
-                // first idle window, and a device that never goes idle is a device no automation
-                // can walk.
-                delay(600)
-                // The first capture can land before the layer has drawn anything at all, and one
-                // empty capture would leave the sheet with no backdrop until the next scroll. It
-                // asks a few times and stops as soon as it has pixels.
-                repeat(4) { attempt ->
-                    val started = android.os.SystemClock.elapsedRealtime()
-                    val captured = runCatching {
-                        val source = contentLayer.toImageBitmap().asAndroidBitmap()
-                        // A third of the screen: a bend is a low-frequency effect, and a ninth of
-                        // the pixels is a ninth of the copy. The readback is the cost that matters.
-                        android.graphics.Bitmap.createScaledBitmap(
-                            source,
-                            (source.width / 3).coerceAtLeast(1),
-                            (source.height / 3).coerceAtLeast(1),
-                            true,
-                        )
-                    }.onFailure {
-                        android.util.Log.w("uncomplace", "the content capture failed", it)
-                    }.getOrNull()
-                    if (captured != null) {
-                        android.util.Log.i(
-                            "uncomplace",
-                            "glass content capture w=" + captured.width +
-                                " h=" + captured.height + " try=" + attempt +
-                                " ms=" + (android.os.SystemClock.elapsedRealtime() - started),
-                        )
-                        glassContent = captured
-                        return@collectLatest
-                    }
-                    delay(400)
-                }
-            }
-    }
-
-    val glassBackdrop by produceState<GlassBackdrop?>(
-        initialValue = null,
-        // The capture is a key, not a value read at composition: it arrives after the first
-        // frame, and a backdrop built from the null before it would never be rebuilt.
-        glass.draws(),
-        glassContent,
-        screenWidthPx,
-    ) {
-        val content = glassContent
-        if (!glass.draws() || content == null) {
-            value = null
-            return@produceState
-        }
-        value = GlassBackdrop(
-            bitmap = content,
-            blurred = null,
-            // The capture is the whole screen at half size, so its scale is the ratio and it
-            // needs no centring: screen pixel (x, y) is capture pixel (x, y) / scale.
-            scale = screenWidthPx / content.width.coerceAtLeast(1),
-            offsetX = 0f,
-            offsetY = 0f,
-        )
-    }
-
-    // The wallpaper's own colour, from the system, for the material's body. No permission is
-    // needed for this and none is asked for; when the system has no colours to give, the body has
-    // no tint rather than a guess.
-    val glassTint by produceState<androidx.compose.ui.graphics.Color?>(initialValue = null) {
-        value = runCatching {
-            val colors = android.app.WallpaperManager.getInstance(context)
-                .getWallpaperColors(android.app.WallpaperManager.FLAG_SYSTEM)
-            colors?.primaryColor?.toArgb()?.let { androidx.compose.ui.graphics.Color(it) }
-        }.onFailure {
-            android.util.Log.w("uncomplace", "the wallpaper has no colours to give", it)
-        }.getOrNull()
-    }
-
     CompositionLocalProvider(
         app.uncomplace.ui.panel.LocalFlushContent provides flushContentPadding,
-        LocalGlassBackdrop provides glassBackdrop,
-        LocalGlassContentLayer provides contentLayer,
-        LocalGlassTint provides glassTint,
-        app.uncomplace.ui.components.LocalHideGlass provides hideGlassForFrame,
     ) {
-    // One surface, alone, for a frame. It is inside the provider above so it gets the same glass
-    // path every other surface does, and it returns before the home is composed: the frame is the
-    // surface, not the surface on top of a home screen.
-    if (startSurfaceGallery != null) {
-        // The theme in force, logged here because the home's own theme line is below this return
-        // and never runs in gallery mode. Without this line the harness cannot tell a surface with
-        // no material from a surface measured under a theme that has none.
-        androidx.compose.runtime.LaunchedEffect(startSurfaceGallery, themeset.id) {
-            android.util.Log.i(
-                "uncomplace",
-                "surface gallery id=" + startSurfaceGallery +
-                    " theme=" + themeset.id +
-                    " glass=" + themeset.glass.draws(),
-            )
-        }
-        app.uncomplace.ui.debug.SurfaceGallery(startSurfaceGallery)
-        return@CompositionLocalProvider
-    }
     Box(modifier = Modifier.fillMaxSize()) {
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.
@@ -572,12 +422,7 @@ fun HomeScreen(
             // photograph with things on it, so the wallpaper is not behind it at all.
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         } else {
-            // Glass refracts what is behind it. Blurring the wallpaper first would average away
-            // the detail the rim is meant to bend, so a glass theme draws the sharp capture and
-            // lets its own material be the only thing between the photo and the eye.
-            if (glass.draws()) {
-                SharpWallpaper(wallpaperBitmap)
-            } else if (wallpaperBlur) {
+            if (wallpaperBlur) {
                 BlurredWallpaper()
             }
             WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
@@ -591,28 +436,7 @@ fun HomeScreen(
         // item of the same list the apps are in, a header and a card cannot occupy the same
         // pixels in any theme, and a theme can put its clock at the foot of the screen instead.
         Scaffold(
-            // The grid is recorded into a layer as it draws, and the same layer is drawn to the
-            // screen. The material reads that recording, so what a sheet bends is the launcher's
-            // own content behind it: the icons sliding under it, the blocks, the header. That is
-            // the only backdrop a launcher can actually obtain, because the system refuses to hand
-            // over the wallpaper bitmap at all (READ_EXTERNAL_STORAGE denied, logged on the device).
-            modifier = Modifier
-                .fillMaxSize()
-                .drawWithContent {
-                    contentLayer.record(
-                        density = this,
-                        layoutDirection = this.layoutDirection,
-                        // Rounded up, so the layer is never a pixel narrower than the content it
-                        // holds and the right and bottom edges are not cropped out of the capture.
-                        size = IntSize(
-                            kotlin.math.ceil(size.width.toDouble()).toInt(),
-                            kotlin.math.ceil(size.height.toDouble()).toInt(),
-                        ),
-                    ) {
-                        this@drawWithContent.drawContent()
-                    }
-                    drawLayer(contentLayer)
-                },
+            modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
             // Every inset is applied by hand below, so nothing has to guess who owns the band
             // under the status bar.
@@ -1224,8 +1048,7 @@ fun HomeScreen(
     androidx.compose.runtime.LaunchedEffect(themeset.id) {
         android.util.Log.i(
             "uncomplace",
-            "theme id=" + themeset.id +
-                " glass=" + themeset.glass.draws(),
+            "theme id=" + themeset.id,
         )
     }
     androidx.compose.runtime.LaunchedEffect(themeset.id) {

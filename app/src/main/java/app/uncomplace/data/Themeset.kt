@@ -317,13 +317,7 @@ data class Themeset(
                         "insetDp",
                         icon.floatOr("legacyInsetDp", fallback.icon.insetDp),
                     ).coerceIn(0f, 16f),
-                    // A theme written while this one was a blur had `plain` icons over a blurred
-                    // photo. It is the glass theme now, so its icons are glass: that is what the
-                    // rename means, and it is why the alias sets the style rather than only the id.
-                    style = if (aliased) {
-                        IconStyle.STYLE_GLASS
-                    } else {
-                        icon.enumOr("style", IconStyle.STYLES, fallback.icon.style)
+                    style = icon.enumOr("style", IconStyle.STYLES, fallback.icon.style)
                     },
                     pixelCells = icon.intOr("pixelCells", fallback.icon.pixelCells)
                         .coerceIn(6, 24),
@@ -423,13 +417,7 @@ data class Themeset(
                         ?: fallback.widgets.showStackDots,
                 ),
                 wallpaper = WallpaperStyle(
-                    // Glass refracts the wallpaper; a blur would average away the edges the rim
-                    // bends, so an aliased theme is drawn sharp whatever it asked for.
-                    blur = if (aliased) {
-                        false
-                    } else {
-                        wallpaper?.optBoolean("blur") ?: fallback.wallpaper.blur
-                    },
+                    blur = wallpaper?.optBoolean("blur") ?: fallback.wallpaper.blur,
                     solid = wallpaper?.optBoolean("solid") ?: fallback.wallpaper.solid,
                     scrim = wallpaper.floatOr("scrim", fallback.wallpaper.scrim)
                         .coerceIn(0f, 0.9f),
