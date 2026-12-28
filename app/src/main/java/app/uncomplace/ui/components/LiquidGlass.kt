@@ -838,16 +838,25 @@ private object GlassShaders {
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun carriesAll(shader: RuntimeShader, names: List<Pair<String, Int>>, label: String): Boolean {
-        val missing = names.filter { (name, arity) ->
-            runCatching {
-                shader.setFloatUniform(name, *FloatArray(arity))
-            }.isFailure
+        val missing = ArrayList<String>()
+        for (entry in names) {
+            val name = entry.first
+            val arity = entry.second
+            val carried = try {
+                // A program that does not declare this name throws here, which is the whole point:
+                // it is the same call the draw would make, made once, where it can be reported.
+                shader.setFloatUniform(name, FloatArray(arity))
+                true
+            } catch (error: Throwable) {
+                false
+            }
+            if (!carried) missing.add(name)
         }
         if (missing.isNotEmpty()) {
             android.util.Log.e(
                 "uncomplace",
                 "glass uniforms program=" + label + " is missing " +
-                    missing.joinToString(",") { it.first } + ", so this path is off",
+                    missing.joinToString(",") + ", so this path is off",
             )
             return false
         }
