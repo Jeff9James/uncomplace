@@ -258,7 +258,6 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
  * The field takes what people type; the strength slider says how heavily the colour is laid over
  * the screen, because a colour has no equivalent of "6500 K is no tint".
  */
-@Composable
 /**
  * The filter's home-screen widget, off until it is asked for.
  *
@@ -293,6 +292,7 @@ internal fun FilterWidgetSection() {
     }
 }
 
+@Composable
 internal fun FilterCustomTintSection(store: FilterStore) {
     val config = store.config
     var text by remember { mutableStateOf(config.customTint?.let(TintHex::format) ?: "") }
