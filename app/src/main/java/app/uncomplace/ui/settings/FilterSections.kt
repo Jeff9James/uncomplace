@@ -266,6 +266,7 @@ internal fun FilterVeilSection(store: FilterStore, runtime: FilterRuntimeState) 
  * offers no Widgets entry for this app until this is switched on, and switching it on is what
  * registers it. See FilterWidget.
  */
+@Composable
 internal fun FilterWidgetSection() {
     val context = LocalContext.current
     var on by remember { mutableStateOf(FilterWidget.isEnabled(context)) }
