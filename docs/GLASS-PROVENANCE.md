@@ -49,3 +49,35 @@ One of these, decided by the user, not by an agent:
 
 Until one of those is chosen, the honest position is: the program is attributed in the code and in
 this file, and its right to be redistributed is unestablished.
+
+## The re-derived option, and what it costs in look
+
+`GlassRederived.kt` (branch `glass/rederived`) is the same effect described from its behaviour
+rather than transcribed: depth into the surface, measured as a fraction of the distance from the
+centre, drives the bend; the rim's own light sits in a thinner band than the bend; two speculars and
+a hairline ride the same depth; one elliptical highlight sits on the lit side. Its constants were
+fitted to the reference's own pixels, not guessed.
+
+Method: both programs were evaluated on the same recorded launcher page at the same three geometries
+(dialog 296x157 at radius 52, primary button 288x48 at radius 37, tile 152x152 at radius 42), and the
+difference is reported in luminance points (0-100) inside each surface.
+
+| Surface | mean |delta| | p95 | max | rim peak (reference vs re-derived) |
+| --- | --- | --- | --- | --- |
+| dialog | 0.99 | 3.63 | 29.5 | 80.3 vs 82.0 |
+| primary button | 1.25 | 5.67 | 27.5 | 62.8 vs 70.3 |
+| tile | 2.48 | 12.55 | 49.2 | 94.9 vs 95.1 |
+
+The largest single-pixel differences sit on the highlight and in the corners, where a small shift in
+the ellipse or the hairline moves a bright pixel; the mean difference over a whole surface is about
+one luminance point.
+
+One constant was pinned rather than fitted: the rim gathers from 6 per cent past the edge
+(`ZOOM_RIM = 1.06`) so the rim still reads the page beyond the shape, which is the behaviour the
+look depends on. Fitting it freely gives 0.955 - no gather at all - and a mean delta of 1.36 rather
+than 1.57. The gather costs 0.2 luminance points and is kept.
+
+An honest caveat about the constants: fitting to the same picture converges toward the same numbers,
+so several of them land near the transcribed values. What differs is the formulation - depth over
+distance with smoothsteps, instead of ratios of radii and fifth powers - and the shape field. A
+reader comparing the two files will see similar digits and a different derivation.
