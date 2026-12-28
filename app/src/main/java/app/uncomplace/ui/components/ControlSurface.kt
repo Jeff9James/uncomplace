@@ -165,28 +165,6 @@ fun ControlSurface(
 
     val painted = if (fill == null) framed else framed.background(fill, shape)
 
-    if (rule.surface == ControlRule.SURFACE_GLASS && themeset.glass.draws()) {
-        LiquidGlassSurface(
-            material = themeset.glass,
-            // The control surfaces are the largest and emptiest shapes in the app, which is where a
-            // lens actually reads: a dialog, a sheet, a row and a field all have width to bend
-            // across, where a 152 px tile has a ring. They were never asked for the lens, which is
-            // why every one of them logged fallback.
-            lens = true,
-            // Named so the log says which surface the numbers belong to: every surface now has its
-            // own reach and its own thickness, and one line for all of them is a number nobody can
-            // attribute to a surface.
-            surface = control.id,
-            modifier = painted,
-            cornerRadius = rule.radiusDp.dp,
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = pad, vertical = pad * 0.5f),
-                content = content,
-            )
-        }
-        return
-    }
     Box(
         modifier = painted.clip(shape).padding(horizontal = pad, vertical = pad * 0.5f),
         content = content,

@@ -48,12 +48,6 @@ data class Themeset(
      */
     val home: HomeStyle,
     /**
-     * The glass material, when the theme is made of one: the refractive surface its icons and its
-     * dock are cut from. `GlassStyle()` is glass that is not there, so every other theme is
-     * untouched by this field.
-     */
-    val glass: GlassStyle = GlassStyle(),
-    /**
      * The theme's control language: one rule for every control in the app. This is the difference
      * between a theme and a paint job, and `ControlContractTest` fails when a theme leaves one out.
      */
@@ -142,35 +136,10 @@ data class Themeset(
             .put("pressScale", motion.pressScale.toDouble()))
         .put("home", JSONObject().put("layout", home.layout))
         .put("controls", controls.toJson())
-        .put("glass", JSONObject()
-            .put("enabled", glass.enabled)
-            .put("cornerRadiusDp", glass.cornerRadiusDp.toDouble())
-            .put("insetDp", glass.insetDp.toDouble())
-            .put("thicknessDp", glass.thicknessDp.toDouble())
-            .put("bendDp", glass.bendDp.toDouble())
-            .put("splitDp", glass.splitDp.toDouble())
-            .put("tintAmount", glass.tintAmount.toDouble())
-            .put("tintSaturation", glass.tintSaturation.toDouble())
-            .put("specular", glass.specular.toDouble())
-            .put("counter", glass.counter.toDouble())
-            .put("haze", glass.haze.toDouble())
-            .put("shade", glass.shade.toDouble())
-            .put("shadow", glass.shadow.toDouble())
-            .put("lightX", glass.lightX.toDouble())
-            .put("lightY", glass.lightY.toDouble())
-            .put("glyphScale", glass.glyphScale.toDouble()))
 
     companion object {
         const val SCHEMA_VERSION = 3
 
-        /**
-         * The glass theme's id, which is its asset's file name, the way every other theme is named.
-         * It shipped as `liquidGlass` while the theme was a blur with a tint, and before that as
-         * `glassmorphism`; both still resolve to it.
-         */
-        const val ID_LIQUID_GLASS = "liquid-glass"
-        const val ID_LEGACY_GLASS = "glassmorphism"
-        const val ID_LEGACY_LIQUID_GLASS = "liquidGlass"
         const val NAME_LIQUID_GLASS = "Liquid glass"
 
         /** The schema itself, in words a model can be handed. Shipped in the app and the repo. */
@@ -287,24 +256,6 @@ data class Themeset(
                 }
               },
 
-              "glass": {
-                "enabled": "true makes the theme a glass material; every other field is then drawn",
-                "cornerRadiusDp": "0-48, the outer radius of a glass shape",
-                "insetDp": "0-12, the inset the inner radius is measured by: inner = cornerRadiusDp - insetDp",
-                "thicknessDp": "2-20, how far in from the rim the backdrop bends",
-                "bendDp": "0-24, how far the backdrop is pulled at the rim; 0 in the middle",
-                "splitDp": "0-3, the per-channel split at the rim, one or two pixels of colour fringe",
-                "tintAmount": "0-0.5, how much of the wallpaper's own colour is mixed into the body",
-                "tintSaturation": "0-1, the ceiling on the tint's saturation, so labels stay readable",
-                "specular": "0-1, the bright rim on the lit side",
-                "counter": "0-1, the dimmer rim on the unlit side",
-                "haze": "0-0.3, how milky the material goes at the rim",
-                "shade": "0-0.3, how much the far rim is shaded: the material's thickness",
-                "shadow": "0-0.6, the contact shadow the glass casts on the wallpaper",
-                "lightX": "-1 to 1, the light direction across the screen",
-                "lightY": "-1 to 1, the light direction down the screen; -1 is above",
-                "glyphScale": "0.3-1, how much of a glass icon the app's own artwork fills"
-              }
             }
         """.trimIndent()
 
@@ -322,7 +273,7 @@ data class Themeset(
             val known = setOf(
                 "schemaVersion", "id", "name", "icon", "palette", "type", "grid", "clock",
                 "label", "footer", "texture", "surfaces", "widgets", "wallpaper", "motion", "home",
-                "glass", "controls",
+                "controls",
             )
             json.keys().forEach { key -> if (key !in known) ignored += key }
 
@@ -339,7 +290,6 @@ data class Themeset(
             val wallpaper = json.optJSONObject("wallpaper")
             val motion = json.optJSONObject("motion")
             val home = json.optJSONObject("home")
-            val glass = json.optJSONObject("glass")
             val controls = Controls.fromJson(json.optJSONObject("controls"), fallback.controls, ignored)
 
             // v1 wrote a lattice of dots as grid.dots; it is the same thing as texture "dots".
@@ -351,15 +301,8 @@ data class Themeset(
                 else -> fallback.texture.style
             }
 
-            // The glass theme was called `glassmorphism` while it was a blur with a tint on top.
-            // A themeset written against that build still applies, and applies as what it is now.
-            val rawId = json.optString("id").ifBlank { fallback.id }
-            val aliased = rawId == ID_LEGACY_GLASS || rawId == ID_LEGACY_LIQUID_GLASS
-            val id = if (aliased) ID_LIQUID_GLASS else rawId
-            val name = when {
-                id != rawId -> NAME_LIQUID_GLASS
-                else -> json.optString("name").ifBlank { json.optString("id").ifBlank { fallback.name } }
-            }
+            val id = json.optString("id").ifBlank { fallback.id }
+            val name = json.optString("name").ifBlank { json.optString("id").ifBlank { fallback.name } }
 
             return Themeset(
                 id = id,
@@ -495,33 +438,6 @@ data class Themeset(
                     layout = home.enumOr("layout", HomeStyle.LAYOUTS, fallback.home.layout),
                 ),
                 controls = controls,
-                glass = if (aliased && glass == null) {
-                    GlassStyle(enabled = true)
-                } else {
-                GlassStyle(
-                    enabled = glass?.optBoolean("enabled") ?: fallback.glass.enabled,
-                    cornerRadiusDp = glass.floatOr("cornerRadiusDp", fallback.glass.cornerRadiusDp)
-                        .coerceIn(0f, 48f),
-                    insetDp = glass.floatOr("insetDp", fallback.glass.insetDp).coerceIn(0f, 12f),
-                    thicknessDp = glass.floatOr("thicknessDp", fallback.glass.thicknessDp)
-                        .coerceIn(2f, 20f),
-                    bendDp = glass.floatOr("bendDp", fallback.glass.bendDp).coerceIn(0f, 24f),
-                    splitDp = glass.floatOr("splitDp", fallback.glass.splitDp).coerceIn(0f, 3f),
-                    tintAmount = glass.floatOr("tintAmount", fallback.glass.tintAmount)
-                        .coerceIn(0f, 0.5f),
-                    tintSaturation = glass.floatOr("tintSaturation", fallback.glass.tintSaturation)
-                        .coerceIn(0f, 1f),
-                    specular = glass.floatOr("specular", fallback.glass.specular).coerceIn(0f, 1f),
-                    counter = glass.floatOr("counter", fallback.glass.counter).coerceIn(0f, 1f),
-                    haze = glass.floatOr("haze", fallback.glass.haze).coerceIn(0f, 0.3f),
-                    shade = glass.floatOr("shade", fallback.glass.shade).coerceIn(0f, 0.3f),
-                    shadow = glass.floatOr("shadow", fallback.glass.shadow).coerceIn(0f, 0.6f),
-                    lightX = glass.floatOr("lightX", fallback.glass.lightX).coerceIn(-1f, 1f),
-                    lightY = glass.floatOr("lightY", fallback.glass.lightY).coerceIn(-1f, 1f),
-                    glyphScale = glass.floatOr("glyphScale", fallback.glass.glyphScale)
-                        .coerceIn(0.3f, 1f),
-                )
-                },
                 motion = MotionStyle(
                     profile = motion.enumOr("profile", MotionStyle.PROFILES, fallback.motion.profile),
                     pressScale = motion.floatOr("pressScale", fallback.motion.pressScale)
@@ -814,72 +730,6 @@ data class HomeStyle(val layout: String = LAYOUT_GRID) {
         const val LAYOUT_GRID = "grid"
         const val LAYOUT_PANEL = "panel"
         val LAYOUTS = setOf(LAYOUT_GRID, LAYOUT_PANEL)
-    }
-}
-
-/**
- * The glass material: what a glass shape is made of, and how it behaves against the wallpaper.
- *
- * This is not a blur with a tint over it. A blur samples the wallpaper and averages it, and a
- * tint laid on top of that is a coloured rectangle. A glass shape here *refracts*: the backdrop is
- * sampled at an offset that grows toward the shape's rim, so what is behind the glass bends and
- * compresses near the edge and is left alone in the middle, with a pixel or two of colour split
- * at the rim and a lit edge on the side the light comes from. The numbers below are the whole
- * material; nothing about it is hardcoded in the drawing code.
- *
- * The radius pair is concentric: the shape's inner radius is its outer radius minus [insetDp], so
- * a glass tile and the artwork inside it read as one piece of glass with one thickness rather
- * than a rounded box inside another rounded box.
- */
-data class GlassStyle(
-    /** False for every theme that is not made of glass. Nothing is drawn for it then. */
-    val enabled: Boolean = false,
-    /** The outer corner radius of a glass shape. */
-    val cornerRadiusDp: Float = 26f,
-    /** The inset the inner radius is measured by: inner = outer - inset. */
-    val insetDp: Float = 6f,
-    /** How far in from the rim the backdrop bends, in dp. Past this the glass is undistorted. */
-    val thicknessDp: Float = 9f,
-    /** How far the backdrop is pulled at the rim, in dp. Zero in the middle of the shape. */
-    val bendDp: Float = 11f,
-    /** The per-channel split at the rim, in dp: one or two pixels of colour fringe, not more. */
-    val splitDp: Float = 1.2f,
-    /** How much of the wallpaper's own colour is mixed into the body of the glass. */
-    val tintAmount: Float = 0.16f,
-    /** The ceiling on the tint's saturation, so a label on it still reads. */
-    val tintSaturation: Float = 0.35f,
-    /** The gain of the bright rim on the side the light comes from. */
-    val specular: Float = 0.55f,
-    /** The gain of the dimmer counter-rim on the far side. */
-    val counter: Float = 0.22f,
-    /** How milky the material goes at the rim: light scattering in the edge of glass. */
-    val haze: Float = 0.1f,
-    /** How much the far rim is shaded, which is what shows the material's thickness. */
-    val shade: Float = 0.12f,
-    /** The contact shadow the glass casts on the wallpaper, which is what makes it a solid thing. */
-    val shadow: Float = 0.3f,
-    /** The light direction across the screen: -1 is from the left. */
-    val lightX: Float = -0.7f,
-    /** The light direction down the screen: -1 is from above. */
-    val lightY: Float = -0.7f,
-    /** How much of a glass icon the app's own artwork fills, inset inside the glass. */
-    val glyphScale: Float = 0.58f,
-) {
-    /**
-     * The radius the shape inside this one gets, so the two are concentric.
-     *
-     * A rounded box inside another rounded box with the same radius reads as two pieces; the
-     * inner one has to be the outer radius minus the inset, which is what one thickness of
-     * material looks like. It never goes below zero.
-     */
-    fun innerRadiusDp(): Float = (cornerRadiusDp - insetDp).coerceAtLeast(0f)
-
-    /** True when there is a material to draw at all. */
-    fun draws(): Boolean = enabled
-
-    companion object {
-        /** How many apps a glass dock holds. */
-        const val DOCK_SLOTS = 4
     }
 }
 
