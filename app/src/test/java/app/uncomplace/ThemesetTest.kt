@@ -280,7 +280,8 @@ class ThemesetSystemTest {
     @Test
     fun theRebuiltThemesAreThreeDifferentScreens() {
         val themes = ThemesetStore(context).builtIns.associateBy { it.id }
-        val rebuilt = listOf("hacker-terminal", "pixelated").map { id ->
+        // Three languages, three screens: a terminal list, a pixel poster, a large clock.
+        val rebuilt = listOf("hacker-terminal", "pixelated", "material-you").map { id ->
             requireNotNull(themes[id]) { "$id is a built-in theme" }
         }
         fun shape(theme: Themeset) = listOf(
@@ -304,6 +305,6 @@ class ThemesetSystemTest {
         assertEquals("list", rebuilt[0].grid.flow)
         assertFalse("the poster has no names", rebuilt[1].label.show)
         assertEquals("bitmap", rebuilt[1].clock.style)
-        assertEquals("surface", rebuilt[2].clock.plate)
+        assertEquals("large", rebuilt[2].clock.style)
     }
 }
