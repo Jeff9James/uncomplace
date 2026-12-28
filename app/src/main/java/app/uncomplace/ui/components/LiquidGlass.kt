@@ -981,7 +981,7 @@ private object GlassShaders {
             return half4(body * half(alpha), half(alpha));
         }
     """
-}
+
     /**
      * The lens, with its provenance stated where the code is.
      *
