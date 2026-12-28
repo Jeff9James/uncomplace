@@ -87,6 +87,27 @@ class MainActivity : ComponentActivity() {
         launchIntent.value = intent
         enableEdgeToEdge()
 
+        // The platform's own list of widget providers, on request, in the log.
+        //
+        // This is the list every launcher builds its long-press Widgets entry from, so it is the
+        // honest answer to "does this app offer widgets" without photographing somebody's menu:
+        // "am start ... --ez dump_widgets true".
+        if (launchIntent.value?.getBooleanExtra("dump_widgets", false) == true) {
+            runCatching {
+                val manager = android.appwidget.AppWidgetManager.getInstance(this)
+                val providers = manager.installedProviders
+                providers.forEach { info ->
+                    android.util.Log.i(
+                        "uncomplace",
+                        "widget provider " + info.provider.flattenToString(),
+                    )
+                }
+                android.util.Log.i("uncomplace", "widget providers count=" + providers.size)
+            }.onFailure {
+                android.util.Log.w("uncomplace", "the widget list would not read", it)
+            }
+        }
+
         // Every build says, once, whether each glass program carries the uniforms its setters
         // write. A mismatch used to surface as an exception during a draw on the home screen; this
         // line is what turns that into a log entry and a painted fallback instead.

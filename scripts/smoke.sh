@@ -1280,6 +1280,12 @@ echo "theme walk done"
 # the component, the provider list as the platform prints it, and the result of each command, so the
 # artifact carries the truth whether or not a grep finds it.
 {
+  echo "== platform provider list, before"
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  adb logcat -c > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez dump_widgets true > /dev/null 2>&1 || true
+  sleep 4
+  adb logcat -d -s uncomplace 2>/dev/null | grep -E "widget provider|widget providers count" | head -20
   echo "== component, before"
   adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
   echo "== pm enable"
@@ -1289,6 +1295,12 @@ echo "theme walk done"
   adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
   echo "== appwidget providers, after enable"
   adb shell dumpsys appwidget 2>&1 | grep -i -B4 -A4 "uncomplace" | head -40
+  echo "== platform provider list, after enable"
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  adb logcat -c > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --ez dump_widgets true > /dev/null 2>&1 || true
+  sleep 4
+  adb logcat -d -s uncomplace 2>/dev/null | grep -E "widget provider|widget providers count" | head -20
   echo "== appwidget head, after enable"
   adb shell dumpsys appwidget 2>&1 | head -40
   echo "== pm disable"
