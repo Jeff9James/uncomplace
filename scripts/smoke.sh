@@ -1274,36 +1274,28 @@ echo "theme walk done"
 # filter's widget is a feature he keeps, so the provider is declared disabled and switched on from
 # the filter's settings page.
 #
-# What is checked here is the mechanism, not a screenshot of somebody's launcher: the component's
-# own enabled state, and whether the platform lists the provider at all. The provider list is what
-# every launcher builds that entry from, so a provider that is not listed cannot produce the entry
-# anywhere, and one that is listed will.
-widget_component_state() {
-  adb shell dumpsys package app.uncomplace 2>/dev/null \
-    | grep -A3 "app.uncomplace/.filter.FilterWidgetProvider" \
-    | grep -m1 "enabled=" | sed 's/.*enabled=\([a-z]*\).*/\1/' || echo "absent"
-}
-widget_provider_listed() {
-  adb shell dumpsys appwidget 2>/dev/null | grep -q "app.uncomplace/.filter.FilterWidgetProvider"
-}
+# The first attempt at proving this read `dumpsys appwidget` and `dumpsys package` with greps that
+# turned out to match nothing, so the file said "not listed" both before and after enabling and
+# proved nothing either way. This pass records the raw evidence instead of a verdict: the state of
+# the component, the provider list as the platform prints it, and the result of each command, so the
+# artifact carries the truth whether or not a grep finds it.
 {
-  echo "state before: $(widget_component_state)"
-  if widget_provider_listed; then
-    echo "listed before: yes (the widget is on by default, which is the fault)"
-  else
-    echo "listed before: no (off until asked for, as declared)"
-  fi
-  adb shell pm enable app.uncomplace/.filter.FilterWidgetProvider > /dev/null 2>&1 || true
+  echo "== component, before"
+  adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
+  echo "== pm enable"
+  adb shell pm enable app.uncomplace/.filter.FilterWidgetProvider 2>&1 | head -5
   sleep 3
-  echo "state after enable: $(widget_component_state)"
-  if widget_provider_listed; then
-    echo "listed after enable: yes (switching it on registers it)"
-  else
-    echo "listed after enable: no (enabling did not register it, which would be a fault)"
-  fi
-  adb shell pm disable app.uncomplace/.filter.FilterWidgetProvider > /dev/null 2>&1 || true
+  echo "== component, after enable"
+  adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
+  echo "== appwidget providers, after enable"
+  adb shell dumpsys appwidget 2>&1 | grep -i -B4 -A4 "uncomplace" | head -40
+  echo "== appwidget head, after enable"
+  adb shell dumpsys appwidget 2>&1 | head -40
+  echo "== pm disable"
+  adb shell pm disable app.uncomplace/.filter.FilterWidgetProvider 2>&1 | head -5
   sleep 2
-  echo "state after disable: $(widget_component_state)"
+  echo "== component, after disable"
+  adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
 } > shots/widget-menu.txt 2>&1 || true
 cat shots/widget-menu.txt || true
 
