@@ -634,16 +634,16 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     echo "hacker terminal settings captured"
   fi
 fi
-if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Liquid glass" && sleep 2 && walk_theme_applied "Liquid glass"; then
+if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Instrument" && sleep 2 && walk_theme_applied "Instrument"; then
   sleep 3
   if open_settings; then
-    adb exec-out screencap -p > shots/settings-liquid-glass.png || true
+    adb exec-out screencap -p > shots/settings-instrument.png || true
     # A second frame of the same screen, four seconds later and with no gesture in between: if the
     # wash is in the capture it will not be in both, and if it is in the app it will be in both.
     sleep 4
-    adb exec-out screencap -p > shots/settings-liquid-glass-late.png || true
+    adb exec-out screencap -p > shots/settings-instrument-late.png || true
     adb shell uiautomator dump --compressed /sdcard/w1.xml > /dev/null 2>&1 || true
-    adb pull /sdcard/w1.xml shots/ui-settings-liquid-glass.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/w1.xml shots/ui-settings-instrument.xml > /dev/null 2>&1 || true
     echo "liquid glass settings captured"
   fi
 fi
@@ -665,18 +665,18 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     echo "pixelated settings captured"
   fi
 fi
-# The liquid-glass home, twice, on the device: the material can only be judged where there is a
+# The instrument home, twice, on the device: the material can only be judged where there is a
 # real backdrop behind it and a real shader, which a Robolectric frame has neither of. The two
 # frames are taken with the tiles over different parts of the wallpaper, so if the inside of a
 # tile does not change when what is behind it changes, there is no refraction whatever the code
 # says.
-# Liquid glass has to be the theme in force when the shot is taken, not one that was applied
+# Instrument has to be the theme in force when the shot is taken, not one that was applied
 # earlier in this walk: the walk ends on another set, and the first two attempts photographed the
 # settings page and then the hacker terminal home. The theme is applied here, immediately before
 # the capture, and the applied badge is checked.
 glass_theme() {
   open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 \
-    && walk_to_top && walk_find_text "Liquid glass" && sleep 2 && walk_theme_applied "Liquid glass"
+    && walk_to_top && walk_find_text "Instrument" && sleep 2 && walk_theme_applied "Instrument"
 }
 # The capture does not depend on reading the badge.
 #
@@ -692,13 +692,13 @@ glass_dock_present() {
   # The theme in force, read from the app's own log rather than from the accessibility tree: every
   # theme draws app labels, so "Calendar is in the tree" was true of a Hacker terminal home and the
   # walk took a whole set of frames of the wrong home on 0.9.206.
-  adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 1 | grep -q 'theme id=liquid-glass'
+  adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 1 | grep -q 'theme id=instrument'
 }
 GLASS_READY=0
 if glass_theme || glass_theme; then :; fi
 if glass_dock_present || { glass_theme && glass_dock_present; }; then
   GLASS_READY=1
-  echo "the Liquid glass home is in force: the dock is in the tree"
+  echo "the Instrument home is in force: the dock is in the tree"
 else
   echo "the dock is not in the tree after two attempts; the glass frames are not being taken"
 fi

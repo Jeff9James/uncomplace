@@ -6,7 +6,7 @@ import java.io.File
 
 fun main() {
     val dir = File("app/src/main/assets/themes")
-    val ids = listOf("liquid-glass", "hacker-terminal", "pixelated")
+    val ids = listOf("instrument", "hacker-terminal", "pixelated")
     val loaded = LinkedHashMap<String, Pair<Controls, JSONObject>>()
 
     for (id in ids) {

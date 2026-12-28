@@ -2,7 +2,7 @@
 import json
 
 BASE = {
-    'liquidGlass': {
+    'instrument': {
         'default': dict(surface='glass', edge='rim', light='directional', shadow='contact',
                         tint='adaptive', shape='rounded', radiusDp=22, heightDp=48, insetDp=14,
                         type='body'),
@@ -115,7 +115,6 @@ BASE = {
 }
 
 FILES = {
-    'liquidGlass': 'app/src/main/assets/themes/liquid-glass.json',
     'hacker-terminal': 'app/src/main/assets/themes/hacker-terminal.json',
     'pixelated': 'app/src/main/assets/themes/pixelated.json',
 }
