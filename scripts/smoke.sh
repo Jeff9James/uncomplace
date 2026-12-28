@@ -1274,40 +1274,47 @@ echo "theme walk done"
 # filter's widget is a feature he keeps, so the provider is declared disabled and switched on from
 # the filter's settings page.
 #
-# The first attempt at proving this read `dumpsys appwidget` and `dumpsys package` with greps that
-# turned out to match nothing, so the file said "not listed" both before and after enabling and
-# proved nothing either way. This pass records the raw evidence instead of a verdict: the state of
-# the component, the provider list as the platform prints it, and the result of each command, so the
-# artifact carries the truth whether or not a grep finds it.
+# What proves it is the list AppWidgetManager returns, which is the list every launcher builds that
+# entry from. The app logs it on every start. The switch itself has to be driven, because the shell
+# is refused when it tries to change another package's component ("SecurityException: Shell cannot
+# change component state"), which is also the reason the first attempt at this measured nothing.
+widget_provider_list() {
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  adb logcat -c > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 4
+  adb logcat -d -s uncomplace 2>/dev/null | grep -E "widget provider |widget providers count"
+}
+
+widget_switch_tap() {
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page FILTER > /dev/null 2>&1 || true
+  sleep 4
+  walk_tap_text "Veil" || true
+  sleep 3
+  adb shell uiautomator dump /sdcard/widget-page.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/widget-page.xml shots/widget-page.xml > /dev/null 2>&1 || true
+  python3 scripts/widget_switch_tap.py shots/widget-page.xml "Show the widget"
+}
+
 {
   echo "== platform provider list, before"
-  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
-  adb logcat -c > /dev/null 2>&1 || true
-  adb shell am start -W -n app.uncomplace/.MainActivity --ez dump_widgets true > /dev/null 2>&1 || true
-  sleep 4
-  adb logcat -d -s uncomplace 2>/dev/null | grep -E "widget provider|widget providers count" | head -20
-  echo "== component, before"
-  adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
-  echo "== pm enable"
-  adb shell pm enable app.uncomplace/.filter.FilterWidgetProvider 2>&1 | head -5
-  sleep 3
-  echo "== component, after enable"
-  adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
-  echo "== appwidget providers, after enable"
-  adb shell dumpsys appwidget 2>&1 | grep -i -B4 -A4 "uncomplace" | head -40
-  echo "== platform provider list, after enable"
-  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
-  adb logcat -c > /dev/null 2>&1 || true
-  adb shell am start -W -n app.uncomplace/.MainActivity --ez dump_widgets true > /dev/null 2>&1 || true
-  sleep 4
-  adb logcat -d -s uncomplace 2>/dev/null | grep -E "widget provider|widget providers count" | head -20
-  echo "== appwidget head, after enable"
-  adb shell dumpsys appwidget 2>&1 | head -40
-  echo "== pm disable"
-  adb shell pm disable app.uncomplace/.filter.FilterWidgetProvider 2>&1 | head -5
-  sleep 2
-  echo "== component, after disable"
-  adb shell dumpsys package app.uncomplace 2>&1 | grep -i -B2 -A6 "filterwidget" | head -40
+  widget_provider_list
+  echo "== tapping the app's own switch"
+  if COORDS=$(widget_switch_tap 2>&1); then
+    echo "switch at $COORDS"
+    adb shell input tap $COORDS > /dev/null 2>&1 || true
+    sleep 3
+    echo "== platform provider list, after switching it on"
+    widget_provider_list
+    echo "== tapping it off again"
+    adb shell input tap $COORDS > /dev/null 2>&1 || true
+    sleep 3
+    echo "== platform provider list, after switching it off"
+    widget_provider_list
+  else
+    echo "the switch could not be found: $COORDS"
+  fi
 } > shots/widget-menu.txt 2>&1 || true
 cat shots/widget-menu.txt || true
 
