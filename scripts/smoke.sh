@@ -1292,9 +1292,21 @@ widget_switch_tap() {
   sleep 4
   walk_tap_text "Veil" || true
   sleep 3
-  adb shell uiautomator dump /sdcard/widget-page.xml > /dev/null 2>&1 || true
-  adb pull /sdcard/widget-page.xml shots/widget-page.xml > /dev/null 2>&1 || true
-  python3 scripts/widget_switch_tap.py shots/widget-page.xml "Show the widget"
+  # The switch is at the foot of a long page, and uiautomator only dumps what is on screen, so the
+  # page is scrolled until the row is in the dump rather than assumed to be visible.
+  local attempt coords
+  for attempt in 1 2 3 4; do
+    adb shell uiautomator dump /sdcard/widget-page.xml > /dev/null 2>&1 || true
+    adb pull /sdcard/widget-page.xml shots/widget-page.xml > /dev/null 2>&1 || true
+    if coords=$(python3 scripts/widget_switch_tap.py shots/widget-page.xml "Show the widget" 2>/dev/null); then
+      echo "$coords"
+      return 0
+    fi
+    adb shell input swipe 540 1500 540 700 250 > /dev/null 2>&1 || true
+    sleep 2
+  done
+  python3 scripts/widget_switch_tap.py shots/widget-page.xml "Show the widget" 2>&1
+  return 1
 }
 
 {
