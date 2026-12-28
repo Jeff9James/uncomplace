@@ -92,8 +92,10 @@ class MainActivity : ComponentActivity() {
         // This is the list every launcher builds its long-press Widgets entry from, so it is the
         // honest answer to "does this app offer widgets" without photographing somebody's menu:
         // "am start ... --ez dump_widgets true".
-        if (launchIntent.value?.getBooleanExtra("dump_widgets", false) == true) {
-            runCatching {
+        // Logged on every start, not only on request: the smoke read an empty list when it asked
+        // for it, because a request-only line can be missed by a log that is cleared between the
+        // launch and the read. A line that is always there cannot be missed.
+        runCatching {
                 val manager = android.appwidget.AppWidgetManager.getInstance(this)
                 val providers = manager.installedProviders
                 providers.forEach { info ->
@@ -103,9 +105,8 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 android.util.Log.i("uncomplace", "widget providers count=" + providers.size)
-            }.onFailure {
-                android.util.Log.w("uncomplace", "the widget list would not read", it)
-            }
+        }.onFailure {
+            android.util.Log.w("uncomplace", "the widget list would not read", it)
         }
 
         // Every build says, once, whether each glass program carries the uniforms its setters
