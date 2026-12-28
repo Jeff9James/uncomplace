@@ -1267,6 +1267,46 @@ adb exec-out screencap -p > shots/home-after-settings.png || true
 echo "home after settings captured"
 echo "theme walk done"
 
+# The filter's widget is declared disabled, and the reason is a menu entry.
+#
+# A package that declares a widget provider is offered a Widgets entry in every launcher's
+# long-press menu for it. The user's rule for this app's own icon is that it carries none, and the
+# filter's widget is a feature he keeps, so the provider is declared disabled and switched on from
+# the filter's settings page.
+#
+# What is checked here is the mechanism, not a screenshot of somebody's launcher: the component's
+# own enabled state, and whether the platform lists the provider at all. The provider list is what
+# every launcher builds that entry from, so a provider that is not listed cannot produce the entry
+# anywhere, and one that is listed will.
+widget_component_state() {
+  adb shell dumpsys package app.uncomplace 2>/dev/null \
+    | grep -A3 "app.uncomplace/.filter.FilterWidgetProvider" \
+    | grep -m1 "enabled=" | sed 's/.*enabled=\([a-z]*\).*/\1/' || echo "absent"
+}
+widget_provider_listed() {
+  adb shell dumpsys appwidget 2>/dev/null | grep -q "app.uncomplace/.filter.FilterWidgetProvider"
+}
+{
+  echo "state before: $(widget_component_state)"
+  if widget_provider_listed; then
+    echo "listed before: yes (the widget is on by default, which is the fault)"
+  else
+    echo "listed before: no (off until asked for, as declared)"
+  fi
+  adb shell pm enable app.uncomplace/.filter.FilterWidgetProvider > /dev/null 2>&1 || true
+  sleep 3
+  echo "state after enable: $(widget_component_state)"
+  if widget_provider_listed; then
+    echo "listed after enable: yes (switching it on registers it)"
+  else
+    echo "listed after enable: no (enabling did not register it, which would be a fault)"
+  fi
+  adb shell pm disable app.uncomplace/.filter.FilterWidgetProvider > /dev/null 2>&1 || true
+  sleep 2
+  echo "state after disable: $(widget_component_state)"
+} > shots/widget-menu.txt 2>&1 || true
+cat shots/widget-menu.txt || true
+
 # One surface per frame, with the material and without it, at the same offset.
 #
 # The order is the one this pass is certified on: each surface gets its own reach and its own
