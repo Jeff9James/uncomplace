@@ -75,8 +75,6 @@ class ThemeRenderTest {
     @Test
     fun windowsXp() = render("windows-xp")
 
-    @Test
-    fun liquidGlass() = render("liquid-glass", file = "liquid-glass")
 
     @Test
     fun defaultTheme() = render("default")
@@ -144,33 +142,6 @@ class ThemeRenderTest {
      * The densest grids a theme can end up on: six columns, where a cell is about 54dp wide and a
      * long name has the least room it will ever have. Nothing may break mid-word here.
      */
-    @Test
-    fun labelsAtSixColumns() {
-        val default = theme("default")
-        val glass = theme("liquid-glass")
-        composeRule.setContent {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.weight(1f)) {
-                    HomePreview(
-                        themeset = default.copy(grid = default.grid.copy(columns = 6)),
-                        apps = SampleApps,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    HomePreview(
-                        themeset = glass.copy(grid = glass.grid.copy(columns = 6)),
-                        apps = SampleApps,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-        }
-        composeRule.waitForIdle()
-        composeRule.onRoot().captureRoboImage("../docs/screenshots/labels-six-columns.png")
-    }
-
-    /** The picker as he sees it: every theme with its own home screen beside its name. */
     @Test
     fun themePicker() {
         composeRule.setContent {
@@ -262,8 +233,6 @@ class ThemeRenderTest {
     @Test
     fun aFullGridAtWindowsXp() = renderFull("windows-xp")
 
-    @Test
-    fun aFullGridAtLiquidGlass() = renderFull("liquid-glass")
 
     /**
      * windows-xp lays out five columns, so forty apps make eight rows and leave a band under them.

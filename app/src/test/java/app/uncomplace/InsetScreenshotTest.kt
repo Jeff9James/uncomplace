@@ -376,21 +376,6 @@ class InsetScreenshotTest {
     fun names5ColsCyberpunk() = renderStructure("cyberpunk", PanelApps, "-cols5", columns = 5)
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun bottomFewLiquidGlass() = renderStructure("liquid-glass", PanelApps.take(6), "-few")
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun bottomManyLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-many")
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun names3ColsLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-cols3", columns = 3)
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun names4ColsLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-cols4", columns = 4)
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun names5ColsLiquidGlass() = renderStructure("liquid-glass", PanelApps, "-cols5", columns = 5)
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
     fun bottomFewWindowsXp() = renderStructure("windows-xp", PanelApps.take(6), "-few")
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
@@ -517,9 +502,6 @@ class InsetScreenshotTest {
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
     fun structureCyberpunk() = renderStructure("cyberpunk")
 
-    @Test
-    @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")
-    fun structureLiquidGlass() = renderStructure("liquid-glass")
 
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h780dp-night-xhdpi")

@@ -154,7 +154,7 @@ data class Themeset(
                 "roundness": "2.1-12, squircle only; 4 is the default squircle, higher is squarer",
                 "cornerRadiusDp": "0-48, rounded and cut only",
                 "insetDp": "0-16, the margin a glyph's artwork keeps inside the mask",
-                "style": "plain | monochrome | duotone | outline | pixel | glass (glass cuts the icon out of the theme's glass material: the tile is the glass, the glyph sits inside it at the concentric radius)",
+                "style": "plain | monochrome | duotone | outline | pixel",
                 "pixelCells": "6-24, the cells across a pixel-style icon",
                 "tint": "true draws every icon in the theme's primary colour",
                 "plate": "none | surface | ink | accent: what is painted behind a glyph",
@@ -243,7 +243,7 @@ data class Themeset(
               "controls": {
                 "default": "a rule every control falls back to; a built-in theme states every control itself",
                 "topBar | settingsHubRow | settingsRow | toggle | sliderRail | sliderKnob | segmentedChips | primaryButton | secondaryButton | banner | dialog | sheet | dock | appTile | clock | toast": {
-                  "surface": "glass | panel | terminal | block | none",
+                  "surface": "panel | terminal | block | none",
                   "edge": "rim | rule | bracket | border | none",
                   "light": "directional | flat | none",
                   "shadow": "contact | hard | none",
@@ -317,8 +317,7 @@ data class Themeset(
                         "insetDp",
                         icon.floatOr("legacyInsetDp", fallback.icon.insetDp),
                     ).coerceIn(0f, 16f),
-                    style = icon.enumOr("style", IconStyle.STYLES, fallback.icon.style)
-                    },
+                    style = icon.enumOr("style", IconStyle.STYLES, fallback.icon.style),
                     pixelCells = icon.intOr("pixelCells", fallback.icon.pixelCells)
                         .coerceIn(6, 24),
                     tint = icon?.optBoolean("tint") ?: fallback.icon.tint,

@@ -29,7 +29,7 @@ class ThemesetTest {
     fun everyBuiltInThemeReads() {
         val themes = ThemesetStore(context).builtIns
         val ids = themes.map { it.id }
-        assertTrue("built-ins were $ids", ids.containsAll(listOf("default", "pixelated", "tui-retro", "cyberpunk", "windows-xp", "hacker-terminal", "liquid-glass", "material-you", "noir", "dot")))
+        assertTrue("built-ins were $ids", ids.containsAll(listOf("default", "pixelated", "tui-retro", "cyberpunk", "windows-xp", "hacker-terminal", "material-you", "noir", "dot")))
         themes.forEach { theme ->
             assertTrue("${theme.id} has no name", theme.name.isNotBlank())
             assertTrue("${theme.id} ignored ${theme.ignoredFields}", theme.ignoredFields.isEmpty())
@@ -280,7 +280,7 @@ class ThemesetSystemTest {
     @Test
     fun theRebuiltThemesAreThreeDifferentScreens() {
         val themes = ThemesetStore(context).builtIns.associateBy { it.id }
-        val rebuilt = listOf("hacker-terminal", "pixelated", "liquid-glass").map { id ->
+        val rebuilt = listOf("hacker-terminal", "pixelated").map { id ->
             requireNotNull(themes[id]) { "$id is a built-in theme" }
         }
         fun shape(theme: Themeset) = listOf(
