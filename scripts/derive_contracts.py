@@ -5,11 +5,11 @@ palettes: no control rules, no type ramp, no modal rule. Hand-writing 132 rules 
 drawings nobody can review, and a theme derived from its own material still looks like itself,
 which is the point. So every field here is a function of a field the theme already had:
 
-  surface      its icon pack and its face: glass art is glass, a dot-matrix face is a printed
+  surface      its icon pack and its face: duotone art is a lit surface, a dot-matrix face is a printed
                block, a mono or outline pack with square corners is a terminal, the rest is panel
   edge         its corner language and its icon shadow: square corners rule, a shadowing pack
                borders, duotone art rims
-  light        glass and duotone art are lit from one direction; everything else is flat
+  light        duotone art is lit from one direction; everything else is flat
   shadow       a pack that shadows gets a hard offset when its corners are tight, a contact
                shadow when they are soft, and nothing when it does not shadow
   shape/radius its surfaces.cornerRadiusDp, straight through, and square when that is 0
@@ -18,7 +18,7 @@ which is the point. So every field here is a function of a field the theme alrea
   type roles   the role each control is set in, which is the same in every theme
   ramp         the launcher's baseline sizes times the theme's own type.scale, with a dot-matrix
                face pulling the display down and wide or mono names lifting the small roles
-  modal scrim  its material: glass frosts, a dynamic palette veils, a solid ground closes in, its
+  modal scrim  its material: a dynamic palette veils, a solid ground closes in, its
                own texture pattern if it has one, a shadowing pack stripes, and the plain dark
                theme dims; the amount is its own wallpaper scrim, the one it already uses
 
@@ -86,8 +86,6 @@ def surface_of(t):
     icon = t.get("icon", {})
     typ = t.get("type", {})
     radius = t.get("surfaces", {}).get("cornerRadiusDp", 16)
-    if icon.get("style") == "glass":
-        return "glass"
     if typ.get("family") == "pixel":
         return "block"
     if radius <= 2 and (typ.get("labelStyle") in ("mono", "upper")
@@ -121,7 +119,6 @@ def scrim_of(t):
     icon = t.get("icon", {})
     texture = t.get("texture", {}).get("style", "none")
     palette = t.get("palette", {})
-    if icon.get("style") == "glass":
         return "frost"
     if palette.get("mode") == "dynamic":
         return "veil"
@@ -209,7 +206,7 @@ def derive(t):
     inset = max(8, round(t.get("grid", {}).get("edgePaddingDp", 8)) + 4)
     surface = surface_of(t)
     edge = edge_of(t)
-    light = "directional" if surface == "glass" or t.get("icon", {}).get("style") == "duotone" \
+    light = "directional" if t.get("icon", {}).get("style") == "duotone" \
         else "flat"
     shadow = shadow_of(t)
     base_shape = "square" if radius <= 2 else "rounded"
@@ -287,7 +284,7 @@ def main():
         declared = (t.get("controls") or {}).get("default")
         if declared and os.path.basename(path) not in derived:
             # A theme that already describes its controls keeps them unless the sidecar says it was
-            # derived. Deriving over a hand-written contract is how liquid-glass.json lost its rules.
+            # derived. Deriving over a hand-written contract is how a theme loses its rules.
             continue
         d = derive(t)
         controls = {"default": d["default"]}

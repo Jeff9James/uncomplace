@@ -1330,52 +1330,6 @@ widget_switch_tap() {
 } > shots/widget-menu.txt 2>&1 || true
 cat shots/widget-menu.txt || true
 
-# One surface per frame, with the material and without it, at the same offset.
-#
-# The order is the one this pass is certified on: each surface gets its own reach and its own
-# thickness from its own short side, so each one needs its own pair. The screen is a gallery that
-# draws exactly one surface through the component the app draws it with, started the same way twice
-# and differing only in hide_glass, so a difference between the two frames is the material and not
-# the page.
-#
-# The precondition is the surface's own log line: it names the surface, and it has to report a
-# size. A surface that never laid out, or one the app does not draw at all, produces no line, and
-# then there is no frame to certify rather than a frame of something else.
-# The material only exists under the glass theme, and the walk above leaves whatever theme it
-# ended on. Put glass back in force first, and then prove it is in force: a frame of a control
-# surface under another theme is a frame of a surface with no material on it, which reads exactly
-# like a material that failed.
-glass_theme || true
-sleep 4
-for SURFACE in dialog sheet primaryButton settingsRow toggle; do
-  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
-  sleep 1
-  adb logcat -c > /dev/null 2>&1 || true
-  adb shell am start -W -n app.uncomplace/.MainActivity --es surface_gallery "$SURFACE" > /dev/null 2>&1 || true
-  sleep 6
-  adb exec-out screencap -p > "shots/surface-$SURFACE-glass.png" || true
-  adb logcat -d -s uncomplace 2>/dev/null | grep "glass surface=$SURFACE " | tail -n 2 > "shots/surface-$SURFACE-log.txt" || true
-  # A frame only counts if the surface said it was drawn: the theme in force, and this surface's
-  # own line with a size in it. Anything else is recorded as no frame, because a frame of the
-  # wrong theme reads exactly like a material that failed.
-  if ! adb logcat -d -s uncomplace 2>/dev/null | grep "surface gallery id=$SURFACE" | tail -n 1 | grep -q 'theme=liquid-glass glass=true'; then
-    echo "the theme in force is not liquid glass, so $SURFACE has no material to certify"
-    echo "not-liquid-glass" > "shots/surface-$SURFACE-NOFRAME.txt"
-  elif ! grep -q "size=" "shots/surface-$SURFACE-log.txt" 2>/dev/null; then
-    echo "surface $SURFACE logged no material line, so there is no frame of it"
-    echo "no-log-line" > "shots/surface-$SURFACE-NOFRAME.txt"
-  elif grep -q "size=0x0" "shots/surface-$SURFACE-log.txt" 2>/dev/null; then
-    echo "surface $SURFACE laid out at nothing, so its frame is not a frame of it"
-    echo "zero-size" > "shots/surface-$SURFACE-NOFRAME.txt"
-  fi
-  cat "shots/surface-$SURFACE-log.txt" || true
-  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
-  sleep 1
-  adb shell am start -W -n app.uncomplace/.MainActivity --es surface_gallery "$SURFACE" --ez hide_glass true > /dev/null 2>&1 || true
-  sleep 6
-  adb exec-out screencap -p > "shots/surface-$SURFACE-control.png" || true
-  echo "surface $SURFACE captured, with and without the material"
-done
 adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
 sleep 1
 
