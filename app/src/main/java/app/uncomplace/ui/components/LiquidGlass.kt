@@ -810,7 +810,26 @@ private object GlassShaders {
      * the rim, which is the whole of the refraction. The normal is the distance field's gradient,
      * which is the direction the rim faces, and it is what both the bend and the light use.
      */
+    /**
+     * The lens, with its provenance stated where the code is.
+     *
+     * The optics below come from the glass on https://liquiddroid.runable.tech, the LiquidDroid
+     * demo page, whose drop-lens program was read from that page on 27 December 2026 and follows
+     * its published behaviour: their rim ratio, their pull, their fringe, their light, their
+     * speculars, their edge line and their glint, with their constants. It is a transcription of
+     * that published program, not an independent derivation, and it is credited here as such.
+     * The LiquidDroid library at github.com/.../liquiddroid is Apache-2.0; this program is not in
+     * that repository, so the licence of the demo page's shader is not established by it. See
+     * docs/GLASS-PROVENANCE.md before any store submission.
+     *
+     * What is ours in this program: the shape field (`sdRoundRect`, where the demo uses its own
+     * `drop`), the coverage in pixel units, the composite into a premultiplied half4, and the
+     * uniforms that carry the surface's size and radius.
+     */
     private const val SOURCE = """
+        // Provenance: the drop-lens optics of liquiddroid.runable.tech, read 27 December 2026 and
+        // transcribed; see the Kotlin comment above and docs/GLASS-PROVENANCE.md. The shape field,
+        // the pixel-unit coverage and the composite are this project's.
         uniform shader backdrop;
         uniform float2 size;
         uniform float radius;
