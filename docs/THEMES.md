@@ -57,14 +57,13 @@ real redraw of the app's own icon, done once per icon and cached:
 | Hacker terminal | square, **monochrome**, 28dp | Allo ROND 0, mono, -50 weight | **list**, one app per row, numbered | **character clock**, 1.3, ruled | status | scanlines | still |
 | TUI retro | square, **outline** | Allo ROND 10, mono | 4 columns, 44dp, 1 line, no row gap | mono, rule | status | grid | crisp |
 | Windows XP | rounded 6, plain, shadow | Allo ROND 12, -0.01 tracking | **5 columns**, 40dp, no column gap | compact | none | none | soft |
-| Liquid glass | **glass**, squircle 2.1, no plate | Allo ROND 95, normal, -20 weight | 4 columns, 58dp, 1 line, **glass dock** | large, 0.55, left | none | none | soft |
 | Instrument | square, no inset | **Silkscreen**, caps, 11sp | 4 columns, 52dp, 1 line | **panel**, rule | rule | dots | still |
 
 ## A theme is a screen, not a palette
 
 Nine themes used to be one screen in nine colours: the same clock in the same corner at the same
 size, the same grid, the same names under the same icons. The schema now says what kind of screen
-a theme is, and the three themes rebuilt first are three different kinds:
+a theme is, and two of the themes rebuilt first are two different kinds:
 
 - **Hacker terminal** is a session. `grid.flow: "list"` draws one app per row, numbered, its icon
   small and monochrome and its name beside it; `clock.style: "segments"` draws the time as
@@ -72,10 +71,6 @@ a theme is, and the three themes rebuilt first are three different kinds:
 - **Pixelated** is a printed poster. `label.show: false` means there are no names at all, three
   columns of 64dp pixel icons sit in a 6dp margin on the left and a 26dp one on the right, and
   `clock.style: "bitmap"` draws the time as block cells at 1.6x.
-- **Liquid glass** is a material. There is no plate and no blur: every icon is a piece of glass
-  sitting on the wallpaper, refracting what is behind it, with the light caught along its top-left
-  rim and the far rim shaded, and the dock is one sheet of the same glass. The wallpaper is drawn
-  sharp, because a blur is the one thing with no edges for a rim to bend.
 
 ### The control contract
 
@@ -103,7 +98,7 @@ Three things the contract settles that used to be per-screen decisions:
   tappable. A theme that cannot draw an icon says the word: `[FLASH]`, never `[F]`, because a
   letter is not an icon.
 - **A modal separates itself from the page.** `controls.modal` gives a scrim and an amount, and
-  every theme answers in its own language: glass takes the light away (`dim`), a terminal goes
+  every theme answers in its own language: one takes the light away (`dim`), a terminal goes
   darker and keeps its scanlines (`darker`), a poster takes a second impression and greys back
   (`hatch`). One grey scrim shared by three themes is the same failure as one layout recoloured.
 - **A control's height is measured, not assumed.** The banner is as tall as its message, and a
@@ -121,31 +116,11 @@ not fit its control or a row needs more height than its theme states.
 declares the sizes, so a terminal sets its rows at 14 in a monospaced face and a poster sets them
 at 16 in a pixel face, and neither component knows which.
 
-### The glass material
-
-`glass` is a block of the schema, not a flag. `enabled` turns it on; `cornerRadiusDp` and
-`insetDp` give the shape and the radius of what sits inside it (`inner = outer - inset`, so a tile
-and its artwork read as one thickness); `thicknessDp` is how far in from the rim the backdrop
-bends and `bendDp` how far it is pulled there; `splitDp` is the per-channel fringe at the rim;
-`tintAmount` and `tintSaturation` say how much of the wallpaper's own colour the body takes and how
-far that colour is pulled toward grey, so a label stays readable on any wallpaper; `specular` and
-`counter` are the lit and unlit rims; `haze` is how milky the edge goes; `shade` is the thickness
-the far rim shows; `lightX`/`lightY` are the light direction; `dock` puts the first apps on one
-sheet at the foot of the screen; `glyphScale` is how much of a glass icon the app's artwork fills.
-
-It is drawn by a `RuntimeShader` that samples the wallpaper (API 33 and up). Below that, or if the
-shader will not compile, it degrades to blur plus tint **plus the rim**, so it never draws as a
-plain rectangle; `LiquidGlassTest` asserts that fallback rather than trusting it.
-
 Its names are set at one size for every app, wrapped onto a second line at a space rather than
 shrunk or cut, and each sits on a ground of the tile's own tint darkened until white on it clears
 4.5:1 against the brightest part of the wallpaper behind it. A name on a photograph is illegible
 over its brightest patch; a per-name size makes a grid look like a mistake; and a name cut to its
 first four letters makes the grid useless, which is why the second line comes before the ellipsis.
-
-The theme was called `glassmorphism` while it was a blur with a tint on top. That id still parses:
-it becomes `liquid-glass`, its icons become glass and its wallpaper is drawn sharp, because that is
-what the rename means.
 
 ### The drawn clocks
 

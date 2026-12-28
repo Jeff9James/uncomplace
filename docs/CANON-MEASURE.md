@@ -57,7 +57,6 @@ from it would be inventing a number, so the script prints the raw measures and r
 | instrument-dark | 0.525 | 0.267 |
 | instrument-light | 0.524 | 0.267 |
 | windows-xp | 0.601 | 0.528 |
-| liquid-glass | — | 0.000 |
 
 Every theme improved; three pass; eight are still 0.02 to 0.53 over the floor.
 
@@ -101,7 +100,6 @@ code path (`home-<theme>-full.png`). Rendered by CI run 51793734718, measured wi
 | instrument-dark | 0.267 | 0.000 |
 | instrument-light | 0.267 | 0.000 |
 | windows-xp | 0.528 | 0.281 |
-| liquid-glass | 0.000 | 0.000 |
 
 Nine themes meet the floor on a phone's worth of apps. `windows-xp` does not, and the reason is
 arithmetic rather than styling: that theme lays the grid out in five columns, so forty apps make
@@ -110,5 +108,5 @@ bottom edge. The bare band in its render is the space under eight rows of icons,
 gap. The check that settles it is the same theme at fifty apps, which is what its five columns need
 to fill the same height; that render is not in this table yet.
 
-`glassmorphism` is in the 21 Dec audit and the 0.9.65 table but is no longer a shipped theme, so it
-has no row here.
+`glassmorphism` is in the 21 Dec audit and the 0.9.65 table but is no longer a shipped theme, and
+neither is the glass theme it became, so neither has a row here.

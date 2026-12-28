@@ -68,7 +68,7 @@ run through the same one.
 
 | # | Sensu's words | Status | Proof |
 | --- | --- | --- | --- |
-| 33 | Expressive, and Glass, Retro, Monolith, Noir and Dot | Built, free | `app/src/main/assets/themes/`: `liquid-glass`, `tui-retro`, `noir`, `dot`, `instrument` (the closest to Monolith), plus `default` as Expressive. Nothing is sold; every theme is a JSON themeset he can edit or paste over. |
+| 33 | Expressive, and Glass, Retro, Monolith, Noir and Dot | Built, free | `app/src/main/assets/themes/`: `tui-retro`, `noir`, `dot`, `instrument` (the closest to Monolith), plus `default` as Expressive. Nothing is sold; every theme is a JSON themeset he can edit or paste over. |
 
 ## Count
 
