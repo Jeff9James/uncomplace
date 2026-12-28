@@ -87,6 +87,11 @@ class MainActivity : ComponentActivity() {
         launchIntent.value = intent
         enableEdgeToEdge()
 
+        // Every build says, once, whether each glass program carries the uniforms its setters
+        // write. A mismatch used to surface as an exception during a draw on the home screen; this
+        // line is what turns that into a log entry and a painted fallback instead.
+        app.uncomplace.ui.components.GlassShadersSelfCheck.run()
+
         // A home screen has nowhere to go back to, so back does nothing here.
         onBackPressedDispatcher.addCallback(
             this,

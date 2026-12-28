@@ -650,13 +650,14 @@ object GlassDraw {
         shader.setFloatUniform("size", rect.width, rect.height)
         shader.setFloatUniform("origin", rect.left, rect.top)
         shader.setFloatUniform("radius", radiusPx)
-        shader.setFloatUniform("thickness", material.thicknessDp * density)
+        // No thickness and no counter: the program declares neither, and setting a uniform a
+        // program does not have is what crashed the home screen on 0.9.231. The list of names
+        // each program carries lives in GlassShaders and is checked at construction.
         shader.setFloatUniform("bend", material.bendDp * density)
         shader.setFloatUniform("split", material.splitDp * density)
         shader.setFloatUniform("tint", tint.red, tint.green, tint.blue)
         shader.setFloatUniform("tintAmount", tintAmount)
         shader.setFloatUniform("specular", material.specular)
-        shader.setFloatUniform("counter", material.counter)
         shader.setFloatUniform("haze", material.haze)
         shader.setFloatUniform("shade", material.shade)
         shader.setFloatUniform("light", light.first, light.second)
@@ -774,17 +775,100 @@ private object GlassShaders {
     private var compiled: RuntimeShader? = null
     private var attempted = false
 
+    /**
+     * Every uniform each program declares, with its arity, written out once.
+     *
+     * This exists because of a crash on the user's phone on 0.9.231: the bitmap path set twelve
+     * uniforms on the program that the lens had replaced, and the first one the new program did
+     * not declare threw out of `setFloatUniform` during a draw, on the home screen, on his device.
+     * A program and the setters that feed it are two lists that have to agree, and nothing was
+     * checking that they did. Now the names are declared here, probed against the compiled program
+     * once, at construction, and a program that does not carry all of them is refused with the name
+     * of the one that is missing, so the surface falls back to the painted material instead of the
+     * launcher dying.
+     */
+    private val BITMAP_UNIFORMS = listOf(
+        "size" to 2,
+        "origin" to 2,
+        "radius" to 1,
+        "bend" to 1,
+        "split" to 1,
+        "tint" to 3,
+        "tintAmount" to 1,
+        "specular" to 1,
+        "haze" to 1,
+        "shade" to 1,
+        "light" to 2,
+    )
+
+    private val LENS_UNIFORMS = listOf(
+        "size" to 2,
+        "radius" to 1,
+    )
+
     /** The shader when this device can run it, and null on every device that cannot. */
     fun runtime(): RuntimeShader? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         if (attempted) return compiled
         attempted = true
-        compiled = compile()
+        compiled = compile(BITMAP_SOURCE, BITMAP_UNIFORMS, "bitmap")
         return compiled
     }
 
+    /**
+     * Compiles both programs and proves each one carries the uniforms its setters write.
+     *
+     * Called once at startup, not because the app needs the answer, but because the answer has to
+     * exist in the log of every build: a program and its setters disagreeing is what crashed his
+     * home screen, and this is the line that says whether they agree before a surface is drawn.
+     */
+    fun selfCheck() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            android.util.Log.i("uncomplace", "glass uniforms skipped sdk=" + Build.VERSION.SDK_INT)
+            return
+        }
+        compile(BITMAP_SOURCE, BITMAP_UNIFORMS, "bitmap")
+        compile(LENS_SOURCE, LENS_UNIFORMS, "lens")
+    }
+
+    /**
+     * Proves a program carries every uniform its setters write, by writing each one once with a
+     * value of the right arity. A missing name is the crash this was written for, so it is caught
+     * here, named in the log, and the program is refused.
+     */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun compile(): RuntimeShader? = runCatching { RuntimeShader(SOURCE) }.getOrNull()
+    private fun carriesAll(shader: RuntimeShader, names: List<Pair<String, Int>>, label: String): Boolean {
+        val missing = names.filter { (name, arity) ->
+            runCatching {
+                shader.setFloatUniform(name, *FloatArray(arity))
+            }.isFailure
+        }
+        if (missing.isNotEmpty()) {
+            android.util.Log.e(
+                "uncomplace",
+                "glass uniforms program=" + label + " is missing " +
+                    missing.joinToString(",") { it.first } + ", so this path is off",
+            )
+            return false
+        }
+        android.util.Log.i(
+            "uncomplace",
+            "glass uniforms program=" + label + " ok=" + names.size + "/" + names.size,
+        )
+        return true
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun compile(
+        source: String,
+        uniforms: List<Pair<String, Int>>,
+        label: String,
+    ): RuntimeShader? {
+        val shader = runCatching { RuntimeShader(source) }.onFailure {
+            android.util.Log.e("uncomplace", "glass program=" + label + " did not compile", it)
+        }.getOrNull() ?: return null
+        return if (carriesAll(shader, uniforms, label)) shader else null
+    }
 
     /**
      * A shader of its own, for a caller that binds its input differently.
@@ -794,9 +878,7 @@ private object GlassShaders {
      */
     fun fresh(): RuntimeShader? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
-        return runCatching { RuntimeShader(SOURCE) }.onFailure {
-            android.util.Log.w("uncomplace", "the lens shader did not compile", it)
-        }.getOrNull()
+        return compile(LENS_SOURCE, LENS_UNIFORMS, "lens")
     }
 
     /** True when the shader is available on this device: the app's answer to "does it refract". */
@@ -810,6 +892,96 @@ private object GlassShaders {
      * the rim, which is the whole of the refraction. The normal is the distance field's gradient,
      * which is the direction the rim faces, and it is what both the bend and the light use.
      */
+    private const val BITMAP_SOURCE = """
+        uniform shader backdrop;
+        uniform float2 size;
+        uniform float2 origin;
+        uniform float radius;
+        uniform float bend;
+        uniform float split;
+        uniform float3 tint;
+        uniform float tintAmount;
+        uniform float specular;
+        uniform float haze;
+        uniform float shade;
+        uniform float2 light;
+
+        float sdRoundRect(float2 p, float2 b, float r) {
+            float2 q = abs(p - b * 0.5) - (b * 0.5 - r);
+            return length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - r;
+        }
+
+        half4 main(float2 p) {
+            float2 q = p - origin;
+            float d = sdRoundRect(q, size, radius);
+            float coverage = clamp(0.5 - d, 0.0, 1.0);
+            if (coverage <= 0.0) {
+                return half4(0.0);
+            }
+
+            // The lens, ported from the site's own program rather than re-invented.
+            //
+            // Their field: the distance from the centre as a fraction of the distance from the
+            // centre to the rim, so it runs 0 at the middle to 1 at the edge and slightly past 1
+            // just inside it. That ratio is the whole trick, because it is what makes the pull a
+            // property of the position rather than of the rim band: the middle of their drop
+            // magnifies, and the edge gathers.
+            float2 halfSize = size * 0.5;
+            float2 fromCentre = q - halfSize;
+            float radiusFromCentre = length(fromCentre);
+            float rim = radiusFromCentre / max(radiusFromCentre - d, 1e-5);
+            float edge = smoothstep(0.55, 1.0, rim);
+            float2 n = fromCentre / max(radiusFromCentre, 1e-5);
+
+            // Their pull is a multiplier on the distance from the centre, 0.62 in the middle rising
+            // to about 1.08 at the rim, in their units. Ours is the theme's: the displacement at
+            // the rim is `bend`, and the interior magnifies in the same proportion. So the shape of
+            // their curve is kept and its magnitude is set by the surface's own size rule, which is
+            // what keeps a button and a dialog from being bent by the same number of pixels.
+            float reach = max(min(halfSize.x, halfSize.y), 1.0);
+            float pull = 1.0 + (bend / reach) * mix(0.55, 1.0, pow(rim, 5.0));
+            float2 offset = fromCentre * (pull - 1.0);
+
+            // One tap per channel, with the offsets spreading at the edge: the colour fringe of a
+            // real lens, and the reason the rim of theirs looks like glass rather than like a glow.
+            float fringe = split * edge;
+            half4 cr = backdrop.eval(p + offset * (1.0 - fringe));
+            half4 cg = backdrop.eval(p + offset);
+            half4 cb = backdrop.eval(p + offset * (1.0 + fringe));
+            half3 glass = half3(cr.r, cg.g, cb.b);
+
+            // Their speculars: a facing rim, a counter rim, then a thin bright line on the
+            // boundary itself, then a glint shaped like a tilted ellipse near the light.
+            float facing = dot(n, light);
+            float lit = max(facing, 0.0);
+            float far = max(-facing, 0.0);
+            float line = 1.0 - smoothstep(0.8, 2.6, -d);
+            glass = mix(glass, half3(1.0), half(0.09 * edge + 0.34 * edge * edge * pow(far, 3.0)));
+            glass = glass + half3(0.3 * edge * edge * pow(lit, 4.0) * specular);
+            glass = mix(glass, half3(1.0), half(line * (0.38 + 0.57 * facing * facing)));
+            float2 glintQ = fromCentre - light * reach * 0.62;
+            float2 glintLocal = float2(
+                glintQ.x * 0.84 + glintQ.y * 0.55,
+                glintQ.x * -0.55 + glintQ.y * 0.84
+            ) / float2(reach * 0.2, reach * 0.09);
+            float glint = 1.0 - smoothstep(0.35, 1.0, length(glintLocal));
+            glass = mix(glass, half3(1.0), half(0.8 * glint));
+
+            // The theme still owns the colour and the body: the ported optics decide what the
+            // material does to the backdrop, and the tint, the haze and the far-rim shade decide
+            // what it is made of, so a themeset can still be a themeset.
+            half3 body = mix(glass, half3(tint), half(tintAmount));
+            float milk = edge * haze;
+            body = mix(body, half3(tint) * half(0.5) + half3(0.5), half(milk));
+            body = body * half(1.0 - pow(far, 1.5) * edge * shade);
+
+            float ground = cg.a;
+            float material = clamp(ground + edge * 0.85 + tintAmount * 0.35, 0.0, 1.0);
+            float alpha = coverage * material;
+            return half4(body * half(alpha), half(alpha));
+        }
+    """
+}
     /**
      * The lens, with its provenance stated where the code is.
      *
@@ -826,7 +998,7 @@ private object GlassShaders {
      * `drop`), the coverage in pixel units, the composite into a premultiplied half4, and the
      * uniforms that carry the surface's size and radius.
      */
-    private const val SOURCE = """
+    private const val LENS_SOURCE = """
         // Provenance: the drop-lens optics of liquiddroid.runable.tech, read 27 December 2026 and
         // transcribed; see the Kotlin comment above and docs/GLASS-PROVENANCE.md. The shape field,
         // the pixel-unit coverage and the composite are this project's.
@@ -885,6 +1057,17 @@ private object GlassShaders {
             return half4(half3(glass) * half(cover), half(cover));
         }
     """
+}
+
+/**
+ * The startup check, reachable from outside this file.
+ *
+ * `GlassShaders` is private because nothing else should draw with it; the check is the one thing
+ * the app itself calls, once, so every build's log states whether the programs and their setters
+ * agree.
+ */
+internal object GlassShadersSelfCheck {
+    fun run() = GlassShaders.selfCheck()
 }
 
 /** Kept for the places that ask whether the device can draw the material at all. */
