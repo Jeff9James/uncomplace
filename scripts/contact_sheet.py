@@ -21,19 +21,19 @@ import render_layout as R
 
 W, H = R.W_DP, R.H_DP
 PAD, LABEL_H = 16, 26
-APPROVED = ['liquid-glass', 'hacker-terminal', 'pixelated']
-ALL = ['liquid-glass', 'hacker-terminal', 'pixelated', 'cyberpunk', 'default', 'instrument',
+APPROVED = ['instrument', 'hacker-terminal', 'pixelated']
+ALL = ['instrument', 'hacker-terminal', 'pixelated', 'cyberpunk', 'default', 'instrument',
        'material-you', 'tui-retro', 'windows-xp']
 
 # Three images, pairs kept whole, an approved theme in each of the first two as a reference.
 GROUPS = [
-    ('pair-A', ['default', 'material-you', 'liquid-glass']),
+    ('pair-A', ['default', 'material-you', 'instrument']),
     ('pair-B', ['hacker-terminal', 'tui-retro', 'pixelated']),
     ('cluster-C', ['instrument', 'cyberpunk', 'windows-xp']),
 ]
 
 NAME = {
-    'liquid-glass': 'Liquid glass', 'hacker-terminal': 'Hacker terminal',
+    'instrument': 'Instrument', 'hacker-terminal': 'Hacker terminal',
     'pixelated': 'Pixelated', 'cyberpunk': 'Cyberpunk', 'default': 'Default',
     'instrument': 'Instrument', 'material-you': 'Material You', 'tui-retro': 'TUI retro',
     'windows-xp': 'Windows XP',
@@ -69,7 +69,7 @@ def main():
     nearest = {n: min((dist[(n, o)], o) for o in ALL if o != n) for n in ALL}
     approved_floor = min(dist[(a, b)] for a, b in itertools.combinations(APPROVED, 2))
     approved_closest = min(dist[(a, o)] for a in APPROVED for o in ALL if o != a)
-    glass_nearest = nearest['liquid-glass']
+    instrument_nearest = nearest['instrument']
 
     built = []
     for index, (tag, themes) in enumerate(GROUPS, start=1):
@@ -87,8 +87,8 @@ def main():
         d.text((28, 104),
                f'The closest any of the nine comes to one of the approved three is '
                f'{approved_closest:.1f} ({NAME[nearest["hacker-terminal"][1]]} to hacker terminal). '
-               f'Liquid glass, the loosest of the three, has {NAME[glass_nearest[1]]} as its '
-               f'nearest at {glass_nearest[0]:.1f}.',
+               f'Instrument, the loosest of the three, has {NAME[instrument_nearest[1]]} as its '
+               f'nearest at {instrument_nearest[0]:.1f}.',
                font=f_small, fill=(235, 225, 170))
         d.text((28, 132),
                'Rows are grouped so each pair stays inside one image. Same crop, same scale: '

@@ -29,7 +29,7 @@ PAGE_TEXT_MARGIN_DP = 16
 DIALOG_SIDE_DP = 12
 
 THEMES = [
-    ('liquid-glass', 'liquid-glass', 'glass'),
+    ('instrument', 'instrument-dark', 'panel'),
     ('hacker-terminal', 'hacker-terminal', 'terminal'),
     ('pixelated', 'pixelated', 'block'),
     ('cyberpunk', 'cyberpunk', 'panel'),
@@ -99,7 +99,7 @@ def measure(theme_id, file_id, kind):
     # 3. the gutter. The dialog stands off the page by less than the page's own text margin, so no
     #    glyph of the page can start in it and none can be cut beside the dialog's title. That is
     #    the guarantee; it is asserted as the two numbers, because a pixel count cannot tell the
-    #    page's text from the wallpaper behind a glass theme.
+    #    page's text from the wallpaper behind a themed page.
     gutter_w = dx0 / S
 
     faults = []
