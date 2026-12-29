@@ -40,19 +40,44 @@ def main():
         print("no node with text %r in the dump" % label, file=sys.stderr)
         return 1
 
-    # Walk up from the label until an ancestor holds a Switch, then take that Switch.
+    # Walk up from the label until an ancestor holds the row's control, then take that control.
+    #
+    # A Compose Switch is not reported as android.widget.Switch: in the dump it is a plain clickable
+    # View, which is why looking for the class name found nothing in the row that had the switch in
+    # it. So the control is taken as the clickable node furthest to the right inside the row, which
+    # is where a trailing control sits, and the row's own right edge is the last resort.
     node = label_node
+    row = None
     for _ in range(6):
         node = parent.get(node)
         if node is None:
             break
+        row = node
+        clickable = [
+            c for c in node.iter()
+            if c.get("clickable") == "true" and centre(c) and c is not node
+        ]
+        if clickable:
+            rightmost = max(clickable, key=lambda c: centre(c)[0])
+            point = centre(rightmost)
+            if point:
+                print("%d %d" % point)
+                return 0
         for candidate in node.iter():
-            if candidate.get("class", "").endswith("Switch"):
+            if candidate.get("class", "").endswith(("Switch", "CheckBox", "ToggleButton")):
                 point = centre(candidate)
                 if point:
                     print("%d %d" % point)
                     return 0
-    print("no Switch in the row that carries %r" % label, file=sys.stderr)
+
+    # Nothing clickable in the row: tap the row's own trailing edge, where its control is drawn.
+    bounds = (row if row is not None else label_node).get("bounds", "")
+    parts = bounds.replace("][", ",").strip("[]").split(",")
+    if len(parts) == 4:
+        x1, y1, x2, y2 = (int(p) for p in parts)
+        print("%d %d" % (x2 - (x2 - x1) // 8, (y1 + y2) // 2))
+        return 0
+    print("no control in the row that carries %r" % label, file=sys.stderr)
     return 1
 
 
