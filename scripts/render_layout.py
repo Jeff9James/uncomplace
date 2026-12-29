@@ -18,7 +18,7 @@ from glass_material import (
 
 # The wallpaper a glass theme is shown on. The same file the app's preview harness loads, so the
 # sheet and the CI render are the same ground and can be compared.
-GLASS_WALLPAPER = 'app/src/main/assets/wallpapers/detail.png'
+GLASS_WALLPAPER = 'design/detail-wallpaper.png'
 
 S = 2  # dp -> px
 W_DP, H_DP = 360, 800

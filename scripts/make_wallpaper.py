@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glass_material import detail_wallpaper  # noqa: E402
 
-OUT = 'app/src/main/assets/wallpapers/detail.png'
+OUT = 'design/detail-wallpaper.png'
 
 if __name__ == '__main__':
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
