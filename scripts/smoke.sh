@@ -644,7 +644,7 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     adb exec-out screencap -p > shots/settings-instrument-late.png || true
     adb shell uiautomator dump --compressed /sdcard/w1.xml > /dev/null 2>&1 || true
     adb pull /sdcard/w1.xml shots/ui-settings-instrument.xml > /dev/null 2>&1 || true
-    echo "liquid glass settings captured"
+    echo "instrument settings captured"
   fi
 fi
 if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 && walk_to_top && walk_find_text "Hacker terminal" && sleep 2 && walk_theme_applied "Hacker terminal"; then
@@ -670,9 +670,42 @@ fi
 # no shader. So the theme that ships is photographed where it actually draws - its home and its own
 # settings page - and the theme in force is read from the app's own log, because every theme draws
 # app labels and the tree cannot tell two homes apart.
+# The row has to be wholly on screen before its middle means anything. walk_find_text takes the
+# largest node carrying the name, and a row clipped by the bottom edge is still a node: the first
+# attempt found six pixels of the Liquid Glass row at y=634 on a 640 tall screen, tapped the middle
+# of those six pixels, and applied nothing - twice, because the retry found another sliver at
+# y=300 after the list settled. So the row is scrolled clear of both edges first, and the height it
+# was tapped at is printed with the tap.
 liquid_glass_apply() {
-  open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 \
-    && walk_to_top && walk_find_text "Liquid Glass" && sleep 2
+  open_settings || return 1
+  walk_tap_text "Appearance" || return 1
+  sleep 2
+  walk_tap_text "Theme" || return 1
+  sleep 2
+  walk_to_top
+  LG_STEP=0
+  LG_HEIGHT=$(adb shell wm size 2>/dev/null | sed -n 's/.*: [0-9]*x\([0-9]*\)/\1/p' | head -n 1)
+  LG_HEIGHT=${LG_HEIGHT:-640}
+  while [ $LG_STEP -lt 6 ]; do
+    walk_dump
+    LG_BOUNDS="$(walk_bounds "Liquid Glass")"
+    if [ -n "$LG_BOUNDS" ]; then
+      set -- $LG_BOUNDS
+      LG_TALL=$(( $4 - $2 ))
+      if [ $LG_TALL -ge 24 ] && [ $2 -ge 60 ] && [ $4 -le $(( LG_HEIGHT - 40 )) ]; then
+        echo "tapping the Liquid Glass row at [$1,$2][$3,$4], $LG_TALL px tall"
+        adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+        sleep 2
+        return 0
+      fi
+      echo "the Liquid Glass row is $LG_TALL px tall at y=$4 of $LG_HEIGHT: scrolling it clear"
+    fi
+    adb shell input swipe 160 470 160 300 400 > /dev/null 2>&1 || true
+    sleep 3
+    LG_STEP=$(( LG_STEP + 1 ))
+  done
+  echo "the Liquid Glass row never came fully on screen"
+  return 1
 }
 liquid_glass_in_force() {
   adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 1 \
