@@ -2,6 +2,7 @@ package app.uncomplace.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -10,6 +11,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.GlassStyle
+import kotlinx.coroutines.delay
 import dev.liquiddroid.portable.RuneBackdrop
 import dev.liquiddroid.portable.rememberRuneBackdrop
 import dev.liquiddroid.portable.runeGlass
@@ -54,6 +56,19 @@ fun Modifier.liquidGlass(
     backdrop: RuneBackdrop?,
 ): Modifier {
     if (!glass.draws()) return this
+    // What the pane can see, once it has had a frame to settle: their effect needs a recorded layer
+    // with a known origin, and a pane that draws its fallback colour looks exactly like a pane
+    // whose material did not load. One line per pane, so a frame with flat tiles can be read
+    // against the state the panes were in when it was taken.
+    LaunchedEffect(backdrop) {
+        if (backdrop != null) {
+            delay(1500)
+            android.util.Log.i(
+                "uncomplace",
+                "glass pane: origin=" + backdrop.origin + " recording=" + backdrop.recording,
+            )
+        }
+    }
     val tint = remember(glass.tint) { parseColorOr(glass.tint, Color.Transparent) }
     val fallback = remember(glass.fallback) { parseColorOr(glass.fallback, Color(0xCC101014)) }
     return this.runeGlass(
