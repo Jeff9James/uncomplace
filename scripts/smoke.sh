@@ -688,11 +688,17 @@ liquid_glass_apply() {
   LG_HEIGHT=${LG_HEIGHT:-640}
   while [ $LG_STEP -lt 6 ]; do
     walk_dump
-    LG_BOUNDS="$(walk_bounds "Liquid Glass")"
+    # Every node carrying the name, not the largest one: the picker prints the name twice, once in
+    # the preview header at the top and once on the row, and the header is the bigger of the two. A
+    # row is the one that is tall enough to tap and low enough to be in the list.
+    LG_BOUNDS="$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+      | grep 'text="Liquid Glass"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+      | awk -v floor=60 '$4 - $2 >= 24 && $2 >= floor { area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
     if [ -n "$LG_BOUNDS" ]; then
       set -- $LG_BOUNDS
       LG_TALL=$(( $4 - $2 ))
-      if [ $LG_TALL -ge 24 ] && [ $2 -ge 60 ] && [ $4 -le $(( LG_HEIGHT - 40 )) ]; then
+      if [ $LG_TALL -ge 24 ] && [ $4 -le $(( LG_HEIGHT - 40 )) ]; then
         echo "tapping the Liquid Glass row at [$1,$2][$3,$4], $LG_TALL px tall"
         adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
         sleep 2
