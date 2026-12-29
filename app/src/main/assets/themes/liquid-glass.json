@@ -307,6 +307,30 @@
       "scrim": "dim",
       "amount": 0.34,
       "note": "the page steps back into the dark so the pane in front of it is the only lit thing: their own move, a dialog that is glass over a dimmed room rather than a poster over a page"
+    },
+    "permissionRow": {
+      "surface": "none",
+      "edge": "rule",
+      "light": "flat",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "square",
+      "radiusDp": 0,
+      "heightDp": 0,
+      "insetDp": 16,
+      "type": "body"
+    },
+    "rowAction": {
+      "surface": "panel",
+      "edge": "rim",
+      "light": "directional",
+      "shadow": "none",
+      "tint": "ink",
+      "shape": "capsule",
+      "radiusDp": 15,
+      "heightDp": 30,
+      "insetDp": 12,
+      "type": "label"
     }
   }
 }
