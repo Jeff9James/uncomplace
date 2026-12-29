@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
@@ -71,13 +72,18 @@ fun Modifier.liquidGlass(
     }
     val tint = remember(glass.tint) { parseColorOr(glass.tint, Color.Transparent) }
     val fallback = remember(glass.fallback) { parseColorOr(glass.fallback, Color(0xCC101014)) }
-    return this.runeGlass(
-        backdrop = backdrop,
-        shape = shape,
-        tint = tint,
-        fallback = fallback,
-        blur = glass.blurDp.dp,
-    )
+    // Their panes sit above the ground rather than on it, and the lift is the shadow. Their own
+    // library draws it for the recipes; the pane they vendored does not, so it is added here,
+    // outside the clip so it can fall past the pane's edge.
+    return this
+        .shadow(elevation = 6.dp, shape = shape, clip = false)
+        .runeGlass(
+            backdrop = backdrop,
+            shape = shape,
+            tint = tint,
+            fallback = fallback,
+            blur = glass.blurDp.dp,
+        )
 }
 
 /** A theme's corner radius, as the shape their modifier clips and refracts to. */

@@ -138,13 +138,13 @@
       "type": "row"
     },
     "settingsRow": {
-      "surface": "none",
+      "surface": "panel",
       "edge": "none",
-      "light": "flat",
+      "light": "directional",
       "shadow": "none",
       "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
+      "shape": "rounded",
+      "radiusDp": 26,
       "heightDp": 62,
       "insetDp": 16,
       "type": "body"
@@ -299,13 +299,13 @@
       "note": "the page steps back into the dark so the pane in front of it is the only lit thing: their own move, a dialog that is glass over a dimmed room rather than a poster over a page"
     },
     "permissionRow": {
-      "surface": "none",
-      "edge": "rule",
-      "light": "flat",
+      "surface": "panel",
+      "edge": "none",
+      "light": "directional",
       "shadow": "none",
       "tint": "ink",
-      "shape": "square",
-      "radiusDp": 0,
+      "shape": "rounded",
+      "radiusDp": 22,
       "heightDp": 0,
       "insetDp": 16,
       "type": "body"
