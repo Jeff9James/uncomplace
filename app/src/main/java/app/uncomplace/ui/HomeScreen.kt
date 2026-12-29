@@ -414,32 +414,38 @@ fun HomeScreen(
         value = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
     }
     // The glass theme records one source layer per screen and every pane samples it. Their effect
-    // reads a layer, not the window's own content, so the layer is created here and handed down;
-    // the wallpaper and the page below are what it records.
+    // reads a layer, not the window's own content, so the layer is created here and handed down,
+    // and what it records is the wallpaper behind the page - never the page itself.
     val liquidBackdrop = if (themeset.glass.draws()) rememberLiquidBackdrop() else null
     CompositionLocalProvider(
         app.uncomplace.ui.panel.LocalFlushContent provides flushContentPadding,
         LocalLiquidBackdrop provides liquidBackdrop,
     ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .liquidSource(liquidBackdrop),
-    ) {
-        // The wallpaper is the launcher's background now, and a photo is not something white
-        // labels can be read on, so the blurred capture goes under everything when it is on.
-        // With it off the window stays transparent and the system's own wallpaper shows through.
-        if (themeset.wallpaper.solid) {
-            // The theme is its own ground: an instrument panel is a painted panel, not a
-            // photograph with things on it, so the wallpaper is not behind it at all.
-            Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
-        } else {
-            if (wallpaperBlur) {
-                BlurredWallpaper()
+    Box(modifier = Modifier.fillMaxSize()) {
+        // The glass records only what is behind it, and the page is a sibling of that layer rather
+        // than a child of it: a pane inside the content the layer records is the layer drawing
+        // itself. So the wallpaper, its scrim and the texture are one layer, and everything the
+        // panes are drawn over is the other.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .liquidSource(liquidBackdrop),
+        ) {
+            // The wallpaper is the launcher's background now, and a photo is not something white
+            // labels can be read on, so the blurred capture goes under everything when it is on.
+            // With it off the window stays transparent and the system's own wallpaper shows through.
+            if (themeset.wallpaper.solid) {
+                // The theme is its own ground: an instrument panel is a painted panel, not a
+                // photograph with things on it, so the wallpaper is not behind it at all.
+                Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+            } else {
+                if (wallpaperBlur) {
+                    BlurredWallpaper()
+                }
+                WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
             }
-            WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
+            TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
         }
-        TextureLayer(texture = themeset.texture, color = MaterialTheme.colorScheme.onSurface)
 
         // The header is content, not a bar.
         //
