@@ -694,11 +694,14 @@ liquid_glass_apply() {
     LG_BOUNDS="$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
       | grep 'text="Liquid Glass"' \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
-      | awk -v floor=60 '$4 - $2 >= 24 && $2 >= floor { area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
+      | awk -v floor=60 '$4 - $2 >= 12 && $2 >= floor { area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
     if [ -n "$LG_BOUNDS" ]; then
       set -- $LG_BOUNDS
       LG_TALL=$(( $4 - $2 ))
-      if [ $LG_TALL -ge 24 ] && [ $4 -le $(( LG_HEIGHT - 40 )) ]; then
+      # A row's text line is 18 px on this panel, not the row's own height: Pixelated was found at
+      # [110,411][194,429] by the same walk, so a floor of 24 px rejected every row there is. What
+      # distinguishes a clipped row is its bottom edge, not its height.
+      if [ $LG_TALL -ge 12 ] && [ $4 -le $(( LG_HEIGHT - 8 )) ]; then
         echo "tapping the Liquid Glass row at [$1,$2][$3,$4], $LG_TALL px tall"
         adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
         sleep 2
