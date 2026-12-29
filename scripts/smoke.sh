@@ -1294,15 +1294,23 @@ widget_switch_tap() {
   sleep 3
   # The switch is at the foot of a long page, and uiautomator only dumps what is on screen, so the
   # page is scrolled until the row is in the dump rather than assumed to be visible.
-  local attempt coords
-  for attempt in 1 2 3 4; do
+  #
+  # The swipe is measured from the device's own screen size, not written in pixels: the first
+  # attempt used coordinates from a 1080-wide phone on a 320x640 emulator, so every swipe landed
+  # outside the screen, nothing moved, and the row was never in the dump.
+  local attempt coords width height
+  width=$(adb shell wm size 2>/dev/null | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)/\1/p' | head -n 1)
+  height=$(adb shell wm size 2>/dev/null | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)/\2/p' | head -n 1)
+  width=${width:-320}
+  height=${height:-640}
+  for attempt in 1 2 3 4 5 6; do
     adb shell uiautomator dump /sdcard/widget-page.xml > /dev/null 2>&1 || true
     adb pull /sdcard/widget-page.xml shots/widget-page.xml > /dev/null 2>&1 || true
     if coords=$(python3 scripts/widget_switch_tap.py shots/widget-page.xml "Show the widget" 2>/dev/null); then
       echo "$coords"
       return 0
     fi
-    adb shell input swipe 540 1500 540 700 250 > /dev/null 2>&1 || true
+    adb shell input swipe $((width / 2)) $((height * 8 / 10)) $((width / 2)) $((height * 35 / 100)) 250 > /dev/null 2>&1 || true
     sleep 2
   done
   python3 scripts/widget_switch_tap.py shots/widget-page.xml "Show the widget" 2>&1
