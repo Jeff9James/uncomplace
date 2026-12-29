@@ -737,7 +737,18 @@ if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; th
   # started by name instead, which is the launcher itself.
   adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
   sleep 6
+  # The home opens on the widgets this walk added above the grid, so the first frame held nothing
+  # but widget panels: no tile in it to judge. The grid is scrolled into view, and a second frame
+  # is taken after one more swipe, so the tiles sit over a different part of the wallpaper and the
+  # two frames can be compared where the material is.
+  for LG_N in 1 2 3; do
+    adb shell input swipe 540 1400 540 600 300 > /dev/null 2>&1 || true
+    sleep 2
+  done
   adb exec-out screencap -p > shots/liquid-glass-home.png || true
+  adb shell input swipe 540 1400 540 900 300 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/liquid-glass-home-2.png || true
   if open_settings; then
     adb exec-out screencap -p > shots/liquid-glass-settings.png || true
     walk_dump
