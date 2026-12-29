@@ -464,25 +464,31 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
     }
     val glass = themeset.glass
     val liquidBackdrop = LocalLiquidBackdrop.current
+    val glassTile = glass.draws()
     val tileShape = liquidShape(glassShapeRadius(iconStyle, side))
+    // The tile is the glass and the icon sits inside it. Drawn at the icon's own size the pane is
+    // behind the artwork and no edge of it is ever visible: the first frames of this theme showed
+    // icons with no material at all, because there was nowhere for the material to be.
+    val glyphSize = if (glassTile) side * GLASS_ICON_INSET else side
     Box(
-        modifier = if (glass.draws()) {
+        modifier = if (glassTile) {
             Modifier
                 .size(side)
                 .liquidGlass(glass = glass, shape = tileShape, backdrop = liquidBackdrop)
         } else {
             Modifier
         },
+        contentAlignment = Alignment.Center,
     ) {
         Image(
             bitmap = composed,
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier
-                .size(side)
+                .size(glyphSize)
                 // The set's own corner: a set with no corner radius draws a square, and the
                 // composed bitmap is already square, so nothing may round it again here.
-                .clip(IconGeometry.shape(side.value, iconStyle.cornerRadiusDp)),
+                .clip(IconGeometry.shape(glyphSize.value, iconStyle.cornerRadiusDp)),
         )
         if (selected) {
             Icon(
@@ -530,6 +536,9 @@ fun AppGlyph(app: InstalledApp, side: Dp, cornerRadius: Dp) {
             .clip(RoundedCornerShape(cornerRadius)),
     )
 }
+
+/** How much of a glass tile the icon fills: the rest of the tile is the material around it. */
+private const val GLASS_ICON_INSET = 0.62f
 
 /**
  * The radius a glass tile is cut to: the theme's own tile corner, and a rounded default when a
