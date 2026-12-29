@@ -1327,11 +1327,22 @@ widget_switch_tap() {
     sleep 3
     echo "== platform provider list, after switching it on"
     widget_provider_list
-    echo "== tapping it off again"
-    adb shell input tap $COORDS > /dev/null 2>&1 || true
-    sleep 3
-    echo "== platform provider list, after switching it off"
-    widget_provider_list
+    # The off tap is found the same way the on tap was, on a freshly started app: the provider
+    # read above restarts the app, so the coordinates from the first find point at whatever the
+    # relaunched app has on screen, not at the switch. Tapping them again proved nothing - the
+    # count stayed at nine because the switch was never touched a second time. It is resolved
+    # again here, and the app carries the switch's state across the restart, so this is the same
+    # control in its on position.
+    echo "== tapping the app's own switch off"
+    if OFF=$(widget_switch_tap 2>&1); then
+      echo "switch at $OFF"
+      adb shell input tap $OFF > /dev/null 2>&1 || true
+      sleep 3
+      echo "== platform provider list, after switching it off"
+      widget_provider_list
+    else
+      echo "the switch could not be found for the off tap: $OFF"
+    fi
   else
     echo "the switch could not be found: $COORDS"
   fi
