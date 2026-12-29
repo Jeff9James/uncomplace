@@ -416,7 +416,19 @@ fun HomeScreen(
     // The glass theme records one source layer per screen and every pane samples it. Their effect
     // reads a layer, not the window's own content, so the layer is created here and handed down,
     // and what it records is the wallpaper behind the page - never the page itself.
-    val liquidBackdrop = if (themeset.glass.draws()) rememberLiquidBackdrop() else null
+    // The panes are only given a backdrop once there is something in it. Their sample is recorded
+    // once per alignment and then reused, so a pane that sampled the layer on the frame before the
+    // wallpaper arrived keeps that empty sample for as long as it does not move - which on a still
+    // home is forever, and reads as a material that never loaded.
+    val wallpaperReady = themeset.wallpaper.solid || wallpaperBitmap != null
+    val liquidBackdrop =
+        if (themeset.glass.draws() && wallpaperReady) rememberLiquidBackdrop() else null
+    LaunchedEffect(wallpaperBitmap) {
+        android.util.Log.i(
+            "uncomplace",
+            "wallpaper bitmap=" + (wallpaperBitmap?.let { it.width.toString() + "x" + it.height } ?: "null"),
+        )
+    }
     CompositionLocalProvider(
         app.uncomplace.ui.panel.LocalFlushContent provides flushContentPadding,
         LocalLiquidBackdrop provides liquidBackdrop,
