@@ -690,8 +690,11 @@ if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; th
   adb shell wm size 1080x1920 > /dev/null 2>&1 || true
   adb shell wm density 420 > /dev/null 2>&1 || true
   sleep 4
-  adb shell input keyevent 3 > /dev/null 2>&1 || true
-  sleep 5
+  # Not the HOME key: two launchers are installed on this image, so HOME opens the system's
+  # "Select a Home app" dialog and the frame is that dialog over the settings page. The activity is
+  # started by name instead, which is the launcher itself.
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 6
   adb exec-out screencap -p > shots/liquid-glass-home.png || true
   if open_settings; then
     adb exec-out screencap -p > shots/liquid-glass-settings.png || true

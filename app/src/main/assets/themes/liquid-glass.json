@@ -10,17 +10,7 @@
     "primary": "#0A84FF",
     "onPrimary": "#FFFFFF",
     "secondary": "#8E97A6",
-    "tertiary": "#4E5666",
-    "light": {
-      "mode": "static",
-      "background": "#F3F5F9",
-      "surface": "#FFFFFF",
-      "onSurface": "#0B0D12",
-      "primary": "#0A84FF",
-      "onPrimary": "#FFFFFF",
-      "secondary": "#5A6270",
-      "tertiary": "#98A0AE"
-    }
+    "tertiary": "#4E5666"
   },
   "type": {
     "family": "allo",
