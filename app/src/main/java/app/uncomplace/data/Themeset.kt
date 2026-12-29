@@ -48,6 +48,15 @@ data class Themeset(
      */
     val home: HomeStyle,
     /**
+     * The glass the theme is made of, when it is made of one.
+     *
+     * This is the LiquidDroid glass: a recorded source layer, a lens over a blurred sample of it,
+     * and a shine. The theme states only what the renderer needs to know - whether the theme is
+     * glass, how much blur, and the two colours the panes fall back to - because the optics belong
+     * to the vendored file and not to the theme.
+     */
+    val glass: GlassStyle = GlassStyle(),
+    /**
      * The theme's control language: one rule for every control in the app. This is the difference
      * between a theme and a paint job, and `ControlContractTest` fails when a theme leaves one out.
      */
@@ -131,6 +140,14 @@ data class Themeset(
             .put("blur", wallpaper.blur)
             .put("solid", wallpaper.solid)
             .put("scrim", wallpaper.scrim.toDouble()))
+        .put(
+            "glass",
+            JSONObject()
+                .put("enabled", glass.enabled)
+                .put("blurDp", glass.blurDp.toDouble())
+                .put("tint", glass.tint)
+                .put("fallback", glass.fallback),
+        )
         .put("motion", JSONObject()
             .put("profile", motion.profile)
             .put("pressScale", motion.pressScale.toDouble()))
@@ -240,6 +257,13 @@ data class Themeset(
 
               "home": { "layout": "grid | panel" },
 
+              "glass": {
+                "enabled": "true makes the theme's panes glass; false is a flat theme",
+                "blurDp": "0-48, how much of the sample under a pane is blurred before the lens",
+                "tint": "#AARRGGBB laid over the pane",
+                "fallback": "#RRGGBB drawn where the pane has nothing to sample, and on API below 33"
+              },
+
               "controls": {
                 "default": "a rule every control falls back to; a built-in theme states every control itself",
                 "topBar | settingsHubRow | settingsRow | toggle | sliderRail | sliderKnob | segmentedChips | primaryButton | secondaryButton | banner | dialog | sheet | dock | appTile | clock | toast": {
@@ -273,7 +297,7 @@ data class Themeset(
             val known = setOf(
                 "schemaVersion", "id", "name", "icon", "palette", "type", "grid", "clock",
                 "label", "footer", "texture", "surfaces", "widgets", "wallpaper", "motion", "home",
-                "controls",
+                "controls", "glass",
             )
             json.keys().forEach { key -> if (key !in known) ignored += key }
 
@@ -291,6 +315,7 @@ data class Themeset(
             val motion = json.optJSONObject("motion")
             val home = json.optJSONObject("home")
             val controls = Controls.fromJson(json.optJSONObject("controls"), fallback.controls, ignored)
+            val glass = json.optJSONObject("glass")
 
             // v1 wrote a lattice of dots as grid.dots; it is the same thing as texture "dots".
             val legacyDots = grid?.optBoolean("dots") == true
@@ -425,6 +450,12 @@ data class Themeset(
                     layout = home.enumOr("layout", HomeStyle.LAYOUTS, fallback.home.layout),
                 ),
                 controls = controls,
+                glass = GlassStyle(
+                    enabled = glass?.optBoolean("enabled") ?: fallback.glass.enabled,
+                    blurDp = glass.floatOr("blurDp", fallback.glass.blurDp).coerceIn(0f, 48f),
+                    tint = glass?.optString("tint").orEmpty().ifBlank { fallback.glass.tint },
+                    fallback = glass?.optString("fallback").orEmpty().ifBlank { fallback.glass.fallback },
+                ),
                 motion = MotionStyle(
                     profile = motion.enumOr("profile", MotionStyle.PROFILES, fallback.motion.profile),
                     pressScale = motion.floatOr("pressScale", fallback.motion.pressScale)
@@ -718,6 +749,28 @@ data class HomeStyle(val layout: String = LAYOUT_GRID) {
         const val LAYOUT_PANEL = "panel"
         val LAYOUTS = setOf(LAYOUT_GRID, LAYOUT_PANEL)
     }
+}
+
+/**
+ * The glass a theme is made of, in the terms the renderer reads.
+ *
+ * The optics are not here: they are LiquidDroid's vendored Compose path, which records a source
+ * layer, runs a lens over a blurred sample of it and lays a shine on top. A theme says whether it
+ * is glass and how much blur and colour the panes take; it cannot describe the lens, because the
+ * lens is not the theme's.
+ */
+data class GlassStyle(
+    /** False for every theme that is not glass. Nothing is drawn for it then. */
+    val enabled: Boolean = false,
+    /** How much of the sample under a pane is blurred before the lens reads it. */
+    val blurDp: Float = 18f,
+    /** Laid over the pane, in #AARRGGBB: the body of the glass, not the optics. */
+    val tint: String = "#26FFFFFF",
+    /** Drawn where a pane has nothing to sample, and on every device below API 33. */
+    val fallback: String = "#CC101014",
+) {
+    /** True when there is a material to draw at all. */
+    fun draws(): Boolean = enabled
 }
 
 /** The band at the bottom of the screen: nothing, a rule, or the launcher's own status line. */

@@ -165,8 +165,16 @@ fun ControlSurface(
 
     val painted = if (fill == null) framed else framed.background(fill, shape)
 
+    // A glass theme draws its controls with LiquidDroid's pane; every other theme keeps the painted
+    // rule it already had. Below API 33 their own fallback draws, so the surface still has a ground.
+    val glass = themeset.glass
+    val liquid = if (glass.draws()) {
+        Modifier.liquidGlass(glass = glass, shape = shape, backdrop = LocalLiquidBackdrop.current)
+    } else {
+        Modifier
+    }
     Box(
-        modifier = painted.clip(shape).padding(horizontal = pad, vertical = pad * 0.5f),
+        modifier = painted.clip(shape).then(liquid).padding(horizontal = pad, vertical = pad * 0.5f),
         content = content,
     )
 }

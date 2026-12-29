@@ -115,6 +115,9 @@ import app.uncomplace.json.ModOverlay
 import app.uncomplace.json.rememberJsonFacts
 import app.uncomplace.perf.FrameStats
 import app.uncomplace.ui.components.ArtworkBackdrop
+import app.uncomplace.ui.components.LocalLiquidBackdrop
+import app.uncomplace.ui.components.liquidSource
+import app.uncomplace.ui.components.rememberLiquidBackdrop
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppGlyph
 import app.uncomplace.ui.components.AppTile
@@ -410,10 +413,19 @@ fun HomeScreen(
     ) {
         value = WallpaperBackdrop.get(context, screenWidthPx.toInt(), false)
     }
+    // The glass theme records one source layer per screen and every pane samples it. Their effect
+    // reads a layer, not the window's own content, so the layer is created here and handed down;
+    // the wallpaper and the page below are what it records.
+    val liquidBackdrop = if (themeset.glass.draws()) rememberLiquidBackdrop() else null
     CompositionLocalProvider(
         app.uncomplace.ui.panel.LocalFlushContent provides flushContentPadding,
+        LocalLiquidBackdrop provides liquidBackdrop,
     ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .liquidSource(liquidBackdrop),
+    ) {
         // The wallpaper is the launcher's background now, and a photo is not something white
         // labels can be read on, so the blurred capture goes under everything when it is on.
         // With it off the window stays transparent and the system's own wallpaper shows through.

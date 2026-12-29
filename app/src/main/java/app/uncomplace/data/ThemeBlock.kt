@@ -167,6 +167,7 @@ object ThemeBlocks {
         val surfaces = section(json, "surfaces", errors)
         val motion = section(json, "motion", errors)
         val home = section(json, "home", errors)
+        val glass = section(json, "glass", errors)
         if (!errors.isEmpty()) {
             return ThemePaste(null, ThemeReport(errors, notes))
         }
@@ -260,6 +261,12 @@ object ThemeBlocks {
         unknownFields(motion, "motion", MOTION_FIELDS, notes)
         enumField(motion, "motion", "profile", MotionStyle.PROFILES, parsed.motion.profile, notes)
         numberField(motion, "motion", "pressScale", 0.88, 1.0, parsed.motion.pressScale.toDouble(), notes)
+
+        unknownFields(glass, "glass", GLASS_FIELDS, notes)
+        boolField(glass, "glass", "enabled", parsed.glass.enabled, notes)
+        numberField(glass, "glass", "blurDp", 0.0, 48.0, parsed.glass.blurDp.toDouble(), notes)
+        colourField(glass, "glass", "tint", notes)
+        colourField(glass, "glass", "fallback", notes)
 
         unknownFields(home, "home", HOME_FIELDS, notes)
         enumField(home, "home", "layout", HomeStyle.LAYOUTS, parsed.home.layout, notes)
@@ -436,7 +443,7 @@ object ThemeBlocks {
 
     private val TOP_FIELDS = setOf(
         "schemaVersion", "id", "name", "icon", "palette", "type", "grid", "clock", "label",
-        "footer", "texture", "surfaces", "widgets", "wallpaper", "motion", "home",
+        "footer", "texture", "surfaces", "widgets", "wallpaper", "motion", "home", "glass",
     )
     private val ICON_FIELDS = setOf(
         "shape", "roundness", "cornerRadiusDp", "insetDp", "legacyInsetDp", "style", "pixelCells",
@@ -461,6 +468,7 @@ object ThemeBlocks {
     private val SURFACE_FIELDS = setOf("cornerRadiusDp", "scrimColor")
     private val MOTION_FIELDS = setOf("profile", "pressScale")
     private val HOME_FIELDS = setOf("layout")
+    private val GLASS_FIELDS = setOf("enabled", "blurDp", "tint", "fallback")
     private val WIDGET_FIELDS = setOf("cornerRadiusDp", "showStackDots")
     private val WALLPAPER_FIELDS = setOf("blur", "solid", "scrim")
     private val COLOURS = listOf(

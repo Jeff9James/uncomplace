@@ -1,0 +1,74 @@
+package app.uncomplace.ui.components
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.uncomplace.data.GlassStyle
+import dev.liquiddroid.portable.RuneBackdrop
+import dev.liquiddroid.portable.rememberRuneBackdrop
+import dev.liquiddroid.portable.runeGlass
+import dev.liquiddroid.portable.runeSource
+
+/**
+ * The LiquidDroid glass, as this app draws it.
+ *
+ * The optics are theirs: `RuneBackdrop.kt`, vendored unchanged from
+ * https://github.com/NiladriHazra/LiquidDroid under Apache 2.0 (see NOTICE). What this file adds is
+ * the join between their Compose path and a themeset:
+ *
+ *  - one recorded source layer per screen, provided down the tree, because their glass samples the
+ *    screen behind it rather than the window's own content;
+ *  - a shape, a tint and a fallback read from the theme's `glass` block;
+ *  - nothing else. There is no lens of ours here, no per-surface reach, no floor, and no numbers of
+ *    ours inside their effect.
+ */
+val LocalLiquidBackdrop = compositionLocalOf<RuneBackdrop?> { null }
+
+/** The one source layer a glass theme records: the wallpaper and the page behind its panes. */
+@Composable
+fun rememberLiquidBackdrop(): RuneBackdrop = rememberRuneBackdrop()
+
+/**
+ * Records this composable into the glass source. Put it on the thing that should be seen through
+ * the panes - the wallpaper and the page - and nowhere else.
+ */
+fun Modifier.liquidSource(backdrop: RuneBackdrop?): Modifier =
+    if (backdrop == null) this else runeSource(backdrop)
+
+/**
+ * One pane of glass over the recorded source.
+ *
+ * Below API 33 their own fallback draws: the theme's fallback colour, their shine and their border,
+ * which is what their library does on those devices and is not a degradation invented here.
+ */
+@Composable
+fun Modifier.liquidGlass(
+    glass: GlassStyle,
+    shape: Shape,
+    backdrop: RuneBackdrop?,
+): Modifier {
+    if (!glass.draws()) return this
+    val tint = remember(glass.tint) { parseColorOr(glass.tint, Color.Transparent) }
+    val fallback = remember(glass.fallback) { parseColorOr(glass.fallback, Color(0xCC101014)) }
+    return this.runeGlass(
+        backdrop = backdrop,
+        shape = shape,
+        tint = tint,
+        fallback = fallback,
+        blur = glass.blurDp.dp,
+    )
+}
+
+/** A theme's corner radius, as the shape their modifier clips and refracts to. */
+fun liquidShape(radiusDp: Dp): Shape = RoundedCornerShape(radiusDp)
+
+/** #RRGGBB or #AARRGGBB, and a stated fallback rather than a crash when a theme writes nonsense. */
+internal fun parseColorOr(value: String, fallback: Color): Color = runCatching {
+    Color(android.graphics.Color.parseColor(value))
+}.getOrDefault(fallback)

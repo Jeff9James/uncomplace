@@ -462,7 +462,18 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
             sizePx = sidePx.coerceAtLeast(1),
         )
     }
-    Box {
+    val glass = themeset.glass
+    val liquidBackdrop = LocalLiquidBackdrop.current
+    val tileShape = liquidShape(glassShapeRadius(iconStyle, side))
+    Box(
+        modifier = if (glass.draws()) {
+            Modifier
+                .size(side)
+                .liquidGlass(glass = glass, shape = tileShape, backdrop = liquidBackdrop)
+        } else {
+            Modifier
+        },
+    ) {
         Image(
             bitmap = composed,
             contentDescription = null,
@@ -519,6 +530,13 @@ fun AppGlyph(app: InstalledApp, side: Dp, cornerRadius: Dp) {
             .clip(RoundedCornerShape(cornerRadius)),
     )
 }
+
+/**
+ * The radius a glass tile is cut to: the theme's own tile corner, and a rounded default when a
+ * theme that predates the field asks for glass.
+ */
+private fun glassShapeRadius(iconStyle: IconStyle, side: Dp): Dp =
+    if (iconStyle.cornerRadiusDp > 0f) iconStyle.cornerRadiusDp.dp else (side.value * 0.26f).dp
 
 /**
  * What a theme paints behind its icons: its surface, its ink, or its accent. Nothing is painted
