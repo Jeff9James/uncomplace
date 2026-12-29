@@ -1,0 +1,10 @@
+uncomplace
+Copyright the uncomplace authors
+
+This product includes software developed by the LiquidDroid project
+(https://github.com/NiladriHazra/LiquidDroid), licensed under the Apache License, Version 2.0.
+
+  app/src/main/java/dev/liquiddroid/portable/RuneBackdrop.kt
+  Vendored unchanged from library/portable/src/main/kotlin/dev/liquiddroid/portable/RuneBackdrop.kt
+
+The Apache License 2.0 text is in LICENSE.
