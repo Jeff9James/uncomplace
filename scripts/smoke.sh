@@ -665,6 +665,46 @@ if open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Them
     echo "pixelated settings captured"
   fi
 fi
+# Liquid Glass, on the device. Its material is a recorded source layer, a lens over a blurred
+# sample of it and a shine: none of that exists in a Robolectric frame, which has no backdrop and
+# no shader. So the theme that ships is photographed where it actually draws - its home and its own
+# settings page - and the theme in force is read from the app's own log, because every theme draws
+# app labels and the tree cannot tell two homes apart.
+liquid_glass_apply() {
+  open_settings && walk_tap_text "Appearance" && sleep 2 && walk_tap_text "Theme" && sleep 2 \
+    && walk_to_top && walk_find_text "Liquid Glass" && sleep 2
+}
+liquid_glass_in_force() {
+  adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 1 \
+    | grep -q 'theme id=liquid-glass'
+}
+if liquid_glass_apply || liquid_glass_apply; then :; fi
+if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; then
+  echo "liquid glass is in force: the app says theme id=liquid-glass"
+  # Back out of the picker to the home first: the settings page is a state inside the home
+  # activity, so HOME alone would photograph the settings page twice.
+  adb shell input keyevent 4 > /dev/null 2>&1 || true
+  sleep 2
+  # The AVD runs at 320x640, where a 58dp tile is 58 px wide and the lens has nothing to bend that
+  # a frame could show. The panel is raised for these frames only and put back afterwards.
+  adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+  adb shell wm density 420 > /dev/null 2>&1 || true
+  sleep 4
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 5
+  adb exec-out screencap -p > shots/liquid-glass-home.png || true
+  if open_settings; then
+    adb exec-out screencap -p > shots/liquid-glass-settings.png || true
+    walk_dump
+    cp shots/walk.xml shots/ui-liquid-glass-settings.xml 2>/dev/null || true
+    echo "captured the liquid glass home and its settings page"
+  fi
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
+  sleep 2
+else
+  echo "liquid glass could not be applied, so no frames of it were taken"
+fi
 # The instrument home, twice, on the device: the material can only be judged where there is a
 # real backdrop behind it and a real shader, which a Robolectric frame has neither of. The two
 # frames are taken with the tiles over different parts of the wallpaper, so if the inside of a
