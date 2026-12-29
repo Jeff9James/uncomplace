@@ -420,13 +420,24 @@ fun HomeScreen(
     // once per alignment and then reused, so a pane that sampled the layer on the frame before the
     // wallpaper arrived keeps that empty sample for as long as it does not move - which on a still
     // home is forever, and reads as a material that never loaded.
-    val wallpaperReady = themeset.wallpaper.solid || wallpaperBitmap != null
+    // A glass theme has to draw a ground, and a device that will not hand over its wallpaper
+    // leaves the layer with nothing in it: the panes then draw their fallback colour, which is a
+    // flat tile and no material at all. Their own look is glass over a photograph, so the bundled
+    // one stands in when the phone refuses its own - the same picture the render harness uses.
+    val bundledGround = remember { bundledWallpaper(context) }
+    val glassGround = wallpaperBitmap ?: bundledGround
+    val wallpaperReady = themeset.wallpaper.solid || glassGround != null
     val liquidBackdrop =
         if (themeset.glass.draws() && wallpaperReady) rememberLiquidBackdrop() else null
-    LaunchedEffect(wallpaperBitmap) {
+    LaunchedEffect(wallpaperBitmap, bundledGround) {
         android.util.Log.i(
             "uncomplace",
-            "wallpaper bitmap=" + (wallpaperBitmap?.let { it.width.toString() + "x" + it.height } ?: "null"),
+            "glass ground=" + when {
+                themeset.wallpaper.solid -> "theme"
+                wallpaperBitmap != null -> "wallpaper " + wallpaperBitmap?.width + "x" + wallpaperBitmap?.height
+                bundledGround != null -> "bundled " + bundledGround.width + "x" + bundledGround.height
+                else -> "none"
+            },
         )
     }
     CompositionLocalProvider(
@@ -457,7 +468,7 @@ fun HomeScreen(
                     // recorded layer, and every pane came back as its flat fallback colour. A glass
                     // theme draws the photo itself, sharp, because a bend is only visible where
                     // there is an edge to bend.
-                    SharpWallpaper(wallpaperBitmap)
+                    SharpWallpaper(glassGround)
                 } else if (wallpaperBlur) {
                     BlurredWallpaper()
                 }
@@ -1192,6 +1203,14 @@ private fun BlurredWallpaper() {
         )
     }
 }
+
+/** The bundled ground a glass theme draws when the phone will not give up its own wallpaper. */
+private fun bundledWallpaper(context: android.content.Context): android.graphics.Bitmap? =
+    runCatching {
+        context.assets.open("wallpapers/detail.png").use {
+            android.graphics.BitmapFactory.decodeStream(it)
+        }
+    }.getOrNull()
 
 /**
  * The wallpaper, sharp, drawn by the launcher.

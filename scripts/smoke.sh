@@ -756,8 +756,15 @@ if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; th
   done
   cp shots/liquid-glass-home-6.png shots/liquid-glass-home.png 2>/dev/null || true
   cp shots/liquid-glass-home-5.png shots/liquid-glass-home-2.png 2>/dev/null || true
-  adb logcat -d -s uncomplace 2>/dev/null | grep -E "glass pane:|theme id=" | tail -n 24 \
-    > shots/liquid-glass-path.txt 2>&1 || true
+  # The ground, the panes and the theme, each kept whole: the first cut of this file took the last
+  # 24 matching lines and the theme id, logged on every composition, pushed the one line that said
+  # whether the wallpaper had been read straight out of it.
+  {
+    adb logcat -d -s uncomplace 2>/dev/null | grep "glass ground=" | tail -n 4
+    adb logcat -d -s uncomplace 2>/dev/null | grep "glass pane:" | tail -n 6
+    adb logcat -d -s uncomplace 2>/dev/null | grep -i "wallpaper could not be read" | tail -n 2
+    adb logcat -d -s uncomplace 2>/dev/null | grep "theme id=" | tail -n 2
+  } > shots/liquid-glass-path.txt 2>&1 || true
   cat shots/liquid-glass-path.txt || true
   echo "captured the liquid glass home frames"
   if open_settings; then
