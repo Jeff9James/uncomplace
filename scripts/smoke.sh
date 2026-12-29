@@ -742,21 +742,21 @@ if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; th
     adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4
   } > shots/liquid-glass-windows.txt 2>&1 || true
   adb exec-out screencap -p > shots/liquid-glass-home-top.png || true
-  # The home opens on the widgets this walk added above the grid, so a frame taken at the top can
-  # hold nothing but widget panels. The grid is scrolled up into view, one frame every two swipes,
-  # and the last two are the pair that matters: the same tiles over two different parts of the
-  # wallpaper, which is what says whether the inside of a tile follows what is behind it.
-  LG_SHOT=0
+  # The home opens on the widgets this walk added above the grid. Each swipe is followed by the
+  # window in front and a frame, because the first attempt scrolled something else entirely: the
+  # three frames came back as the system's Accessibility settings, so the app had left the
+  # foreground and nothing in the artifact said when. Now every swipe carries its own frame and its
+  # own focus line, and the swipe starts in the middle of the page rather than near the nav bar.
   for LG_N in 1 2 3 4 5 6; do
-    adb shell input swipe 540 1400 540 700 300 > /dev/null 2>&1 || true
+    adb shell input swipe 540 1000 540 500 300 > /dev/null 2>&1 || true
     sleep 2
-    if [ $(( LG_N % 2 )) -eq 0 ]; then
-      LG_SHOT=$(( LG_SHOT + 1 ))
-      adb exec-out screencap -p > "shots/liquid-glass-home-$LG_SHOT.png" || true
-    fi
+    echo "swipe $LG_N: $(adb shell dumpsys window 2>/dev/null | grep -m 1 mCurrentFocus)" \
+      >> shots/liquid-glass-windows.txt 2>&1 || true
+    adb exec-out screencap -p > "shots/liquid-glass-home-$LG_N.png" || true
   done
-  cp "shots/liquid-glass-home-$LG_SHOT.png" shots/liquid-glass-home.png 2>/dev/null || true
-  cp "shots/liquid-glass-home-1.png" shots/liquid-glass-home-2.png 2>/dev/null || true
+  cp shots/liquid-glass-home-6.png shots/liquid-glass-home.png 2>/dev/null || true
+  cp shots/liquid-glass-home-5.png shots/liquid-glass-home-2.png 2>/dev/null || true
+  echo "captured the liquid glass home frames"
   if open_settings; then
     adb exec-out screencap -p > shots/liquid-glass-settings.png || true
     walk_dump
