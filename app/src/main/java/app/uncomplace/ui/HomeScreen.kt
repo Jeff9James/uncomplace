@@ -439,7 +439,14 @@ fun HomeScreen(
                 // photograph with things on it, so the wallpaper is not behind it at all.
                 Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             } else {
-                if (wallpaperBlur) {
+                if (themeset.glass.draws()) {
+                    // The glass samples the layer this app draws, not the window behind it: with
+                    // the window left transparent the wallpaper is the system's, outside the
+                    // recorded layer, and every pane came back as its flat fallback colour. A glass
+                    // theme draws the photo itself, sharp, because a bend is only visible where
+                    // there is an edge to bend.
+                    SharpWallpaper(wallpaperBitmap)
+                } else if (wallpaperBlur) {
                     BlurredWallpaper()
                 }
                 WallpaperScrim(themeset.wallpaper.scrim, themeset.surfaces.scrimColor)
