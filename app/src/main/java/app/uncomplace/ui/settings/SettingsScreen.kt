@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.uncomplace.BuildInfo
 import app.uncomplace.R
+import app.uncomplace.ui.components.ControlSurface
+import app.uncomplace.data.Control
+import androidx.compose.foundation.layout.RowScope
 import app.uncomplace.ui.components.ControlSlider
 import app.uncomplace.ui.components.ControlChip
 import app.uncomplace.ui.components.ControlSwitch
@@ -642,24 +645,21 @@ private fun LazyListScope.settingsHub(
     // which is how the references print a page of entries. The corner brackets belong to the
     // block, so the list reads as one framed panel rather than seven loose rows.
     item(key = "SECTIONS") {
-        PanelBlock(modifier = Modifier.padding(horizontal = 4.dp)) {
+        // A glass theme draws each row as its own pane, the way the reference does; every other
+        // theme keeps one framed block whose rows are separated by hairlines, because that is what
+        // a panel is. The row's own content is the same in both, so it is written once.
+        val glassRows = LocalThemeset.current.glass.draws()
+        val rows: @Composable () -> Unit = {
             Column {
                 PanelLabel("SECTIONS")
                 SettingsPage.values().forEachIndexed { index, page ->
-                    if (index > 0) {
+                    if (index > 0 && !glassRows) {
                         HorizontalDivider(
                             thickness = 1.dp,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                         )
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpen(page) }
-                            .testTag("settings_row_${page.name}")
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    val row: @Composable RowScope.() -> Unit = {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(page.labelRes),
@@ -678,8 +678,41 @@ private fun LazyListScope.settingsHub(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    if (glassRows) {
+                        ControlSurface(
+                            control = Control.SETTINGS_ROW,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .clickable { onOpen(page) }
+                                .testTag("settings_row_${page.name}"),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                content = row,
+                            )
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpen(page) }
+                                .testTag("settings_row_${page.name}")
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = row,
+                        )
+                    }
                 }
             }
+        }
+        if (glassRows) {
+            // No frame around the block: each row is its own card, and a bracket around a stack of
+            // cards is two shapes saying the same thing.
+            Box(modifier = Modifier.padding(horizontal = 4.dp)) { rows() }
+        } else {
+            PanelBlock(modifier = Modifier.padding(horizontal = 4.dp)) { rows() }
         }
     }
     // About is not a page. It sits at the foot of the hub as content: nothing here to tap but the
