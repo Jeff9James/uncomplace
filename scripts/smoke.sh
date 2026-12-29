@@ -723,37 +723,45 @@ liquid_glass_in_force() {
 if liquid_glass_apply || liquid_glass_apply; then :; fi
 if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; then
   echo "liquid glass is in force: the app says theme id=liquid-glass"
-  # Back out of the picker to the home first: the settings page is a state inside the home
-  # activity, so HOME alone would photograph the settings page twice.
-  adb shell input keyevent 4 > /dev/null 2>&1 || true
-  sleep 2
+  # A fresh start, not a BACK key and not the HOME key. BACK left the app altogether on this image
+  # and the frame came back as the system's Accessibility settings, and HOME opens the system's
+  # "Select a Home app" dialog because two launchers are installed. The activity is started by name
+  # and the window in front is printed with every frame, so a frame that is not the launcher says
+  # so in the artifact rather than being read as the theme.
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 1
   # The AVD runs at 320x640, where a 58dp tile is 58 px wide and the lens has nothing to bend that
   # a frame could show. The panel is raised for these frames only and put back afterwards.
   adb shell wm size 1080x1920 > /dev/null 2>&1 || true
   adb shell wm density 420 > /dev/null 2>&1 || true
   sleep 4
-  # Not the HOME key: two launchers are installed on this image, so HOME opens the system's
-  # "Select a Home app" dialog and the frame is that dialog over the settings page. The activity is
-  # started by name instead, which is the launcher itself.
   adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
-  sleep 6
-  # The home opens on the widgets this walk added above the grid, so the first frame held nothing
-  # but widget panels: no tile in it to judge. The grid is scrolled into view, and a second frame
-  # is taken after one more swipe, so the tiles sit over a different part of the wallpaper and the
-  # two frames can be compared where the material is.
-  for LG_N in 1 2 3; do
-    adb shell input swipe 540 1400 540 600 300 > /dev/null 2>&1 || true
+  sleep 8
+  {
+    echo "== the window in front before each liquid glass frame"
+    adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 4
+  } > shots/liquid-glass-windows.txt 2>&1 || true
+  adb exec-out screencap -p > shots/liquid-glass-home-top.png || true
+  # The home opens on the widgets this walk added above the grid, so a frame taken at the top can
+  # hold nothing but widget panels. The grid is scrolled up into view, one frame every two swipes,
+  # and the last two are the pair that matters: the same tiles over two different parts of the
+  # wallpaper, which is what says whether the inside of a tile follows what is behind it.
+  LG_SHOT=0
+  for LG_N in 1 2 3 4 5 6; do
+    adb shell input swipe 540 1400 540 700 300 > /dev/null 2>&1 || true
     sleep 2
+    if [ $(( LG_N % 2 )) -eq 0 ]; then
+      LG_SHOT=$(( LG_SHOT + 1 ))
+      adb exec-out screencap -p > "shots/liquid-glass-home-$LG_SHOT.png" || true
+    fi
   done
-  adb exec-out screencap -p > shots/liquid-glass-home.png || true
-  adb shell input swipe 540 1400 540 900 300 > /dev/null 2>&1 || true
-  sleep 3
-  adb exec-out screencap -p > shots/liquid-glass-home-2.png || true
+  cp "shots/liquid-glass-home-$LG_SHOT.png" shots/liquid-glass-home.png 2>/dev/null || true
+  cp "shots/liquid-glass-home-1.png" shots/liquid-glass-home-2.png 2>/dev/null || true
   if open_settings; then
     adb exec-out screencap -p > shots/liquid-glass-settings.png || true
     walk_dump
     cp shots/walk.xml shots/ui-liquid-glass-settings.xml 2>/dev/null || true
-    echo "captured the liquid glass home and its settings page"
+    echo "captured the liquid glass home ($LG_SHOT frames) and its settings page"
   fi
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
