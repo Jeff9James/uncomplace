@@ -54,7 +54,7 @@
   "clock": {
     "style": "large",
     "placement": "top",
-    "scale": 1.0,
+    "scale": 0.6,
     "plate": "none",
     "showDate": true,
     "align": "start",
