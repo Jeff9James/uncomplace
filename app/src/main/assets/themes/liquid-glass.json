@@ -97,7 +97,7 @@
   "glass": {
     "enabled": true,
     "blurDp": 18,
-    "tint": "#2EFFFFFF",
+    "tint": "#991C1C1E",
     "fallback": "#CC101014"
   },
   "controls": {
