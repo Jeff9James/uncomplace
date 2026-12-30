@@ -555,7 +555,10 @@ fun HomeScreen(
                         // not be drawn into the space the footer owns even by a pixel.
                         .clipToBounds()
                         .graphicsLayer {
-                            alpha = contentAlpha.value * if (bandsMeasured) 1f else 0f
+                            // The bands are the panel layout's own furniture. A page that draws
+                            // none of them has nothing to wait for, and waiting anyway is why a
+                            // glass home came back as the ground and nothing else.
+                            alpha = contentAlpha.value * if (bandsMeasured || !panel) 1f else 0f
                         }
                         // Empty space: a long press brings hidden widgets back, or offers the
                         // picker when they are already showing.
