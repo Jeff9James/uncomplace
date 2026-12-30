@@ -7,6 +7,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Color
@@ -77,33 +78,32 @@ fun Modifier.liquidGlass(
     // Their panes sit above the ground rather than on it, and the lift is the shadow. Their own
     // library draws it for the recipes; the pane they vendored does not, so it is added here,
     // outside the clip so it can fall past the pane's edge.
-    // Their panes carry a box-shadow stack; the vendored pane draws none, and a Compose elevation
-    // shadow measured as no darkening at all under a card on the emulator. So the lift is drawn:
-    // a blurred dark rounded rect under the pane, offset down, which is the shape of their shadow
-    // even though it is one pass and not their two.
+    // Their panes carry a box-shadow stack; the vendored pane draws none, and both a Compose
+    // elevation shadow and a blurred mask measured as no darkening at all under a card on the
+    // emulator. So the lift is drawn as a few concentric rounded rects with falling alpha, which
+    // renders the same on any GPU: an edge that fades instead of a line that is or is not there.
     return this
         .drawBehind {
             val radius = size.height / 2f
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.argb(80, 0, 0, 0)
-                maskFilter = android.graphics.BlurMaskFilter(
-                    9.dp.toPx(),
-                    android.graphics.BlurMaskFilter.Blur.NORMAL,
-                )
-            }
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             drawIntoCanvas { canvas ->
-                canvas.nativeCanvas.save()
-                canvas.nativeCanvas.translate(0f, 4.dp.toPx())
-                canvas.nativeCanvas.drawRoundRect(
-                    0f,
-                    0f,
-                    size.width,
-                    size.height,
-                    radius,
-                    radius,
-                    paint,
-                )
-                canvas.nativeCanvas.restore()
+                val native = canvas.nativeCanvas
+                native.save()
+                native.translate(0f, 3.dp.toPx())
+                for (step in 6 downTo 1) {
+                    val grow = step * 1.6.dp.toPx()
+                    paint.color = android.graphics.Color.argb(9, 0, 0, 0)
+                    native.drawRoundRect(
+                        -grow,
+                        -grow,
+                        size.width + grow,
+                        size.height + grow,
+                        radius + grow,
+                        radius + grow,
+                        paint,
+                    )
+                }
+                native.restore()
             }
         }
         .runeGlass(
@@ -113,6 +113,32 @@ fun Modifier.liquidGlass(
             fallback = fallback,
             blur = glass.blurDp.dp,
         )
+        // The pane's own border is stroked on the outline and half of it falls outside the clip,
+        // which is why it measured one luminance step over the ground. Their shine is drawn again
+        // here, inside the clip, at their own stops: white .38 at the start, .08 at 36 per cent,
+        // black .055 at 70 and white .22 at the end.
+        .drawWithContent {
+            drawContent()
+            val stroke = 1.dp.toPx()
+            val inset = stroke / 2f
+            val shine = androidx.compose.ui.graphics.Brush.linearGradient(
+                0f to Color.White.copy(alpha = .38f),
+                .36f to Color.White.copy(alpha = .08f),
+                .7f to Color.Black.copy(alpha = .055f),
+                1f to Color.White.copy(alpha = .22f),
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+            )
+            drawRoundRect(
+                brush = shine,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    (size.height / 2f) - inset,
+                    (size.height / 2f) - inset,
+                ),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
+            )
+        }
 }
 
 /** A theme's corner radius, as the shape their modifier clips and refracts to. */
