@@ -68,7 +68,7 @@ fun AppCard(
                 )
             }
             .clip(shape)
-            .liquidGlass(glass = glass, shape = shape, backdrop = backdrop)
+            .liquidGlass(glass = glass, shape = shape, backdrop = backdrop, cornerRadius = 22.dp)
             .combinedClickable(onClick = { onClick(bounds) }, onLongClick = onLongClick),
     ) {
         Box(

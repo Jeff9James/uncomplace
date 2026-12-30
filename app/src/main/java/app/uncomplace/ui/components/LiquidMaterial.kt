@@ -8,7 +8,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -58,6 +62,8 @@ fun Modifier.liquidGlass(
     glass: GlassStyle,
     shape: Shape,
     backdrop: RuneBackdrop?,
+    /** The shape's own corner, so the lift is drawn to the same outline. Null means a capsule. */
+    cornerRadius: Dp? = null,
 ): Modifier {
     if (!glass.draws()) return this
     // What the pane can see, once it has had a frame to settle: their effect needs a recorded layer
@@ -84,7 +90,7 @@ fun Modifier.liquidGlass(
     // renders the same on any GPU: an edge that fades instead of a line that is or is not there.
     return this
         .drawBehind {
-            val radius = size.height / 2f
+            val radius = cornerRadius?.toPx() ?: (size.height / 2f)
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
@@ -128,16 +134,22 @@ fun Modifier.liquidGlass(
                 1f to Color.White.copy(alpha = .22f),
                 end = androidx.compose.ui.geometry.Offset(size.width, size.height),
             )
-            drawRoundRect(
-                brush = shine,
-                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
-                size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
-                    (size.height / 2f) - inset,
-                    (size.height / 2f) - inset,
-                ),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
-            )
+            // The theme's own shape, inset by half the stroke so the whole 1dp lands inside the
+            // clip. A capsule radius here would draw a circle inside a card that is not a capsule.
+            val outline = shape.createOutline(size, layoutDirection, this)
+            translate(inset, inset) {
+                scale(
+                    scaleX = (size.width - stroke) / size.width,
+                    scaleY = (size.height - stroke) / size.height,
+                    pivot = androidx.compose.ui.geometry.Offset.Zero,
+                ) {
+                    drawOutline(
+                        outline = outline,
+                        brush = shine,
+                        style = Stroke(stroke),
+                    )
+                }
+            }
         }
 }
 
