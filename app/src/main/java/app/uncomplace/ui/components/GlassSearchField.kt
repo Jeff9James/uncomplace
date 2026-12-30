@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
@@ -39,7 +40,8 @@ fun GlassSearchField(
     placeholder: String,
 ) {
     val glass = LocalThemeset.current.glass
-    val shape = RoundedCornerShape(18.dp)
+    // Their search bar is a capsule: a pill, whatever its height.
+    val shape = RoundedCornerShape(percent = 50)
     val backdrop = LocalLiquidBackdrop.current
     BasicTextField(
         value = query,
@@ -53,19 +55,21 @@ fun GlassSearchField(
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(48.dp)
             .liquidGlass(glass = glass, shape = shape, backdrop = backdrop),
         decorationBox = { inner ->
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
+                // Their search bar's own numbers: 11dp at the start, 10dp at the end, a 22dp
+                // magnifier in a 26dp box, then 4dp before the text.
+                modifier = Modifier.fillMaxSize().padding(start = 11.dp, end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.width(26.dp).size(22.dp),
                 )
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {

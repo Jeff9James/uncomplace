@@ -42,13 +42,14 @@ fun AppCard(
 ) {
     val themeset = LocalThemeset.current
     val glass = themeset.glass
+    // Their regularCornerRadius and a grouped list row's height and inset.
     val shape = RoundedCornerShape(26.dp)
     val backdrop = LocalLiquidBackdrop.current
     var bounds by remember { mutableStateOf(AndroidRect()) }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(92.dp)
+            .height(52.dp)
             .onGloballyPositioned { coordinates ->
                 val position = coordinates.positionInWindow()
                 val size = coordinates.size
@@ -61,11 +62,11 @@ fun AppCard(
             }
             .liquidGlass(glass = glass, shape = shape, backdrop = backdrop)
             .clickable(onClick = { onClick(bounds) }, onLongClick = onLongClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AppGlyph(app = app, side = 46.dp, cornerRadius = 12.dp)
+        AppGlyph(app = app, side = 30.dp, cornerRadius = 8.dp)
         Text(
             text = app.label,
             style = MaterialTheme.typography.bodyLarge,

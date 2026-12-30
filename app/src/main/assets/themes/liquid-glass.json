@@ -39,7 +39,7 @@
     "tileCornerRadiusDp": 26,
     "columnSpacingDp": 12,
     "rowSpacingDp": 12,
-    "edgePaddingDp": 18,
+    "edgePaddingDp": 16,
     "labelGapDp": 10
   },
   "icon": {
@@ -75,11 +75,11 @@
     "scaleDp": 8
   },
   "surfaces": {
-    "cornerRadiusDp": 30,
+    "cornerRadiusDp": 26,
     "scrimColor": "#05070C"
   },
   "widgets": {
-    "cornerRadiusDp": 30,
+    "cornerRadiusDp": 26,
     "showStackDots": false
   },
   "wallpaper": {
@@ -193,8 +193,8 @@
       "tint": "ink",
       "shape": "capsule",
       "radiusDp": 17,
-      "heightDp": 32,
-      "insetDp": 12,
+      "heightDp": 34,
+      "insetDp": 11,
       "type": "label"
     },
     "primaryButton": {
@@ -204,9 +204,9 @@
       "shadow": "none",
       "tint": "accent",
       "shape": "capsule",
-      "radiusDp": 22,
-      "heightDp": 42,
-      "insetDp": 18,
+      "radiusDp": 24,
+      "heightDp": 48,
+      "insetDp": 16,
       "type": "label"
     },
     "secondaryButton": {
@@ -216,9 +216,9 @@
       "shadow": "none",
       "tint": "ink",
       "shape": "capsule",
-      "radiusDp": 22,
-      "heightDp": 42,
-      "insetDp": 18,
+      "radiusDp": 24,
+      "heightDp": 48,
+      "insetDp": 16,
       "type": "label"
     },
     "banner": {
