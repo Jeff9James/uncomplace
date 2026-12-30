@@ -6,7 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
@@ -75,8 +76,35 @@ fun Modifier.liquidGlass(
     // Their panes sit above the ground rather than on it, and the lift is the shadow. Their own
     // library draws it for the recipes; the pane they vendored does not, so it is added here,
     // outside the clip so it can fall past the pane's edge.
+    // Their panes carry a box-shadow stack; the vendored pane draws none, and a Compose elevation
+    // shadow measured as no darkening at all under a card on the emulator. So the lift is drawn:
+    // a blurred dark rounded rect under the pane, offset down, which is the shape of their shadow
+    // even though it is one pass and not their two.
     return this
-        .shadow(elevation = 6.dp, shape = shape, clip = false)
+        .drawBehind {
+            val radius = size.height / 2f
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.argb(80, 0, 0, 0)
+                maskFilter = android.graphics.BlurMaskFilter(
+                    9.dp.toPx(),
+                    android.graphics.BlurMaskFilter.Blur.NORMAL,
+                )
+            }
+            drawIntoCanvas { canvas ->
+                canvas.nativeCanvas.save()
+                canvas.nativeCanvas.translate(0f, 4.dp.toPx())
+                canvas.nativeCanvas.drawRoundRect(
+                    0f,
+                    0f,
+                    size.width,
+                    size.height,
+                    radius,
+                    radius,
+                    paint,
+                )
+                canvas.nativeCanvas.restore()
+            }
+        }
         .runeGlass(
             backdrop = backdrop,
             shape = shape,
