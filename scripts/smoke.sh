@@ -735,6 +735,18 @@ if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; th
   adb shell wm size 1080x1920 > /dev/null 2>&1 || true
   adb shell wm density 420 > /dev/null 2>&1 || true
   sleep 4
+  # A wallpaper the app can read. The emulator's own is a live one, and on API 36 the app's read
+  # comes back as an exception rather than a picture, which is why every frame so far showed the
+  # theme's dark ground with nothing inside a pane to bend. The image is pushed and set, best
+  # effort, and whatever the platform says about it is kept in the artifact.
+  adb push design/detail-wallpaper.png /sdcard/lg-wallpaper.png > /dev/null 2>&1 || true
+  {
+    echo "== setting a static wallpaper"
+    adb shell cmd wallpaper set /sdcard/lg-wallpaper.png 2>&1 || true
+    echo "== what the platform thinks the wallpaper is"
+    adb shell dumpsys wallpaper 2>/dev/null | head -n 12 || true
+  } > shots/liquid-glass-wallpaper.txt 2>&1 || true
+  sleep 3
   adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
   sleep 8
   {
@@ -762,7 +774,7 @@ if liquid_glass_in_force || { liquid_glass_apply && liquid_glass_in_force; }; th
   {
     adb logcat -d -s uncomplace 2>/dev/null | grep "glass ground=" | tail -n 4
     adb logcat -d -s uncomplace 2>/dev/null | grep "glass pane:" | tail -n 6
-    adb logcat -d -s uncomplace 2>/dev/null | grep -i "wallpaper could not be read" | tail -n 2
+    adb logcat -d 2>/dev/null | grep -A 10 "wallpaper could not be read" | tail -n 12
     adb logcat -d -s uncomplace 2>/dev/null | grep "theme id=" | tail -n 2
   } > shots/liquid-glass-path.txt 2>&1 || true
   cat shots/liquid-glass-path.txt || true
