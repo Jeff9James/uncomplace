@@ -604,7 +604,15 @@ fun HomeScreen(
                 ) {
                     if (glassHome) {
                         item(key = "glass-header", span = { GridItemSpan(maxLineSpan) }) {
-                            Column(modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
+                            // The page's own top starts below the status bar: the window is
+                            // edge to edge, so the title would otherwise be cut by the clock in
+                            // the corner.
+                            Column(
+                                modifier = Modifier.padding(
+                                    top = topInset + 8.dp,
+                                    bottom = 8.dp,
+                                ),
+                            ) {
                                 // Their page opens on a title and a search field. The title is the
                                 // theme's own clock, so the home still says the time.
                                 ThemeClock(
