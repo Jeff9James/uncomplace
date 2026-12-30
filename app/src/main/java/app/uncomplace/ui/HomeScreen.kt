@@ -322,7 +322,9 @@ fun HomeScreen(
     // drawn by every themeset; a theme supplies colour, texture and type. It used to be one field
     // in the theme JSON — `"layout": "panel"` — which meant a theme could delete the whole home
     // and leave a bare grid, and every set except instrument did exactly that.
-    val panel = true
+    // The panel blocks are the Instrument look, which he set as the app's own; a glass theme is
+    // their page, so it draws none of that furniture.
+    val panel = !LocalThemeset.current.glass.draws()
     val liveReadings by if (readingsOverride == null) {
         rememberPanelReadings(state.apps.size)
     } else {
@@ -337,7 +339,12 @@ fun HomeScreen(
     val jsonStore = json ?: remember(context) { JsonStore(context) }
     val overlay = remember(jsonStore.items) { ModOverlay.of(jsonStore.of(JsonKind.MOD)) }
     val listFlow = themeset.grid.flow == GridStyle.FLOW_LIST
-    val columns = if (listFlow) {
+    val glassCards = themeset.glass.draws()
+    val columns = if (glassCards) {
+        // A card layout is not a column count: the theme's own two columns are the design, so the
+        // grid-column preference does not apply to it.
+        themeset.grid.columns.coerceIn(1, 2)
+    } else if (listFlow) {
         1
     } else {
         overlay.gridColumns
@@ -593,13 +600,25 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
                     if (glassHome) {
-                        item(key = "glass-search", span = { GridItemSpan(maxLineSpan) }) {
-                            GlassSearchField(
-                                query = appQuery,
-                                onQuery = { appQuery = it },
-                                placeholder = "Search apps",
-                                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
-                            )
+                        item(key = "glass-header", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
+                                // Their page opens on a title and a search field. The title is the
+                                // theme's own clock, so the home still says the time.
+                                ThemeClock(
+                                    themeset = themeset,
+                                    timeText = timeText,
+                                    dateText = dateText,
+                                    shortDateText = shortDateText,
+                                    batteryPercent = readings.batteryPercent,
+                                    charging = readings.charging,
+                                    modifier = Modifier.padding(start = 2.dp, bottom = 12.dp),
+                                )
+                                GlassSearchField(
+                                    query = appQuery,
+                                    onQuery = { appQuery = it },
+                                    placeholder = "Search apps",
+                                )
+                            }
                         }
                     }
                     if (!state.isDefaultLauncher) {
