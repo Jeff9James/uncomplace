@@ -1,6 +1,8 @@
 package app.uncomplace.ui.components
 
-import androidx.compose.foundation.clickable
+import android.graphics.Rect as AndroidRect
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.graphics.AndroidRect
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.uncomplace.data.InstalledApp
@@ -33,6 +34,7 @@ import app.uncomplace.ui.theme.LocalThemeset
  * the launcher's own structure, so the card is the unit here - the icon inside the panel, the name
  * beside it - rather than a square tile with a label under it.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppCard(
     app: InstalledApp,
@@ -61,7 +63,7 @@ fun AppCard(
                 )
             }
             .liquidGlass(glass = glass, shape = shape, backdrop = backdrop)
-            .clickable(onClick = { onClick(bounds) }, onLongClick = onLongClick)
+            .combinedClickable(onClick = { onClick(bounds) }, onLongClick = onLongClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
