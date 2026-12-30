@@ -34,12 +34,12 @@
   },
   "grid": {
     "columns": 2,
-    "iconSizeDp": 46,
+    "iconSizeDp": 56,
     "labelLines": 1,
-    "tileCornerRadiusDp": 26,
-    "columnSpacingDp": 12,
-    "rowSpacingDp": 12,
-    "edgePaddingDp": 16,
+    "tileCornerRadiusDp": 22,
+    "columnSpacingDp": 11.5,
+    "rowSpacingDp": 11.5,
+    "edgePaddingDp": 15,
     "labelGapDp": 10
   },
   "icon": {
