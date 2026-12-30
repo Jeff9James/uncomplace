@@ -121,6 +121,8 @@ import app.uncomplace.ui.components.rememberLiquidBackdrop
 import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppGlyph
 import app.uncomplace.ui.components.AppTile
+import app.uncomplace.ui.components.AppCard
+import app.uncomplace.ui.components.GlassSearchField
 import app.uncomplace.ui.components.ThemeClock
 import app.uncomplace.ui.components.TextureLayer
 import app.uncomplace.ui.components.LATTICE_ALPHA
@@ -364,6 +366,18 @@ fun HomeScreen(
         if (pinned.isEmpty()) visible else visible.sortedBy { app -> if (app.componentName.packageName in pinned) 0 else 1 }
     }
 
+    // A glass theme puts their search field at the top of the page and its cards below it, so the
+    // grid is a list of apps that can be narrowed rather than a wall of squares.
+    val glassHome = themeset.glass.draws()
+    var appQuery by remember { mutableStateOf("") }
+    val shownApps = remember(orderedApps, appQuery) {
+        if (appQuery.isBlank()) {
+            orderedApps
+        } else {
+            orderedApps.filter { it.label.contains(appQuery, ignoreCase = true) }
+        }
+    }
+
     // The JSON documents that are on: features and apps as tiles, widgets above the app grid.
     val jsonTiles = remember(jsonStore.items) {
         jsonStore.enabled(JsonKind.APP) + jsonStore.enabled(JsonKind.FEATURE)
@@ -578,6 +592,16 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
                     verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
+                    if (glassHome) {
+                        item(key = "glass-search", span = { GridItemSpan(maxLineSpan) }) {
+                            GlassSearchField(
+                                query = appQuery,
+                                onQuery = { appQuery = it },
+                                placeholder = "Search apps",
+                                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
+                            )
+                        }
+                    }
                     if (!state.isDefaultLauncher) {
                         item(key = "home-role", span = { GridItemSpan(maxLineSpan) }) {
                             SetAsHomeCard(onSetAsDefault = onSetAsDefault)
@@ -764,9 +788,23 @@ fun HomeScreen(
                         }
                     }
                     itemsIndexed(
-                        orderedApps,
+                        shownApps,
                         key = { _, app -> app.componentName.flattenToString() },
                     ) { index, app ->
+                        if (glassHome) {
+                            AppCard(
+                                app = app,
+                                onClick = { bounds ->
+                                    if (selection.isEmpty()) {
+                                        onLaunch(app, bounds)
+                                    } else {
+                                        selection = selection.toggle(app.componentName.packageName)
+                                    }
+                                },
+                                onLongClick = { actionsTarget = app },
+                                modifier = Modifier.animateItem(),
+                            )
+                        } else {
                         AppTile(
                             app = app,
                             selected = app.componentName.packageName in selection,
@@ -784,6 +822,7 @@ fun HomeScreen(
                             row = listFlow,
                             index = if (themeset.grid.listIndex) index else -1,
                         )
+                        }
                     }
                     if (themeset.clock.placement == ClockStyle.PLACEMENT_BOTTOM) {
                         item(key = "clock-foot", span = { GridItemSpan(maxLineSpan) }) {
