@@ -81,15 +81,26 @@ privacy_display_pass() {
   # The extra opens Settings at its hub, not on a page: the settings screen is a list of rows and
   # the filter is one of them. Looking for the Privacy display row on the hub is what "no heading
   # after six scrolls" was - the page was never opened.
-  walk_dump
-  ROW="$(walk_bounds "Screen filter and veil")"
+  # The hub takes a few seconds to compose after a cold start, and a dump taken too early is the
+  # home screen, not the hub: that is what "no Screen filter and veil row" was on the run before
+  # this one. Six tries, three seconds apart, and the last dump is kept either way.
+  ROW=""
+  TRY=0
+  while [ $TRY -lt 6 ]; do
+    walk_dump
+    ROW="$(walk_bounds "Screen filter and veil")"
+    if [ -n "$ROW" ]; then break; fi
+    sleep 3
+    TRY=$(( TRY + 1 ))
+  done
+  cp shots/walk.xml shots/ui-settings-hub.xml 2>/dev/null || true
   if [ -n "$ROW" ]; then
     set -- $ROW
     echo "opening the filter page from its row at [$(($1)),$(($2))][$(($3)),$(($4))]"
     adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
     sleep 3
   else
-    echo "no Screen filter and veil row on the settings hub"
+    echo "no Screen filter and veil row on the settings hub after $TRY dumps"
   fi
   # The filter page is tabbed, and the row is not on the tab it opens on. Every tab is tried and
   # each is scrolled, because the page is longer than the screen: the run that only scrolled the
