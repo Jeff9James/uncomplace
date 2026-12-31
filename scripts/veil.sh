@@ -78,18 +78,35 @@ privacy_display_pass() {
   timeout 20 adb exec-out screencap -p > shots/veil-off-home.png 2>/dev/null || true
   adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page FILTER > /dev/null 2>&1 || true
   sleep 4
-  STEP=0
+  # The filter page is tabbed, and the row is not on the tab it opens on. Every tab is tried and
+  # each is scrolled, because the page is longer than the screen: the run that only scrolled the
+  # first tab reported "no Privacy display heading" on a page that has one.
   HEADER=""
-  while [ $STEP -lt 8 ]; do
+  for TAB in "Screen filter" "Permissions" "Per-app rules" "Schedules"; do
+    adb shell input tap 40 40 > /dev/null 2>&1 || true
     walk_dump
-    HEADER=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
-      | grep -iE 'text="privacy display"' \
-      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
-      | sort -n | head -n 1)
+    TAB_B="$(walk_bounds "$TAB")"
+    if [ -n "$TAB_B" ]; then
+      set -- $TAB_B
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+      sleep 2
+    fi
+    STEP=0
+    while [ $STEP -lt 6 ]; do
+      walk_dump
+      HEADER=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+        | grep -iE 'text="privacy display"' \
+        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
+        | sort -n | head -n 1)
+      if [ -n "$HEADER" ]; then
+        echo "the Privacy display row is on the $TAB tab, screen $STEP"
+        break
+      fi
+      adb shell input swipe 160 470 160 220 400 > /dev/null 2>&1 || true
+      sleep 2
+      STEP=$(( STEP + 1 ))
+    done
     if [ -n "$HEADER" ]; then break; fi
-    adb shell input swipe 160 470 160 220 400 > /dev/null 2>&1 || true
-    sleep 2
-    STEP=$(( STEP + 1 ))
   done
   if [ -z "$HEADER" ]; then
     echo "no Privacy display heading on the filter page after $STEP scrolls"
