@@ -283,7 +283,58 @@ class RuleService : NotificationListenerService() {
         } ?: false
         val landscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
+        // Wi-Fi, Bluetooth and the last fix. Each one can be unreadable rather than simply absent,
+        // and the two are not the same: "not on the office Wi-Fi" is a fact, "the name could not be
+        // read" is not. An unreadable state is reported as unknown and never satisfies a condition.
+        val wifi: Pair<String?, Boolean> = runCatching {
+            val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
+            val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+            if (capabilities?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true) {
+                val info = capabilities.transportInfo as? android.net.wifi.WifiInfo
+                val ssid = info?.ssid
+                    ?.takeIf { it.isNotBlank() && it != "<unknown ssid>" }
+                ssid to true
+            } else {
+                null to true
+            }
+        }.getOrDefault(null to true)
+
+        val bluetooth: Pair<List<String>, Boolean> = runCatching {
+            val adapter = getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter
+            when {
+                adapter == null || !adapter.isEnabled -> emptyList<String>() to true
+                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED ->
+                    emptyList<String>() to false
+                else -> adapter.bondedDevices
+                    .filter { it.isConnected }
+                    .mapNotNull { it.name }
+                    .toList() to true
+            }
+        }.getOrDefault(emptyList<String>() to false)
+
+        val fix: Pair<Double, Double>? = runCatching {
+            val fine = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            val coarse = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!fine && !coarse) {
+                null
+            } else {
+                val manager = getSystemService(android.location.LocationManager::class.java)
+                val last = manager?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                    ?: manager?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+                last?.let { it.latitude to it.longitude }
+            }
+        }.getOrNull()
+
         return DeviceState(
+            wifiSsid = wifi.first,
+            wifiKnown = wifi.second,
+            bluetoothNames = bluetooth.first,
+            bluetoothKnown = bluetooth.second,
+            latitude = fix?.first,
+            longitude = fix?.second,
             screenOn = power?.isInteractive ?: true,
             dnd = dnd,
             ringer = ringer,

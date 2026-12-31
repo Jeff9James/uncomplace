@@ -29,6 +29,9 @@ Notification rules.
 | Charging, battery | `charging`, `batteryBelow` | |
 | Headphones, media playing | `headphones`, `mediaPlaying` | |
 | Orientation | `orientation` | |
+| Wi-Fi network | `wifi`, `wifiConnected` | `wifi` matches the connected network's name containing the text; `wifiConnected` is true or false for being on Wi-Fi at all |
+| Bluetooth device | `bluetooth`, `bluetoothConnected` | The same shape over the names of the connected devices |
+| Place | `place` | `name`, `latitude`, `longitude`, `radiusMetres`; matches when the last known fix is inside the circle |
 | Notification category | `category` | Android's own category string, e.g. `msg` |
 | Ongoing, clearable, group summary | `ongoing`, `clearable`, `groupSummary` | |
 | Has a quick reply | `hasReply` | |
@@ -162,11 +165,18 @@ is not news about a notification.
 
 ## What is not tested
 
+Wi-Fi, Bluetooth and place are read when the notification arrives, not tracked in the background. Each
+can be unreadable rather than absent (no permission, a radio that is off, no fix), and an unreadable
+state never satisfies a condition: a rule that asks to mute only on the office Wi-Fi does not fire
+everywhere because the name could not be read.
+
 Nothing here has run on a phone. The engine, the matcher, the JSON and the store are covered by 33
 JVM tests (`MatcherTest`, `EngineTest`, `RuleJsonTest`); the listener, the executor, the alarm
 screen and the permission flow are compiled but unexercised. Specifically unverified on a device:
 whether the quiet copy really stops sound on a given OEM, the full-screen alarm over the lock
-screen, torch blinking, quick-reply filling, and Tasker/MacroDroid broadcasts.
+screen, torch blinking, quick-reply filling, Tasker/MacroDroid broadcasts, and the three network and
+place conditions, which have JVM tests for their logic but have not been read from a real radio or a
+real fix.
 
 ## Built since this page was written
 

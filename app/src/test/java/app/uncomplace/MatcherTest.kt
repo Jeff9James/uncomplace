@@ -8,6 +8,7 @@ import app.uncomplace.rules.Filter
 import app.uncomplace.rules.MatchOp
 import app.uncomplace.rules.Matcher
 import app.uncomplace.rules.NotificationEvent
+import app.uncomplace.rules.Place
 import app.uncomplace.rules.RingerMode
 import app.uncomplace.rules.TimeWindow
 import org.junit.Assert.assertFalse
@@ -182,5 +183,58 @@ class MatcherTest {
         assertFalse(Matcher.matches(below, base, clock, DeviceState()))
         assertFalse(Matcher.matches(Conditions(timerAboveMs = 60_000L), base, clock, DeviceState()))
         assertTrue(Matcher.matches(Conditions(timerAboveMs = 60_000L), base.copy(timerMs = 90_000L), clock, DeviceState()))
+    }
+
+    @Test
+    fun `a Wi-Fi condition matches the network name, and not being on Wi-Fi is not the same as not knowing`() {
+        val onOffice = Conditions(wifi = "office")
+        val anything = Conditions(wifiConnected = true)
+        val offWifi = Conditions(wifiConnected = false)
+        val plain = NotificationEvent(packageName = "com.example.chat", appLabel = "Chat", id = 1)
+        val office = DeviceState(wifiSsid = "Office-5G", wifiKnown = true)
+        val mobile = DeviceState(wifiSsid = null, wifiKnown = true)
+        val unreadable = DeviceState(wifiSsid = null, wifiKnown = false)
+
+        assertTrue(Matcher.matches(onOffice, plain, clock, office))
+        assertFalse(Matcher.matches(onOffice, plain, clock, mobile))
+        // A name that was never read does not match, and it does not count as "off Wi-Fi" either.
+        assertFalse(Matcher.matches(onOffice, plain, clock, unreadable))
+        assertTrue(Matcher.matches(anything, plain, clock, office))
+        assertTrue(Matcher.matches(offWifi, plain, clock, mobile))
+        assertFalse(Matcher.matches(offWifi, plain, clock, unreadable))
+    }
+
+    @Test
+    fun `a Bluetooth condition reads the connected devices, and an unreadable list matches nothing`() {
+        val onCar = Conditions(bluetooth = "car")
+        val anyDevice = Conditions(bluetoothConnected = true)
+        val none = Conditions(bluetoothConnected = false)
+        val plain = NotificationEvent(packageName = "com.example.chat", appLabel = "Chat", id = 1)
+        val car = DeviceState(bluetoothNames = listOf("Car Audio"), bluetoothKnown = true)
+        val bare = DeviceState(bluetoothNames = emptyList(), bluetoothKnown = true)
+        val unreadable = DeviceState(bluetoothNames = emptyList(), bluetoothKnown = false)
+
+        assertTrue(Matcher.matches(onCar, plain, clock, car))
+        assertFalse(Matcher.matches(onCar, plain, clock, bare))
+        assertFalse(Matcher.matches(onCar, plain, clock, unreadable))
+        assertTrue(Matcher.matches(anyDevice, plain, clock, car))
+        assertTrue(Matcher.matches(none, plain, clock, bare))
+        assertFalse(Matcher.matches(none, plain, clock, unreadable))
+    }
+
+    @Test
+    fun `a place condition is a circle, and no fix never matches`() {
+        // The Gateway of India, and a point about 2.5 km away.
+        val gateway = Place(name = "Gateway", latitude = 18.9220, longitude = 72.8347, radiusMetres = 150)
+        val near = Conditions(place = gateway)
+        val plain = NotificationEvent(packageName = "com.example.chat", appLabel = "Chat", id = 1)
+        val inside = DeviceState(latitude = 18.92205, longitude = 72.83475)
+        val outside = DeviceState(latitude = 18.9400, longitude = 72.8350)
+
+        assertTrue(Matcher.matches(near, plain, clock, inside))
+        assertFalse(Matcher.matches(near, plain, clock, outside))
+        assertFalse(Matcher.matches(near, plain, clock, DeviceState()))
+        assertTrue(gateway.contains(18.92205, 72.83475))
+        assertFalse(gateway.contains(18.9400, 72.8350))
     }
 }
