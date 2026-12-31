@@ -50,10 +50,19 @@ read_picker() {
     | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' > shots/widget-picker.txt
   echo "  -- the picker, in full: $(wc -l < shots/widget-picker.txt) lines"
   sed -n '1,40p' shots/widget-picker.txt
-  if grep -qi "uncomplace\|screen filter" shots/widget-picker.txt 2>/dev/null; then
-    echo "  -- this app's own widget IS in the picker"
+  # What this dump is, honestly: the picker opens on a long press on empty space only while
+  # widgets are on the home, and on this emulator they are off, so the long press brings the hidden
+  # home widgets back instead. The lines above are then the home's own widgets, not a picker. The
+  # registry above is the list every picker is built from, and it is the evidence this pass rests on.
+  if grep -qi "uncomplace" shots/widget-picker.txt 2>/dev/null; then
+    echo "  -- this app's own widget appears in this dump"
   else
-    echo "  -- this app's own widget is NOT in the picker"
+    echo "  -- this app's own widget does not appear in this dump (see the note in the script)"
+  fi
+  if grep -q "Add a widget" shots/widget-picker.txt 2>/dev/null; then
+    echo "  -- the picker itself was open for this dump"
+  else
+    echo "  -- the picker was not open: this dump is the home screen, not the picker"
   fi
   adb shell input keyevent 4 > /dev/null 2>&1 || true
   sleep 2

@@ -33,6 +33,30 @@ echo "== lock screen, started $(date -u +%H:%M:%S)"
     | grep -iE "uncomplace|ACCESSIBILITY_OVERLAY|LockTab" | head -8
   echo "== the keyguard state"
   adb shell dumpsys window 2>/dev/null | grep -iE "mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing|KeyguardOccluded" | head -4
+
+  # The second claim: the panel opens from the tab on a locked phone. The tab's own window carries
+  # its frame, so the frame is read and its middle is tapped, exactly where a person's thumb goes.
+  adb shell dumpsys window windows > shots/lock-windows.txt 2>/dev/null || true
+  TAB=$(awk '/Window #/{name=$0} /app\.uncomplace/ && name != "" {print name}' shots/lock-windows.txt | head -n 1)
+  FRAME=$(awk '/Window #/{block=""} {block = block "\n" $0} /app\.uncomplace/ {found=1} found && /mFrame=|frame=\[/ {print; found=0; exit}' shots/lock-windows.txt | head -n 1)
+  echo "== the tab window: $TAB"
+  echo "== its frame: $FRAME"
+  BOX=$(echo "$FRAME" | sed -n 's/.*\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\].*/\1 \2 \3 \4/p' | head -n 1)
+  if [ -n "$BOX" ]; then
+    set -- $BOX
+    echo "tapping the tab at [$(($1)),$(($2))][$(($3)),$(($4))] while the phone is locked"
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+    sleep 4
+    echo "== what is in front after tapping the tab"
+    adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
+    echo "== still locked?"
+    adb shell dumpsys window 2>/dev/null | grep -iE "isKeyguardShowing|mKeyguardShowing" | head -2
+    timeout 20 adb exec-out screencap -p > shots/lock-panel.png 2>/dev/null || true
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
+    sleep 2
+  else
+    echo "no frame for the tab window, so it could not be tapped"
+  fi
   adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
   sleep 2
   # The PIN, typed the way a person types it, because a lock that opens without it was not a lock.
