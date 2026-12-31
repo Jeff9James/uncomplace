@@ -306,10 +306,10 @@ class RuleService : NotificationListenerService() {
                 checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
                     android.content.pm.PackageManager.PERMISSION_GRANTED ->
                     emptyList<String>() to false
-                else -> adapter.bondedDevices
-                    .filter { it.isConnected }
-                    .mapNotNull { it.name }
-                    .toList() to true
+                // The connected devices, not the bonded list: a paired headset in a drawer is not
+                // a reason to mute anything. getConnectedDevices needs BLUETOOTH_CONNECT, which is
+                // the permission checked above.
+                else -> adapter.getConnectedDevices().mapNotNull { it.name }.toList() to true
             }
         }.getOrDefault(emptyList<String>() to false)
 
