@@ -34,6 +34,22 @@ sleep 4
 echo "== the window in front before anything is measured"
 adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -2
 
+# The first launch after an install is the accessibility disclosure, a full-screen page with
+# "I AGREE - TURN FLOW ON" and "NOT NOW". Every dump taken through it is that page, which is why
+# the settings hub was never found: the run before this one measured the disclosure screen and
+# called it a missing row. It is dismissed here, the same way a person would.
+walk_dump
+cp shots/walk.xml shots/ui-first-launch.xml 2>/dev/null || true
+if grep -q "NOT NOW" shots/walk.xml 2>/dev/null; then
+  NOT_NOW="$(walk_bounds "NOT NOW")"
+  if [ -n "$NOT_NOW" ]; then
+    set -- $NOT_NOW
+    echo "dismissing the accessibility disclosure at [$(($1)),$(($2))][$(($3)),$(($4))]"
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+    sleep 3
+  fi
+fi
+
 walk_dump() {
   if ! timeout 30 adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1; then
     echo "the dump did not come back in thirty seconds; keeping the previous one" >> shots/dump.log
