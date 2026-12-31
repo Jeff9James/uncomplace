@@ -296,9 +296,11 @@ jobs:
   smoke:
     needs: build
     runs-on: ubuntu-latest
-    # The script takes twelve to sixteen minutes on a good runner. Thirty turns a stall into a
-    # retry instead of an afternoon: the run of 31 Dec sat for forty minutes and printed nothing.
-    timeout-minutes: 30
+    # The script is longer than it looks: on 31 Dec it reached the theme picker at 28 minutes and
+    # was cut there, with the veil, landscape and lock passes still ahead of it. The boot has its
+    # own seven-minute ceiling, so a runner that cannot start fails fast; this is the room the
+    # script itself needs.
+    timeout-minutes: 50
     permissions:
       contents: read
     steps:
