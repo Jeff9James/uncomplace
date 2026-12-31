@@ -861,6 +861,14 @@ veil_find_tab() {
   return 1
 }
 if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && veil_find_tab; then
+  # The baseline the switch is judged against: the same home, before the display is on.
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/veil-off-home.png || true
+  open_settings > /dev/null 2>&1 || true
+  walk_tap_text "Screen filter and veil" > /dev/null 2>&1 || true
+  sleep 2
+  veil_find_tab > /dev/null 2>&1 || true
   veil_switch_tap || true
   # Kept whatever happens: this dump is the state the switch is actually in, which is the half of
   # the question a frame cannot answer.
@@ -877,7 +885,10 @@ if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && veil_fi
   adb shell input keyevent 3 > /dev/null 2>&1 || true
   sleep 4
   adb exec-out screencap -p > shots/veil-on-home.png || true
-  echo "the veil was switched on and the home was captured under it"
+  echo "the privacy display was switched on and the home was captured under it"
+  # And the arithmetic, because "I see no effect" is a claim a frame can settle.
+  python3 scripts/veil_measure.py shots/veil-off-home.png shots/veil-on-home.png 2>&1 || \
+    echo "the display frames could not be compared"
   # Off again, from the same row, so the pair differs in the veil and in nothing else.
   open_settings > /dev/null 2>&1 || true
   if walk_tap_text "Screen filter and veil" && sleep 2 && veil_find_tab; then
@@ -1170,7 +1181,35 @@ lockscreen_pass() {
   sleep 3
 }
 
+# The black-out veil: does it actually black the screen out, and does it hold?
+#
+# It is a different feature from the privacy display above and it is started a different way, from
+# the shortcut that a long-press menu entry launches. The frame before, the frame under it and the
+# arithmetic between them are the answer to "no effect".
+blackout_pass() {
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/blackout-off.png || true
+  adb shell am start -n app.uncomplace/.filter.FilterShortcutActivity \
+    -a app.uncomplace.filter.SHORTCUT_VEIL > /dev/null 2>&1 || true
+  sleep 4
+  adb exec-out screencap -p > shots/blackout-on.png || true
+  echo "== windows while the blackout veil is up"
+  adb shell dumpsys window windows 2>/dev/null | grep -iE "uncomplace" | head -6
+  python3 scripts/veil_measure.py shots/blackout-off.png shots/blackout-on.png 2>&1 || \
+    echo "the blackout frames could not be compared"
+  # And it has to come off again, or every later pass is measured through a black screen.
+  adb shell am start -n app.uncomplace/.filter.FilterShortcutActivity \
+    -a app.uncomplace.filter.SHORTCUT_VEIL > /dev/null 2>&1 || true
+  sleep 3
+  adb exec-out screencap -p > shots/blackout-lifted.png || true
+  python3 scripts/veil_measure.py shots/blackout-off.png shots/blackout-lifted.png 2>&1 || \
+    echo "the lifted frame could not be compared"
+}
+
 {
+  echo "== black-out veil"
+  blackout_pass
   echo "== landscape"
   rotation_pass
   echo "== lock screen"
