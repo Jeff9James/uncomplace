@@ -100,12 +100,32 @@ Verified in this environment:
   screen existed reads back as home slots. Covered by `WidgetStoreTest`.
 - Whether the app builds: see the build status at the end of this file, which says what was run.
 
-Not verified, because no phone was available:
+Verified on an emulator (Android 16, API 36, x86_64), in the veil job's lock pass, runs 53010512024
+at commit cda05d7 and 53012746676 at commit e74fd82:
 
-- That the tab draws over the keyguard on a real device, and on which makers it does not.
+- **The tab draws over the keyguard.** With the accessibility service on
+  (`Enabled services:{{app.uncomplace/app.uncomplace.flow.FlowAccessibilityService}}`) and the phone
+  locked (`isKeyguardShowing=true`, `mDreamingLockscreen=true`), the window dump shows
+  `Window #2 Window{2cfc4a4 u0 uncomplace lock tab}` with `appop=CREATE_ACCESSIBILITY_OVERLAY` and
+  `ty=ACCESSIBILITY_OVERLAY`, 48x96, parked at `gr=END CENTER`. It is a window of this app, over a
+  locked screen, which is the one thing the accessibility route exists to do.
+- **The panel opens from the tab on a locked phone.** The tab's frame was
+  `frame=[272,272][320,368]`, its middle was tapped at (296,320), and the window in front became
+  `mCurrentFocus=Window{8ee521f u0 app.uncomplace/app.uncomplace.lock.LockPanelActivity}` with
+  `isKeyguardShowing=true` still true afterwards. So an activity of this app was raised over the
+  keyguard by a tap on the tab, which is the route Android is supposed to refuse to everything else.
+  The frame taken at that moment shows the panel over the lock screen: its clock line, "Nothing to
+  show" on the notifications page, and the Notifications / Widgets / Controls tabs at the bottom.
+- **The screen after unlocking is not black:** mean luminance 172.3 with the PIN typed on the
+  lock screen.
+
+Still not verified, because no phone was available:
+
+- Whether a given maker draws that overlay on its own keyguard. The API is best effort there, and
+  Samsung is the maker that matters here.
 - That a hosted widget draws and receives touches on the panel.
-- That the panel activity opens from the tab on a locked phone without the system refusing the
-  start.
+- That the panel activity opens from the tab on the maker's own lock screen, where the overlay may
+  not be drawn at all.
 - That notification access, brightness and do-not-disturb grants behave as described on each
   Android version from 8 to 16.
 
