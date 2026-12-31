@@ -258,6 +258,8 @@ rotation_pass() {
   blackout_pass
   echo "== landscape"
   rotation_pass
+  echo "== the widget switch"
+  sh scripts/widget-switch.sh
 } > shots/veil-evidence.txt 2>&1
 
 cat shots/veil-evidence.txt
