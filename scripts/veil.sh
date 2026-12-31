@@ -78,6 +78,19 @@ privacy_display_pass() {
   timeout 20 adb exec-out screencap -p > shots/veil-off-home.png 2>/dev/null || true
   adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page FILTER > /dev/null 2>&1 || true
   sleep 4
+  # The extra opens Settings at its hub, not on a page: the settings screen is a list of rows and
+  # the filter is one of them. Looking for the Privacy display row on the hub is what "no heading
+  # after six scrolls" was - the page was never opened.
+  walk_dump
+  ROW="$(walk_bounds "Screen filter and veil")"
+  if [ -n "$ROW" ]; then
+    set -- $ROW
+    echo "opening the filter page from its row at [$(($1)),$(($2))][$(($3)),$(($4))]"
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+    sleep 3
+  else
+    echo "no Screen filter and veil row on the settings hub"
+  fi
   # The filter page is tabbed, and the row is not on the tab it opens on. Every tab is tried and
   # each is scrolled, because the page is longer than the screen: the run that only scrolled the
   # first tab reported "no Privacy display heading" on a page that has one.
