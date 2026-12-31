@@ -189,9 +189,22 @@ privacy_display_pass() {
   adb shell dumpsys window windows > shots/windows-after-veil.txt 2>/dev/null || true
   adb shell dumpsys activity services app.uncomplace > shots/veil-services.txt 2>/dev/null || true
   adb logcat -d -v brief > shots/veil-logcat.txt 2>/dev/null || true
-  adb shell input keyevent 3 > /dev/null 2>&1 || true
-  sleep 5
-  walk_dump
+  # Back first: the settings page is a panel inside the app and Home alone left it in front, so the
+  # frame after the stripes was the settings page while the frame before them was the home screen.
+  # Both frames are the home screen only when the panel is closed.
+  TRIES=0
+  while [ $TRIES -lt 4 ]; do
+    adb shell input keyevent 4 > /dev/null 2>&1 || true
+    sleep 2
+    adb shell input keyevent 3 > /dev/null 2>&1 || true
+    sleep 3
+    walk_dump
+    if grep -q 'text="CORE //"' shots/walk.xml 2>/dev/null \
+      || grep -q 'text="APPS //"' shots/walk.xml 2>/dev/null; then
+      break
+    fi
+    TRIES=$(( TRIES + 1 ))
+  done
   echo "== the screen the on frame was taken on"
   tr '<' '\n' < shots/walk.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -4
   timeout 20 adb exec-out screencap -p > shots/veil-on-home.png 2>/dev/null || true
