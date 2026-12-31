@@ -295,10 +295,9 @@ jobs:
   # verified" and passes. A green build must never again imply that the app opens.
   smoke:
     needs: build
-    # The script takes twelve to sixteen minutes on a good runner. Thirty is a ceiling that turns
-    # a stall into a retry: the run of 31 Dec sat for forty minutes and printed nothing at all.
-    timeout-minutes: 30
     runs-on: ubuntu-latest
+    # The script takes twelve to sixteen minutes on a good runner. Thirty turns a stall into a
+    # retry instead of an afternoon: the run of 31 Dec sat for forty minutes and printed nothing.
     timeout-minutes: 30
     permissions:
       contents: read
