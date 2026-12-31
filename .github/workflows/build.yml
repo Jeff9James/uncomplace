@@ -335,7 +335,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           emulator-boot-timeout: 420
-          script: sh scripts/veil.sh
+          script: sh scripts/veil.sh; sh scripts/lock.sh
 
       - name: The veil evidence
         if: always()

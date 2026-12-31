@@ -33,6 +33,17 @@ read_picker() {
   sleep 3
   adb shell input swipe 160 300 160 300 900 > /dev/null 2>&1 || true
   sleep 3
+  # The picker keeps the list it was opened with, and its own "Refresh the list" is how a person
+  # makes it read the providers again. Without this the after-dump showed the before-list.
+  timeout 20 adb shell uiautomator dump --compressed /sdcard/r.xml > /dev/null 2>&1 || true
+  timeout 20 adb pull /sdcard/r.xml /tmp/r.xml > /dev/null 2>&1 || true
+  REFRESH=$(tr '<' '\n' < /tmp/r.xml 2>/dev/null | grep 'text="Refresh the list"' \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)
+  if [ -n "$REFRESH" ]; then
+    set -- $REFRESH
+    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+    sleep 3
+  fi
   timeout 30 adb shell uiautomator dump --compressed /sdcard/p.xml > shots/widget-dump.log 2>&1 || true
   timeout 20 adb pull /sdcard/p.xml shots/widget-picker.xml >> shots/widget-dump.log 2>&1 || true
   tr '<' '\n' < shots/widget-picker.xml 2>/dev/null \

@@ -8,6 +8,17 @@ set +e
 mkdir -p shots
 echo "== lock screen, started $(date -u +%H:%M:%S)"
 {
+  # The tab on the lock screen is drawn by the accessibility service, so it is switched on here
+  # the way the settings page switches it on, and a PIN is set so the lock screen is a real lock
+  # rather than a swipe. Without both, "the tab is there" would be a claim about nothing.
+  echo "== the accessibility service, switched on for this check"
+  adb shell settings put secure enabled_accessibility_services \
+    app.uncomplace/app.uncomplace.flow.FlowAccessibilityService > /dev/null 2>&1 || true
+  adb shell settings put secure accessibility_enabled 1 > /dev/null 2>&1 || true
+  adb shell locksettings set-pin 1234 > /dev/null 2>&1 || echo "the PIN could not be set"
+  sleep 3
+  adb shell dumpsys accessibility 2>/dev/null | grep -iE "uncomplace" | head -3
+
   adb shell input keyevent KEYCODE_SLEEP > /dev/null 2>&1 || true
   sleep 3
   adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
@@ -17,9 +28,17 @@ echo "== lock screen, started $(date -u +%H:%M:%S)"
   timeout 20 adb exec-out screencap -p > shots/lockscreen.png 2>/dev/null || true
   echo "== what is in front while locked"
   adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
-  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
-  sleep 2
+  echo "== the lock tab's own window, which is the thing this check is for"
+  adb shell dumpsys window windows 2>/dev/null \
+    | grep -iE "uncomplace|ACCESSIBILITY_OVERLAY|LockTab" | head -8
+  echo "== the keyguard state"
+  adb shell dumpsys window 2>/dev/null | grep -iE "mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing|KeyguardOccluded" | head -4
   adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
+  sleep 2
+  # The PIN, typed the way a person types it, because a lock that opens without it was not a lock.
+  adb shell input text 1234 > /dev/null 2>&1 || true
+  adb shell input keyevent 66 > /dev/null 2>&1 || true
+  sleep 3
   adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
   adb shell input keyevent 82 > /dev/null 2>&1 || true
   sleep 2
