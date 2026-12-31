@@ -227,6 +227,11 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          # A runner whose emulator will not boot used to hold this job for forty minutes before
+          # the platform cancelled it: seven runs on 31 Dec did that, and each one cost a turn and
+          # told nobody anything. Seven minutes is longer than a boot has ever taken on a good
+          # runner, and a fast failure is a retry instead of a stall.
+          emulator-boot-timeout: 420
           script: sh scripts/record-disclosure.sh
 
       - name: The recording and the frames it was checked against
