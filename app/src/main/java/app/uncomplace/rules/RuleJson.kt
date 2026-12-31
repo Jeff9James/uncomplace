@@ -265,6 +265,9 @@ object RuleJson {
                toggleRule, rejectCall
         ringer: sound, vibrate, silent
         days: 1 Monday to 7 Sunday. A schedule that ends before it starts runs past midnight.
+        wifi, bluetooth: part of the connected network's or device's name. wifiConnected,
+        bluetoothConnected: true or false for being on Wi-Fi or having a device connected.
+        place: name, latitude, longitude, radiusMetres. A state that could not be read never matches.
     """.trimIndent()
 
     private fun JSONArray?.toStringList(): List<String> {

@@ -68,6 +68,7 @@ import app.uncomplace.rules.Conditions
 import app.uncomplace.rules.Filter
 import app.uncomplace.rules.MatchOp
 import app.uncomplace.rules.QuickRules
+import app.uncomplace.rules.Place
 import app.uncomplace.rules.Rule
 import app.uncomplace.rules.RuleJson
 import app.uncomplace.rules.RuleStore
@@ -465,6 +466,9 @@ private fun summary(rule: Rule): String {
     val conditions = rule.conditions
     parts += if (conditions.packages.isEmpty()) "every app" else conditions.packages.joinToString(", ")
     conditions.schedule?.let { parts += it.describe() }
+    conditions.wifi?.let { parts += "on Wi-Fi $it" }
+    conditions.bluetooth?.let { parts += "with $it connected" }
+    conditions.place?.let { parts += it.describe() }
     if (conditions.contacts.isNotEmpty()) parts += "from " + conditions.contacts.joinToString(", ")
     conditions.filter?.let { parts += phraseSummary(it) }
     parts += rule.actions.joinToString(", ") { it.type.json }
@@ -514,6 +518,18 @@ private fun RuleEditorDialog(
     var phrases by remember { mutableStateOf(phrasesOf(rule.conditions.filter)) }
     var contacts by remember { mutableStateOf(rule.conditions.contacts.joinToString(", ")) }
     var hours by remember { mutableStateOf(rule.conditions.schedule?.let { "${TimeWindow.hhmm(it.startMinute)}-${TimeWindow.hhmm(it.endMinute)}" } ?: "") }
+    // The network and place conditions, written the way the other fields are: plain text, empty
+    // meaning the rule does not care.
+    var wifi by remember { mutableStateOf(rule.conditions.wifi ?: "") }
+    var bluetooth by remember { mutableStateOf(rule.conditions.bluetooth ?: "") }
+    var place by remember {
+        mutableStateOf(
+            rule.conditions.place?.let {
+                "${it.latitude}, ${it.longitude}, ${it.radiusMetres}"
+            } ?: "",
+        )
+    }
+    var placeError by remember { mutableStateOf(false) }
     var actions by remember { mutableStateOf(rule.actions.map { it.type }.toSet()) }
     var json by remember { mutableStateOf(RuleJson.ruleTo(rule).toString(2)) }
     var jsonError by remember { mutableStateOf<String?>(null) }
@@ -527,6 +543,13 @@ private fun RuleEditorDialog(
                     jsonError = "That is not a rule"
                     return@ControlDialogButton
                 }
+                // A place that cannot be read is refused rather than dropped: saving a rule that
+                // silently lost its location would leave a rule that fires everywhere.
+                val parsedPlace = parsePlace(place)
+                if (place.isNotBlank() && parsedPlace == null) {
+                    placeError = true
+                    return@ControlDialogButton
+                }
                 onSave(
                     fromJson.copy(
                         name = name.ifBlank { fromJson.name },
@@ -535,6 +558,9 @@ private fun RuleEditorDialog(
                             contacts = splitList(contacts),
                             filter = phraseFilter(phrases) ?: fromJson.conditions.filter,
                             schedule = TimeWindow.parse(hours) ?: fromJson.conditions.schedule,
+                            wifi = wifi.trim().takeIf { it.isNotEmpty() },
+                            bluetooth = bluetooth.trim().takeIf { it.isNotEmpty() },
+                            place = parsedPlace,
                         ),
                         actions = if (actions.isEmpty()) {
                             fromJson.actions
@@ -584,6 +610,33 @@ private fun RuleEditorDialog(
                     value = hours,
                     onValueChange = { hours = it },
                     label = { Text(stringResource(R.string.rules_schedule)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = wifi,
+                    onValueChange = { wifi = it },
+                    label = { Text(stringResource(R.string.rules_wifi)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = bluetooth,
+                    onValueChange = { bluetooth = it },
+                    label = { Text(stringResource(R.string.rules_bluetooth)) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = place,
+                    onValueChange = {
+                        place = it
+                        placeError = false
+                    },
+                    label = { Text(stringResource(R.string.rules_place)) },
+                    isError = placeError,
+                    supportingText = if (placeError) {
+                        { Text(stringResource(R.string.rules_place_bad)) }
+                    } else {
+                        null
+                    },
                     singleLine = true,
                 )
                 Text(stringResource(R.string.rules_actions), style = MaterialTheme.typography.titleSmall)
@@ -663,6 +716,19 @@ private fun JsonDialog(
             }
         },
     )
+}
+
+/** "18.9220, 72.8347, 150" into a place. Null when it cannot be read. */
+private fun parsePlace(text: String): Place? {
+    if (text.isBlank()) return null
+    val pieces = text.split(',').map { it.trim() }
+    if (pieces.size < 2) return null
+    val latitude = pieces[0].toDoubleOrNull() ?: return null
+    val longitude = pieces[1].toDoubleOrNull() ?: return null
+    if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
+    val radius = pieces.getOrNull(2)?.toIntOrNull() ?: 150
+    if (radius <= 0) return null
+    return Place(latitude = latitude, longitude = longitude, radiusMetres = radius)
 }
 
 private fun splitList(text: String): List<String> =

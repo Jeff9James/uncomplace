@@ -347,6 +347,10 @@
     <string name="rules_phrases">Phrases (comma separated, all must be there)</string>
     <string name="rules_contacts">People (comma separated)</string>
     <string name="rules_schedule">Hours (22:00-06:00)</string>
+    <string name="rules_wifi">Wi-Fi network name (part of it is enough)</string>
+    <string name="rules_bluetooth">Bluetooth device name (part of it is enough)</string>
+    <string name="rules_place">Place (latitude, longitude, radius in metres)</string>
+    <string name="rules_place_bad">A place is written as latitude, longitude, and a radius in metres: 18.9220, 72.8347, 150</string>
     <string name="rules_actions">Actions</string>
     <string name="rules_mute_mode">How hard a mute tries</string>
     <string name="rules_mute_default">Quiet copy</string>
