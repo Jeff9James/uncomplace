@@ -14,6 +14,26 @@ set +e
 mkdir -p shots
 echo "== veil evidence, started $(date -u +%H:%M:%S)"
 
+# Install first. This script runs before the smoke, and the smoke is where the install used to
+# happen: on 31 Dec the whole veil pass ran against an emulator with no uncomplace on it, which is
+# why the window in front was com.android.launcher3 and every measurement was of the stock
+# launcher. Both before and after frames read 76.1 and the veil looked broken. It was never on.
+APK="$(find apk -name '*.apk' -type f | head -n 1)"
+if [ -z "$APK" ]; then
+  echo "no apk to install; nothing here can be measured"
+  exit 1
+fi
+echo "installing $APK"
+adb install -r "$APK" | tee shots/veil-install.txt
+grep -q "Success" shots/veil-install.txt || { echo "the apk did not install"; exit 1; }
+# The overlays need the grant, and the launcher has to be the home app for the home to be his.
+adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
+adb shell cmd package set-home-activity app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 4
+echo "== the window in front before anything is measured"
+adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -2
+
 walk_dump() {
   if ! timeout 30 adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1; then
     echo "the dump did not come back in thirty seconds; keeping the previous one" >> shots/dump.log
