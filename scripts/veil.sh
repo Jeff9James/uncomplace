@@ -125,10 +125,12 @@ privacy_display_pass() {
     | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -8
   HEADER=""
   STEP=0
-  while [ $STEP -lt 8 ]; do
+  while [ $STEP -lt 14 ]; do
     walk_dump
+    # The section headers are drawn in capitals with a trailing " //" ("DIM //"), so the heading
+    # reads "PRIVACY DISPLAY //" on screen and an exact match for "Privacy display" never hit it.
     HEADER=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
-      | grep -iE 'text="privacy display"' \
+      | grep -iE 'text="[^"]*privacy display' \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
       | sort -n | head -n 1)
     if [ -n "$HEADER" ]; then
@@ -136,7 +138,9 @@ privacy_display_pass() {
       cp shots/walk.xml shots/ui-filter-page.xml 2>/dev/null || true
       break
     fi
-    adb shell input swipe 160 470 160 220 400 > /dev/null 2>&1 || true
+    # Down the right edge: a swipe across the middle lands on the brightness slider and
+    # changes it instead of scrolling.
+    adb shell input swipe 300 500 300 240 300 > /dev/null 2>&1 || true
     sleep 2
     STEP=$(( STEP + 1 ))
   done
