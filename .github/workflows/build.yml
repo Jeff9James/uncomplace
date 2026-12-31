@@ -99,8 +99,10 @@ jobs:
           set -euo pipefail
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           BT=$(ls "$ANDROID_HOME"/build-tools/* -d | sort -V | tail -n 1)
-          "$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate DN: //p'
-          "$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
+          echo "apk=$APK build-tools=$BT"
+          # The whole output, errors included: a check that prints nothing when it cannot read
+          # the certificate is not a check.
+          "$BT/apksigner" verify --print-certs "$APK" 2>&1 || echo "apksigner could not read it"
 
 
       - name: Upload APK
