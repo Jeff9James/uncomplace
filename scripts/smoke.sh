@@ -866,6 +866,12 @@ veil_find_tab() {
   echo "no tab on the filter page carries a privacy row"
   return 1
 }
+# From here the script gathers evidence and the verdict step decides what fails. `set -eu` was
+# aborting it silently: on 31 Dec the run stopped after the liquid glass frames, kept going as a
+# green job with no veil, landscape or lock evidence at all, and nothing said so.
+set +e
+echo "== evidence from here: the veil, the privacy display, landscape and the lock screen"
+
 if open_settings && walk_tap_text "Screen filter and veil" && sleep 2 && veil_find_tab; then
   # The baseline the switch is judged against: the same home, before the display is on.
   adb shell input keyevent 3 > /dev/null 2>&1 || true
