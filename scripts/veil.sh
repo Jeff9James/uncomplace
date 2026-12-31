@@ -95,8 +95,20 @@ open_settings() {
 # The privacy display: the switch that turns the stripes on, found by its section heading, then the
 # checkable row below it.
 privacy_display_pass() {
+  # The frame before the stripes has to be the home screen, not the disclosure: the previous run
+  # captured the disclosure page and then compared it with the settings page, so the two numbers
+  # described different screens. The app is cold-started, the disclosure dismissed, and the home
+  # left in front before the first frame.
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 2
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 4
+  dismiss_disclosure
   adb shell input keyevent 3 > /dev/null 2>&1 || true
-  sleep 3
+  sleep 4
+  walk_dump
+  echo "== the screen the off frame was taken on"
+  tr '<' '\n' < shots/walk.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -4
   timeout 20 adb exec-out screencap -p > shots/veil-off-home.png 2>/dev/null || true
   adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page FILTER > /dev/null 2>&1 || true
   sleep 4
@@ -178,7 +190,10 @@ privacy_display_pass() {
   adb shell dumpsys activity services app.uncomplace > shots/veil-services.txt 2>/dev/null || true
   adb logcat -d -v brief > shots/veil-logcat.txt 2>/dev/null || true
   adb shell input keyevent 3 > /dev/null 2>&1 || true
-  sleep 4
+  sleep 5
+  walk_dump
+  echo "== the screen the on frame was taken on"
+  tr '<' '\n' < shots/walk.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -4
   timeout 20 adb exec-out screencap -p > shots/veil-on-home.png 2>/dev/null || true
   echo "the privacy display was switched on and the home was captured under it"
   python3 scripts/veil_measure.py shots/veil-off-home.png shots/veil-on-home.png 2>&1 \
