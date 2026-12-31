@@ -16,10 +16,15 @@ set +e
 
 mkdir -p shots
 
-# The component's state as the package manager sees it.
+# The component's state as the system sees it. `dumpsys appwidget` is the registry every picker
+# reads from, so a provider missing here cannot appear in any launcher's menu. `dumpsys package`
+# is read too, for the component's own enabled flag.
 read_component() {
+  echo "  -- appwidget registry"
+  adb shell dumpsys appwidget 2>/dev/null | grep -iE "uncomplace" | head -6
+  echo "  -- package, this component"
   adb shell dumpsys package app.uncomplace 2>/dev/null \
-    | grep -iE "FilterWidgetProvider|enabledComponents|disabledComponents" | head -6
+    | grep -iE "enabledComponents|disabledComponents" -A6 | grep -iE "uncomplace|none|:" | head -8
 }
 
 # What the app's own picker offers. Long press on empty space opens it when widgets are on the home.
@@ -31,7 +36,14 @@ read_picker() {
   timeout 30 adb shell uiautomator dump --compressed /sdcard/p.xml > shots/widget-dump.log 2>&1 || true
   timeout 20 adb pull /sdcard/p.xml shots/widget-picker.xml >> shots/widget-dump.log 2>&1 || true
   tr '<' '\n' < shots/widget-picker.xml 2>/dev/null \
-    | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -12
+    | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' > shots/widget-picker.txt
+  echo "  -- the picker, in full: $(wc -l < shots/widget-picker.txt) lines"
+  sed -n '1,40p' shots/widget-picker.txt
+  if grep -qi "uncomplace\|screen filter" shots/widget-picker.txt 2>/dev/null; then
+    echo "  -- this app's own widget IS in the picker"
+  else
+    echo "  -- this app's own widget is NOT in the picker"
+  fi
   adb shell input keyevent 4 > /dev/null 2>&1 || true
   sleep 2
 }
@@ -64,16 +76,28 @@ if grep -q "NOT NOW" shots/widget-veil-page.xml 2>/dev/null; then
   fi
 fi
 
+# The widget section is at the bottom of the veil page, under the sleep timer, and the page has
+# other switches above it: the first run tapped the floating-button switch and called it the widget
+# one. The row is found by its own label, "Show the widget", and the switch is the checkable in that
+# row's band.
 SWITCH=""
 STEP=0
-while [ $STEP -lt 12 ]; do
+while [ $STEP -lt 14 ]; do
   timeout 30 adb shell uiautomator dump --compressed /sdcard/v.xml > shots/widget-dump.log 2>&1 || true
   timeout 20 adb pull /sdcard/v.xml shots/widget-veil-page.xml >> shots/widget-dump.log 2>&1 || true
-  SWITCH=$(tr '<' '\n' < shots/widget-veil-page.xml 2>/dev/null \
-    | grep 'checkable="true"' \
-    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
-    | awk '{ if ($1 > 200) { best = $0 } } END { print best }')
-  if [ -n "$SWITCH" ]; then break; fi
+  ROW_Y=$(tr '<' '\n' < shots/widget-veil-page.xml 2>/dev/null \
+    | grep 'text="Show the widget"' \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2 \4/p' | head -n 1)
+  if [ -n "$ROW_Y" ]; then
+    set -- $ROW_Y
+    TOP=$1
+    BOTTOM=$2
+    SWITCH=$(tr '<' '\n' < shots/widget-veil-page.xml 2>/dev/null \
+      | grep 'checkable="true"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+      | awk -v top="$TOP" -v bottom="$BOTTOM" '{ if ($2 >= top - 20 && $4 <= bottom + 20) { print } }' | head -n 1)
+    if [ -n "$SWITCH" ]; then break; fi
+  fi
   adb shell input swipe 300 500 300 240 300 > /dev/null 2>&1 || true
   sleep 2
   STEP=$(( STEP + 1 ))
