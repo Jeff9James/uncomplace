@@ -69,40 +69,26 @@ jobs:
           path: docs/screenshots/*.png
           if-no-files-found: warn
 
-      # The upload key is private and is not in the repository. It arrives as a repository
-      # secret; this writes it out for the build and points the environment at it. A run without
-      # the secret still builds, on the committed test key, and says so in its log.
-      - name: The upload key
-        env:
-          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
-          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
-          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
-          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          if [ -z "${UPLOAD_KEYSTORE_B64:-}" ]; then
-            echo "No upload key on this run: the release build signs with the committed test key."
-            exit 0
-          fi
-          KEY="$RUNNER_TEMP/upload-keystore.jks"
-          printf '%s' "$UPLOAD_KEYSTORE_B64" | base64 -d > "$KEY"
-          echo "UPLOAD_STORE_FILE=$KEY" >> "$GITHUB_ENV"
-          echo "The upload key is in place for this run."
-
       - name: Assemble APK and AAB
         run: ./gradlew --stacktrace assembleDebug assembleRelease bundleRelease
 
-      # Which key actually signed the artifacts, read back out of them rather than assumed. A
-      # release that silently fell back to the test key must not reach a Play upload.
-      - name: Which key signed them
+      # The release page carries the committed test key, always, because that is the key the
+      # APK he sideloads already has: a different one would need an uninstall before it installs.
+      # This reads the certificate back out of the APK rather than trusting the build file, and
+      # fails if it is anything else. The Play bundle is signed separately, by
+      # scripts/play-aab.sh, and is not this artifact.
+      - name: The release APK carries the test key
         run: |
           set -euo pipefail
+          TEST_KEY_SHA256=279b9427e80acb0557deee88c8eab7c8360c8322c1de6c9c16d1e2b2d98cb4c6
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           BT=$(ls "$ANDROID_HOME"/build-tools/* -d | sort -V | tail -n 1)
-          echo "apk=$APK build-tools=$BT"
-          # The whole output, errors included: a check that prints nothing when it cannot read
-          # the certificate is not a check.
-          "$BT/apksigner" verify --print-certs "$APK" 2>&1 || echo "apksigner could not read it"
+          CERTS=$("$BT/apksigner" verify --print-certs "$APK" 2>&1) || { echo "$CERTS"; exit 1; }
+          echo "$CERTS"
+          echo "$CERTS" | grep -qi "$TEST_KEY_SHA256" || {
+            echo "::error::The release APK is not signed by the committed test key. An APK with another key will not install over the one on his phone, and a bundle carrying this key must never reach Play."
+            exit 1
+          }
 
 
       - name: Upload APK

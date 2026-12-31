@@ -29,19 +29,6 @@ android {
             keyAlias = "uncomplace"
             keyPassword = "uncomplace"
         }
-        // The upload key, which is private and is never in this repository. The build reads it
-        // from the environment: CI writes the keystore out of a repository secret and points
-        // UPLOAD_STORE_FILE at it. With no upload key in the environment the release build falls
-        // back to the test key, which is how a local build and a smoke run still produce an APK.
-        val uploadStore = System.getenv("UPLOAD_STORE_FILE")
-        if (uploadStore != null && File(uploadStore).isFile) {
-            create("upload") {
-                storeFile = File(uploadStore)
-                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
-                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
-                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
-            }
-        }
     }
 
     buildTypes {
@@ -54,10 +41,11 @@ android {
             // code rather than on the shrinker in one install.
             isMinifyEnabled = false
             isShrinkResources = false
-            // The upload key when the environment carries one, the test key otherwise, so a run
-            // without the secret still builds instead of failing on a missing file.
-            signingConfig = signingConfigs.findByName("upload")
-                ?: signingConfigs.getByName("test")
+            // The test key, always, so the APK on the release page installs over the last one
+            // without an uninstall. It is public, so it never signs anything for Play: the Play
+            // bundle is the CI-built AAB re-signed with the private upload key by
+            // scripts/play-aab.sh, at the moment of the upload.
+            signingConfig = signingConfigs.getByName("test")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -252,6 +252,29 @@ Everything else - the copy, the answers, the screenshots, the graphic, the AAB -
 
 - `app-release.apk` and `uncomplace-release.aab` from the same gradle run, so the same code.
 
+### The Play bundle is not the AAB on the release page
+
+The AAB on the release page is built and signed by CI with the committed test key, like the APK,
+so a sideloaded install keeps updating over itself. That key is public, so that bundle must never be
+uploaded to Play.
+
+The artifact Play takes is made at upload time, from the same CI build:
+
+```
+UPLOAD_KEYSTORE=/path/to/upload-keystore.jks \
+UPLOAD_STORE_PASSWORD=... UPLOAD_KEY_ALIAS=uncomplace-upload \
+  scripts/play-aab.sh app-release.aab play/uncomplace-0.9.250.aab
+```
+
+It strips the CI signature, signs the bundle with the private upload key, verifies it, and prints
+the certificate. The upload key is not in this repository; its password is in the vault under
+"uncomplace upload keystore", and the keystore itself is kept with the agent's private files.
+
+**The upload key's certificate**, to check the first Play upload against:
+subject `CN=uncomplace upload, O=uncomplace, C=IN`, SHA-256
+`E2:D4:7D:C4:D3:8E:ED:23:72:F9:F8:81:44:48:E8:BF:B1:69:7D:B5:71:F1:11:4F:4C:DE:15:C2:D7:6B:B2:6F`,
+RSA 4096, valid to 18 May 2054.
+
 ### Two keys, and which one signs what
 
 - **The test key** is committed at `keystore/uncomplace-test.jks` with its password in
@@ -260,12 +283,8 @@ Everything else - the copy, the answers, the screenshots, the graphic, the AAB -
   It is public on purpose: it is what a local debug build and a sideloaded APK carry, so an upgrade
   installs over the last one without an uninstall. Anything it signs can be re-signed by anyone, so
   it must never reach the Play upload.
-- **The upload key** is private. It is not in this repository and its password is in the vault. The
-  build reads it from the environment: `UPLOAD_STORE_FILE`, `UPLOAD_STORE_PASSWORD`,
-  `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`. CI writes it out of the repository secret
-  `UPLOAD_KEYSTORE_B64` (plus the same three values as secrets) before it builds, and prints the
-  certificate that actually signed the artifacts, so a release that fell back to the test key says
-  so in its own log.
+- **The upload key** is private. It is not in this repository, it is not in CI, and there is no
+  repository secret for it: `scripts/play-aab.sh` uses it, locally, to sign the Play bundle.
 - With Play App Signing, which is the default for a new app, the console expects the upload key for
   the first upload and re-signs what users install with Google's own app signing key. The upload key
   can be reset from the console if it is ever lost.
