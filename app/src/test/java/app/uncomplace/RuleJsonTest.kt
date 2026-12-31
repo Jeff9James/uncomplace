@@ -134,4 +134,42 @@ class RuleJsonTest {
         val result = store.importText("""{"id":"empty","name":"Empty","actions":[]}""")
         assertTrue(result.isFailure)
     }
+
+    @Test
+    fun `the network and place conditions survive a save and a load`() {
+        val written = """
+            {
+              "id": "office",
+              "name": "Only at the office",
+              "conditions": {
+                "wifi": "office",
+                "wifiConnected": true,
+                "bluetooth": "car",
+                "bluetoothConnected": false,
+                "place": {
+                  "name": "Desk",
+                  "latitude": 18.9220,
+                  "longitude": 72.8347,
+                  "radiusMetres": 300
+                }
+              },
+              "actions": [ { "type": "mute" } ]
+            }
+        """
+        val rule = RuleJson.rulesFrom(written).single()
+        assertEquals("office", rule.conditions.wifi)
+        assertEquals(true, rule.conditions.wifiConnected)
+        assertEquals("car", rule.conditions.bluetooth)
+        assertEquals(false, rule.conditions.bluetoothConnected)
+        val place = rule.conditions.place
+        assertTrue(place != null)
+        assertEquals("Desk", place?.name)
+        assertEquals(18.9220, place?.latitude ?: 0.0, 0.0001)
+        assertEquals(72.8347, place?.longitude ?: 0.0, 0.0001)
+        assertEquals(300, place?.radiusMetres)
+
+        // Written out and read back: the same rule, field for field.
+        val again = RuleJson.rulesFrom(RuleJson.ruleTo(rule).toString()).single()
+        assertEquals(rule.conditions, again.conditions)
+    }
 }
