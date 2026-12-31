@@ -108,7 +108,7 @@ privacy_display_pass() {
   TRY=0
   while [ $TRY -lt 6 ]; do
     walk_dump
-    ROW="$(walk_bounds "Screen filter and veil")"
+    ROW="$(walk_bounds "Screen filter")"
     if [ -n "$ROW" ]; then break; fi
     sleep 3
     TRY=$(( TRY + 1 ))
@@ -116,41 +116,31 @@ privacy_display_pass() {
   cp shots/walk.xml shots/ui-settings-hub.xml 2>/dev/null || true
   if [ -n "$ROW" ]; then
     set -- $ROW
-    echo "opening the filter page from its row at [$(($1)),$(($2))][$(($3)),$(($4))]"
+    echo "opening the Screen filter page from its row at [$(($1)),$(($2))][$(($3)),$(($4))]"
     adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
     sleep 3
   else
-    echo "no Screen filter and veil row on the settings hub after $TRY dumps"
+    echo "no Screen filter row on the filter hub after $TRY dumps"
   fi
-  # The filter page is tabbed, and the row is not on the tab it opens on. Every tab is tried and
-  # each is scrolled, because the page is longer than the screen: the run that only scrolled the
-  # first tab reported "no Privacy display heading" on a page that has one.
+  # The Privacy display section is on the Screen filter page itself (FilterScreen.kt draws it in the
+  # FILTER branch, under dim and brightness), so the page has to be scrolled to reach it. There are
+  # no tabs to try: the four other rows on the hub are pages of their own.
   HEADER=""
-  for TAB in "Screen filter" "Permissions" "Per-app rules" "Schedules"; do
-    adb shell input tap 40 40 > /dev/null 2>&1 || true
+  STEP=0
+  while [ $STEP -lt 8 ]; do
     walk_dump
-    TAB_B="$(walk_bounds "$TAB")"
-    if [ -n "$TAB_B" ]; then
-      set -- $TAB_B
-      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
-      sleep 2
+    HEADER=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+      | grep -iE 'text="privacy display"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
+      | sort -n | head -n 1)
+    if [ -n "$HEADER" ]; then
+      echo "the Privacy display section is on screen after $STEP scrolls, at y=$HEADER"
+      cp shots/walk.xml shots/ui-filter-page.xml 2>/dev/null || true
+      break
     fi
-    STEP=0
-    while [ $STEP -lt 6 ]; do
-      walk_dump
-      HEADER=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
-        | grep -iE 'text="privacy display"' \
-        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
-        | sort -n | head -n 1)
-      if [ -n "$HEADER" ]; then
-        echo "the Privacy display row is on the $TAB tab, screen $STEP"
-        break
-      fi
-      adb shell input swipe 160 470 160 220 400 > /dev/null 2>&1 || true
-      sleep 2
-      STEP=$(( STEP + 1 ))
-    done
-    if [ -n "$HEADER" ]; then break; fi
+    adb shell input swipe 160 470 160 220 400 > /dev/null 2>&1 || true
+    sleep 2
+    STEP=$(( STEP + 1 ))
   done
   if [ -z "$HEADER" ]; then
     echo "no Privacy display heading on the filter page after $STEP scrolls"
