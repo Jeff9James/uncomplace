@@ -125,6 +125,9 @@ privacy_display_pass() {
     | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -8
   HEADER=""
   STEP=0
+  # Brightness and the privacy display sit behind one "More" row, closed by default: the section is
+  # not on the page at all until that row is opened, which is why fourteen scrolls found nothing.
+  EXPANDED=0
   while [ $STEP -lt 14 ]; do
     walk_dump
     # The section headers are drawn in capitals with a trailing " //" ("DIM //"), so the heading
@@ -137,6 +140,17 @@ privacy_display_pass() {
       echo "the Privacy display section is on screen after $STEP scrolls, at y=$HEADER"
       cp shots/walk.xml shots/ui-filter-page.xml 2>/dev/null || true
       break
+    fi
+    if [ "$EXPANDED" = "0" ]; then
+      MORE="$(walk_bounds "More" 90)"
+      if [ -n "$MORE" ]; then
+        set -- $MORE
+        echo "expanding the More row at [$(($1)),$(($2))][$(($3)),$(($4))]"
+        adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+        EXPANDED=1
+        sleep 3
+        continue
+      fi
     fi
     # Down the right edge: a swipe across the middle lands on the brightness slider and
     # changes it instead of scrolling.
