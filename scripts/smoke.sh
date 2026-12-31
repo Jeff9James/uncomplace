@@ -1141,13 +1141,13 @@ rotation_pass() {
   adb shell settings put system accelerometer_rotation 0 > /dev/null 2>&1 || true
   adb shell settings put system user_rotation 1 > /dev/null 2>&1 || true
   sleep 5
-  adb shell screencap -p /sdcard/landscape.png > /dev/null 2>&1 || true
+  timeout 20 adb shell screencap -p /sdcard/landscape.png > /dev/null 2>&1 || true
   adb pull /sdcard/landscape.png shots/landscape.png > /dev/null 2>&1 || true
   echo "== window in front, landscape"
   adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
   adb shell settings put system user_rotation 0 > /dev/null 2>&1 || true
   sleep 4
-  adb shell screencap -p /sdcard/portrait-again.png > /dev/null 2>&1 || true
+  timeout 20 adb shell screencap -p /sdcard/portrait-again.png > /dev/null 2>&1 || true
   adb pull /sdcard/portrait-again.png shots/portrait-again.png > /dev/null 2>&1 || true
   echo "== window in front, back in portrait"
   adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
@@ -1161,12 +1161,27 @@ lockscreen_pass() {
   echo "== keyguard"
   adb shell dumpsys window 2>/dev/null | grep -E "mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing" | head -3
   adb shell dumpsys activity 2>/dev/null | grep -E "KeyguardController|keyguardShowing" | head -2
-  adb shell screencap -p /sdcard/lockscreen.png > /dev/null 2>&1 || true
+  timeout 20 adb shell screencap -p /sdcard/lockscreen.png > /dev/null 2>&1 || true
   adb pull /sdcard/lockscreen.png shots/lockscreen.png > /dev/null 2>&1 || true
   echo "== what is in front while locked"
   adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
   adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
-  sleep 3
+  sleep 2
+  # Awake and unlocked again, twice, because everything after this pass talks to the screen: a
+  # device left asleep is a device whose next uiautomator dump never returns, which is how the run
+  # of 31 Dec sat for forty minutes without printing anything.
+  adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
+  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
+  adb shell input keyevent 82 > /dev/null 2>&1 || true
+  sleep 2
+  adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
+  echo "== the screen after the lock pass, which must not be black"
+  timeout 20 adb exec-out screencap -p > shots/after-lock.png 2>/dev/null || true
+  python3 - <<'MEASURE' 2>/dev/null || true
+from PIL import Image
+im = Image.open('shots/after-lock.png').convert('L')
+print('mean luminance after unlocking: %.1f' % (sum(im.getdata()) / (im.width * im.height)))
+MEASURE
 }
 
 # The black-out veil: does it actually black the screen out, and does it hold?
@@ -1177,11 +1192,11 @@ lockscreen_pass() {
 blackout_pass() {
   adb shell input keyevent 3 > /dev/null 2>&1 || true
   sleep 3
-  adb exec-out screencap -p > shots/blackout-off.png || true
+  timeout 20 adb exec-out screencap -p > shots/blackout-off.png || true
   adb shell am start -n app.uncomplace/.filter.FilterShortcutActivity \
     -a app.uncomplace.filter.SHORTCUT_VEIL > /dev/null 2>&1 || true
   sleep 4
-  adb exec-out screencap -p > shots/blackout-on.png || true
+  timeout 20 adb exec-out screencap -p > shots/blackout-on.png || true
   echo "== windows while the blackout veil is up"
   adb shell dumpsys window windows 2>/dev/null | grep -iE "uncomplace" | head -6
   python3 scripts/veil_measure.py shots/blackout-off.png shots/blackout-on.png 2>&1 || \
@@ -1190,7 +1205,7 @@ blackout_pass() {
   adb shell am start -n app.uncomplace/.filter.FilterShortcutActivity \
     -a app.uncomplace.filter.SHORTCUT_VEIL > /dev/null 2>&1 || true
   sleep 3
-  adb exec-out screencap -p > shots/blackout-lifted.png || true
+  timeout 20 adb exec-out screencap -p > shots/blackout-lifted.png || true
   python3 scripts/veil_measure.py shots/blackout-off.png shots/blackout-lifted.png 2>&1 || \
     echo "the lifted frame could not be compared"
 }
