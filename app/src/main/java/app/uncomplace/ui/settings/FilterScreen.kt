@@ -318,68 +318,6 @@ fun FilterScreen(onBack: () -> Unit, startPage: String? = null) {
 
             item { FilterCustomTintSection(store) }
 
-            // Brightness, shake and pocket change how the filter behaves rather than what it looks
-            // like, so they sit behind one row instead of lengthening the first read.
-            item {
-                ControlRow(
-                    modifier = Modifier.clickable { showMore = !showMore },
-                    trailing = {
-                        Text(
-                            text = if (showMore) "-" else "+",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.filter_more),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            }
-            if (showMore) {
-            item { FilterSectionHeader(stringResource(R.string.filter_brightness)) }
-            item {
-                ControlRow(
-                    headline = { Text(stringResource(R.string.filter_brightness)) },
-                    supporting = {
-                        Text(
-                            text = stringResource(R.string.filter_brightness_note),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    },
-                    trailing = {
-                        ControlSwitch(
-                            checked = config.applyBrightness,
-                            onCheckedChange = { on -> store.update { it.copy(applyBrightness = on) } },
-                        )
-                    },
-                )
-            }
-            if (config.applyBrightness) {
-                item {
-                    ValueSlider(
-                        label = stringResource(R.string.filter_brightness_level),
-                        value = config.brightnessLevel.toFloat(),
-                        valueRange = FilterConfig.MIN_BRIGHTNESS.toFloat()..FilterConfig.MAX_BRIGHTNESS.toFloat(),
-                        steps = 0,
-                        valueLabel = "${config.brightnessLevel}/255",
-                        onChange = { store.update { current -> current.copy(brightnessLevel = it.toInt()) } },
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(
-                            R.string.filter_brightness_now,
-                            FilterService.systemBrightnessLabel(context) ?: "-",
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            }
-
             item { FilterSectionHeader(stringResource(R.string.privacy_title)) }
             item {
                 val veil = remember { PrivacyVeilStore(context) }
@@ -545,6 +483,71 @@ fun FilterScreen(onBack: () -> Unit, startPage: String? = null) {
                     )
                 }
             }
+
+            // Brightness, shake and pocket change how the filter behaves rather than what it looks
+            // like, so they sit behind one row instead of lengthening the first read. The privacy
+            // display is a mode of its own, asked for by name, so its switch sits above this row
+            // where it can be seen rather than behind a bare "+".
+            item {
+                ControlRow(
+                    modifier = Modifier.clickable { showMore = !showMore },
+                    trailing = {
+                        Text(
+                            text = if (showMore) "-" else "+",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.filter_more),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+            if (showMore) {
+            item { FilterSectionHeader(stringResource(R.string.filter_brightness)) }
+            item {
+                ControlRow(
+                    headline = { Text(stringResource(R.string.filter_brightness)) },
+                    supporting = {
+                        Text(
+                            text = stringResource(R.string.filter_brightness_note),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    trailing = {
+                        ControlSwitch(
+                            checked = config.applyBrightness,
+                            onCheckedChange = { on -> store.update { it.copy(applyBrightness = on) } },
+                        )
+                    },
+                )
+            }
+            if (config.applyBrightness) {
+                item {
+                    ValueSlider(
+                        label = stringResource(R.string.filter_brightness_level),
+                        value = config.brightnessLevel.toFloat(),
+                        valueRange = FilterConfig.MIN_BRIGHTNESS.toFloat()..FilterConfig.MAX_BRIGHTNESS.toFloat(),
+                        steps = 0,
+                        valueLabel = "${config.brightnessLevel}/255",
+                        onChange = { store.update { current -> current.copy(brightnessLevel = it.toInt()) } },
+                    )
+                }
+                item {
+                    Text(
+                        text = stringResource(
+                            R.string.filter_brightness_now,
+                            FilterService.systemBrightnessLabel(context) ?: "-",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+
             item { FilterSectionHeader(stringResource(R.string.section_behaviour)) }
             item {
                 ControlRow(
