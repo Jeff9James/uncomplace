@@ -27,8 +27,18 @@ def stripe_modulation(lum):
     return float(np.abs(np.diff(rows)).mean())
 
 
+def body(lum):
+    """The frame without the system navigation strip along the bottom.
+
+    The bar is drawn by the platform above any app overlay, so a perfect black-out still carries a
+    bright strip of it: 17 luminance on a frame whose every other row is zero. Measured whole, that
+    strip reads as a dim rather than a black-out, which is the wrong answer about the right frame.
+    """
+    return lum[: int(lum.shape[0] * 0.88)]
+
+
 def main(before, after):
-    a, b = load(before), load(after)
+    a, b = body(load(before)), body(load(after))
     if a.shape != b.shape:
         print(f"different sizes: {a.shape} and {b.shape}; compare frames of the same screen")
         return 2
