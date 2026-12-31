@@ -293,6 +293,58 @@ jobs:
   #
   # If the runner has no KVM, or the emulator will not boot, this says "Android runtime not
   # verified" and passes. A green build must never again imply that the app opens.
+  # The veil evidence on its own, because it is a five-minute question and the smoke is a
+  # fifty-minute answer: on 31 Dec the veil passes were reached once in nine runs, and every miss
+  # cost the whole cycle. This job boots an emulator, installs the release APK and runs
+  # scripts/veil.sh, which measures the privacy display, the black-out veil and the rotation.
+  veil:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Is KVM available on this runner?
+        id: kvm
+        run: |
+          set -euo pipefail
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm || true; fi
+          if [ -w /dev/kvm ]; then echo "available=true" >> "$GITHUB_OUTPUT"; else echo "available=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: The release APK, exactly as the release page will serve it
+        uses: actions/download-artifact@v7
+        with:
+          name: uncomplace-release-apk
+          path: apk
+
+      - name: The frame measuring tools
+        run: python3 -m pip install --quiet --disable-pip-version-check pillow numpy
+
+      - name: The veil, the privacy display and the rotation
+        id: emulator
+        if: steps.kvm.outputs.available == 'true'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 420
+          script: sh scripts/veil.sh
+
+      - name: The veil evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncomplace-veil-shots
+          path: shots/
+          if-no-files-found: warn
+
   smoke:
     needs: build
     runs-on: ubuntu-latest
@@ -352,10 +404,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           # The action runs each line through sh -c, so the work lives in a file.
-          # The veil evidence first: it is about the screen, it needs a freshly started launcher,
-          # and it used to sit at the end of the smoke, behind the theme picker, where the clock
-          # ran out before it was reached.
-          script: sh scripts/veil.sh; sh scripts/smoke.sh; sh scripts/lock.sh
+          script: sh scripts/smoke.sh; sh scripts/lock.sh
 
       - name: The screenshots the verdict is about
         if: always()
