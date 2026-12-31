@@ -352,7 +352,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           # The action runs each line through sh -c, so the work lives in a file.
-          script: sh scripts/smoke.sh
+          # The veil evidence first: it is about the screen, it needs a freshly started launcher,
+          # and it used to sit at the end of the smoke, behind the theme picker, where the clock
+          # ran out before it was reached.
+          script: sh scripts/veil.sh; sh scripts/smoke.sh
 
       - name: The screenshots the verdict is about
         if: always()

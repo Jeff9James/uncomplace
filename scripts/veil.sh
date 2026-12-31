@@ -1,0 +1,175 @@
+#!/bin/sh
+# The veil evidence, on its own.
+#
+# These passes used to sit at the end of scripts/smoke.sh, after the theme picker. The picker draws
+# a live home screen in every card, uiautomator waits for a window to go idle, and so the picker is
+# where the script's clock goes: on 31 Dec the run reached the picker at 10:00 and was still there
+# when the job was cancelled at 10:44, with none of this evidence taken. The passes are about the
+# veil and the screen, not about the picker, so they run first and separately.
+#
+# Everything here is evidence. Nothing in it fails the build: the frames and the numbers go into the
+# artifact and the report reads them.
+set +e
+
+mkdir -p shots
+echo "== veil evidence, started $(date -u +%H:%M:%S)"
+
+walk_dump() {
+  if ! timeout 30 adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1; then
+    echo "the dump did not come back in thirty seconds; keeping the previous one" >> shots/dump.log
+    return 0
+  fi
+  timeout 20 adb pull /sdcard/w.xml shots/walk.xml >> shots/dump.log 2>&1 || true
+}
+
+walk_bounds() {
+  tr '<' '\n' < shots/walk.xml 2>/dev/null \
+    | grep "text=\"$1\"" \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+    | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
+}
+
+walk_tap_text() {
+  walk_dump
+  B="$(walk_bounds "$1")"
+  if [ -z "$B" ]; then
+    echo "no row on screen called $1"
+    return 1
+  fi
+  set -- $B
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  return 0
+}
+
+open_settings() {
+  adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page ROOT > /dev/null 2>&1 || true
+  sleep 3
+  walk_dump
+  walk_bounds "Settings" > /dev/null 2>&1 || true
+  adb shell input tap 290 40 > /dev/null 2>&1 || true
+  sleep 3
+}
+
+# The privacy display: the switch that turns the stripes on, found by its section heading, then the
+# checkable row below it.
+privacy_display_pass() {
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 3
+  timeout 20 adb exec-out screencap -p > shots/veil-off-home.png 2>/dev/null || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page FILTER > /dev/null 2>&1 || true
+  sleep 4
+  STEP=0
+  HEADER=""
+  while [ $STEP -lt 8 ]; do
+    walk_dump
+    HEADER=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+      | grep -iE 'text="privacy display"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
+      | sort -n | head -n 1)
+    if [ -n "$HEADER" ]; then break; fi
+    adb shell input swipe 160 470 160 220 400 > /dev/null 2>&1 || true
+    sleep 2
+    STEP=$(( STEP + 1 ))
+  done
+  if [ -z "$HEADER" ]; then
+    echo "no Privacy display heading on the filter page after $STEP scrolls"
+    return 1
+  fi
+  TAP=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+    | grep 'checkable="true"' \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+    | awk -v top="$HEADER" '{ if ($2 > top && (best == "" || $2 < best)) { best = $2; line = $0 } } END { print line }')
+  if [ -z "$TAP" ]; then
+    echo "no switch below the Privacy display heading"
+    return 1
+  fi
+  set -- $TAP
+  echo "tapping the privacy display switch at [$(($1)),$(($2))][$(($3)),$(($4))]"
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+  sleep 3
+  adb shell dumpsys window windows > shots/windows-after-veil.txt 2>/dev/null || true
+  adb shell dumpsys activity services app.uncomplace > shots/veil-services.txt 2>/dev/null || true
+  adb logcat -d -v brief > shots/veil-logcat.txt 2>/dev/null || true
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 4
+  timeout 20 adb exec-out screencap -p > shots/veil-on-home.png 2>/dev/null || true
+  echo "the privacy display was switched on and the home was captured under it"
+  python3 scripts/veil_measure.py shots/veil-off-home.png shots/veil-on-home.png 2>&1 \
+    || echo "the display frames could not be compared"
+}
+
+# The black-out veil, started from the shortcut a long-press menu entry launches.
+blackout_pass() {
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 3
+  timeout 20 adb exec-out screencap -p > shots/blackout-off.png 2>/dev/null || true
+  adb shell am start -n app.uncomplace/.filter.FilterShortcutActivity \
+    -a app.uncomplace.filter.SHORTCUT_VEIL > /dev/null 2>&1 || true
+  sleep 4
+  timeout 20 adb exec-out screencap -p > shots/blackout-on.png 2>/dev/null || true
+  echo "== windows while the black-out veil is up"
+  adb shell dumpsys window windows 2>/dev/null | grep -iE "uncomplace" | head -6
+  python3 scripts/veil_measure.py shots/blackout-off.png shots/blackout-on.png 2>&1 \
+    || echo "the blackout frames could not be compared"
+  adb shell am start -n app.uncomplace/.filter.FilterShortcutActivity \
+    -a app.uncomplace.filter.SHORTCUT_VEIL > /dev/null 2>&1 || true
+  sleep 3
+  timeout 20 adb exec-out screencap -p > shots/blackout-lifted.png 2>/dev/null || true
+  python3 scripts/veil_measure.py shots/blackout-off.png shots/blackout-lifted.png 2>&1 \
+    || echo "the lifted frame could not be compared"
+}
+
+rotation_pass() {
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 4
+  adb shell settings put system accelerometer_rotation 0 > /dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1 > /dev/null 2>&1 || true
+  sleep 5
+  timeout 20 adb exec-out screencap -p > shots/landscape.png 2>/dev/null || true
+  echo "== window in front, landscape"
+  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
+  adb shell settings put system user_rotation 0 > /dev/null 2>&1 || true
+  sleep 4
+  timeout 20 adb exec-out screencap -p > shots/portrait-again.png 2>/dev/null || true
+  echo "== window in front, back in portrait"
+  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
+}
+
+lockscreen_pass() {
+  adb shell input keyevent KEYCODE_SLEEP > /dev/null 2>&1 || true
+  sleep 3
+  adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
+  sleep 3
+  echo "== keyguard"
+  adb shell dumpsys window 2>/dev/null | grep -E "mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing" | head -3
+  timeout 20 adb exec-out screencap -p > shots/lockscreen.png 2>/dev/null || true
+  echo "== what is in front while locked"
+  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
+  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
+  sleep 2
+  adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
+  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
+  adb shell input keyevent 82 > /dev/null 2>&1 || true
+  sleep 2
+  echo "== the screen after the lock pass, which must not be black"
+  timeout 20 adb exec-out screencap -p > shots/after-lock.png 2>/dev/null || true
+  python3 - <<'MEASURE' 2>/dev/null || true
+from PIL import Image
+im = Image.open('shots/after-lock.png').convert('L')
+print('mean luminance after unlocking: %.1f' % (sum(im.getdata()) / (im.width * im.height)))
+MEASURE
+}
+
+{
+  echo "== privacy display"
+  privacy_display_pass
+  echo "== black-out veil"
+  blackout_pass
+  echo "== landscape"
+  rotation_pass
+  echo "== lock screen"
+  lockscreen_pass
+} > shots/veil-evidence.txt 2>&1
+
+cat shots/veil-evidence.txt
+echo "== veil evidence finished $(date -u +%H:%M:%S)"
