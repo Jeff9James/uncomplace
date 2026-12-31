@@ -1,3 +1,9 @@
 *.class
 META-INF/
 __pycache__/
+
+# Signing material. The test key under keystore/ is committed on purpose; a private upload key is
+# never in this repository.
+*.jks
+!keystore/uncomplace-test.jks
+*.keystore

@@ -20,14 +20,27 @@ android {
     }
 
     signingConfigs {
-        // A committed test key, used for BOTH debug and release, so an upgrade installs over the
-        // previous build without an uninstall and without a Play account. It is public on
-        // purpose and is not an upload key: replace it before anything goes to Play.
+        // The committed test key, for local debug builds only. It is public on purpose: it is in
+        // this repository with its password in this file, so anything it signs can be replaced by
+        // anyone. Nothing that goes to Play may carry it.
         create("test") {
             storeFile = rootProject.file("keystore/uncomplace-test.jks")
             storePassword = "uncomplace"
             keyAlias = "uncomplace"
             keyPassword = "uncomplace"
+        }
+        // The upload key, which is private and is never in this repository. The build reads it
+        // from the environment: CI writes the keystore out of a repository secret and points
+        // UPLOAD_STORE_FILE at it. With no upload key in the environment the release build falls
+        // back to the test key, which is how a local build and a smoke run still produce an APK.
+        val uploadStore = System.getenv("UPLOAD_STORE_FILE")
+        if (uploadStore != null && File(uploadStore).isFile) {
+            create("upload") {
+                storeFile = File(uploadStore)
+                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
         }
     }
 
@@ -41,7 +54,10 @@ android {
             // code rather than on the shrinker in one install.
             isMinifyEnabled = false
             isShrinkResources = false
-            signingConfig = signingConfigs.getByName("test")
+            // The upload key when the environment carries one, the test key otherwise, so a run
+            // without the secret still builds instead of failing on a missing file.
+            signingConfig = signingConfigs.findByName("upload")
+                ?: signingConfigs.getByName("test")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

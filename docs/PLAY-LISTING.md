@@ -204,7 +204,7 @@ service. Keep it one continuous take with no cuts around the disclosure text.
 - **Package name:** `app.uncomplace`. It is final: Play locks the package name once an app record
   exists, so this is the one that ships. It is not Twent's and cannot collide with it.
 - **App name:** uncomplace.
-- **Build:** the AAB on the release page, versionCode 149 at 0.9.123. Every release raises it by one,
+- **Build:** the AAB on the release page, versionCode 276 at 0.9.250. Every release raises it by one,
   so the console's "version code already used" check is satisfied by using the newest AAB.
 - **Target API level:** `targetSdk = 36`, `minSdk = 26`. Play requires new apps and updates to target
   Android 16 (API level 36) from 31 August 2026, so 36 meets the current cycle with no change.
@@ -251,16 +251,28 @@ Everything else - the copy, the answers, the screenshots, the graphic, the AAB -
 ## What the release page carries
 
 - `app-release.apk` and `uncomplace-release.aab` from the same gradle run, so the same code.
-- Both carry the same signing certificate: subject `CN = uncomplace test key`, SHA-256
+
+### Two keys, and which one signs what
+
+- **The test key** is committed at `keystore/uncomplace-test.jks` with its password in
+  `app/build.gradle.kts`, subject `CN = uncomplace test key`, SHA-256
   `27:9B:94:27:E8:0A:CB:05:57:DE:EE:88:C8:EA:B7:C8:36:0C:83:22:C1:DE:6C:9C:16:D1:E2:B2:D9:8C:B4:C6`.
-  Checked by pulling the certificate out of the AAB's signature and finding those exact bytes in the
-  APK. It is the repo's committed test key, not an upload key; with Play App Signing, which is the
-  default for a new app, that is what the console expects for the first upload, and a private
-  upload key can replace it afterwards.
-- The AAB's own manifest carries versionName `0.9.67`; `app/build.gradle.kts` at tag `v0.9.67` sets
-  versionCode 93. The integer is not readable out of the protobuf manifest by hand, so the console's
+  It is public on purpose: it is what a local debug build and a sideloaded APK carry, so an upgrade
+  installs over the last one without an uninstall. Anything it signs can be re-signed by anyone, so
+  it must never reach the Play upload.
+- **The upload key** is private. It is not in this repository and its password is in the vault. The
+  build reads it from the environment: `UPLOAD_STORE_FILE`, `UPLOAD_STORE_PASSWORD`,
+  `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`. CI writes it out of the repository secret
+  `UPLOAD_KEYSTORE_B64` (plus the same three values as secrets) before it builds, and prints the
+  certificate that actually signed the artifacts, so a release that fell back to the test key says
+  so in its own log.
+- With Play App Signing, which is the default for a new app, the console expects the upload key for
+  the first upload and re-signs what users install with Google's own app signing key. The upload key
+  can be reset from the console if it is ever lost.
+- The AAB's own manifest carries versionName `0.9.250`; `app/build.gradle.kts` at tag `v0.9.250` sets
+  versionCode 276. The integer is not readable out of the protobuf manifest by hand, so the console's
   own upload check is the final word on it.
 
 ## Version in this kit
 
-Built from 0.9.67, versionCode 93. Update this line with every release.
+Built from 0.9.250, versionCode 276. Update this line with every release.

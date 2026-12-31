@@ -69,8 +69,39 @@ jobs:
           path: docs/screenshots/*.png
           if-no-files-found: warn
 
+      # The upload key is private and is not in the repository. It arrives as a repository
+      # secret; this writes it out for the build and points the environment at it. A run without
+      # the secret still builds, on the committed test key, and says so in its log.
+      - name: The upload key
+        env:
+          UPLOAD_KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UPLOAD_KEYSTORE_B64:-}" ]; then
+            echo "No upload key on this run: the release build signs with the committed test key."
+            exit 0
+          fi
+          KEY="$RUNNER_TEMP/upload-keystore.jks"
+          printf '%s' "$UPLOAD_KEYSTORE_B64" | base64 -d > "$KEY"
+          echo "UPLOAD_STORE_FILE=$KEY" >> "$GITHUB_ENV"
+          echo "The upload key is in place for this run."
+
       - name: Assemble APK and AAB
         run: ./gradlew --stacktrace assembleDebug assembleRelease bundleRelease
+
+      # Which key actually signed the artifacts, read back out of them rather than assumed. A
+      # release that silently fell back to the test key must not reach a Play upload.
+      - name: Which key signed them
+        run: |
+          set -euo pipefail
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          BT=$(ls "$ANDROID_HOME"/build-tools/* -d | sort -V | tail -n 1)
+          "$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate DN: //p'
+          "$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
+
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
