@@ -1130,6 +1130,57 @@ cat shots/widget-menu.txt || true
 adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
 sleep 1
 
+# Landscape and the lock screen, which until now were "untested" claims rather than checks.
+#
+# Neither pass asserts a layout: a rotation cannot be wrong in a way a shell can read, and the
+# lock panel is drawn by a host the platform owns. What they do is put the launcher through both
+# and leave the evidence - the window in front, the keyguard state, a frame of each - for the
+# verdict's crash check to cover. A crash here used to reach his phone first.
+rotation_pass() {
+  adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+  sleep 4
+  adb shell settings put system accelerometer_rotation 0 > /dev/null 2>&1 || true
+  adb shell settings put system user_rotation 1 > /dev/null 2>&1 || true
+  sleep 5
+  adb shell screencap -p /sdcard/landscape.png > /dev/null 2>&1 || true
+  adb pull /sdcard/landscape.png shots/landscape.png > /dev/null 2>&1 || true
+  echo "== window in front, landscape"
+  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
+  adb shell settings put system user_rotation 0 > /dev/null 2>&1 || true
+  sleep 4
+  adb shell screencap -p /sdcard/portrait-again.png > /dev/null 2>&1 || true
+  adb pull /sdcard/portrait-again.png shots/portrait-again.png > /dev/null 2>&1 || true
+  echo "== window in front, back in portrait"
+  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
+}
+
+lockscreen_pass() {
+  adb shell input keyevent KEYCODE_SLEEP > /dev/null 2>&1 || true
+  sleep 3
+  adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
+  sleep 3
+  echo "== keyguard"
+  adb shell dumpsys window 2>/dev/null | grep -E "mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing" | head -3
+  adb shell dumpsys activity 2>/dev/null | grep -E "KeyguardController|keyguardShowing" | head -2
+  adb shell screencap -p /sdcard/lockscreen.png > /dev/null 2>&1 || true
+  adb pull /sdcard/lockscreen.png shots/lockscreen.png > /dev/null 2>&1 || true
+  echo "== what is in front while locked"
+  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
+  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
+  sleep 3
+}
+
+{
+  echo "== landscape"
+  rotation_pass
+  echo "== lock screen"
+  lockscreen_pass
+} > shots/landscape-and-lock.txt 2>&1 || true
+cat shots/landscape-and-lock.txt || true
+
+adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+sleep 1
+
 # The numbers, last, on the same emulator: cold start, first frame, and dropped frames while the
 # ring is swiped open and while the drawer is flung. Nothing here can fail the smoke; it prints
 # what it saw into shots/perf.txt so two builds can be read side by side.
