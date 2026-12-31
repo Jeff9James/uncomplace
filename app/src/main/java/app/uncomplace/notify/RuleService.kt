@@ -286,7 +286,7 @@ class RuleService : NotificationListenerService() {
         // Wi-Fi, Bluetooth and the last fix. Each one can be unreadable rather than simply absent,
         // and the two are not the same: "not on the office Wi-Fi" is a fact, "the name could not be
         // read" is not. An unreadable state is reported as unknown and never satisfies a condition.
-        val wifi: Pair<String?, Boolean> = runCatching {
+        val wifi: Pair<String?, Boolean> = runCatching<Pair<String?, Boolean>> {
             val connectivity = getSystemService(android.net.ConnectivityManager::class.java)
             val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
             if (capabilities?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true) {
@@ -299,21 +299,26 @@ class RuleService : NotificationListenerService() {
             }
         }.getOrDefault(null to true)
 
-        val bluetooth: Pair<List<String>, Boolean> = runCatching {
-            val adapter = getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter
+        val bluetooth: Pair<List<String>, Boolean> = runCatching<Pair<List<String>, Boolean>> {
+            val manager = getSystemService(android.bluetooth.BluetoothManager::class.java)
+            val adapter = manager?.adapter
             when {
                 adapter == null || !adapter.isEnabled -> emptyList<String>() to true
                 checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) !=
                     android.content.pm.PackageManager.PERMISSION_GRANTED ->
                     emptyList<String>() to false
-                // The connected devices, not the bonded list: a paired headset in a drawer is not
-                // a reason to mute anything. getConnectedDevices needs BLUETOOTH_CONNECT, which is
-                // the permission checked above.
-                else -> adapter.getConnectedDevices().mapNotNull { it.name }.toList() to true
+                // The devices connected right now, not the bonded list: a paired headset in a drawer
+                // is not a reason to mute anything. The profile manager needs BLUETOOTH_CONNECT,
+                // which is the permission checked just above.
+                else -> {
+                    val connected = manager.getConnectedDevices(android.bluetooth.BluetoothProfile.GATT) +
+                        manager.getConnectedDevices(android.bluetooth.BluetoothProfile.GATT_SERVER)
+                    connected.mapNotNull { it.name }.distinct().toList() to true
+                }
             }
         }.getOrDefault(emptyList<String>() to false)
 
-        val fix: Pair<Double, Double>? = runCatching {
+        val fix: Pair<Double, Double>? = runCatching<Pair<Double, Double>?> {
             val fine = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
             val coarse = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
