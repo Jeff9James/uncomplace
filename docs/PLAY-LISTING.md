@@ -204,7 +204,7 @@ service. Keep it one continuous take with no cuts around the disclosure text.
 - **Package name:** `app.uncomplace`. It is final: Play locks the package name once an app record
   exists, so this is the one that ships. It is not Twent's and cannot collide with it.
 - **App name:** uncomplace.
-- **Build:** the AAB on the release page, versionCode 276 at 0.9.250. Every release raises it by one,
+- **Build:** the AAB on the release page, versionCode 277 at 0.9.251. Every release raises it by one,
   so the console's "version code already used" check is satisfied by using the newest AAB.
 - **Target API level:** `targetSdk = 36`, `minSdk = 26`. Play requires new apps and updates to target
   Android 16 (API level 36) from 31 August 2026, so 36 meets the current cycle with no change.
@@ -263,7 +263,7 @@ The artifact Play takes is made at upload time, from the same CI build:
 ```
 UPLOAD_KEYSTORE=/path/to/upload-keystore.jks \
 UPLOAD_STORE_PASSWORD=... UPLOAD_KEY_ALIAS=uncomplace-upload \
-  scripts/play-aab.sh app-release.aab play/uncomplace-0.9.250.aab
+  scripts/play-aab.sh app-release.aab play/uncomplace-0.9.251.aab
 ```
 
 It strips the CI signature, signs the bundle with the private upload key, verifies it, and prints
@@ -288,10 +288,10 @@ RSA 4096, valid to 18 May 2054.
 - With Play App Signing, which is the default for a new app, the console expects the upload key for
   the first upload and re-signs what users install with Google's own app signing key. The upload key
   can be reset from the console if it is ever lost.
-- The AAB's own manifest carries versionName `0.9.250`; `app/build.gradle.kts` at tag `v0.9.250` sets
+- The AAB's own manifest carries versionName `0.9.251`; `app/build.gradle.kts` at tag `v0.9.251` sets
   versionCode 276. The integer is not readable out of the protobuf manifest by hand, so the console's
   own upload check is the final word on it.
 
 ## Version in this kit
 
-Built from 0.9.250, versionCode 276. Update this line with every release.
+Built from 0.9.251, versionCode 277. Update this line with every release.
