@@ -34,22 +34,6 @@ sleep 4
 echo "== the window in front before anything is measured"
 adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus" | head -2
 
-# The first launch after an install is the accessibility disclosure, a full-screen page with
-# "I AGREE - TURN FLOW ON" and "NOT NOW". Every dump taken through it is that page, which is why
-# the settings hub was never found: the run before this one measured the disclosure screen and
-# called it a missing row. It is dismissed here, the same way a person would.
-walk_dump
-cp shots/walk.xml shots/ui-first-launch.xml 2>/dev/null || true
-if grep -q "NOT NOW" shots/walk.xml 2>/dev/null; then
-  NOT_NOW="$(walk_bounds "NOT NOW")"
-  if [ -n "$NOT_NOW" ]; then
-    set -- $NOT_NOW
-    echo "dismissing the accessibility disclosure at [$(($1)),$(($2))][$(($3)),$(($4))]"
-    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
-    sleep 3
-  fi
-fi
-
 walk_dump() {
   if ! timeout 30 adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1; then
     echo "the dump did not come back in thirty seconds; keeping the previous one" >> shots/dump.log
@@ -77,6 +61,25 @@ walk_tap_text() {
   return 0
 }
 
+# The first launch after an install is the accessibility disclosure: a full-screen page with
+# "I AGREE - TURN FLOW ON" and "NOT NOW". Every dump taken through it is that page, which is why the
+# settings hub was never found - the run before this one measured the disclosure screen and reported
+# the row as missing. It is dismissed here, the same way a person would. The block that did this used
+# to sit above the function definitions, so walk_dump did not exist yet and nothing happened.
+dismiss_disclosure() {
+  walk_dump
+  if grep -q 'NOT NOW' shots/walk.xml 2>/dev/null; then
+    cp shots/walk.xml shots/ui-first-launch.xml 2>/dev/null || true
+    B="$(walk_bounds "NOT NOW")"
+    if [ -n "$B" ]; then
+      set -- $B
+      echo "dismissing the accessibility disclosure at [$(($1)),$(($2))][$(($3)),$(($4))]"
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+      sleep 3
+    fi
+  fi
+}
+
 open_settings() {
   adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page ROOT > /dev/null 2>&1 || true
   sleep 3
@@ -94,6 +97,7 @@ privacy_display_pass() {
   timeout 20 adb exec-out screencap -p > shots/veil-off-home.png 2>/dev/null || true
   adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page FILTER > /dev/null 2>&1 || true
   sleep 4
+  dismiss_disclosure
   # The extra opens Settings at its hub, not on a page: the settings screen is a list of rows and
   # the filter is one of them. Looking for the Privacy display row on the hub is what "no heading
   # after six scrolls" was - the page was never opened.
