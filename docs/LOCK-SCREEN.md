@@ -123,6 +123,14 @@ Still not verified, because no phone was available:
 
 - Whether a given maker draws that overlay on its own keyguard. The API is best effort there, and
   Samsung is the maker that matters here.
+- **That a hosted widget draws on the panel.** Attempted on 1 Jan and not yet proven. The panel's
+  own Add button is the only route that puts a widget on the lock surface (there is no home-side
+  "to lock" action), and driving it from the harness has failed three ways so far, each recorded
+  here rather than glossed: the pass first looked for a "WIDGETS" tab on a panel whose tabs are
+  drawn in title case, then, once it looked for "Widgets", the dump taken immediately after that tap
+  was the lock screen again, so the panel closed on the tap and no Add button was ever reached. The
+  code path is the one the home picker uses, and the home picker has been driven successfully; what
+  is missing is the automation, not the implementation.
 - That a hosted widget draws and receives touches on the panel.
 - That the panel activity opens from the tab on the maker's own lock screen, where the overlay may
   not be drawn at all.
