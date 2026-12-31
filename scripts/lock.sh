@@ -52,6 +52,48 @@ echo "== lock screen, started $(date -u +%H:%M:%S)"
     echo "== still locked?"
     adb shell dumpsys window 2>/dev/null | grep -iE "isKeyguardShowing|mKeyguardShowing" | head -2
     timeout 20 adb exec-out screencap -p > shots/lock-panel.png 2>/dev/null || true
+
+    # The third claim in LOCK-SCREEN.md: a hosted widget draws on the panel. The panel's own Add
+    # button opens the same picker the home uses, and what it places belongs to the lock surface.
+    panel_dump() {
+      timeout 30 adb shell uiautomator dump --compressed /sdcard/lp.xml > shots/lock-dump.log 2>&1 || true
+      timeout 20 adb pull /sdcard/lp.xml shots/lock-panel.xml >> shots/lock-dump.log 2>&1 || true
+    }
+    panel_tap() {
+      panel_dump
+      B=$(tr '<' '\n' < shots/lock-panel.xml 2>/dev/null | grep "text=\"$1\"" \
+        | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -n 1)
+      if [ -z "$B" ]; then return 1; fi
+      set -- $B
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+      sleep 3
+      return 0
+    }
+    echo "== the panel's widgets page"
+    panel_tap "WIDGETS" || echo "no WIDGETS tab on the panel"
+    echo "== what the panel says about widgets"
+    panel_dump
+    tr '<' '\n' < shots/lock-panel.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -8
+    if panel_tap "Add"; then
+      echo "== the picker the panel opened"
+      panel_dump
+      tr '<' '\n' < shots/lock-panel.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -10
+      if panel_tap "Clock"; then
+        echo "the clock was picked; waiting for the panel to draw it"
+        sleep 4
+        timeout 20 adb exec-out screencap -p > shots/lock-widget.png 2>/dev/null || true
+        echo "== the appwidget host bindings while the panel holds a widget"
+        adb shell dumpsys appwidget 2>/dev/null | grep -iE "app.uncomplace" | head -6
+        echo "== the panel after adding"
+        panel_dump
+        tr '<' '\n' < shots/lock-panel.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -8
+      else
+        echo "no Clock in the panel's picker"
+      fi
+    else
+      echo "no Add button on the panel's widgets page"
+    fi
+
     adb shell input keyevent 4 > /dev/null 2>&1 || true
     sleep 2
   else
