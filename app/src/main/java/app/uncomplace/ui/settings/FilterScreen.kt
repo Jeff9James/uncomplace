@@ -80,7 +80,7 @@ import java.util.Locale
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FilterScreen(onBack: () -> Unit) {
+fun FilterScreen(onBack: () -> Unit, startPage: String? = null) {
     val context = LocalContext.current
     val store = remember(context) { FilterStore(context) }
     val config = store.config
@@ -92,7 +92,14 @@ fun FilterScreen(onBack: () -> Unit) {
     var permissionTick by remember { mutableIntStateOf(0) }
     // The page is a hub of five rows, the same pattern the settings page uses, so the filter's own
     // numbers are one tap in rather than at the bottom of everything the feature can do.
-    var page by remember { mutableStateOf<FilterPage?>(null) }
+    // A page named by the caller opens on that page. The veil evidence needs the Screen filter
+    // page, whose Privacy display section is the only place the stripes can be switched on, and a
+    // tap on the hub row did not open it on the emulator: the harness lands here instead.
+    var page by remember {
+        mutableStateOf(
+            startPage?.let { name -> FilterPage.entries.firstOrNull { it.name == name } },
+        )
+    }
     var showMore by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { permissionTick++ }
 

@@ -227,6 +227,8 @@ fun HomeScreen(
      * and does nothing else, so it is safe in a release build, which is the build the smoke runs.
      */
     startSettingsPage: String? = null,
+    // The filter's page, named the same way: the Privacy display section lives on it.
+    startFilterPage: String? = null,
     /**
      * A JSON app to open on the first frame, by its key. Same reason as [startSettingsPage]: a
      * frame of an app page must not depend on a walk finding the row that opens it.
@@ -1020,6 +1022,7 @@ fun HomeScreen(
                     startPage = startSettingsPage?.let {
                         runCatching { SettingsPage.valueOf(it) }.getOrNull()
                     },
+                    startFilterPage = startFilterPage,
                     initialPaste = startJsonDocument,
                     onBack = { showSettings = false },
                     // The theme picker previews the home screen with the icons already in hand,

@@ -100,6 +100,8 @@ fun SettingsScreen(
     pie: OneHandedStore? = null,
     // A proof render opens one page directly. The hub is the default, as it is for a person.
     startPage: SettingsPage? = null,
+    // The filter's own page, named by the caller: "am start ... --es filter_page FILTER".
+    startFilterPage: String? = null,
     // Play requires the disclosure to be reachable on request, not only on the first launch.
     onOpenAccessibilityDisclosure: () -> Unit = {},
     // A document to put in the paste field, for a caller that cannot type it.
@@ -129,7 +131,9 @@ fun SettingsScreen(
     val navBarBottom = barsPadding.calculateBottomPadding()
 
     if (showFilter) {
-        PlainSettings { FilterScreen(onBack = { showFilter = false }) }
+        PlainSettings {
+            FilterScreen(onBack = { showFilter = false }, startPage = startFilterPage)
+        }
         return
     }
 

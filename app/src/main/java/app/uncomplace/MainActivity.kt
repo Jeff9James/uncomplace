@@ -253,6 +253,7 @@ class MainActivity : ComponentActivity() {
                         // A page named by the caller, so the smoke lands on it rather than
                         // walking to it: "am start ... --es settings_page JSON".
                         startSettingsPage = launchIntent.value?.getStringExtra("settings_page"),
+                        startFilterPage = launchIntent.value?.getStringExtra("filter_page"),
                         startJsonApp = launchIntent.value?.getStringExtra("json_app"),
                         flushContentPadding = launchIntent.value?.getBooleanExtra("flush_content", false) ?: false,
                         // Base64, because a document has quotes, braces and newlines that a shell

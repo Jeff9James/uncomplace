@@ -107,27 +107,18 @@ privacy_display_pass() {
   # The hub takes a few seconds to compose after a cold start, and a dump taken too early is the
   # home screen, not the hub: that is what "no Screen filter and veil row" was on the run before
   # this one. Six tries, three seconds apart, and the last dump is kept either way.
-  ROW=""
-  TRY=0
-  while [ $TRY -lt 6 ]; do
-    walk_dump
-    ROW="$(walk_bounds "Screen filter" 90)"
-    if [ -n "$ROW" ]; then break; fi
-    sleep 3
-    TRY=$(( TRY + 1 ))
-  done
-  cp shots/walk.xml shots/ui-settings-hub.xml 2>/dev/null || true
-  if [ -n "$ROW" ]; then
-    set -- $ROW
-    echo "opening the Screen filter page from its row at [$(($1)),$(($2))][$(($3)),$(($4))]"
-    adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
-    sleep 3
-  else
-    echo "no Screen filter row on the filter hub after $TRY dumps"
-  fi
-  # The Privacy display section is on the Screen filter page itself (FilterScreen.kt draws it in the
-  # FILTER branch, under dim and brightness), so the page has to be scrolled to reach it. There are
-  # no tabs to try: the four other rows on the hub are pages of their own.
+  # The Privacy display section is drawn on the filter's Screen filter page, under dim and
+  # brightness. The page is opened by name: a tap on the hub row that leads to it did nothing on
+  # the emulator (the row is at [0,134][320,223] and tapping its centre left the hub on screen),
+  # and this is the same by-name route the smoke already uses for its own pages.
+  adb shell am start -W -n app.uncomplace/.MainActivity \
+    --es settings_page FILTER --es filter_page FILTER > /dev/null 2>&1 || true
+  sleep 4
+  dismiss_disclosure
+  walk_dump
+  echo "== the page that was opened"
+  tr '<' '\n' < shots/walk.xml 2>/dev/null \
+    | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -8
   HEADER=""
   STEP=0
   while [ $STEP -lt 8 ]; do
