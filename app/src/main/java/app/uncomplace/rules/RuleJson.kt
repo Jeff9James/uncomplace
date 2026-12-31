@@ -97,6 +97,18 @@ object RuleJson {
         charging = json.optBooleanOrNull("charging"),
         batteryBelow = if (json.has("batteryBelow")) json.optInt("batteryBelow") else null,
         headphones = json.optBooleanOrNull("headphones"),
+        wifi = json.optString("wifi", "").takeIf { it.isNotBlank() },
+        wifiConnected = json.optBooleanOrNull("wifiConnected"),
+        bluetooth = json.optString("bluetooth", "").takeIf { it.isNotBlank() },
+        bluetoothConnected = json.optBooleanOrNull("bluetoothConnected"),
+        place = json.optJSONObject("place")?.let { place ->
+            Place(
+                name = place.optString("name", ""),
+                latitude = place.optDouble("latitude", 0.0),
+                longitude = place.optDouble("longitude", 0.0),
+                radiusMetres = place.optInt("radiusMetres", 150),
+            )
+        },
         mediaPlaying = json.optBooleanOrNull("mediaPlaying"),
         orientation = Orientation.of(json.optString("orientation", "")),
         category = json.optString("category", "").takeIf { it.isNotBlank() },
@@ -126,6 +138,21 @@ object RuleJson {
         conditions.charging?.let { put("charging", it) }
         conditions.batteryBelow?.let { put("batteryBelow", it) }
         conditions.headphones?.let { put("headphones", it) }
+        conditions.wifi?.let { put("wifi", it) }
+        conditions.wifiConnected?.let { put("wifiConnected", it) }
+        conditions.bluetooth?.let { put("bluetooth", it) }
+        conditions.bluetoothConnected?.let { put("bluetoothConnected", it) }
+        conditions.place?.let { place ->
+            put(
+                "place",
+                JSONObject().apply {
+                    put("name", place.name)
+                    put("latitude", place.latitude)
+                    put("longitude", place.longitude)
+                    put("radiusMetres", place.radiusMetres)
+                },
+            )
+        }
         conditions.mediaPlaying?.let { put("mediaPlaying", it) }
         conditions.orientation?.let { put("orientation", it.json) }
         conditions.category?.let { put("category", it) }

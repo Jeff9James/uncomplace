@@ -25,6 +25,32 @@ object Matcher {
         conditions.orientation?.let { if (it != device.orientation) return false }
         conditions.batteryBelow?.let { if (device.battery >= it) return false }
 
+        // Wi-Fi, Bluetooth and place. Each of these can be unreadable - no permission, no fix, a
+        // radio that is off - and an unreadable state never satisfies a condition. A rule that
+        // asks to mute only on the office Wi-Fi must not fire everywhere because the name was
+        // missing; the rule row says why it cannot be judged instead.
+        conditions.wifiConnected?.let { wanted ->
+            if (!device.wifiKnown) return false
+            if ((device.wifiSsid != null) != wanted) return false
+        }
+        conditions.wifi?.let { name ->
+            val ssid = device.wifiSsid ?: return false
+            if (!ssid.contains(name, ignoreCase = true)) return false
+        }
+        conditions.bluetoothConnected?.let { wanted ->
+            if (!device.bluetoothKnown) return false
+            if (device.bluetoothNames.isNotEmpty() != wanted) return false
+        }
+        conditions.bluetooth?.let { name ->
+            if (!device.bluetoothKnown) return false
+            if (device.bluetoothNames.none { it.contains(name, ignoreCase = true) }) return false
+        }
+        conditions.place?.let { place ->
+            val latitude = device.latitude ?: return false
+            val longitude = device.longitude ?: return false
+            if (!place.contains(latitude, longitude)) return false
+        }
+
         conditions.category?.let {
             if (!event.category.equals(it, ignoreCase = true)) return false
         }

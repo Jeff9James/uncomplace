@@ -160,6 +160,19 @@ data class Conditions(
     val headphones: Boolean? = null,
     val mediaPlaying: Boolean? = null,
     val orientation: Orientation? = null,
+    /**
+     * The Wi-Fi network the phone is on, by name: matched when the connected network's name
+     * contains this text. Null means the rule does not care.
+     */
+    val wifi: String? = null,
+    /** True or false for being on Wi-Fi at all, whatever the network is called. */
+    val wifiConnected: Boolean? = null,
+    /** A connected Bluetooth device, by name: matched when any connected device contains it. */
+    val bluetooth: String? = null,
+    /** True or false for having any Bluetooth device connected. */
+    val bluetoothConnected: Boolean? = null,
+    /** A place: matched when the phone's last known fix is inside the radius. */
+    val place: Place? = null,
     val category: String? = null,
     val ongoing: Boolean? = null,
     val clearable: Boolean? = null,
@@ -333,6 +346,38 @@ data class NotificationEvent(
     val key: String get() = if (tag.isNullOrEmpty()) "$packageName|$id" else "$packageName|$id|$tag"
 }
 
+/**
+ * A point on the map with a radius. BuzzKill calls this a location condition; here it is written
+ * out, so the rule carries the coordinates it was set with and nothing has to be looked up later.
+ */
+data class Place(
+    val name: String = "",
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
+    val radiusMetres: Int = 150,
+) {
+    /** Metres between this point and a fix, on a sphere of the Earth's mean radius. */
+    fun metresFrom(latitude: Double, longitude: Double): Double {
+        val earth = 6_371_000.0
+        val lat1 = Math.toRadians(this.latitude)
+        val lat2 = Math.toRadians(latitude)
+        val dLat = lat2 - lat1
+        val dLon = Math.toRadians(longitude - this.longitude)
+        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+            kotlin.math.cos(lat1) * kotlin.math.cos(lat2) *
+            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+        return earth * 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
+    }
+
+    fun contains(latitude: Double, longitude: Double): Boolean =
+        metresFrom(latitude, longitude) <= radiusMetres
+
+    fun describe(): String {
+        val label = if (name.isBlank()) "%s, %s".format(latitude, longitude) else name
+        return "$label within ${radiusMetres} m"
+    }
+}
+
 /** The phone's state when the notification arrived. Read by the conditions that ask about it. */
 data class DeviceState(
     val screenOn: Boolean = true,
@@ -343,6 +388,19 @@ data class DeviceState(
     val headphones: Boolean = false,
     val mediaPlaying: Boolean = false,
     val orientation: Orientation = Orientation.Portrait,
+    /** The connected Wi-Fi network's name, or null when there is none or it cannot be read. */
+    val wifiSsid: String? = null,
+    /**
+     * False when the phone's Wi-Fi state could not be read at all, which is not the same as not
+     * being on Wi-Fi: a condition that asks about Wi-Fi must not match on a state nobody saw.
+     */
+    val wifiKnown: Boolean = true,
+    /** Names of the Bluetooth devices connected at that moment. */
+    val bluetoothNames: List<String> = emptyList(),
+    val bluetoothKnown: Boolean = true,
+    /** The last known fix, or null when there is none. A place condition does not match without one. */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 /** The wall clock, in the pieces the conditions need. */
