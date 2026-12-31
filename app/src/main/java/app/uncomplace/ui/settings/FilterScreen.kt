@@ -39,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +100,13 @@ fun FilterScreen(onBack: () -> Unit, startPage: String? = null) {
         mutableStateOf(
             startPage?.let { name -> FilterPage.entries.firstOrNull { it.name == name } },
         )
+    }
+    // A page named by a caller that arrives while this composition already exists - the harness
+    // hands the intent to an app that is already running - still opens it.
+    LaunchedEffect(startPage) {
+        if (startPage != null) {
+            page = FilterPage.entries.firstOrNull { it.name == startPage }
+        }
     }
     var showMore by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { permissionTick++ }

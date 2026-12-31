@@ -111,6 +111,10 @@ privacy_display_pass() {
   # brightness. The page is opened by name: a tap on the hub row that leads to it did nothing on
   # the emulator (the row is at [0,134][320,223] and tapping its centre left the hub on screen),
   # and this is the same by-name route the smoke already uses for its own pages.
+  # A cold start: an app already running keeps the state it was composed with, so the named page
+  # would be ignored. This is also how a person opens it.
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  sleep 2
   adb shell am start -W -n app.uncomplace/.MainActivity \
     --es settings_page FILTER --es filter_page FILTER > /dev/null 2>&1 || true
   sleep 4
