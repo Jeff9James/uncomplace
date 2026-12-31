@@ -321,6 +321,12 @@ jobs:
           name: uncomplace-release-apk
           path: apk
 
+      # The smoke measures frames as well as capturing them, and the runner's python does not
+      # carry numpy or pillow. Without this the comparison step fails and the frames go unread,
+      # which looks exactly like a veil that does nothing.
+      - name: The frame measuring tools
+        run: python3 -m pip install --quiet --disable-pip-version-check pillow numpy
+
       - name: Boot the emulator and start the launcher
         id: emulator
         if: steps.kvm.outputs.available == 'true'

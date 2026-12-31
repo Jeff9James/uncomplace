@@ -591,36 +591,21 @@ walk_bounds_small() {
   tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$1\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | awk '{ area = ($3 - $1) * ($4 - $2); if (area > 0 && (best == "" || area < best)) { best = area; line = $0 } } END { if (line != "") print line }'
 }
 walk_theme_applied() {
-  # Kept out of $1: the bounds are unpacked with set, which overwrites it, and this function reads
-  # the name again after unpacking the badge.
+  # The app's own log line, not the picker's badge. The badge is gone from the design: after a tap
+  # that applied Instrument, the dump carried Instrument's description and its clock and no
+  # APPLIED node at all, so the check reported three themes as unproven on a run where two of them
+  # had plainly taken. The app says which theme it put in force; that is the proof.
   WANTED="$1"
+  ID=$(printf '%s' "$WANTED" | tr 'A-Z' 'a-z' | tr ' ' '-')
   walk_dump
-  # Kept, because the badge and the row it belongs to are the whole question when a tap does not
-  # take: with this dump the next run can read the picker instead of guessing at it.
+  # Kept, because the row and the preview are the whole question when a tap does not take.
   cp shots/walk.xml "shots/ui-picker-after-$(echo "$WANTED" | tr ' ' '-').xml" 2>/dev/null || true
-  AB="$(walk_bounds_small "APPLIED")"
-  if [ -z "$AB" ]; then
-    echo "no APPLIED badge on the picker, so the choice is unproven: $WANTED"
-    return 1
+  LAST=$(adb logcat -d -s uncomplace 2>/dev/null | grep -o 'theme id=[a-z-]*' | tail -n 1)
+  if [ "$LAST" = "theme id=$ID" ]; then
+    echo "the app says the theme in force is $ID, from its own log line"
+    return 0
   fi
-  set -- $AB
-  BADGE_MID=$(( ($2 + $4) / 2 ))
-  # The picker carries the theme's name twice: on the row, and again in the preview above the list.
-  # Taking the largest of them picked the preview and compared it with a badge two thirds of the
-  # screen away, so a theme that had applied correctly was reported as not applied. The badge is on
-  # the row when ANY node with that name sits within a row's height of it.
-  for B in $(tr '<' '\n' < shots/walk.xml 2>/dev/null | grep "text=\"$WANTED\"" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1,\2,\3,\4/p'); do
-    NX1=$(echo "$B" | cut -d, -f1)
-    NY1=$(echo "$B" | cut -d, -f2)
-    NX2=$(echo "$B" | cut -d, -f3)
-    NY2=$(echo "$B" | cut -d, -f4)
-    NAME_MID=$(( (NY1 + NY2) / 2 ))
-    if [ $(( BADGE_MID - NAME_MID )) -le 60 ] && [ $(( NAME_MID - BADGE_MID )) -le 60 ]; then
-      echo "the picker says APPLIED on $WANTED (badge centre $BADGE_MID, name centre $NAME_MID)"
-      return 0
-    fi
-  done
-  echo "the APPLIED badge is not beside the $WANTED row: badge centre $BADGE_MID"
+  echo "the app's last theme line is '$LAST', not theme id=$ID: unproven"
   return 1
 }
 # Hacker terminal first, from a picker that has never been scrolled: if that row takes the tap
@@ -701,7 +686,10 @@ liquid_glass_apply() {
       # A row's text line is 18 px on this panel, not the row's own height: Pixelated was found at
       # [110,411][194,429] by the same walk, so a floor of 24 px rejected every row there is. What
       # distinguishes a clipped row is its bottom edge, not its height.
-      if [ $LG_TALL -ge 12 ] && [ $4 -le $(( LG_HEIGHT - 8 )) ]; then
+      # Clear of the bottom 60 px: on a 640 px panel the nav bar sits there, so a row whose text
+      # ends at 622 is a row the tap cannot reach - it lands on the nav bar and the theme never
+      # changes, which is what happened to Liquid Glass on 31 Dec while the row was in the dump.
+      if [ $LG_TALL -ge 12 ] && [ $4 -le $(( LG_HEIGHT - 60 )) ]; then
         echo "tapping the Liquid Glass row at [$1,$2][$3,$4], $LG_TALL px tall"
         adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
         sleep 2
@@ -814,7 +802,7 @@ veil_switch_tap() {
     # the job was actually looking at, which is what the last attempt was missing.
     if [ $VEIL_STEP -eq 0 ]; then cp shots/walk.xml shots/ui-filter-page.xml 2>/dev/null || true; fi
     VEIL_HEADER_Y=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
-      | grep -iE 'text="(privacy )?veil"' \
+      | grep -iE 'text="privacy display"' \
       | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\2/p' \
       | sort -n | head -n 1)
     if [ -n "$VEIL_HEADER_Y" ]; then break; fi
@@ -822,12 +810,12 @@ veil_switch_tap() {
     sleep 3
     VEIL_STEP=$(( VEIL_STEP + 1 ))
   done
-  if [ -z "$VEIL_HEADER_Y" ]; then echo "no Privacy veil heading on the filter page after $VEIL_STEP scrolls"; return 1; fi
+  if [ -z "$VEIL_HEADER_Y" ]; then echo "no Privacy display heading on the filter page after $VEIL_STEP scrolls"; return 1; fi
   VEIL_TAP=$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
     | grep 'checkable="true"' \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
     | awk -v top="$VEIL_HEADER_Y" '{ if ($2 > top && (best == "" || $2 < best)) { best = $2; line = $0 } } END { print line }')
-  if [ -z "$VEIL_TAP" ]; then echo "no switch below the Privacy veil heading"; return 1; fi
+  if [ -z "$VEIL_TAP" ]; then echo "no switch below the Privacy display heading"; return 1; fi
   set -- $VEIL_TAP
   echo "tapping the veil switch at [$(($1)),$(($2))][$(($3)),$(($4))]"
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
