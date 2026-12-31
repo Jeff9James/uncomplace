@@ -355,7 +355,7 @@ jobs:
           # The veil evidence first: it is about the screen, it needs a freshly started launcher,
           # and it used to sit at the end of the smoke, behind the theme picker, where the clock
           # ran out before it was reached.
-          script: sh scripts/veil.sh; sh scripts/smoke.sh
+          script: sh scripts/veil.sh; sh scripts/smoke.sh; sh scripts/lock.sh
 
       - name: The screenshots the verdict is about
         if: always()

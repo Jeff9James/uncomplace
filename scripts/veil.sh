@@ -135,30 +135,6 @@ rotation_pass() {
   adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
 }
 
-lockscreen_pass() {
-  adb shell input keyevent KEYCODE_SLEEP > /dev/null 2>&1 || true
-  sleep 3
-  adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
-  sleep 3
-  echo "== keyguard"
-  adb shell dumpsys window 2>/dev/null | grep -E "mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing" | head -3
-  timeout 20 adb exec-out screencap -p > shots/lockscreen.png 2>/dev/null || true
-  echo "== what is in front while locked"
-  adb shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" | head -2
-  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
-  sleep 2
-  adb shell input keyevent KEYCODE_WAKEUP > /dev/null 2>&1 || true
-  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
-  adb shell input keyevent 82 > /dev/null 2>&1 || true
-  sleep 2
-  echo "== the screen after the lock pass, which must not be black"
-  timeout 20 adb exec-out screencap -p > shots/after-lock.png 2>/dev/null || true
-  python3 - <<'MEASURE' 2>/dev/null || true
-from PIL import Image
-im = Image.open('shots/after-lock.png').convert('L')
-print('mean luminance after unlocking: %.1f' % (sum(im.getdata()) / (im.width * im.height)))
-MEASURE
-}
 
 {
   echo "== privacy display"
@@ -167,8 +143,6 @@ MEASURE
   blackout_pass
   echo "== landscape"
   rotation_pass
-  echo "== lock screen"
-  lockscreen_pass
 } > shots/veil-evidence.txt 2>&1
 
 cat shots/veil-evidence.txt
