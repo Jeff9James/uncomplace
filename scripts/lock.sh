@@ -69,8 +69,11 @@ echo "== lock screen, started $(date -u +%H:%M:%S)"
       sleep 3
       return 0
     }
+    # The panel's tabs are drawn in title case - Notifications, Widgets, Controls - not in the
+    # capitals the page headers use, which is why the first run found no WIDGETS tab on a panel that
+    # was showing one.
     echo "== the panel's widgets page"
-    panel_tap "WIDGETS" || echo "no WIDGETS tab on the panel"
+    panel_tap "Widgets" || echo "no Widgets tab on the panel"
     echo "== what the panel says about widgets"
     panel_dump
     tr '<' '\n' < shots/lock-panel.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -8
@@ -78,7 +81,9 @@ echo "== lock screen, started $(date -u +%H:%M:%S)"
       echo "== the picker the panel opened"
       panel_dump
       tr '<' '\n' < shots/lock-panel.xml 2>/dev/null | sed -n 's/.*text="\([^"]\+\)".*/  \1/p' | head -10
-      if panel_tap "Clock"; then
+      # The picker lists the app first, then each widget it offers under it: Clock, then
+      # Analog clock. Either one places a clock; the widget's own name is tried first.
+      if panel_tap "Analog clock" || panel_tap "Clock"; then
         echo "the clock was picked; waiting for the panel to draw it"
         sleep 4
         timeout 20 adb exec-out screencap -p > shots/lock-widget.png 2>/dev/null || true
