@@ -493,8 +493,16 @@ walk_dump() {
   # The dump's own words are kept, not discarded: "could not get idle state" and "no such file" are
   # the two ways this fails, and both were invisible while the output went to /dev/null, which is
   # how six failed attempts to find the settings gear read like a missing control in the app.
-  adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1 || true
-  adb pull /sdcard/w.xml shots/walk.xml >> shots/dump.log 2>&1 || true
+  # With a deadline. uiautomator waits for the window to go idle before it dumps, and a screen
+  # that never goes idle - the theme picker draws a live home screen in every card, with a running
+  # clock - makes it wait for ever. The run of 31 Dec printed its last line at 08:53 and then sat
+  # for forty-two minutes inside one of these calls. On a timeout the previous dump is kept, which
+  # is stale but finite, and the log says so.
+  if ! timeout 30 adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1; then
+    echo "the dump did not come back in thirty seconds; keeping the previous one" >> shots/dump.log
+    return 0
+  fi
+  timeout 20 adb pull /sdcard/w.xml shots/walk.xml >> shots/dump.log 2>&1 || true
 }
 walk_bounds() {
   # The largest node carrying that text, not the first: a list holds the row's own text and also
@@ -600,6 +608,12 @@ walk_theme_applied() {
   walk_dump
   # Kept, because the row and the preview are the whole question when a tap does not take.
   cp shots/walk.xml "shots/ui-picker-after-$(echo "$WANTED" | tr ' ' '-').xml" 2>/dev/null || true
+  # The line is written when the home composes with the new theme, and the picker is still in
+  # front after the tap, so the log says nothing about the theme just chosen until the home is
+  # shown. That is why tapping Instrument reported the theme before it: the home had not drawn
+  # again yet. Go home first, then read.
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 4
   LAST=$(adb logcat -d -s uncomplace 2>/dev/null | grep -o 'theme id=[a-z-]*' | tail -n 1)
   if [ "$LAST" = "theme id=$ID" ]; then
     echo "the app says the theme in force is $ID, from its own log line"
@@ -705,6 +719,10 @@ liquid_glass_apply() {
   return 1
 }
 liquid_glass_in_force() {
+  # Same reason as walk_theme_applied: the home has to draw with the theme before the app says
+  # which theme it drew.
+  adb shell input keyevent 3 > /dev/null 2>&1 || true
+  sleep 4
   adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 1 \
     | grep -q 'theme id=liquid-glass'
 }
