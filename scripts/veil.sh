@@ -42,11 +42,14 @@ walk_dump() {
   timeout 20 adb pull /sdcard/w.xml shots/walk.xml >> shots/dump.log 2>&1 || true
 }
 
+# The biggest match wins, and a second argument keeps the search below a y: the page title repeats
+# the first row's name, so "Screen filter" matched the toolbar title at the top of the screen and the
+# tap went to the title instead of the row. The title is at y=44; every row is below y=90.
 walk_bounds() {
   tr '<' '\n' < shots/walk.xml 2>/dev/null \
     | grep "text=\"$1\"" \
     | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
-    | awk '{ area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
+    | awk -v min="$2" '{ if ($2 < min + 0) next; area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
 }
 
 walk_tap_text() {
@@ -108,7 +111,7 @@ privacy_display_pass() {
   TRY=0
   while [ $TRY -lt 6 ]; do
     walk_dump
-    ROW="$(walk_bounds "Screen filter")"
+    ROW="$(walk_bounds "Screen filter" 90)"
     if [ -n "$ROW" ]; then break; fi
     sleep 3
     TRY=$(( TRY + 1 ))
