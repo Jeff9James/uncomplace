@@ -88,6 +88,7 @@ class AppSheetScreenshotTest {
                             onOpenAppInfo = {},
                             onUninstall = {},
                             onWidgets = {},
+                            onChangeIcon = {},
                         )
                     }
                 }
