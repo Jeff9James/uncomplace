@@ -33,19 +33,19 @@
     }
   },
   "grid": {
-    "columns": 2,
-    "iconSizeDp": 56,
+    "columns": 4,
+    "iconSizeDp": 60,
     "labelLines": 1,
-    "tileCornerRadiusDp": 22,
-    "columnSpacingDp": 11.5,
-    "rowSpacingDp": 11.5,
-    "edgePaddingDp": 15,
-    "labelGapDp": 10
+    "tileCornerRadiusDp": 14,
+    "columnSpacingDp": 22,
+    "rowSpacingDp": 20,
+    "edgePaddingDp": 22,
+    "labelGapDp": 7
   },
   "icon": {
     "shape": "squircle",
     "roundness": 62,
-    "insetDp": 8,
+    "insetDp": 0,
     "style": "plain",
     "tint": false,
     "plate": "none",

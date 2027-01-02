@@ -122,6 +122,7 @@ import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppGlyph
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.AppCard
+import app.uncomplace.ui.home.GlassHomeTiles
 import app.uncomplace.ui.components.GlassSearchField
 import app.uncomplace.ui.components.ThemeClock
 import app.uncomplace.ui.components.TextureLayer
@@ -343,9 +344,10 @@ fun HomeScreen(
     val listFlow = themeset.grid.flow == GridStyle.FLOW_LIST
     val glassCards = themeset.glass.draws()
     val columns = if (glassCards) {
-        // A card layout is not a column count: the theme's own two columns are the design, so the
-        // grid-column preference does not apply to it.
-        themeset.grid.columns.coerceIn(1, 2)
+        // A glass theme is their home screen: a grid of icons, four across on a phone, and the
+        // theme's own count is the design. It used to be pinned to two, which is what made the
+        // page read as a list of wide cards instead of a home screen.
+        themeset.grid.columns.coerceIn(3, 6)
     } else if (listFlow) {
         1
     } else {
@@ -615,22 +617,10 @@ fun HomeScreen(
                                     bottom = 8.dp,
                                 ),
                             ) {
-                                // Their page opens on a title and a search field. The title is the
-                                // theme's own clock, so the home still says the time.
-                                ThemeClock(
-                                    themeset = themeset,
-                                    timeText = timeText,
-                                    dateText = dateText,
-                                    shortDateText = shortDateText,
-                                    batteryPercent = readings.batteryPercent,
-                                    charging = readings.charging,
-                                    modifier = Modifier.padding(start = 2.dp, bottom = 12.dp),
-                                )
-                                GlassSearchField(
-                                    query = appQuery,
-                                    onQuery = { appQuery = it },
-                                    placeholder = "Search apps",
-                                )
+                                // Their home opens on two glass tiles, a clock and a calendar,
+                                // and the app grid follows. The search field is not in this band:
+                                // on their home it is a pill under the grid, so it is drawn there.
+                                GlassHomeTiles(now = now)
                             }
                         }
                     }
@@ -824,8 +814,12 @@ fun HomeScreen(
                         key = { _, app -> app.componentName.flattenToString() },
                     ) { index, app ->
                         if (glassHome) {
-                            AppCard(
+                            // Their icons: a squircle of glass with the name under it, four to a
+                            // row. The card with a picture in it belongs to their browse page, not
+                            // to their home.
+                            AppTile(
                                 app = app,
+                                selected = app.componentName.packageName in selection,
                                 onClick = { bounds ->
                                     if (selection.isEmpty()) {
                                         onLaunch(app, bounds)
@@ -834,6 +828,8 @@ fun HomeScreen(
                                     }
                                 },
                                 onLongClick = { actionsTarget = app },
+                                iconSizeDp = iconSizeDp,
+                                labelLines = labelLines,
                                 modifier = Modifier.animateItem(),
                             )
                         } else {
@@ -854,6 +850,24 @@ fun HomeScreen(
                             row = listFlow,
                             index = if (themeset.grid.listIndex) index else -1,
                         )
+                        }
+                    }
+                    if (glassHome) {
+                        // Their search pill sits under the grid, centred and narrower than the
+                        // page. It filters the grid above it, so it is a control that works rather
+                        // than a picture of one.
+                        item(key = "glass-search", span = { GridItemSpan(maxLineSpan) }) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                GlassSearchField(
+                                    query = appQuery,
+                                    onQuery = { appQuery = it },
+                                    placeholder = "Search",
+                                    modifier = Modifier.width(196.dp),
+                                )
+                            }
                         }
                     }
                     if (themeset.clock.placement == ClockStyle.PLACEMENT_BOTTOM) {
