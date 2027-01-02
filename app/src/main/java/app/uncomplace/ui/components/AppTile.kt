@@ -538,7 +538,9 @@ fun AppGlyph(app: InstalledApp, side: Dp, cornerRadius: Dp) {
 }
 
 /** How much of a glass tile the icon fills: the rest of the tile is the material around it. */
-private const val GLASS_ICON_INSET = 0.62f
+// Their icons fill the tile: the squircle is the icon's own edge, not a plate with a small glyph
+// floating in the middle of it. 0.62 left a wide empty margin inside every tile.
+private const val GLASS_ICON_INSET = 0.92f
 
 /**
  * The radius a glass tile is cut to: the theme's own tile corner, and a rounded default when a

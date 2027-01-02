@@ -212,6 +212,7 @@ public fun Modifier.runeGlass(
             clip = true
             renderEffect = lens ?: if (radius > 0f) BlurEffect(grid.blur, grid.blur, TileMode.Clamp) else null
         }
+        val fallbackLogged = java.util.concurrent.atomic.AtomicBoolean(false)
         onDrawWithContent {
             val origin = backdrop.origin
             val target = position.value
@@ -237,6 +238,18 @@ public fun Modifier.runeGlass(
                 drawRect(currentTint.value)
             } else {
                 grid.invalidate()
+                // Once per pane, the reason it is a flat plate rather than glass. A pane that
+                // draws its fallback colour looks exactly like a pane whose material failed, and
+                // the only difference is which of these four is wrong.
+                if (fallbackLogged.compareAndSet(false, true)) {
+                    android.util.Log.i(
+                        "uncomplace",
+                        "glass pane fallback: origin=" + origin +
+                            " target=" + target +
+                            " recording=" + backdrop.recording +
+                            " accelerated=" + drawContext.canvas.nativeCanvas.isHardwareAccelerated,
+                    )
+                }
                 drawRect(solid)
             }
             drawOutline(outline, brush = shine, style = border)
