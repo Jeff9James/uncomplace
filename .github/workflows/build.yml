@@ -143,9 +143,17 @@ jobs:
           BUNDLE=play-bundle/uncomplace-play.aab
           BT=$(ls "$ANDROID_HOME"/build-tools/* -d | sort -V | tail -n 1)
           echo "== the bundle, and the key it carries"
-          "$BT/aapt2" dump badging "$BUNDLE" 2>/dev/null | head -n 2 || true
-          jarsigner -verify -strict "$BUNDLE" | head -n 6
-          if ! jarsigner -verify -certs "$BUNDLE" | grep -q "CN=uncomplace upload"; then
+          ls -l "$BUNDLE"
+          # Not -strict: an upload key is self-signed, so -strict reports a PKIX failure and exits
+          # 4 on a perfectly good signature. What has to hold is that the jar verifies and the
+          # signer is our upload key.
+          jarsigner -verify "$BUNDLE" > "$RUNNER_TEMP/verify.txt" 2>&1 || {
+            cat "$RUNNER_TEMP/verify.txt"; exit 1; }
+          cat "$RUNNER_TEMP/verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/verify.txt"
+          jarsigner -verify -certs "$BUNDLE" > "$RUNNER_TEMP/certs.txt" 2>&1 || true
+          cat "$RUNNER_TEMP/certs.txt" | head -n 12
+          if ! grep -q "CN=uncomplace upload" "$RUNNER_TEMP/certs.txt"; then
             echo "::error::The bundle is not signed with the upload key."
             exit 1
           fi
