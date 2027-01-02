@@ -20,7 +20,7 @@ Repo: https://github.com/Jeff9James/uncomplace.git
 Builds:
   - versionName: 0.9.254
     versionCode: 281
-    commit: v0.9.254
+    commit: ff279e9cc4ef36abef31d2819d42c02b679241d3
     subdir: app
     gradle:
       - yes
