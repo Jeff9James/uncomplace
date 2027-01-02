@@ -929,7 +929,11 @@ fun HomeScreen(
         // keeps clear of the right edge: on gesture navigation that edge is the back strip.
         // It is not drawn while the page is open: the page is opaque and covers the screen, and a
         // button from the screen underneath it has no business floating over the page's title.
-        if (!showSettings) {
+        // A glass theme is their home screen, and their home carries no mark in the corner: the
+        // ring is our furniture, and on this page it sat on top of their calendar tile. The door it
+        // is has to live somewhere on that page, which is a decision rather than a tidy-up, so it
+        // is out of the frame until that is settled.
+        if (!showSettings && !glassHome) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
