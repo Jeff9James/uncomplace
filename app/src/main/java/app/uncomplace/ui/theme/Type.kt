@@ -176,19 +176,20 @@ object AlloType {
 }
 
 /**
- * Silkscreen: the dot-matrix face, for themes that are instrument panels.
+ * Departure Mono: the pixel face, for themes that are instrument panels.
  *
- * It has one weight and one width, and it is drawn on a pixel grid, so the scale is smaller than
- * Allo's at the same role and the tracking is much wider: a pixel face set tight closes up, and
- * the reference this theme comes from sets every label as letterspaced caps. Nothing here is
- * synthesised bold, because a faked bold on a pixel face smears the grid.
+ * It is drawn on a pixel grid, so the scale is smaller than Allo's at the same role and the
+ * tracking is wider: a pixel face set tight closes up, and the reference this theme comes from
+ * sets every label as letterspaced caps. Nothing here is synthesised bold, because a faked bold on
+ * a pixel face smears the grid. It replaced Silkscreen, which had no lowercase at all: every word
+ * on these pages was uppercase, which is not the same thing as a pixel face.
  */
 object PixelType {
 
-    const val FAMILY_NAME = "Silkscreen"
+    const val FAMILY_NAME = "Departure Mono"
 
     /** The one face the app draws text in, so anything that needs a family takes this one. */
-    val family = FontFamily(Font(R.font.pixel, FontWeight.Normal, FontStyle.Normal))
+    val family = FontFamily(Font(R.font.departure_mono, FontWeight.Normal, FontStyle.Normal))
 
     private fun role(
         sizeSp: Float,
@@ -287,7 +288,7 @@ object MonoType {
 }
 
 /**
- * The theme's size and tracking on the dot-matrix face. Its weight is not shifted: Silkscreen has
+ * The theme's size and tracking on the pixel face. Its weight is not shifted: Departure Mono has
  * one weight and a synthesised bold smears the pixel grid, so a theme on this face gets its
  * weight from the size and the tracking instead.
  */

@@ -25,10 +25,10 @@ Axes, read out of the `fvar` table of the file itself, not from documentation:
 ## The rules
 
 1. **Only these three axes and tracking vary in the design type.** There are two faces in the app,
-   both shipped: Allo for the design scale, and Silkscreen, the dot-matrix face, which the
+   both shipped: Allo for the design scale, and Departure Mono, the pixel face, which the
    instrument and pixelated themes use for their whole scale. There is no third face and no
    platform fallback. The editor face used inside code and JSON blocks is `PixelType.family`, the
-   same Silkscreen file, so the JSON library, the JSON prompt, the Flow editor, the Pie editor and
+   same Departure Mono file, so the JSON library, the JSON prompt, the Flow editor, the Pie editor and
    the JSON renderer all set their code in the one family the app ships.
    The one place the platform's monospace stays is the crash report (`CrashReportScreen.kt`): a
    crash log is shell output, not interface type, and a stack trace set in a display face is

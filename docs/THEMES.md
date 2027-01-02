@@ -19,7 +19,7 @@ field in it is read by the code that draws it:
 | --- | --- | --- |
 | `icon` | `shape`, `roundness`, `cornerRadiusDp`, `insetDp`, `style`, `pixelCells`, `tint`, `plate`, `plateCornerRadiusDp`, `shadow` | The mask (squircle, rounded, circle, square, arch, cut corner), what the artwork is made of (plain, monochrome, duotone, outline, pixel), and the plate and shadow behind it |
 | `palette` | `mode`, five colours, `secondary`, `tertiary`, optional `light` | Ground, ink, accents; `light` makes one theme two looks, chosen by the phone's own setting |
-| `type` | `family`, `roundness`, `labelStyle`, `weightShift`, `trackingEm`, `scale` | The face (Allo or the dot-matrix Silkscreen), the ROND axis, how names are set, and the weight, tracking and size of every role |
+| `type` | `family`, `roundness`, `labelStyle`, `weightShift`, `trackingEm`, `scale` | The face (Allo or the dot-matrix Departure Mono), the ROND axis, how names are set, and the weight, tracking and size of every role |
 | `grid` | `flow`, `columns`, `iconSizeDp`, `labelLines`, `tileCornerRadiusDp`, `columnSpacingDp`, `rowSpacingDp`, `edgePaddingDp`, `edgeStartDp`, `edgeEndDp`, `labelGapDp`, `listIndex` | Density, rhythm and margins, and the shape of the screen itself: `grid` is a tiled home screen, `list` is one app per row with its number and its name beside it. `edgeStartDp` and `edgeEndDp` let a theme be asymmetric |
 | `clock` | `style`, `placement`, `scale`, `plate`, `showDate`, `align`, `rule` | The header: where it sits (`top`, `bottom`, `none`), what draws it (`large`, `compact`, `mono`, `panel`, or the drawn `bitmap`, `segments` and `hairline`), how big, whether it is a boxed plate, and whether it is ruled off |
 | `label` | `show`, `shadow`, `plate`, `align` | How a name is set, or that there is no name at all: shadow, a plate behind it, centred or ranged left |
@@ -57,7 +57,7 @@ real redraw of the app's own icon, done once per icon and cached:
 | Hacker terminal | square, **monochrome**, 28dp | Allo ROND 0, mono, -50 weight | **list**, one app per row, numbered | **character clock**, 1.3, ruled | status | scanlines | still |
 | TUI retro | square, **outline** | Allo ROND 10, mono | 4 columns, 44dp, 1 line, no row gap | mono, rule | status | grid | crisp |
 | Windows XP | rounded 6, plain, shadow | Allo ROND 12, -0.01 tracking | **5 columns**, 40dp, no column gap | compact | none | none | soft |
-| Instrument | square, no inset | **Silkscreen**, caps, 11sp | 4 columns, 52dp, 1 line | **panel**, rule | rule | dots | still |
+| Instrument | square, no inset | **Departure Mono**, caps, 11sp | 4 columns, 52dp, 1 line | **panel**, rule | rule | dots | still |
 
 ## A theme is a screen, not a palette
 
@@ -154,9 +154,10 @@ Instrument is a dot-matrix instrument panel rather than a photograph with icons 
 - **Two palettes, one theme.** `palette.light` is the cream ground with black ink; the dark palette
   is black with cream ink. The phone's own light or dark setting picks between them, and no other
   theme is affected.
-- **The dot-matrix face.** `type.family: "pixel"` swaps the whole scale to Silkscreen (SIL Open
-  Font License, shipped in `res/font/pixel.ttf` with its licence in `res/raw`), set as
-  letterspaced caps at a smaller scale than Allo's.
+- **The pixel face.** `type.family: "pixel"` swaps the whole scale to Departure Mono (MIT licence,
+  shipped in `res/font/departure_mono.otf` with its licence in `res/raw/departure_mono_mit.txt`),
+  set as letterspaced caps at a smaller scale than Allo's. It replaced Silkscreen, which had no
+  lowercase at all.
 - **The lattice.** `texture.style: "dots"` draws the ruled dot grid the panel is printed on, in the
   ink colour at 9%.
 - **The panel clock.** `clock.style: "panel"` is a header strip, not an app bar: the time, the
