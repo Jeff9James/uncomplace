@@ -190,7 +190,12 @@ object PixelType {
     /** The one face the app draws text in, so anything that needs a family takes this one. */
     val family = FontFamily(Font(R.font.pixel, FontWeight.Normal, FontStyle.Normal))
 
-    private fun role(sizeSp: Float, trackingEm: Float, lineHeightRatio: Float = 1.2f) = TextStyle(
+    private fun role(
+        sizeSp: Float,
+        trackingEm: Float,
+        lineHeightRatio: Float = 1.2f,
+        family: FontFamily = this.family,
+    ) = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Normal,
         fontSize = sizeSp.sp,
@@ -203,24 +208,33 @@ object PixelType {
         ),
     )
 
-    fun typography(type: TypeStyle = TypeStyle()): Typography = Typography().copy(
-        displayLarge = role(34f, 0.02f),
-        displayMedium = role(40f, 0.02f),
-        displaySmall = role(26f, 0.03f),
-        headlineLarge = role(24f, 0.04f),
-        headlineMedium = role(20f, 0.05f),
-        headlineSmall = role(18f, 0.05f),
-        titleLarge = role(18f, 0.06f),
-        titleMedium = role(16f, 0.08f),
-        titleSmall = role(13f, 0.08f),
-        bodyLarge = role(14f, 0.06f),
-        bodyMedium = role(13f, 0.05f),
-        bodySmall = role(11f, 0.05f),
-        // App names: letterspaced caps, and a line box tall enough for two lines to clear.
-        labelLarge = role(11f, 0.10f, lineHeightRatio = 1.5f),
-        labelMedium = role(10f, 0.18f),
-        labelSmall = role(9f, 0.14f),
-    ).pixelAdjusted(type)
+    fun typography(type: TypeStyle = TypeStyle()): Typography = typographyIn(family, type)
+
+    /**
+     * The same scale in another face, at the same sizes and tracking.
+     *
+     * The scale is tuned to a pixel grid, so a candidate face is compared on the app's own numbers
+     * rather than on numbers picked to flatter it: what changes between two frames is the face.
+     */
+    fun typographyIn(family: FontFamily, type: TypeStyle = TypeStyle()): Typography =
+        Typography().copy(
+            displayLarge = role(34f, 0.02f, family = family),
+            displayMedium = role(40f, 0.02f, family = family),
+            displaySmall = role(26f, 0.03f, family = family),
+            headlineLarge = role(24f, 0.04f, family = family),
+            headlineMedium = role(20f, 0.05f, family = family),
+            headlineSmall = role(18f, 0.05f, family = family),
+            titleLarge = role(18f, 0.06f, family = family),
+            titleMedium = role(16f, 0.08f, family = family),
+            titleSmall = role(13f, 0.08f, family = family),
+            bodyLarge = role(14f, 0.06f, family = family),
+            bodyMedium = role(13f, 0.05f, family = family),
+            bodySmall = role(11f, 0.05f, family = family),
+            // App names: letterspaced caps, and a line box tall enough for two lines to clear.
+            labelLarge = role(11f, 0.10f, lineHeightRatio = 1.5f, family = family),
+            labelMedium = role(10f, 0.18f, family = family),
+            labelSmall = role(9f, 0.14f, family = family),
+        ).pixelAdjusted(type)
 }
 
 /**
