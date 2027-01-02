@@ -189,7 +189,7 @@ dismiss_disclosure
 walk_dump
 if grep -q 'NOT NOW' shots/walk.xml 2>/dev/null; then
   echo "the accessibility disclosure is still up: the frames below would not be the home page"
-  echo "disclosure-stuck" > disclosure-stuck.txt
+  echo "disclosure-stuck" > shots/disclosure-stuck.txt
 fi
 sleep 2
 
@@ -250,20 +250,44 @@ tap_search() {
   sleep 4
   adb exec-out screencap -p > shots/glass-search.png 2>/dev/null || true
 }
-# Measured on the home frame rather than guessed: the pill's rounded outline runs from about 88% to
-# 93.5% of the height, centred, and everything below 93.5% is the emulator's own light navigation
-# bar. A tap at 94% lands in the navigation bar, which can press Home or Recents.
-tap_search $((SH * 91 / 100))
-if cmp -s shots/glass-search.png shots/glass-home.png; then
-  echo "the 91% tap left the home screen unchanged, trying 92%"
-  tap_search $((SH * 92 / 100))
+# The pill is found on the dump rather than guessed from a percentage: the screen has two nodes
+# whose text is "Search", the Search app's own label in the grid and the pill's placeholder, and the
+# pill is the one below y=1600. A tap at 91% of the height looked right and did nothing, which the
+# hash check only caught because the status bar clock had changed between the two frames.
+same_but_clock() {
+  # Two frames of the same page differ by the clock in the status bar, so a byte comparison is not a
+  # test of whether a tap worked. The top band is dropped before comparing.
+  python3 - "$1" "$2" <<'CMP'
+import sys
+from PIL import Image
+a, b = (Image.open(p).convert('RGB') for p in sys.argv[1:3])
+if a.size != b.size:
+    print('different')
+    raise SystemExit
+w, h = a.size
+box = (0, int(h * 0.05), w, h)
+print('same' if a.crop(box).tobytes() == b.crop(box).tobytes() else 'different')
+CMP
+}
+tap_search_at() {
+  adb shell input tap "$1" "$2" 2>/dev/null || true
+  sleep 4
+  adb exec-out screencap -p > shots/glass-search.png 2>/dev/null || true
+}
+walk_dump
+PILL="$(walk_bounds "Search" 1600)"
+if [ -n "$PILL" ]; then
+  set -- $PILL
+  PILL_X=$(( ($1 + $3) / 2 )); PILL_Y=$(( ($2 + $4) / 2 ))
+  echo "== the search pill is at ${PILL_X},${PILL_Y} per the dump"
+else
+  PILL_X=$((SW / 2)); PILL_Y=$((SH * 91 / 100))
+  echo "== no Search node below the grid in the dump; falling back to ${PILL_X},${PILL_Y}"
 fi
-if cmp -s shots/glass-search.png shots/glass-home.png; then
-  # A frame of the home screen under the name of the search page is worse than no frame: it reads
-  # as proof that the way in works.
-  echo "the search page never opened: the frame is still the home screen"
-  echo "no-search-frame" > no-search-frame.txt
-  rm -f shots/glass-search.png
+tap_search_at "$PILL_X" "$PILL_Y"
+if [ "$(same_but_clock shots/glass-search.png shots/glass-home.png)" = "same" ]; then
+  echo "the tap left the home screen unchanged, trying the pill's own text"
+  tap_search_at "$PILL_X" $((PILL_Y - 8))
 fi
 adb shell input keyevent 4 2>/dev/null || true
 sleep 3
@@ -283,11 +307,11 @@ cat shots/glass-screens.txt
 # Control Center from Android's shade, and both frames are dropped rather than shipped under a
 # name that claims a screen nobody saw.
 if ! grep -q 'glass search: page open' shots/glass-screens.txt; then
-  echo "no-search-frame" > no-search-frame.txt
+  echo "no-search-frame" > shots/no-search-frame.txt
   rm -f shots/glass-search.png
 fi
 if ! grep -q 'control center: open' shots/glass-screens.txt; then
-  echo "no-control-frame" > no-control-frame.txt
+  echo "no-control-frame" > shots/no-control-frame.txt
   rm -f shots/glass-control.png
 fi
 
