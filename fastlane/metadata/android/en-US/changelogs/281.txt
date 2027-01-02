@@ -1,0 +1,2 @@
+- Change any app's icon: long press it, choose Change icon, then your own picture, the theme's version, or reset it.
+- Icons you set survive a theme change.

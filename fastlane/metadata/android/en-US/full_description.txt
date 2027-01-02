@@ -1,0 +1,14 @@
+uncomplace is a home screen for Android, free and open source, with no ads, no tracking and no paid tier.
+
+Twelve themes, each a whole launcher rather than a palette swap: Instrument, Liquid Glass, Pixelated, Noir, Dot, Cyberpunk, Hacker Terminal, Material You and more. A theme sets the clock, the grid, the type, the icons and the controls, and you can paste your own theme in as JSON and keep it.
+
+What it does:
+- Change any app's icon. Long press an app, choose Change icon, then your own picture, the theme's version, or reset it. Your choice survives a theme change.
+- Widgets on the home screen, with a picker per app.
+- A filter that hides apps you do not want to see, and a capsule that keeps a few controls within reach of your thumb.
+- One-handed mode, lock screen shortcuts, and a search that filters the grid.
+- Every theme is readable and every control does something.
+
+What it does not do: it has no ads, no analytics, no accounts and no paid features. Nothing is uploaded anywhere. The one network request in the app is the download speed reading in the capsule card, which fetches a test file from speed.cloudflare.com.
+
+Source code, issues and releases: https://github.com/Jeff9James/uncomplace

@@ -1,0 +1,45 @@
+Categories:
+  - System
+License: Apache-2.0
+AuthorName: Jeffrin James
+AuthorWebSite: https://github.com/Jeff9James/uncomplace
+SourceCode: https://github.com/Jeff9James/uncomplace
+IssueTracker: https://github.com/Jeff9James/uncomplace/issues
+Changelog: https://github.com/Jeff9James/uncomplace/releases
+
+AutoName: uncomplace
+
+RepoType: git
+Repo: https://github.com/Jeff9James/uncomplace.git
+
+# The download speed reading in the capsule's card fetches 4 MB from speed.cloudflare.com. That is a
+# service run by Cloudflare, so it is declared rather than left for a reviewer to find: it is the
+# only network access the app has, it sends no identifiers, and it runs only while the card is open.
+AntiFeatures:
+  NonFreeNet:
+    en-US: >-
+      The download speed reading in the capsule card fetches a test file from speed.cloudflare.com,
+      a service run by Cloudflare. Nothing else in the app uses the network, and no identifier is
+      sent with the request.
+
+Builds:
+  - versionName: 0.9.254
+    versionCode: 281
+    commit: v0.9.254
+    subdir: app
+    gradle:
+      - yes
+    compileSdk: 37
+    # The repository ships a public test key at keystore/uncomplace-test.jks, whose password is in
+    # app/build.gradle.kts. It signs local and release-APK builds so a build installs over the last
+    # one; it never signs anything for Play, and it must not be used to sign the F-Droid build.
+    binary: keystore/uncomplace-test.jks
+
+AllowedAPKSigningSchemes:
+  - 2
+  - 3
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.9.254
+CurrentVersionCode: 281
