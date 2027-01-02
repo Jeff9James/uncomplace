@@ -285,9 +285,18 @@ else
   echo "== no Search node below the grid in the dump; falling back to ${PILL_X},${PILL_Y}"
 fi
 tap_search_at "$PILL_X" "$PILL_Y"
+{
+  echo "== the screen right after the search tap"
+  adb shell uiautomator dump --compressed /sdcard/ws.xml > /dev/null 2>&1 || true
+  adb pull /sdcard/ws.xml shots/walk-after-search.xml >> /dev/null 2>&1 || true
+  adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus' | head -n 2
+  adb shell dumpsys input_method 2>/dev/null | grep -E 'mInputShown|mIsInputViewShown' | head -n 3
+  adb logcat -d -s uncomplace 2>/dev/null | grep -i 'glass search' | tail -n 3
+} > shots/glass-search-trace.txt 2>&1 || true
+cat shots/glass-search-trace.txt
 if [ "$(same_but_clock shots/glass-search.png shots/glass-home.png)" = "same" ]; then
-  echo "the tap left the home screen unchanged, trying the pill's own text"
-  tap_search_at "$PILL_X" $((PILL_Y - 8))
+  echo "the tap left the home screen unchanged, trying higher on the pill"
+  tap_search_at "$PILL_X" $((PILL_Y - 40))
 fi
 adb shell input keyevent 4 2>/dev/null || true
 sleep 3
@@ -307,8 +316,10 @@ cat shots/glass-screens.txt
 # Control Center from Android's shade, and both frames are dropped rather than shipped under a
 # name that claims a screen nobody saw.
 if ! grep -q 'glass search: page open' shots/glass-screens.txt; then
+  # Kept, but not under the name of the screen: an attempt that failed is worth looking at, and it
+  # must not read as the search page.
   echo "no-search-frame" > shots/no-search-frame.txt
-  rm -f shots/glass-search.png
+  mv -f shots/glass-search.png shots/glass-search-attempt.png 2>/dev/null || true
 fi
 if ! grep -q 'control center: open' shots/glass-screens.txt; then
   echo "no-control-frame" > shots/no-control-frame.txt
