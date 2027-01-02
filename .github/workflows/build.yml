@@ -151,8 +151,10 @@ jobs:
             cat "$RUNNER_TEMP/verify.txt"; exit 1; }
           cat "$RUNNER_TEMP/verify.txt"
           grep -q "jar verified" "$RUNNER_TEMP/verify.txt"
-          jarsigner -verify -certs "$BUNDLE" > "$RUNNER_TEMP/certs.txt" 2>&1 || true
-          cat "$RUNNER_TEMP/certs.txt" | head -n 12
+          # -verbose is what makes jarsigner print the signer's subject at all; without it the
+          # output has warnings and no X.509 line, and the check below passed nothing.
+          jarsigner -verify -verbose -certs "$BUNDLE" > "$RUNNER_TEMP/certs.txt" 2>&1 || true
+          grep -E "X.509|jar verified" "$RUNNER_TEMP/certs.txt" | head -n 6 || true
           if ! grep -q "CN=uncomplace upload" "$RUNNER_TEMP/certs.txt"; then
             echo "::error::The bundle is not signed with the upload key."
             exit 1
