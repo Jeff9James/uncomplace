@@ -141,6 +141,8 @@ sleep 8
   echo "== the ground and the panes"
   adb logcat -d -s uncomplace 2>/dev/null | grep 'glass ground=' | tail -n 2
   adb logcat -d -s uncomplace 2>/dev/null | grep 'glass pane:' | tail -n 4
+  echo "== why a pane drew its fallback, once per pane"
+  adb logcat -d -s uncomplace 2>/dev/null | grep 'glass pane fallback:' | tail -n 4
 } > shots/glass-evidence.txt 2>&1 || true
 cat shots/glass-evidence.txt
 
