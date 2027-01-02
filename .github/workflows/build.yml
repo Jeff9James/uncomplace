@@ -349,9 +349,13 @@ jobs:
   # for the smoke job's fifty minutes. Same shape as the veil job: the release APK, a KVM emulator,
   # the frames into an artifact, nothing here fails the build.
   glass:
-    needs: build
+    # After the veil job, not beside it: three emulators starting at once on this runner pool left
+    # the glass job waiting more than ten minutes for its AVD to come up, with an empty log, while
+    # the veil job's emulator booted normally. One emulator at a time, and a cap that fits a slow
+    # boot plus the two minutes the script itself takes.
+    needs: [build, veil]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
