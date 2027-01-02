@@ -179,6 +179,20 @@ adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
 sleep 8
 echo "== launched $(date -u +%H:%M:%S)"
 
+# A fresh install puts its accessibility disclosure up over the home page again on the launch
+# above, and every tap after that lands on the disclosure instead of the page: a frame named for
+# the search page came out identical to the home frame, and the frame named for Control Center was
+# Android's own notification shade behind the prompt. The disclosure is answered again here, and
+# the home frame is only taken once it is gone.
+dismiss_disclosure
+dismiss_disclosure
+walk_dump
+if grep -q 'NOT NOW' shots/walk.xml 2>/dev/null; then
+  echo "the accessibility disclosure is still up: the frames below would not be the home page"
+  echo "disclosure-stuck" > disclosure-stuck.txt
+fi
+sleep 2
+
 {
   echo "== the theme in force, from the app's own log"
   adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 2
@@ -228,22 +242,54 @@ case "$SW" in ''|*[!0-9]*) SW=1080 ;; esac
 case "$SH" in ''|*[!0-9]*) SH=1920 ;; esac
 echo "== screen ${SW}x${SH} (from the home frame)"
 
-# Search: the pill sits under the grid, centred, near the foot of the page.
-adb shell input tap $((SW / 2)) $((SH * 86 / 100)) 2>/dev/null || true
-sleep 4
-adb exec-out screencap -p > shots/glass-search.png 2>/dev/null || true
+# Search: the pill sits under the grid, centred, near the foot of the page. It is much lower than
+# the grid's last row - 94% of the height, not 86% - and a tap that misses leaves the home screen
+# untouched, which is how a frame named glass-search came out byte-identical to glass-home.
+tap_search() {
+  adb shell input tap $((SW / 2)) "$1" 2>/dev/null || true
+  sleep 4
+  adb exec-out screencap -p > shots/glass-search.png 2>/dev/null || true
+}
+# Measured on the home frame rather than guessed: the pill's rounded outline runs from about 88% to
+# 93.5% of the height, centred, and everything below 93.5% is the emulator's own light navigation
+# bar. A tap at 94% lands in the navigation bar, which can press Home or Recents.
+tap_search $((SH * 91 / 100))
+if cmp -s shots/glass-search.png shots/glass-home.png; then
+  echo "the 91% tap left the home screen unchanged, trying 92%"
+  tap_search $((SH * 92 / 100))
+fi
+if cmp -s shots/glass-search.png shots/glass-home.png; then
+  # A frame of the home screen under the name of the search page is worse than no frame: it reads
+  # as proof that the way in works.
+  echo "the search page never opened: the frame is still the home screen"
+  echo "no-search-frame" > no-search-frame.txt
+  rm -f shots/glass-search.png
+fi
 adb shell input keyevent 4 2>/dev/null || true
 sleep 3
 
-# Control Center: a swipe down inside the top-right zone the theme watches.
-adb shell input swipe $((SW * 86 / 100)) $((SH / 100)) $((SW * 86 / 100)) $((SH * 62 / 100)) 320 2>/dev/null || true
+# Control Center: their gesture is a swipe down inside a 120dp x 96dp zone in the top right corner,
+# below the status bar. A swipe that starts in the status bar itself pulls the system shade down
+# instead, which is what an earlier frame caught - Android's own Internet and Bluetooth tiles.
+adb shell input swipe $((SW * 90 / 100)) $((SH * 6 / 100)) $((SW * 90 / 100)) $((SH * 6 / 100 + 420)) 320 2>/dev/null || true
 sleep 4
 adb exec-out screencap -p > shots/glass-control.png 2>/dev/null || true
 {
   echo "== what the two screens printed"
-  adb logcat -d -s uncomplace 2>/dev/null | grep -Ei 'control center|glass search|search page' | tail -n 6
+  adb logcat -d -s uncomplace 2>/dev/null | grep -Ei 'control center|glass search|search page' | tail -n 8
 } > shots/glass-screens.txt 2>&1 || true
 cat shots/glass-screens.txt
+# The log line is the proof that the panel itself was open; the frame alone cannot tell their
+# Control Center from Android's shade, and both frames are dropped rather than shipped under a
+# name that claims a screen nobody saw.
+if ! grep -q 'glass search: page open' shots/glass-screens.txt; then
+  echo "no-search-frame" > no-search-frame.txt
+  rm -f shots/glass-search.png
+fi
+if ! grep -q 'control center: open' shots/glass-screens.txt; then
+  echo "no-control-frame" > no-control-frame.txt
+  rm -f shots/glass-control.png
+fi
 
 echo "== liquid glass frames finished $(date -u +%H:%M:%S)"
 ls -l shots/glass-home.png shots/glass-grid.png shots/glass-search.png shots/glass-control.png 2>/dev/null || true

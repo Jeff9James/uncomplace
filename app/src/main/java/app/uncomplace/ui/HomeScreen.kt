@@ -399,6 +399,12 @@ fun HomeScreen(
     // Their Control Center, opened by the swipe down from the top right. It is also where this
     // home's settings door lives now: their launcher carries Settings as one of its tiles.
     var showControlCenter by remember { mutableStateOf(false) }
+    // The render script reads this back from the log, so a frame of Control Center proves the
+    // panel was open rather than the home page or Android's own notification shade, which a swipe
+    // starting in the status bar pulls down instead.
+    LaunchedEffect(showControlCenter) {
+        if (showControlCenter) android.util.Log.i("uncomplace", "control center: open")
+    }
     var openFilterFromPanel by remember { mutableStateOf(false) }
     val shownApps = remember(orderedApps, appQuery) {
         if (appQuery.isBlank()) {
