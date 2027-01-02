@@ -18,6 +18,21 @@ test -n "$APK"
 mkdir -p shots
 echo "recording with $APK"
 
+# One screencap can come back empty when the emulator is busy: the file exists, the size is 0,
+# and the verdict then reports a step that happened as a step that left no frame. Retry until the
+# file is a real PNG rather than trusting the first attempt.
+shot() {
+  _f="$1"; _n=0
+  while [ "$_n" -lt 4 ]; do
+    adb exec-out screencap -p > "$_f" 2>/dev/null || true
+    if [ -s "$_f" ] && [ "$(wc -c < "$_f")" -gt 1000 ]; then return 0; fi
+    _n=$(( _n + 1 ))
+    sleep 2
+  done
+  echo "screencap for $_f stayed empty after 4 tries"
+  return 0
+}
+
 dump() {
   adb shell uiautomator dump --compressed /sdcard/rec.xml > /dev/null 2>&1 || true
   adb pull /sdcard/rec.xml shots/rec.xml > /dev/null 2>&1 || true
@@ -305,7 +320,7 @@ else
   INWARD=$(( EDGE - 200 ))
   adb shell input swipe "$EDGE" "$MIDDLE" "$INWARD" "$MIDDLE" 900 || true
   sleep 3
-  adb exec-out screencap -p > shots/ring-open.png || true
+  shot shots/ring-open.png
   dump
   cp shots/rec.xml shots/tree-ring-open.xml 2>/dev/null || true
   if grep -q 'Your ring' shots/rec.xml 2>/dev/null; then
@@ -316,7 +331,7 @@ else
   fi
   if tap_text "Recents"; then
     sleep 4
-    adb exec-out screencap -p > shots/ring-recents.png || true
+    shot shots/ring-recents.png
     echo "pressed Recents from the ring"
   else
     echo "no Recents slice on the ring"
@@ -336,7 +351,7 @@ else
     sleep 3
     if tap_text "Home"; then
       sleep 4
-      adb exec-out screencap -p > shots/ring-home.png || true
+      shot shots/ring-home.png
       echo "pressed Home from the ring"
     fi
   fi
