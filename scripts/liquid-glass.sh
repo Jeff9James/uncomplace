@@ -218,8 +218,13 @@ CROP
 # reached the way a person reaches them - the search pill, and a swipe down from the top right -
 # so a frame of either is also the proof that the way in works.
 SIZE=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F'[: ]+' '{print $NF}')
-SW=${SIZE%x*}
-SH=${SIZE#*x}
+case "$SIZE" in
+  [0-9]*x[0-9]*) SW=${SIZE%x*}; SH=${SIZE#*x} ;;
+  *) SW=1080; SH=1920 ;;
+esac
+# An empty $SH made `$((SH * 86 / 100))` an arithmetic error, and in a POSIX shell that ends the
+# script: the frames after this point were never taken, which is why the search and control
+# captures were missing from the artifact while the home frame was there.
 echo "== screen ${SW}x${SH}"
 
 # Search: the pill sits under the grid, centred, near the foot of the page.
