@@ -228,6 +228,60 @@ im.crop((0, int(h * 0.22), w, int(h * 0.80))).save('shots/glass-grid.png')
 print('cropped the grid at %dx%d from %dx%d' % (w, int(h * 0.58), w, h))
 CROP
 
+# Per-app icon override, proved on the phone rather than in a test: one app is given a picture that
+# is unmistakably not its own icon, and the frame is taken with that app sitting next to apps that
+# still draw their own. Root is needed to write into the app's private files directory, and this is
+# an emulator image, so root is asked for and the whole block is skipped honestly if it is refused.
+{
+  echo "== the icon override"
+  adb root > /dev/null 2>&1 || true
+  sleep 2
+  python3 - <<'MK'
+from PIL import Image, ImageDraw
+im = Image.new('RGB', (512, 512), (200, 30, 40))
+d = ImageDraw.Draw(im)
+d.line([(40, 40), (472, 472)], fill=(255, 255, 255), width=48)
+d.line([(472, 40), (40, 472)], fill=(255, 255, 255), width=48)
+im.save('/tmp/override-icon.png')
+print('made the override picture: a red square with a white cross, which is no app\'s icon')
+MK
+  PKG="$(adb shell pm list packages 2>/dev/null | sed 's/package://' | tr -d '\r' \
+    | grep -E 'gallery|deskclock|calendar' | head -n 1)"
+  echo "the app whose icon is being replaced: ${PKG:-none}"
+  if [ -n "$PKG" ]; then
+    python3 - "$PKG" <<'MK2'
+import json, sys
+package = sys.argv[1]
+open('/tmp/icon-overrides.json', 'w').write(
+    json.dumps({"version": 1, "icons": {package: {"file": package + ".png", "source": "image"}}}, indent=2)
+)
+print(open('/tmp/icon-overrides.json').read())
+MK2
+    adb push /tmp/override-icon.png /data/local/tmp/override-icon.png > /dev/null 2>&1 || true
+    adb push /tmp/icon-overrides.json /data/local/tmp/icon-overrides.json > /dev/null 2>&1 || true
+    adb shell "mkdir -p /data/data/app.uncomplace/files/icons" 2>&1 || true
+    adb shell "cp /data/local/tmp/override-icon.png /data/data/app.uncomplace/files/icons/$PKG.png" 2>&1 || true
+    adb shell "cp /data/local/tmp/icon-overrides.json /data/data/app.uncomplace/files/icon-overrides.json" 2>&1 || true
+    UID_APP="$(adb shell stat -c %u /data/data/app.uncomplace 2>/dev/null | tr -d '\r')"
+    if [ -n "$UID_APP" ]; then
+      adb shell "chown -R $UID_APP:$UID_APP /data/data/app.uncomplace/files/icons /data/data/app.uncomplace/files/icon-overrides.json" 2>&1 || true
+    fi
+    adb shell "ls -la /data/data/app.uncomplace/files/icons" 2>&1 || true
+    adb shell "cat /data/data/app.uncomplace/files/icon-overrides.json" 2>&1 || true
+    adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+    sleep 2
+    adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+    sleep 9
+    adb exec-out screencap -p > shots/glass-icon-override.png 2>/dev/null || true
+    # The app's own account of it: an override that was read is a picture on the tile, and this is
+    # the only line in the log that says the index was seen rather than the file merely existing.
+    adb logcat -d -s uncomplace 2>/dev/null | grep -i 'icon override' | tail -n 4 || true
+  else
+    echo "no app package on this image to put a picture on"
+  fi
+} > shots/glass-icon-override.txt 2>&1 || true
+cat shots/glass-icon-override.txt
+
 # The two screens their gallery shows beside the home: Search, and Control Center. Both are
 # reached the way a person reaches them - the search pill, and a swipe down from the top right -
 # so a frame of either is also the proof that the way in works.

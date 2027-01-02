@@ -88,6 +88,10 @@ object IconOverrides {
             BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
         }.getOrNull() ?: return null
         decoded[packageName] = bitmap
+        // Said once per package, on the first decode: a frame of a replaced icon is only evidence
+        // if something in the app's own log says the index was read rather than the file merely
+        // sitting on disk.
+        android.util.Log.i("uncomplace", "icon override: " + packageName)
         return bitmap
     }
 
