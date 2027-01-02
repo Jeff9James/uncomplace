@@ -1,0 +1,102 @@
+[
+    {
+        "merged": "app.uncomplace.app-release-3:/layout_filter_notification.xml.flat",
+        "source": "app.uncomplace.app-main-4:/layout/filter_notification.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/layout_filter_widget.xml.flat",
+        "source": "app.uncomplace.app-main-4:/layout/filter_widget.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_one_handed.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_one_handed.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/xml_shortcuts.xml.flat",
+        "source": "app.uncomplace.app-main-4:/xml/shortcuts.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/font_allo_variable.ttf.flat",
+        "source": "app.uncomplace.app-main-4:/font/allo_variable.ttf"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_check.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_check.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "app.uncomplace.app-main-4:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/raw_allo_ofl.txt.flat",
+        "source": "app.uncomplace.app-main-4:/raw/allo_ofl.txt"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_widgets.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_widgets.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_delete.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_delete.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_copy.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_copy.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_add.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_add.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_info.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_info.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_launcher_monochrome.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_launcher_monochrome.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_search.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_search.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_chevron_right.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_chevron_right.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/raw_departure_mono_mit.txt.flat",
+        "source": "app.uncomplace.app-main-4:/raw/departure_mono_mit.txt"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_settings_cog.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_settings_cog.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "app.uncomplace.app-main-4:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/font_departure_mono.otf.flat",
+        "source": "app.uncomplace.app-main-4:/font/departure_mono.otf"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/xml_filter_widget_info.xml.flat",
+        "source": "app.uncomplace.app-main-4:/xml/filter_widget_info.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/xml_json_file_paths.xml.flat",
+        "source": "app.uncomplace.app-main-4:/xml/json_file_paths.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/xml_flow_accessibility.xml.flat",
+        "source": "app.uncomplace.app-main-4:/xml/flow_accessibility.xml"
+    },
+    {
+        "merged": "app.uncomplace.app-release-3:/drawable_ic_arrow_back.xml.flat",
+        "source": "app.uncomplace.app-main-4:/drawable/ic_arrow_back.xml"
+    }
+]

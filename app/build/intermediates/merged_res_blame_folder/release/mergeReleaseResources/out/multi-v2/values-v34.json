@@ -1,0 +1,20 @@
+{
+    "logs": [
+        {
+            "outputFile": "app.uncomplace.app-mergeReleaseResources-1:/values-v34/values-v34.xml",
+            "map": [
+                {
+                    "source": "/home/sandbox/.gradle/caches/9.9.4/transforms/bb761458c6b16fcd637573c3776e5ac8/transformed/material3/res/values-v34/values-v34.xml",
+                    "from": {
+                        "startLines": "2,47",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,4020",
+                        "endLines": "46,91",
+                        "endColumns": "12,12",
+                        "endOffsets": "4015,8006"
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -16,7 +16,12 @@ echo "== liquid glass, started $(date -u +%H:%M:%S)"
 # Every adb call is on a clock. A device that stops answering blocks the call, and the job then sits
 # until its thirty-minute cap with nothing in the log: that is what happened four times, and a
 # timeout turns it into a fast, named failure instead.
-adb() { timeout 90 command adb "$@"; }
+# `command adb` cannot be run by timeout - `command` is a shell builtin, not a program, so every
+# call through the wrapper died with "failed to execute process: No such file or directory" and the
+# job still reported success because each call ends in `|| true`. The path is resolved once, and
+# timeout runs that path.
+ADB_BIN="$(command -v adb)"
+adb() { timeout 90 "$ADB_BIN" "$@"; }
 
 APK="$(find apk -name '*.apk' -type f | head -n 1)"
 if [ -z "$APK" ]; then

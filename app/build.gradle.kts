@@ -29,6 +29,21 @@ android {
             keyAlias = "uncomplace"
             keyPassword = "uncomplace"
         }
+        // The private upload key, used only when the environment names it: the Play bundle has to
+        // be signed by Gradle itself, because a bundle re-signed after the fact - strip the old
+        // signature, zip it again, sign the zip - is rejected by the console as "an invalid
+        // signature", which is what happened to the first two uploads of 0.9.252. Nothing in CI
+        // sets these, so the release APK on the release page stays on the test key.
+        create("upload") {
+            val store = System.getenv("UPLOAD_KEYSTORE")
+            if (store != null) {
+                storeFile = file(store)
+                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS") ?: "uncomplace-upload"
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+                    ?: System.getenv("UPLOAD_STORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -45,7 +60,11 @@ android {
             // without an uninstall. It is public, so it never signs anything for Play: the Play
             // bundle is the CI-built AAB re-signed with the private upload key by
             // scripts/play-aab.sh, at the moment of the upload.
-            signingConfig = signingConfigs.getByName("test")
+            signingConfig = if (System.getenv("UPLOAD_KEYSTORE") != null) {
+                signingConfigs.getByName("upload")
+            } else {
+                signingConfigs.getByName("test")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

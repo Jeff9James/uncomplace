@@ -1,0 +1,763 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="app.uncomplace"
+4    android:versionCode="278"
+5    android:versionName="0.9.252" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="26"
+8-->INJECTED
+9        android:targetSdkVersion="36" />
+9-->INJECTED
+10
+11    <!--
+12      The screen filter. Each of these is a permission the user grants on a system screen, not one
+13      the app can take: see FilterPermissions for the exact intent that opens each one.
+14    -->
+15    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+15-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:9:5-78
+15-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:9:22-75
+16    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+16-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:10:5-109
+16-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:10:22-70
+17    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+17-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:11:5-77
+17-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:11:22-74
+18    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+18-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:12:5-89
+18-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:12:22-86
+19    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+19-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:13:5-77
+19-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:13:22-74
+20    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+20-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:14:5-81
+20-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:14:22-78
+21    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+21-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:15:5-81
+21-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:15:22-78
+22    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+22-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:16:5-79
+22-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:16:22-76
+23    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+23-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:17:5-79
+23-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:17:22-76
+24    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+24-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:18:5-114
+24-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:18:22-75
+25    <!--
+26         The mini events name the network the phone is on, and the Bluetooth device it is
+27         connected to. Neither is needed to compile or to run: without them the notice says
+28         "Wi-Fi" and "A Bluetooth device" instead of the names.
+29    -->
+30    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+30-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:22:5-76
+30-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:22:22-73
+31    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+31-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:23:5-76
+31-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:23:22-73
+32
+33    <!--
+34      A launcher has to see every launchable app. This is the narrow, Play-policy-safe form:
+35      it grants visibility of activities that answer MAIN/LAUNCHER and nothing else.
+36    -->
+37    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+37-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:9:5-78
+37-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:9:22-75
+38    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+38-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:11:5-77
+38-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:11:22-74
+39    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+39-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:12:5-89
+39-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:12:22-86
+40    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+40-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:13:5-77
+40-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:13:22-74
+41    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+41-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:14:5-81
+41-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:14:22-78
+42    <uses-permission android:name="android.permission.VIBRATE" />
+42-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:34:5-66
+42-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:34:22-63
+43    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+43-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:35:5-76
+43-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:35:22-73
+44    <uses-permission
+44-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:36:5-107
+45        android:name="android.permission.READ_EXTERNAL_STORAGE"
+45-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:36:22-77
+46        android:maxSdkVersion="32" />
+46-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:36:78-104
+47    <!--
+48      Read from the network: a JSON widget or app may show whether the phone is on Wi-Fi, mobile
+49      data or nothing. This is a normal permission, granted at install, and it reads the state of
+50      the connection, never its contents.
+51    -->
+52    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+52-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:42:5-79
+52-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:42:22-76
+53    <!-- The capsule's network speed test measures the connection the phone is on. -->
+54    <uses-permission android:name="android.permission.INTERNET" />
+54-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:44:5-67
+54-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:44:22-64
+55      The pie's two write actions. WRITE_SETTINGS and notification-policy access are both
+56      user-granted from Settings, asked for the first time a slice needs them, and neither is
+57      granted by installing the app.
+58    -->
+59    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+59-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:10:5-109
+59-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:10:22-70
+60    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+60-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:50:5-85
+60-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:50:22-82
+61
+62    <queries>
+62-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:52:5-57:15
+63        <intent>
+63-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:53:9-56:18
+64            <action android:name="android.intent.action.MAIN" />
+64-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:54:13-65
+64-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:54:21-62
+65
+66            <category android:name="android.intent.category.LAUNCHER" />
+66-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:55:13-73
+66-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:55:23-70
+67        </intent>
+68    </queries>
+69
+70    <!--
+71         Notification access is granted by the user in system settings, not at install. The
+72         listener service below is how Android hands an app other apps' notifications; without
+73         the grant it is never bound and every rule stays quiet.
+74    -->
+75    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" />
+75-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:63:5-93
+75-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:63:22-90
+76    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+76-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:13:5-77
+76-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:13:22-74
+77    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+77-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:14:5-81
+77-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:14:22-78
+78    <uses-permission android:name="android.permission.FLASHLIGHT" />
+78-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:66:5-69
+78-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:66:22-66
+79    <!-- The capsule's torch action turns the camera LED on and off. -->
+80    <uses-permission android:name="android.permission.CAMERA" />
+80-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:68:5-65
+80-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:68:22-62
+81    <!--
+82      The equalizer in the music card. RECORD_AUDIO is what a visualizer needs to read the phone's
+83      output mix; MODIFY_AUDIO_SETTINGS (a normal permission, granted at install) is what lets it
+84      attach to that mix at all. The permission is asked for on the capsule's settings page, never
+85      at install, and without it the music card draws flat bars and says which grant is missing.
+86    -->
+87    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+87-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:75:5-71
+87-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:75:22-68
+88    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+88-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:76:5-80
+88-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:76:22-77
+89
+90    <!--
+91      The capsule's call action. Reading a contact is only ever the one the person picked in
+92      the system's own picker; the call permission is what turns "open the dialer with this
+93      number" into "dial it", and it is asked for at the moment the action is set up.
+94    -->
+95    <uses-permission android:name="android.permission.READ_CONTACTS" />
+95-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:83:5-72
+95-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:83:22-69
+96    <!-- Only for a rule that switches Do Not Disturb. Without it the rule still sets the ringer. -->
+97    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+97-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:50:5-85
+97-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:50:22-82
+98
+99    <permission
+99-->[androidx.core:core:1.19.1] /home/sandbox/.gradle/caches/9.9.4/transforms/a1aeb6fbd2a87268e86193390ec1f9af/transformed/core-1.19.1/AndroidManifest.xml:22:5-24:47
+100        android:name="app.uncomplace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+100-->[androidx.core:core:1.19.1] /home/sandbox/.gradle/caches/9.9.4/transforms/a1aeb6fbd2a87268e86193390ec1f9af/transformed/core-1.19.1/AndroidManifest.xml:23:9-81
+101        android:protectionLevel="signature" />
+101-->[androidx.core:core:1.19.1] /home/sandbox/.gradle/caches/9.9.4/transforms/a1aeb6fbd2a87268e86193390ec1f9af/transformed/core-1.19.1/AndroidManifest.xml:24:9-44
+102
+103    <uses-permission android:name="app.uncomplace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+103-->[androidx.core:core:1.19.1] /home/sandbox/.gradle/caches/9.9.4/transforms/a1aeb6fbd2a87268e86193390ec1f9af/transformed/core-1.19.1/AndroidManifest.xml:26:5-97
+103-->[androidx.core:core:1.19.1] /home/sandbox/.gradle/caches/9.9.4/transforms/a1aeb6fbd2a87268e86193390ec1f9af/transformed/core-1.19.1/AndroidManifest.xml:26:22-94
+104
+105    <application
+105-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:87:5-371:19
+106        android:name="app.uncomplace.UncomplaceApp"
+106-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:88:9-38
+107        android:allowBackup="true"
+107-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:89:9-35
+108        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+108-->[androidx.core:core:1.19.1] /home/sandbox/.gradle/caches/9.9.4/transforms/a1aeb6fbd2a87268e86193390ec1f9af/transformed/core-1.19.1/AndroidManifest.xml:28:18-86
+109        android:extractNativeLibs="false"
+109-->INJECTED
+110        android:icon="@mipmap/ic_launcher"
+110-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:90:9-43
+111        android:label="@string/app_name"
+111-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:91:9-41
+112        android:roundIcon="@mipmap/ic_launcher_round"
+112-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:92:9-54
+113        android:supportsRtl="true"
+113-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:93:9-35
+114        android:theme="@style/Theme.Uncomplace" >
+114-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:94:9-48
+115        <activity
+115-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:96:9-113:20
+116            android:name="app.uncomplace.MainActivity"
+116-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:97:13-41
+117            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+117-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:100:13-113
+118            android:exported="true"
+118-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:98:13-36
+119            android:launchMode="singleTask"
+119-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:99:13-44
+120            android:theme="@style/Theme.Uncomplace"
+120-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:101:13-52
+121            android:windowSoftInputMode="adjustResize" >
+121-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:102:13-55
+122            <intent-filter>
+122-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:103:13-108:29
+123                <action android:name="android.intent.action.MAIN" />
+123-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:54:13-65
+123-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:54:21-62
+124
+125                <category android:name="android.intent.category.HOME" />
+125-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:105:17-73
+125-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:105:27-70
+126                <category android:name="android.intent.category.DEFAULT" />
+126-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:106:17-76
+126-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:106:27-73
+127                <category android:name="android.intent.category.LAUNCHER" />
+127-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:55:13-73
+127-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:55:23-70
+128            </intent-filter>
+129            <!-- The long-press shortcuts, which are also what Samsung's Edge panel lists. -->
+130            <meta-data
+130-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:110:13-112:53
+131                android:name="android.app.shortcuts"
+131-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:111:17-53
+132                android:resource="@xml/shortcuts" />
+132-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:112:17-50
+133        </activity>
+134
+135        <!--
+136          A shortcut can only launch an activity, so the veil, the switch and the timer each get
+137          this one, which does its work and closes. It draws nothing, and it holds no state of
+138          its own.
+139        -->
+140        <activity
+140-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:120:9-125:67
+141            android:name="app.uncomplace.filter.FilterShortcutActivity"
+141-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:121:13-58
+142            android:excludeFromRecents="true"
+142-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:122:13-46
+143            android:exported="true"
+143-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:123:13-36
+144            android:noHistory="true"
+144-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:124:13-37
+145            android:theme="@style/Theme.Uncomplace.Transparent" />
+145-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:125:13-64
+146
+147        <!--
+148             The filter's home-screen widget: the state line, the dim buttons and the veil.
+149
+150             Disabled by default on purpose. A package that declares a widget provider is offered a
+151             Widgets entry in every launcher's long-press menu for it, and the user's rule for this
+152             app's own icon is that it carries none. The filter's settings page switches it on, and
+153             a user who has not asked for the widget never sees the entry.
+154        -->
+155        <receiver
+155-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:133:9-148:20
+156            android:name="app.uncomplace.filter.FilterWidgetProvider"
+156-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:134:13-56
+157            android:enabled="false"
+157-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:135:13-36
+158            android:exported="true" >
+158-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:136:13-36
+159            <intent-filter>
+159-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:137:13-144:29
+160                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+160-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:138:17-84
+160-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:138:25-81
+161                <action android:name="app.uncomplace.filter.widget.TOGGLE" />
+161-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:139:17-78
+161-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:139:25-75
+162                <action android:name="app.uncomplace.filter.widget.VEIL" />
+162-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:140:17-76
+162-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:140:25-73
+163                <action android:name="app.uncomplace.filter.widget.DIM_UP" />
+163-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:141:17-78
+163-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:141:25-75
+164                <action android:name="app.uncomplace.filter.widget.DIM_DOWN" />
+164-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:142:17-80
+164-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:142:25-77
+165                <action android:name="app.uncomplace.filter.widget.OPEN" />
+165-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:143:17-76
+165-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:143:25-73
+166            </intent-filter>
+167
+168            <meta-data
+168-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:145:13-147:62
+169                android:name="android.appwidget.provider"
+169-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:146:17-58
+170                android:resource="@xml/filter_widget_info" />
+170-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:147:17-59
+171        </receiver>
+172
+173        <!--
+174          The filter runs as a special-use foreground service: it draws over other apps and has to
+175          keep doing so while the launcher is not on screen. The subtype is the declaration
+176          Android 14 asks for.
+177        -->
+178        <service
+178-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:155:9-162:19
+179            android:name="app.uncomplace.privacy.PrivacyVeilService"
+179-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:156:13-55
+180            android:exported="false"
+180-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:157:13-37
+181            android:foregroundServiceType="specialUse" >
+181-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:158:13-55
+182            <property
+182-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:159:13-161:108
+183                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+183-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:160:17-76
+184                android:value="Draws the privacy veil stripes over the screen while the user has it on." />
+184-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:161:17-105
+185        </service>
+186        <service
+186-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:164:9-173:19
+187            android:name="app.uncomplace.privacy.PrivacyVeilTileService"
+187-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:165:13-59
+188            android:exported="true"
+188-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:166:13-36
+189            android:icon="@drawable/ic_launcher_monochrome"
+189-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:167:13-60
+190            android:label="@string/privacy_tile_label"
+190-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:168:13-55
+191            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+191-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:169:13-77
+192            <intent-filter>
+192-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:170:13-172:29
+193                <action android:name="android.service.quicksettings.action.QS_TILE" />
+193-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:171:17-87
+193-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:171:25-84
+194            </intent-filter>
+195        </service>
+196        <service
+196-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:175:9-182:19
+197            android:name="app.uncomplace.filter.FilterService"
+197-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:176:13-49
+198            android:exported="false"
+198-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:177:13-37
+199            android:foregroundServiceType="specialUse" >
+199-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:178:13-55
+200            <property
+200-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:159:13-161:108
+201                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+201-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:160:17-76
+202                android:value="screen dimming, colour filter and privacy veil over other apps" />
+202-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:161:17-105
+203        </service>
+204        <service
+204-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:184:9-193:19
+205            android:name="app.uncomplace.filter.FilterTileService"
+205-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:185:13-53
+206            android:exported="true"
+206-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:186:13-36
+207            android:icon="@drawable/ic_launcher_monochrome"
+207-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:187:13-60
+208            android:label="@string/filter_tile_label"
+208-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:188:13-54
+209            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+209-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:189:13-77
+210            <intent-filter>
+210-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:170:13-172:29
+211                <action android:name="android.service.quicksettings.action.QS_TILE" />
+211-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:171:17-87
+211-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:171:25-84
+212            </intent-filter>
+213        </service>
+214        <service
+214-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:195:9-204:19
+215            android:name="app.uncomplace.onehanded.OneHandedTileService"
+215-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:196:13-59
+216            android:exported="true"
+216-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:197:13-36
+217            android:icon="@drawable/ic_one_handed"
+217-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:198:13-51
+218            android:label="@string/one_handed_tile_label"
+218-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:199:13-58
+219            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+219-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:200:13-77
+220            <intent-filter>
+220-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:170:13-172:29
+221                <action android:name="android.service.quicksettings.action.QS_TILE" />
+221-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:171:17-87
+221-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:171:25-84
+222            </intent-filter>
+223        </service>
+224
+225        <receiver
+225-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:206:9-213:20
+226            android:name="app.uncomplace.onehanded.OneHandedBackupReceiver"
+226-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:207:13-62
+227            android:exported="true" >
+227-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:208:13-36
+228            <intent-filter>
+228-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:209:13-212:29
+229                <action android:name="android.intent.action.BOOT_COMPLETED" />
+229-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:17-79
+229-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:25-76
+230                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+230-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:211:17-84
+230-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:211:25-81
+231            </intent-filter>
+232        </receiver>
+233        <receiver
+233-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:215:9-222:20
+234            android:name="app.uncomplace.filter.FilterBootReceiver"
+234-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:216:13-54
+235            android:exported="true" >
+235-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:217:13-36
+236            <intent-filter>
+236-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:209:13-212:29
+237                <action android:name="android.intent.action.BOOT_COMPLETED" />
+237-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:17-79
+237-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:25-76
+238                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+238-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:211:17-84
+238-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:211:25-81
+239            </intent-filter>
+240        </receiver>
+241
+242        <!--
+243          Flow: the edge handle is a window over other apps, so it needs the overlay permission and
+244          a foreground service. The accessibility service is what can press Back, Home and Recents
+245          and read which app came to the front; it reads no screen content. This is the app's only
+246          accessibility service: a second one means a second permission grant on the phone.
+247        -->
+248        <service
+248-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:230:9-237:19
+249            android:name="app.uncomplace.flow.FlowOverlayService"
+249-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:231:13-52
+250            android:exported="false"
+250-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:232:13-37
+251            android:foregroundServiceType="specialUse" >
+251-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:233:13-55
+252            <property
+252-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:159:13-161:108
+253                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+253-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:160:17-76
+254                android:value="A small handle on the screen edge that opens the action drawer" />
+254-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:161:17-105
+255        </service>
+256        <service
+256-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:239:9-250:19
+257            android:name="app.uncomplace.flow.FlowAccessibilityService"
+257-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:240:13-58
+258            android:exported="true"
+258-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:241:13-36
+259            android:label="@string/flow_accessibility_label"
+259-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:242:13-61
+260            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+260-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:243:13-79
+261            <intent-filter>
+261-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:244:13-246:29
+262                <action android:name="android.accessibilityservice.AccessibilityService" />
+262-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:245:17-92
+262-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:245:25-89
+263            </intent-filter>
+264
+265            <meta-data
+265-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:247:13-249:62
+266                android:name="android.accessibilityservice"
+266-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:248:17-60
+267                android:resource="@xml/flow_accessibility" />
+267-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:249:17-59
+268        </service>
+269
+270        <receiver
+270-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:252:9-258:20
+271            android:name="app.uncomplace.flow.FlowBootReceiver"
+271-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:253:13-50
+272            android:exported="true" >
+272-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:254:13-36
+273            <intent-filter>
+273-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:255:13-257:29
+274                <action android:name="android.intent.action.BOOT_COMPLETED" />
+274-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:17-79
+274-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:25-76
+275            </intent-filter>
+276        </receiver>
+277
+278        <!-- The rules run on this: Android's only door to other apps' notifications. -->
+279        <service
+279-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:261:9-269:19
+280            android:name="app.uncomplace.notify.RuleService"
+280-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:262:13-47
+281            android:exported="true"
+281-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:263:13-36
+282            android:label="@string/rules_service_label"
+282-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:264:13-56
+283            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+283-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:265:13-87
+284            <intent-filter>
+284-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:266:13-268:29
+285                <action android:name="android.service.notification.NotificationListenerService" />
+285-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:267:17-99
+285-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:267:25-96
+286            </intent-filter>
+287        </service>
+288
+289        <!-- An alarm rule's full screen surface. -->
+290        <activity
+290-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:272:9-279:55
+291            android:name="app.uncomplace.notify.AlarmActivity"
+291-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:273:13-49
+292            android:excludeFromRecents="true"
+292-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:275:13-46
+293            android:exported="false"
+293-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:274:13-37
+294            android:launchMode="singleInstance"
+294-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:276:13-48
+295            android:showWhenLocked="true"
+295-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:277:13-42
+296            android:theme="@style/Theme.Uncomplace"
+296-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:279:13-52
+297            android:turnScreenOn="true" />
+297-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:278:13-40
+298
+299        <!-- Restore after reboot: puts back what a rule kept when the phone went down. -->
+300        <receiver
+300-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:282:9-288:20
+301            android:name="app.uncomplace.notify.BootReceiver"
+301-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:283:13-48
+302            android:exported="false" >
+302-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:284:13-37
+303            <intent-filter>
+303-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:255:13-257:29
+304                <action android:name="android.intent.action.BOOT_COMPLETED" />
+304-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:17-79
+304-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:25-76
+305            </intent-filter>
+306        </receiver>
+307
+308        <activity
+308-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:290:9-295:67
+309            android:name="app.uncomplace.filter.VeilUnlockActivity"
+309-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:291:13-54
+310            android:excludeFromRecents="true"
+310-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:292:13-46
+311            android:exported="false"
+311-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:293:13-37
+312            android:noHistory="true"
+312-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:294:13-37
+313            android:theme="@style/Theme.Uncomplace.Transparent" />
+313-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:295:13-64
+314        <activity
+314-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:297:9-302:62
+315            android:name="app.uncomplace.flow.FlowDrawerActivity"
+315-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:298:13-52
+316            android:excludeFromRecents="true"
+316-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:299:13-46
+317            android:exported="false"
+317-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:300:13-37
+318            android:launchMode="singleTop"
+318-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:301:13-43
+319            android:theme="@style/Theme.Uncomplace.Drawer" />
+319-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:302:13-59
+320        <activity
+320-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:303:9-310:43
+321            android:name="app.uncomplace.lock.LockPanelActivity"
+321-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:304:13-51
+322            android:excludeFromRecents="true"
+322-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:306:13-46
+323            android:exported="false"
+323-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:305:13-37
+324            android:launchMode="singleInstance"
+324-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:307:13-48
+325            android:showWhenLocked="true"
+325-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:308:13-42
+326            android:theme="@style/Theme.Uncomplace"
+326-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:309:13-52
+327            android:turnScreenOn="true" />
+327-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:310:13-40
+328        <activity
+328-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:312:9-316:55
+329            android:name="app.uncomplace.lock.LockHistoryActivity"
+329-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:313:13-53
+330            android:exported="false"
+330-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:314:13-37
+331            android:label="@string/lock_panel_title"
+331-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:315:13-53
+332            android:theme="@style/Theme.Uncomplace" />
+332-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:316:13-52
+333
+334        <!--
+335          The capsule: one overlay window over every app, kept alive by a special-use foreground
+336          service, fed by notification access. The subtype is the declaration Android 14 asks for.
+337        -->
+338        <service
+338-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:323:9-330:19
+339            android:name="app.uncomplace.capsule.CapsuleService"
+339-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:324:13-51
+340            android:exported="false"
+340-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:325:13-37
+341            android:foregroundServiceType="specialUse" >
+341-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:326:13-55
+342            <property
+342-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:159:13-161:108
+343                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+343-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:160:17-76
+344                android:value="A camera-cutout capsule that stays on screen over other apps" />
+344-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:161:17-105
+345        </service>
+346
+347        <!--
+348          Row I3: the capsule comes back after a reboot. It starts only when the person left it on
+349          and the overlay grant is still held, so a reboot never turns a setting back on.
+350        -->
+351        <receiver
+351-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:336:9-343:20
+352            android:name="app.uncomplace.capsule.CapsuleBootReceiver"
+352-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:337:13-56
+353            android:exported="true" >
+353-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:338:13-36
+354            <intent-filter>
+354-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:209:13-212:29
+355                <action android:name="android.intent.action.BOOT_COMPLETED" />
+355-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:17-79
+355-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:210:25-76
+356                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+356-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:211:17-84
+356-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:211:25-81
+357            </intent-filter>
+358        </receiver>
+359
+360        <!--
+361          The card creator. Not exported and with no launcher entry: the capsule opens it, and the
+362          capsule is the only place a card is used.
+363        -->
+364        <activity
+364-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:350:9-354:55
+365            android:name="app.uncomplace.capsule.cards.CardsActivity"
+365-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:351:13-56
+366            android:exported="false"
+366-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:352:13-37
+367            android:label="Cards"
+367-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:353:13-34
+368            android:theme="@style/Theme.Uncomplace" />
+368-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:354:13-52
+369
+370        <receiver
+370-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:356:9-358:40
+371            android:name="app.uncomplace.json.JsonScheduleReceiver"
+371-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:357:13-54
+372            android:exported="false" />
+372-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:358:13-37
+373
+374        <!--
+375             A JSON document's camera photo lands in a cache file this provider hands to the camera
+376             app, so no storage permission is needed on any version the app supports.
+377        -->
+378        <provider
+378-->INJECTED
+379            android:name="androidx.core.content.FileProvider"
+379-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:363:13-62
+380            android:authorities="app.uncomplace.jsonfiles"
+380-->INJECTED
+381            android:exported="false"
+381-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:365:13-37
+382            android:grantUriPermissions="true" >
+382-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:366:13-47
+383            <meta-data
+383-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:367:13-369:59
+384                android:name="android.support.FILE_PROVIDER_PATHS"
+384-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:368:17-67
+385                android:resource="@xml/json_file_paths" />
+385-->/downloads/uncomplace-merge/app/src/main/AndroidManifest.xml:369:17-56
+386        </provider>
+387
+388        <uses-library
+388-->[androidx.window:window:1.5.0] /home/sandbox/.gradle/caches/9.9.4/transforms/191f17ca2b3a3d9573ec200a60226ab9/transformed/window-1.5.0/AndroidManifest.xml:23:9-25:40
+389            android:name="androidx.window.extensions"
+389-->[androidx.window:window:1.5.0] /home/sandbox/.gradle/caches/9.9.4/transforms/191f17ca2b3a3d9573ec200a60226ab9/transformed/window-1.5.0/AndroidManifest.xml:24:13-54
+390            android:required="false" />
+390-->[androidx.window:window:1.5.0] /home/sandbox/.gradle/caches/9.9.4/transforms/191f17ca2b3a3d9573ec200a60226ab9/transformed/window-1.5.0/AndroidManifest.xml:25:13-37
+391        <uses-library
+391-->[androidx.window:window:1.5.0] /home/sandbox/.gradle/caches/9.9.4/transforms/191f17ca2b3a3d9573ec200a60226ab9/transformed/window-1.5.0/AndroidManifest.xml:26:9-28:40
+392            android:name="androidx.window.sidecar"
+392-->[androidx.window:window:1.5.0] /home/sandbox/.gradle/caches/9.9.4/transforms/191f17ca2b3a3d9573ec200a60226ab9/transformed/window-1.5.0/AndroidManifest.xml:27:13-51
+393            android:required="false" />
+393-->[androidx.window:window:1.5.0] /home/sandbox/.gradle/caches/9.9.4/transforms/191f17ca2b3a3d9573ec200a60226ab9/transformed/window-1.5.0/AndroidManifest.xml:28:13-37
+394
+395        <provider
+395-->[androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.9.4/transforms/18b678a7b5d00654959949c2274e0bb3/transformed/emoji2-1.7.0/AndroidManifest.xml:24:9-32:20
+396            android:name="androidx.startup.InitializationProvider"
+396-->[androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.9.4/transforms/18b678a7b5d00654959949c2274e0bb3/transformed/emoji2-1.7.0/AndroidManifest.xml:25:13-67
+397            android:authorities="app.uncomplace.androidx-startup"
+397-->[androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.9.4/transforms/18b678a7b5d00654959949c2274e0bb3/transformed/emoji2-1.7.0/AndroidManifest.xml:26:13-68
+398            android:exported="false" >
+398-->[androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.9.4/transforms/18b678a7b5d00654959949c2274e0bb3/transformed/emoji2-1.7.0/AndroidManifest.xml:27:13-37
+399            <meta-data
+399-->[androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.9.4/transforms/18b678a7b5d00654959949c2274e0bb3/transformed/emoji2-1.7.0/AndroidManifest.xml:29:13-31:52
+400                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+400-->[androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.9.4/transforms/18b678a7b5d00654959949c2274e0bb3/transformed/emoji2-1.7.0/AndroidManifest.xml:30:17-75
+401                android:value="androidx.startup" />
+401-->[androidx.emoji2:emoji2:1.7.0] /home/sandbox/.gradle/caches/9.9.4/transforms/18b678a7b5d00654959949c2274e0bb3/transformed/emoji2-1.7.0/AndroidManifest.xml:31:17-49
+402            <meta-data
+402-->[androidx.lifecycle:lifecycle-process:2.11.1] /home/sandbox/.gradle/caches/9.9.4/transforms/af8750d16b6ba6af07633a99bfa30460/transformed/lifecycle-process-2.11.1/AndroidManifest.xml:29:13-31:52
+403                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+403-->[androidx.lifecycle:lifecycle-process:2.11.1] /home/sandbox/.gradle/caches/9.9.4/transforms/af8750d16b6ba6af07633a99bfa30460/transformed/lifecycle-process-2.11.1/AndroidManifest.xml:30:17-78
+404                android:value="androidx.startup" />
+404-->[androidx.lifecycle:lifecycle-process:2.11.1] /home/sandbox/.gradle/caches/9.9.4/transforms/af8750d16b6ba6af07633a99bfa30460/transformed/lifecycle-process-2.11.1/AndroidManifest.xml:31:17-49
+405            <meta-data
+405-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:29:13-31:52
+406                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+406-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:30:17-85
+407                android:value="androidx.startup" />
+407-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:31:17-49
+408        </provider>
+409
+410        <receiver
+410-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:34:9-52:20
+411            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+411-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:35:13-76
+412            android:directBootAware="false"
+412-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:36:13-44
+413            android:enabled="true"
+413-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:37:13-35
+414            android:exported="true"
+414-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:38:13-36
+415            android:permission="android.permission.DUMP" >
+415-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:39:13-57
+416            <intent-filter>
+416-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:40:13-42:29
+417                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+417-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:41:17-91
+417-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:41:25-88
+418            </intent-filter>
+419            <intent-filter>
+419-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:43:13-45:29
+420                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+420-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:44:17-85
+420-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:44:25-82
+421            </intent-filter>
+422            <intent-filter>
+422-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:46:13-48:29
+423                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+423-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:47:17-88
+423-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:47:25-85
+424            </intent-filter>
+425            <intent-filter>
+425-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:49:13-51:29
+426                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+426-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:50:17-95
+426-->[androidx.profileinstaller:profileinstaller:1.4.1] /home/sandbox/.gradle/caches/9.9.4/transforms/6d169daebfc4d4c34894c72c59748846/transformed/profileinstaller-1.4.1/AndroidManifest.xml:50:25-92
+427            </intent-filter>
+428        </receiver>
+429    </application>
+430
+431</manifest>

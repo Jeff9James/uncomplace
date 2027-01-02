@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.uncomplace"
+    android:versionCode="278"
+    android:versionName="0.9.252" >
+
+    <uses-sdk
+        android:minSdkVersion="26"
+        android:targetSdkVersion="36" />
+
+    <!--
+      The screen filter. Each of these is a permission the user grants on a system screen, not one
+      the app can take: see FilterPermissions for the exact intent that opens each one.
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!--
+         The mini events name the network the phone is on, and the Bluetooth device it is
+         connected to. Neither is needed to compile or to run: without them the notice says
+         "Wi-Fi" and "A Bluetooth device" instead of the names.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!--
+      A launcher has to see every launchable app. This is the narrow, Play-policy-safe form:
+      it grants visibility of activities that answer MAIN/LAUNCHER and nothing else.
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <!--
+      Read from the network: a JSON widget or app may show whether the phone is on Wi-Fi, mobile
+      data or nothing. This is a normal permission, granted at install, and it reads the state of
+      the connection, never its contents.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The capsule's network speed test measures the connection the phone is on. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+      The pie's two write actions. WRITE_SETTINGS and notification-policy access are both
+      user-granted from Settings, asked for the first time a slice needs them, and neither is
+      granted by installing the app.
+    -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <!--
+         Notification access is granted by the user in system settings, not at install. The
+         listener service below is how Android hands an app other apps' notifications; without
+         the grant it is never bound and every rule stays quiet.
+    -->
+    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FLASHLIGHT" />
+    <!-- The capsule's torch action turns the camera LED on and off. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!--
+      The equalizer in the music card. RECORD_AUDIO is what a visualizer needs to read the phone's
+      output mix; MODIFY_AUDIO_SETTINGS (a normal permission, granted at install) is what lets it
+      attach to that mix at all. The permission is asked for on the capsule's settings page, never
+      at install, and without it the music card draws flat bars and says which grant is missing.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!--
+      The capsule's call action. Reading a contact is only ever the one the person picked in
+      the system's own picker; the call permission is what turns "open the dialer with this
+      number" into "dial it", and it is asked for at the moment the action is set up.
+    -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Only for a rule that switches Do Not Disturb. Without it the rule still sets the ringer. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <permission
+        android:name="app.uncomplace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="app.uncomplace.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+
+    <application
+        android:name="app.uncomplace.UncomplaceApp"
+        android:allowBackup="true"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:extractNativeLibs="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Uncomplace" >
+        <activity
+            android:name="app.uncomplace.MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Uncomplace"
+            android:windowSoftInputMode="adjustResize" >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The long-press shortcuts, which are also what Samsung's Edge panel lists. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!--
+          A shortcut can only launch an activity, so the veil, the switch and the timer each get
+          this one, which does its work and closes. It draws nothing, and it holds no state of
+          its own.
+        -->
+        <activity
+            android:name="app.uncomplace.filter.FilterShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.Uncomplace.Transparent" />
+
+        <!--
+             The filter's home-screen widget: the state line, the dim buttons and the veil.
+
+             Disabled by default on purpose. A package that declares a widget provider is offered a
+             Widgets entry in every launcher's long-press menu for it, and the user's rule for this
+             app's own icon is that it carries none. The filter's settings page switches it on, and
+             a user who has not asked for the widget never sees the entry.
+        -->
+        <receiver
+            android:name="app.uncomplace.filter.FilterWidgetProvider"
+            android:enabled="false"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.uncomplace.filter.widget.TOGGLE" />
+                <action android:name="app.uncomplace.filter.widget.VEIL" />
+                <action android:name="app.uncomplace.filter.widget.DIM_UP" />
+                <action android:name="app.uncomplace.filter.widget.DIM_DOWN" />
+                <action android:name="app.uncomplace.filter.widget.OPEN" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/filter_widget_info" />
+        </receiver>
+
+        <!--
+          The filter runs as a special-use foreground service: it draws over other apps and has to
+          keep doing so while the launcher is not on screen. The subtype is the declaration
+          Android 14 asks for.
+        -->
+        <service
+            android:name="app.uncomplace.privacy.PrivacyVeilService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Draws the privacy veil stripes over the screen while the user has it on." />
+        </service>
+        <service
+            android:name="app.uncomplace.privacy.PrivacyVeilTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_monochrome"
+            android:label="@string/privacy_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="app.uncomplace.filter.FilterService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="screen dimming, colour filter and privacy veil over other apps" />
+        </service>
+        <service
+            android:name="app.uncomplace.filter.FilterTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_monochrome"
+            android:label="@string/filter_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="app.uncomplace.onehanded.OneHandedTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_one_handed"
+            android:label="@string/one_handed_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" >
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="app.uncomplace.onehanded.OneHandedBackupReceiver"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="app.uncomplace.filter.FilterBootReceiver"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          Flow: the edge handle is a window over other apps, so it needs the overlay permission and
+          a foreground service. The accessibility service is what can press Back, Home and Recents
+          and read which app came to the front; it reads no screen content. This is the app's only
+          accessibility service: a second one means a second permission grant on the phone.
+        -->
+        <service
+            android:name="app.uncomplace.flow.FlowOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="A small handle on the screen edge that opens the action drawer" />
+        </service>
+        <service
+            android:name="app.uncomplace.flow.FlowAccessibilityService"
+            android:exported="true"
+            android:label="@string/flow_accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/flow_accessibility" />
+        </service>
+
+        <receiver
+            android:name="app.uncomplace.flow.FlowBootReceiver"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The rules run on this: Android's only door to other apps' notifications. -->
+        <service
+            android:name="app.uncomplace.notify.RuleService"
+            android:exported="true"
+            android:label="@string/rules_service_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- An alarm rule's full screen surface. -->
+        <activity
+            android:name="app.uncomplace.notify.AlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Uncomplace"
+            android:turnScreenOn="true" />
+
+        <!-- Restore after reboot: puts back what a rule kept when the phone went down. -->
+        <receiver
+            android:name="app.uncomplace.notify.BootReceiver"
+            android:exported="false" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name="app.uncomplace.filter.VeilUnlockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.Uncomplace.Transparent" />
+        <activity
+            android:name="app.uncomplace.flow.FlowDrawerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Uncomplace.Drawer" />
+        <activity
+            android:name="app.uncomplace.lock.LockPanelActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:theme="@style/Theme.Uncomplace"
+            android:turnScreenOn="true" />
+        <activity
+            android:name="app.uncomplace.lock.LockHistoryActivity"
+            android:exported="false"
+            android:label="@string/lock_panel_title"
+            android:theme="@style/Theme.Uncomplace" />
+
+        <!--
+          The capsule: one overlay window over every app, kept alive by a special-use foreground
+          service, fed by notification access. The subtype is the declaration Android 14 asks for.
+        -->
+        <service
+            android:name="app.uncomplace.capsule.CapsuleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="A camera-cutout capsule that stays on screen over other apps" />
+        </service>
+
+        <!--
+          Row I3: the capsule comes back after a reboot. It starts only when the person left it on
+          and the overlay grant is still held, so a reboot never turns a setting back on.
+        -->
+        <receiver
+            android:name="app.uncomplace.capsule.CapsuleBootReceiver"
+            android:exported="true" >
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          The card creator. Not exported and with no launcher entry: the capsule opens it, and the
+          capsule is the only place a card is used.
+        -->
+        <activity
+            android:name="app.uncomplace.capsule.cards.CardsActivity"
+            android:exported="false"
+            android:label="Cards"
+            android:theme="@style/Theme.Uncomplace" />
+
+        <receiver
+            android:name="app.uncomplace.json.JsonScheduleReceiver"
+            android:exported="false" />
+
+        <!--
+             A JSON document's camera photo lands in a cache file this provider hands to the camera
+             app, so no storage permission is needed on any version the app supports.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="app.uncomplace.jsonfiles"
+            android:exported="false"
+            android:grantUriPermissions="true" >
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/json_file_paths" />
+        </provider>
+
+        <uses-library
+            android:name="androidx.window.extensions"
+            android:required="false" />
+        <uses-library
+            android:name="androidx.window.sidecar"
+            android:required="false" />
+
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="app.uncomplace.androidx-startup"
+            android:exported="false" >
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                android:value="androidx.startup" />
+            <meta-data
+                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+                android:value="androidx.startup" />
+            <meta-data
+                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+                android:value="androidx.startup" />
+        </provider>
+
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            android:directBootAware="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.DUMP" >
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>
