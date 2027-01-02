@@ -13,6 +13,11 @@ set +e
 mkdir -p shots
 echo "== liquid glass, started $(date -u +%H:%M:%S)"
 
+# Every adb call is on a clock. A device that stops answering blocks the call, and the job then sits
+# until its thirty-minute cap with nothing in the log: that is what happened four times, and a
+# timeout turns it into a fast, named failure instead.
+adb() { timeout 90 command adb "$@"; }
+
 APK="$(find apk -name '*.apk' -type f | head -n 1)"
 if [ -z "$APK" ]; then
   echo "no apk to install; nothing here can be measured"
@@ -132,7 +137,21 @@ apply_glass() {
   return 1
 }
 
-if ! apply_glass; then apply_glass; fi
+# The theme, named by the caller: the app applies it at start, so no picker walk is needed. The
+# walk below stays as the fallback for a build that does not know the extra.
+name_theme() {
+  adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+  adb logcat -c > /dev/null 2>&1 || true
+  adb shell am start -W -n app.uncomplace/.MainActivity --es theme_id liquid-glass > /dev/null 2>&1 || true
+  sleep 5
+  adb logcat -d -s uncomplace 2>/dev/null | grep -q 'theme id=liquid-glass' && return 0
+  echo "the app did not take the theme by name; walking the picker instead"
+  return 1
+}
+
+if ! name_theme; then
+  if ! apply_glass; then apply_glass; fi
+fi
 
 # A fresh start rather than BACK or HOME: BACK left the app on this image, and HOME opens the
 # system's "Select a Home app" dialog because two launchers are installed.
@@ -150,8 +169,10 @@ adb push design/detail-wallpaper.png /sdcard/lg-wallpaper.png > /dev/null 2>&1 |
   adb shell cmd wallpaper set /sdcard/lg-wallpaper.png 2>&1 || true
 } > shots/glass-wallpaper.txt 2>&1 || true
 sleep 3
+echo "== launching the home $(date -u +%H:%M:%S)"
 adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
 sleep 8
+echo "== launched $(date -u +%H:%M:%S)"
 
 {
   echo "== the theme in force, from the app's own log"

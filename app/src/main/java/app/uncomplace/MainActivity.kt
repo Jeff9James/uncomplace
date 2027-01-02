@@ -87,6 +87,21 @@ class MainActivity : ComponentActivity() {
         launchIntent.value = intent
         enableEdgeToEdge()
 
+        // A theme named by the caller, so a render lands on it instead of tapping through the
+        // picker: "am start ... --es theme_id liquid-glass". The Liquid Glass row sits below the
+        // fold on a small panel, and the walk that scrolls to it is the step that has stalled the
+        // glass render job four times: it never came fully on screen, and the job then sat until
+        // its cap. Naming the theme is the same decision the picker makes, without the walk.
+        intent?.getStringExtra("theme_id")?.takeIf { it.isNotBlank() }?.let { id ->
+            runCatching {
+                app.uncomplace.data.ThemesetStore(this).select(id)
+            }.onSuccess {
+                android.util.Log.i("uncomplace", "theme id=$id (named by the caller)")
+            }.onFailure {
+                android.util.Log.w("uncomplace", "the caller's theme would not apply: $id", it)
+            }
+        }
+
         // The platform's own list of widget providers, on request, in the log.
         //
         // This is the list every launcher builds its long-press Widgets entry from, so it is the
