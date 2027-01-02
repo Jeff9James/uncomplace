@@ -18,8 +18,26 @@ if [ -z "$APK" ]; then
   echo "no apk to install; nothing here can be measured"
   exit 1
 fi
+# The device first, and on a clock. One run sat in "installing" for eighteen minutes on a job with a
+# twenty minute cap and was cancelled with nothing captured: the emulator had not finished booting
+# when adb was first called, and the install waited on it without a limit.
+echo "waiting for the device"
+timeout 300 adb wait-for-device || echo "adb never saw a device"
+BOOTED=0
+TRY=0
+while [ $TRY -lt 60 ]; do
+  if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+    BOOTED=1
+    break
+  fi
+  sleep 5
+  TRY=$(( TRY + 1 ))
+done
+echo "boot completed after $TRY checks: $BOOTED"
+
 echo "installing $APK"
-adb install -r "$APK" | tee shots/glass-install.txt
+timeout 240 adb install -r "$APK" > shots/glass-install.txt 2>&1 || echo "the install did not return in four minutes" >> shots/glass-install.txt
+cat shots/glass-install.txt
 grep -q "Success" shots/glass-install.txt || { echo "the apk did not install"; exit 1; }
 adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
 adb shell cmd package set-home-activity app.uncomplace/.MainActivity > /dev/null 2>&1 || true
