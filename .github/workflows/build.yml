@@ -105,6 +105,60 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
+      # The bundle Play takes is signed by Gradle with the private upload key at build time. A
+      # bundle re-signed after the fact is refused by the console as "an invalid signature", which
+      # is what happened to the first two uploads of 0.9.252, so this is the only signing that
+      # counts. The key arrives from the repository secret, is decoded to the runner's temp
+      # directory, and is never uploaded: the artifact step below names only the bundle and the
+      # APK. If the secret is missing the job fails here, on purpose - a bundle signed with the
+      # committed test key would register that public key with Play, and that must never happen.
+      - name: The Play bundle, signed by Gradle with the upload key
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UPLOAD_KEYSTORE_BASE64:-}" ]; then
+            echo "::error::UPLOAD_KEYSTORE_BASE64 is not set. The Play bundle must be signed with the upload key; refusing to build one with the test key."
+            exit 1
+          fi
+          if [ -z "${UPLOAD_STORE_PASSWORD:-}" ]; then
+            echo "::error::UPLOAD_KEYSTORE_PASSWORD is not set."
+            exit 1
+          fi
+          KEYSTORE="${RUNNER_TEMP}/upload-keystore.jks"
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          export UPLOAD_KEYSTORE="$KEYSTORE"
+          export UPLOAD_KEY_ALIAS="${UPLOAD_KEY_ALIAS:-uncomplace-upload}"
+          # The release AAB the release page carries is the test-key one built above. Keep it, so
+          # the Gradle-signed Play bundle is a separate artifact and the two never get confused.
+          RELEASE_AAB=$(ls app/build/outputs/bundle/release/*.aab | head -n 1)
+          cp "$RELEASE_AAB" "$RUNNER_TEMP/release-test-key.aab"
+          ./gradlew --stacktrace :app:bundleRelease
+          BUNDLE=$(ls app/build/outputs/bundle/release/*.aab | head -n 1)
+          mkdir -p play-bundle
+          cp "$BUNDLE" play-bundle/uncomplace-play.aab
+          cp "$RUNNER_TEMP/release-test-key.aab" "$RELEASE_AAB"
+          BUNDLE=play-bundle/uncomplace-play.aab
+          BT=$(ls "$ANDROID_HOME"/build-tools/* -d | sort -V | tail -n 1)
+          echo "== the bundle, and the key it carries"
+          "$BT/aapt2" dump badging "$BUNDLE" 2>/dev/null | head -n 2 || true
+          jarsigner -verify -strict "$BUNDLE" | head -n 6
+          if ! jarsigner -verify -certs "$BUNDLE" | grep -q "CN=uncomplace upload"; then
+            echo "::error::The bundle is not signed with the upload key."
+            exit 1
+          fi
+          rm -f "$KEYSTORE"
+          echo "the Play bundle is at $BUNDLE"
+
+      - name: Upload the Gradle-signed Play bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncomplace-play-aab
+          path: play-bundle/*.aab
+          if-no-files-found: error
+
       - name: Upload AAB
         uses: actions/upload-artifact@v7
         with:
