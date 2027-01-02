@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Where a JSON document's camera photo is written before the camera app fills it in. Cache only:
+  a picture a pasted document took is not worth keeping in the app's data, and the cache is the
+  one place the system can clear on its own.
+-->
+<paths>
+    <cache-path name="json_camera" path="json-camera/" />
+</paths>

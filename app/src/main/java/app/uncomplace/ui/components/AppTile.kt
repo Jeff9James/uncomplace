@@ -70,8 +70,9 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.uncomplace.R
 import app.uncomplace.data.IconArtwork
-import app.uncomplace.data.InstalledApp
+import app.uncomplace.data.IconOverrides
 import app.uncomplace.data.IconStyle
+import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.LabelStyle
 import app.uncomplace.data.Palette
 import app.uncomplace.ui.theme.LocalMotionTokens
@@ -438,10 +439,17 @@ private fun MonogramIcon(label: String, side: Dp, selected: Boolean) {
 
 @Composable
 private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
+    // The picture he put on this app, if he put one there. Read through the store's version so a
+    // change redraws the tile at once, and taken before the no-icon check: an app whose own icon
+    // the system would not give still shows the picture he chose for it.
+    val overridesVersion = IconOverrides.version
+    val override = remember(overridesVersion, app.packageName) {
+        IconOverrides.bitmapFor(app.packageName)
+    }
     // An app the system gave no icon for is drawn as a dithered block with its initial, in the
     // theme's ink: the same ordered screen the rest of the design uses, and a mark a person can
     // still tell apart from the app next to it.
-    if (!app.hasIcon) {
+    if (!app.hasIcon && override == null) {
         MonogramIcon(label = app.label, side = side, selected = selected)
         return
     }
@@ -451,10 +459,13 @@ private fun AppIcon(app: InstalledApp, side: Dp, selected: Boolean = false) {
     val glyphSide = side
     val plate = plateColorFor(iconStyle, palette)
     val sidePx = with(LocalDensity.current) { glyphSide.roundToPx() }
-    val composed = remember(app.icon, app.glyph, iconStyle, palette, plate, sidePx) {
+    val composed = remember(app.icon, app.glyph, override, iconStyle, palette, plate, sidePx) {
         IconComposition.render(
-            source = app.icon,
-            glyph = app.glyph,
+            // His picture is drawn through the same mask and scale as every other icon: it is the
+            // same squircle on the same tile, not a rectangle pasted over one. It has no separate
+            // foreground layer, so the composition treats it as a flat picture.
+            source = override ?: app.icon,
+            glyph = if (override != null) null else app.glyph,
             componentKey = app.componentName.flattenToString(),
             icon = iconStyle,
             palette = palette,
@@ -516,10 +527,14 @@ fun AppGlyph(app: InstalledApp, side: Dp, cornerRadius: Dp) {
     val iconStyle = LocalThemeset.current.icon
     val palette = LocalResolvedPalette.current
     val sidePx = with(LocalDensity.current) { side.roundToPx() }
-    val composed = remember(app.icon, app.glyph, iconStyle, palette, sidePx) {
+    val overridesVersion = IconOverrides.version
+    val override = remember(overridesVersion, app.packageName) {
+        IconOverrides.bitmapFor(app.packageName)
+    }
+    val composed = remember(app.icon, app.glyph, override, iconStyle, palette, sidePx) {
         IconComposition.render(
-            source = app.icon,
-            glyph = app.glyph,
+            source = override ?: app.icon,
+            glyph = if (override != null) null else app.glyph,
             componentKey = app.componentName.flattenToString(),
             icon = iconStyle,
             palette = palette,
@@ -553,7 +568,7 @@ private fun glassShapeRadius(iconStyle: IconStyle, side: Dp): Dp =
  * What a theme paints behind its icons: its surface, its ink, or its accent. Nothing is painted
  * for `none`, and the artwork sits straight on the ground.
  */
-private fun plateColorFor(icon: IconStyle, palette: Palette): Color? = when (icon.plate) {
+internal fun plateColorFor(icon: IconStyle, palette: Palette): Color? = when (icon.plate) {
     IconStyle.PLATE_SURFACE -> palette.surface
     IconStyle.PLATE_INK -> palette.onSurface
     IconStyle.PLATE_ACCENT -> palette.primary

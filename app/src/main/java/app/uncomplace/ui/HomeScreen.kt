@@ -197,6 +197,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import app.uncomplace.data.IconOverrides
+import app.uncomplace.ui.components.IconPickerSheet
+import app.uncomplace.ui.components.IconComposition
+import app.uncomplace.ui.components.plateColorFor
 
 /**
  * The home screen: widgets at the top, the app grid below, one scroll. It is the launcher's only
@@ -257,6 +261,32 @@ fun HomeScreen(
     val reducedMotion = LocalReducedMotion.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var actionsTarget by remember { mutableStateOf<InstalledApp?>(null) }
+
+    // The app whose icon he is replacing, and the picker that does it. Its own sheet rather than a
+    // row inside the actions list: the choice is three pictures of the same app, and a list of app
+    // actions is the wrong place to make it.
+    var iconTarget by remember { mutableStateOf<InstalledApp?>(null) }
+    val pickIconImage = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        val target = iconTarget
+        if (uri != null && target != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+            // Decoded to at most 1024 on its long side before it is handed over: a phone photo is
+            // twelve megapixels, and decoding that to draw a 72dp tile is the lag this feature
+            // would otherwise be blamed for.
+            val bitmap = decodeBoundedIcon(context, uri, 1024)
+            if (bitmap != null) {
+                IconOverrides.set(context, target.packageName, bitmap, "image")
+            }
+        }
+        iconTarget = null
+    }
     var showSettings by remember { mutableStateOf(startSettingsPage != null) }
 
     // And open it when the page arrives after the first frame. The initial value above only
@@ -1252,6 +1282,47 @@ fun HomeScreen(
                 pickerGroups = listOf(packageName to widgetOffers(context, packageName))
                 showWidgetPicker = true
             },
+            onChangeIcon = {
+                iconTarget = app
+                actionsTarget = null
+            },
+        )
+    }
+
+    // The theme's own drawing of an app's icon, frozen into a picture when he asks for it. It goes
+    // through the same renderer the grid uses, at twice the largest icon size so it still looks
+    // right if the icon size is raised, and it is stored as pixels rather than as a theme
+    // reference: that is what makes it survive a theme change.
+    val iconPalette = LocalResolvedPalette.current
+    val iconDensity = androidx.compose.ui.platform.LocalDensity.current
+    iconTarget?.let { app ->
+        IconPickerSheet(
+            app = app,
+            hasOverride = IconOverrides.has(app.packageName),
+            onDismiss = { iconTarget = null },
+            onChooseImage = { pickIconImage.launch(arrayOf("image/*")) },
+            onUseTheme = {
+                val sidePx = with(iconDensity) { ICON_OVERRIDE_SOURCE_DP.dp.roundToPx() }
+                val rendered = runCatching {
+                    IconComposition.render(
+                        source = app.icon,
+                        glyph = app.glyph,
+                        componentKey = app.componentName.flattenToString(),
+                        icon = themeset.icon,
+                        palette = iconPalette,
+                        plateColor = plateColorFor(themeset.icon, iconPalette),
+                        sizePx = sidePx,
+                    ).asAndroidBitmap()
+                }.getOrNull()
+                if (rendered != null) {
+                    IconOverrides.set(context, app.packageName, rendered, "theme")
+                }
+                iconTarget = null
+            },
+            onReset = {
+                IconOverrides.clear(context, app.packageName)
+                iconTarget = null
+            },
         )
     }
 
@@ -1557,3 +1628,30 @@ private const val MARK_END_DP = 12
 /** Selection is a set of package names, because that is what the actions take. */
 private fun Set<String>.toggle(packageName: String): Set<String> =
     if (contains(packageName)) this - packageName else this + packageName
+
+/**
+ * A picked picture, decoded to at most [maxSide] on its long side.
+ *
+ * The bounds are read first and a power-of-two sample is chosen from them, which is the only way to
+ * decode a twelve-megapixel photo on a phone without holding the whole thing in memory. The store
+ * centre-crops and scales it to its own size afterwards.
+ */
+private const val ICON_OVERRIDE_SOURCE_DP = 144f
+
+private fun decodeBoundedIcon(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    maxSide: Int,
+): android.graphics.Bitmap? = runCatching {
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use {
+        android.graphics.BitmapFactory.decodeStream(it, null, bounds)
+    }
+    var sample = 1
+    val longest = maxOf(bounds.outWidth, bounds.outHeight)
+    while (longest / sample > maxSide) sample *= 2
+    val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+    context.contentResolver.openInputStream(uri)?.use {
+        android.graphics.BitmapFactory.decodeStream(it, null, options)
+    }
+}.getOrNull()

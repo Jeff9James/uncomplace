@@ -55,6 +55,7 @@ fun AppActionsSheet(
     onOpenAppInfo: () -> Unit,
     onUninstall: () -> Unit,
     onWidgets: () -> Unit,
+    onChangeIcon: () -> Unit,
 ) {
     // The launcher's own icon is not an app like the others. Uninstalling it from its own sheet
     // would remove the launcher the sheet is drawn on, and its widget list is our own widgets,
@@ -116,6 +117,19 @@ fun AppActionsSheet(
                 ) {
                     Text(stringResource(R.string.app_widgets))
                 }
+            }
+            // Every other launcher on the phone lets a person put their own picture on an app;
+            // this is that row. It sits above app info because it is about the app as it is seen.
+            ControlRow(
+                onClick = onChangeIcon,
+                leading = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                    )
+                },
+            ) {
+                Text(stringResource(R.string.icon_change))
             }
             ControlRow(
                 onClick = onOpenAppInfo,
