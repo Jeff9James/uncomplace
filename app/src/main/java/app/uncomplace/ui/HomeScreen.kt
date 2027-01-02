@@ -453,7 +453,11 @@ fun HomeScreen(
     val themeGround = remember(themeset.id, themeset.glass.draws()) {
         if (themeset.glass.draws()) themeGroundFor(context, themeset.id) else null
     }
-    val glassGround = wallpaperBitmap ?: themeGround
+    // The ground a glass theme samples is the theme's own bright one, first: their home reads as
+    // glass because their wallpaper has colour and edges in it, and a dark photograph under the same
+    // pane reads as a flat plate. The user's wallpaper stays the launcher's background and sits
+    // under this, so a person's own picture is still what they see behind everything else.
+    val glassGround = themeGround ?: wallpaperBitmap
     val glassNoGround = themeset.glass.draws() && glassGround == null
     val liquidBackdrop = if (themeset.glass.draws()) rememberLiquidBackdrop() else null
     LaunchedEffect(wallpaperBitmap, themeGround) {
