@@ -349,13 +349,12 @@ jobs:
   # for the smoke job's fifty minutes. Same shape as the veil job: the release APK, a KVM emulator,
   # the frames into an artifact, nothing here fails the build.
   glass:
-    # After the veil job and after the smoke job, not beside either: emulators starting at once on
-    # this runner pool leave the glass job waiting more than ten minutes for its AVD to come up,
-    # with an empty log, while the other job's emulator boots normally. Waiting for the veil job
-    # alone was not enough - the smoke job also starts on `build`, so the two ran together and the
-    # glass job sat at twenty-five minutes with nothing in its log. One emulator at a time, and a
-    # cap that fits a slow boot plus the two minutes the script itself takes.
-    needs: [build, veil, smoke]
+    # After the veil job, not beside it: emulators starting at once on this runner pool leave this
+    # job waiting more than ten minutes for its AVD to come up, with an empty log, while the other
+    # job's emulator boots normally. The smoke job now waits for this one rather than the other way
+    # round: one emulator at a time, and the frames come first. A cap that fits a slow boot plus
+    # the two minutes the script itself takes.
+    needs: [build, veil]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -403,7 +402,10 @@ jobs:
           if-no-files-found: warn
 
   smoke:
-    needs: build
+    # After the glass job, so the two never boot an emulator at the same time and so the frames
+    # arrive before the longest job on the runner. Smoke has twice run past forty-five minutes and
+    # then been cut; while the glass job waited for it, the frames it exists to produce never came.
+    needs: [build, veil, glass]
     runs-on: ubuntu-latest
     # The script is longer than it looks: on 31 Dec it reached the theme picker at 28 minutes and
     # was cut there, with the veil, landscape and lock passes still ahead of it. The boot has its
