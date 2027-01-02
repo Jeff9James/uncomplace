@@ -50,7 +50,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
 import app.uncomplace.ui.components.ControlRow
 import app.uncomplace.ui.panel.PanelSectionStrip
@@ -58,6 +60,8 @@ import app.uncomplace.R
 import app.uncomplace.data.InstalledApp
 import app.uncomplace.data.ThemeBlock
 import app.uncomplace.data.ThemePaste
+import app.uncomplace.data.ScreenBlock
+import app.uncomplace.data.ScreenDocuments
 import app.uncomplace.data.Themeset
 import app.uncomplace.data.ThemesetStore
 import app.uncomplace.ui.components.ControlDialog
@@ -69,6 +73,21 @@ import app.uncomplace.ui.components.HomePreview
 import androidx.compose.foundation.layout.asPaddingValues
 import app.uncomplace.ui.systemBarsInsets
 import kotlinx.coroutines.launch
+
+/**
+ * A block's colour, named the way a document names it: one of the theme's tokens, or a literal.
+ * A document that names anything else never reaches here, because the reader refuses it.
+ */
+@Composable
+private fun blockColour(token: String?): Color = when {
+    token == null -> Color.Unspecified
+    token == "primary" -> MaterialTheme.colorScheme.primary
+    token == "onSurface" -> MaterialTheme.colorScheme.onSurface
+    token == "onSurfaceVariant" -> MaterialTheme.colorScheme.onSurfaceVariant
+    token.startsWith("#") -> runCatching { Color(android.graphics.Color.parseColor(token)) }
+        .getOrDefault(Color.Unspecified)
+    else -> Color.Unspecified
+}
 
 /**
  * The themeset library, and the way in and out of it.
@@ -100,6 +119,8 @@ fun ThemePickerScreen(
     // What was just done, said briefly at the bottom. Separate from [message], which is a dialog
     // with a button on it: the two were one variable and every dialog text also became a toast.
     var notice by remember { mutableStateOf<String?>(null) }
+    // The page's own shape, read once: what is on it, in what order, in whose words.
+    val document = remember { ScreenDocuments.load(context, ScreenDocuments.THEMESET_PICKER) }
 
     fun announce(text: String) {
         notice = text
@@ -129,27 +150,69 @@ fun ThemePickerScreen(
                 bottom = barsPadding.calculateBottomPadding() + 24.dp,
             ),
         ) {
-            item { Strip("Current") }
-            item {
-                ControlRow(
-                    supporting = {
+            // The page's own shape is a document, not this file: what is on it, in what order, and
+            // in whose words. The composables below draw the block types the document may name, and
+            // the document decides which of them are here. Editing one screen is editing one
+            // document; no build, no release.
+            if (document == null) {
+                // A page drawn from a document has to say so when it cannot be read. Coming up
+                // empty reads as a themeset with nothing in it, which is a worse lie.
+                item(key = "document-unreadable") {
+                    ControlRow(
+                        supporting = {
+                            Text(
+                                text = "This page is drawn from a document, and the document could not be read. The log names what was wrong with it.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                    ) {
                         Text(
-                            text = stringResource(R.string.theme_current_note),
-                            style = MaterialTheme.typography.bodySmall,
+                            text = stringResource(R.string.theme_title),
+                            style = MaterialTheme.typography.titleMedium,
                         )
-                    },
-                ) {
-                    Text(
-                        text = store.current.name,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    }
                 }
             }
-            item { Strip("Theme JSON") }
-            item {
-                // Three actions on one line broke "Schema" into "Sche / ma" on a 360dp
-                // screen: a word never breaks in this app, so the row scrolls instead and every
-                // label stays on one line.
+            document?.blocks?.forEachIndexed { index, block ->
+                when (block.type) {
+                    "strip" -> item(key = "block-$index-strip") {
+                        Strip(block.text.orEmpty())
+                    }
+                    "note" -> item(key = "block-$index-note") {
+                        ControlRow(
+                            supporting = {
+                                Text(
+                                    text = if (block.textKey != null) {
+                                        stringResource(R.string.theme_current_note)
+                                    } else {
+                                        block.text.orEmpty()
+                                    },
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = block.size?.sp
+                                            ?: MaterialTheme.typography.bodySmall.fontSize,
+                                    ),
+                                    color = blockColour(block.colour),
+                                )
+                            },
+                        ) {}
+                    }
+                    "value" -> item(key = "block-$index-value") {
+                        ControlRow {
+                            Text(
+                                text = if (block.source == "current.name") {
+                                    store.current.name
+                                } else {
+                                    block.text.orEmpty()
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontSize = block.size?.sp
+                                        ?: MaterialTheme.typography.titleMedium.fontSize,
+                                ),
+                                color = blockColour(block.colour),
+                            )
+                        }
+                    }
+                    "actions" -> item(key = "block-$index-actions") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -160,42 +223,48 @@ fun ThemePickerScreen(
                     // paste. The other two are text buttons, so the row is not three equal
                     // marks competing with the theme list underneath it.
                     // Square, hairline, ink: a panel's button is a bracket, not a pill.
-                    OutlinedButton(
-                        onClick = { pasting = true },
-                        shape = MaterialTheme.shapes.small,
-                    ) {
-                        Text(stringResource(R.string.theme_paste), maxLines = 1, softWrap = false)
+                    if ("paste" in block.actions) {
+                        OutlinedButton(
+                            onClick = { pasting = true },
+                            shape = MaterialTheme.shapes.small,
+                        ) {
+                            Text(stringResource(R.string.theme_paste), maxLines = 1, softWrap = false)
+                        }
                     }
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = {
-                        clipboard.setText(AnnotatedString(store.export()))
-                        message = context.getString(R.string.theme_copied)
-                    }) {
-                        Text(
-                            stringResource(R.string.theme_export),
-                            maxLines = 1,
-                            softWrap = false,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if ("export" in block.actions) {
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = {
+                            clipboard.setText(AnnotatedString(store.export()))
+                            message = context.getString(R.string.theme_copied)
+                        }) {
+                            Text(
+                                stringResource(R.string.theme_export),
+                                maxLines = 1,
+                                softWrap = false,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
-                    TextButton(shape = MaterialTheme.shapes.small, onClick = { showingSchema = true }) {
-                        Text(
-                            stringResource(R.string.theme_schema),
-                            maxLines = 1,
-                            softWrap = false,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    if ("schema" in block.actions) {
+                        TextButton(shape = MaterialTheme.shapes.small, onClick = { showingSchema = true }) {
+                            Text(
+                                stringResource(R.string.theme_schema),
+                                maxLines = 1,
+                                softWrap = false,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
-            }
-            item { Strip("Themes") }
-            items(store.all(), key = { it.id }) { theme ->
+                    }
+                    "themes" -> items(store.all(), key = { it.id }) { theme ->
                 val applied = theme.id == store.current.id
                 ControlRow(
                     modifier = Modifier.clickable { store.select(theme.id) },
                     // The preview is the theme's own home screen, drawn by the code that draws
                     // the real one, so a theme is judged by looking rather than by applying it
                     // and living with it for a minute.
-                    leading = {
+                    leading = if (block.preview) {
+                        {
                         HomePreview(
                             themeset = theme,
                             apps = apps,
@@ -204,6 +273,9 @@ fun ThemePickerScreen(
                                 .clip(MaterialTheme.shapes.small)
                                 .testTag("theme-preview-${theme.id}"),
                         )
+                        }
+                    } else {
+                        null
                     },
                     supporting = {
                         Text(
@@ -266,6 +338,10 @@ fun ThemePickerScreen(
                     Text(text = theme.name, style = MaterialTheme.typography.bodyLarge)
                 }
             }
+                    else -> Unit
+                }
+            }
+
         }
     }
 

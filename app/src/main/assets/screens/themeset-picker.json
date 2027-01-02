@@ -1,0 +1,13 @@
+{
+  "id": "themeset-picker",
+  "version": 1,
+  "blocks": [
+    { "type": "strip", "text": "Current" },
+    { "type": "note", "text_key": "theme_current_note" },
+    { "type": "value", "source": "current.name" },
+    { "type": "strip", "text": "Theme JSON" },
+    { "type": "actions", "actions": ["paste", "export", "schema"] },
+    { "type": "strip", "text": "Themes" },
+    { "type": "themes", "preview": true }
+  ]
+}
