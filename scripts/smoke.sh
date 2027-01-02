@@ -6,6 +6,19 @@
 # single statements on purpose.
 set -eu
 
+# The evidence directory first. Without it every `> shots/...` below fails its redirect, and the
+# checks that read those files then decide nothing instead of deciding the wrong thing: the run on
+# 2 Jan logged "cannot create shots/overlays.txt: Directory nonexistent" and carried on as if the
+# emulator had no cutout overlay, which is a different claim from "the file could not be written".
+mkdir -p shots
+
+# Every adb call is on a clock. On 2 Jan this script reached the capsule placement line at 11:37
+# and then produced nothing at all for the remaining forty-eight minutes until the job's fifty
+# minute cap cut it, which reads in the console as a cancelled run rather than a named failure.
+# A hung adb call is the only thing here that can do that, so none of them is allowed to hang.
+ADB_BIN="$(command -v adb)"
+adb() { timeout 90 "$ADB_BIN" "$@"; }
+
 APK="$(find apk -name '*.apk' -type f | head -n 1)"
 test -n "$APK"
 echo "installing $APK"
