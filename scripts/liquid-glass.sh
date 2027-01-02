@@ -163,6 +163,13 @@ sleep 8
   adb logcat -d -s uncomplace 2>/dev/null | grep 'glass pane:' | tail -n 4
   echo "== why a pane drew its fallback, once per pane"
   adb logcat -d -s uncomplace 2>/dev/null | grep 'glass pane fallback:' | tail -n 4
+  # Every window of ours on this screen, so an edge element in the frame is named by its own
+  # title instead of guessed from its colour. A pill on the right edge was called the flow
+  # handle for two rounds of reports; the flow handle is 14dp wide and dark, so it was not.
+  echo "== our windows on this screen"
+  adb shell dumpsys window windows 2>/dev/null \
+    | grep -E 'Window #|uncomplace|mAttrs' \
+    | grep -i -B1 -A1 'uncomplace' | head -n 60 || true
 } > shots/glass-evidence.txt 2>&1 || true
 cat shots/glass-evidence.txt
 
