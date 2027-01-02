@@ -26,7 +26,9 @@ timeout 300 adb wait-for-device || echo "adb never saw a device"
 BOOTED=0
 TRY=0
 while [ $TRY -lt 60 ]; do
-  if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+  # Timed: an adb call against a device that is not answering blocks for ever, and a loop of them
+  # is how this script sat for eighteen minutes on a job with a twenty minute cap.
+  if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
     BOOTED=1
     break
   fi
