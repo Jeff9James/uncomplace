@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -38,6 +39,8 @@ fun GlassSearchField(
     onQuery: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String,
+    /** Told when the field takes or gives up focus, so a caller can open a search page on it. */
+    onFocusChange: ((Boolean) -> Unit)? = null,
 ) {
     val glass = LocalThemeset.current.glass
     // Their search bar is a capsule: a pill, whatever its height.
@@ -56,6 +59,10 @@ fun GlassSearchField(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
+            .then(
+                if (onFocusChange == null) Modifier
+                else Modifier.onFocusChanged { onFocusChange(it.isFocused) },
+            )
             .liquidGlass(glass = glass, shape = shape, backdrop = backdrop),
         decorationBox = { inner ->
             Row(

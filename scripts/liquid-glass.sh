@@ -188,5 +188,30 @@ im.crop((0, int(h * 0.22), w, int(h * 0.80))).save('shots/glass-grid.png')
 print('cropped the grid at %dx%d from %dx%d' % (w, int(h * 0.58), w, h))
 CROP
 
+# The two screens their gallery shows beside the home: Search, and Control Center. Both are
+# reached the way a person reaches them - the search pill, and a swipe down from the top right -
+# so a frame of either is also the proof that the way in works.
+SIZE=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F'[: ]+' '{print $NF}')
+SW=${SIZE%x*}
+SH=${SIZE#*x}
+echo "== screen ${SW}x${SH}"
+
+# Search: the pill sits under the grid, centred, near the foot of the page.
+adb shell input tap $((SW / 2)) $((SH * 86 / 100)) 2>/dev/null || true
+sleep 4
+adb exec-out screencap -p > shots/glass-search.png 2>/dev/null || true
+adb shell input keyevent 4 2>/dev/null || true
+sleep 3
+
+# Control Center: a swipe down inside the top-right zone the theme watches.
+adb shell input swipe $((SW * 86 / 100)) $((SH / 100)) $((SW * 86 / 100)) $((SH * 62 / 100)) 320 2>/dev/null || true
+sleep 4
+adb exec-out screencap -p > shots/glass-control.png 2>/dev/null || true
+{
+  echo "== what the two screens printed"
+  adb logcat -d -s uncomplace 2>/dev/null | grep -Ei 'control center|glass search|search page' | tail -n 6
+} > shots/glass-screens.txt 2>&1 || true
+cat shots/glass-screens.txt
+
 echo "== liquid glass frames finished $(date -u +%H:%M:%S)"
-ls -l shots/glass-home.png shots/glass-grid.png 2>/dev/null || true
+ls -l shots/glass-home.png shots/glass-grid.png shots/glass-search.png shots/glass-control.png 2>/dev/null || true

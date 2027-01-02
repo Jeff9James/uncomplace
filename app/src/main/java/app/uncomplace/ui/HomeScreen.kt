@@ -90,6 +90,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.annotation.StringRes
@@ -385,6 +387,15 @@ fun HomeScreen(
     // grid is a list of apps that can be narrowed rather than a wall of squares.
     val glassHome = themeset.glass.draws()
     var appQuery by remember { mutableStateOf("") }
+    // Their launcher has a search screen of its own: the field moves to the top of the page and
+    // the grid fills everything under it, with the clock and calendar tiles out of the way. It is
+    // the state the field's focus puts the page in, and back leaves it.
+    var glassSearching by remember { mutableStateOf(false) }
+    // The render script reads this back from the log, so a frame of the search page proves the
+    // page was the one open rather than a home that happened to be empty.
+    LaunchedEffect(glassSearching) {
+        if (glassSearching) android.util.Log.i("uncomplace", "glass search: page open")
+    }
     // Their Control Center, opened by the swipe down from the top right. It is also where this
     // home's settings door lives now: their launcher carries Settings as one of its tiles.
     var showControlCenter by remember { mutableStateOf(false) }
@@ -618,7 +629,29 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(themeset.grid.columnSpacingDp.dp),
                     verticalArrangement = Arrangement.spacedBy(themeset.grid.rowSpacingDp.dp),
                 ) {
-                    if (glassHome) {
+                    if (glassHome && glassSearching) {
+                        // The search page's own top: their field, full width, at the head of the
+                        // page, with the grid of apps under it. Nothing else of the home is here.
+                        item(key = "glass-search-top", span = { GridItemSpan(maxLineSpan) }) {
+                            val focus = remember { FocusRequester() }
+                            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                            GlassSearchField(
+                                query = appQuery,
+                                onQuery = { appQuery = it },
+                                placeholder = "Filter apps",
+                                modifier = Modifier
+                                    .padding(top = topInset + 10.dp, bottom = 10.dp)
+                                    .focusRequester(focus),
+                                onFocusChange = { focused ->
+                                    // Leaving the field with nothing typed goes back to the home:
+                                    // the page is the field's own state, and an empty one has no
+                                    // reason to hold the whole screen.
+                                    if (!focused && appQuery.isEmpty()) glassSearching = false
+                                },
+                            )
+                        }
+                    }
+                    if (glassHome && !glassSearching) {
                         item(key = "glass-header", span = { GridItemSpan(maxLineSpan) }) {
                             // The page's own top starts below the status bar: the window is
                             // edge to edge, so the title would otherwise be cut by the clock in
@@ -864,10 +897,10 @@ fun HomeScreen(
                         )
                         }
                     }
-                    if (glassHome) {
+                    if (glassHome && !glassSearching) {
                         // Their search pill sits under the grid, centred and narrower than the
-                        // page. It filters the grid above it, so it is a control that works rather
-                        // than a picture of one.
+                        // page. Tapping it opens their search page: the same field, full width at
+                        // the top, with the grid under it.
                         item(key = "glass-search", span = { GridItemSpan(maxLineSpan) }) {
                             Box(
                                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
@@ -878,6 +911,7 @@ fun HomeScreen(
                                     onQuery = { appQuery = it },
                                     placeholder = "Search",
                                     modifier = Modifier.width(196.dp),
+                                    onFocusChange = { focused -> if (focused) glassSearching = true },
                                 )
                             }
                         }
@@ -1056,6 +1090,12 @@ fun HomeScreen(
         }
         
         BackHandler(enabled = showSettings) { showSettings = false }
+        // Back out of their search page before back leaves the launcher: the page is a state of
+        // the home, and the way off it is the same key that got here.
+        BackHandler(enabled = glassSearching) {
+            glassSearching = false
+            appQuery = ""
+        }
 
         AnimatedVisibility(
             visible = showSettings,
