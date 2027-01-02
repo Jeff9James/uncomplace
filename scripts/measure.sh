@@ -17,6 +17,17 @@
 
 PKG=app.uncomplace
 OUT=shots/perf.txt
+
+# Every adb call on a clock, the same wrapper the smoke script uses. On 2 Jan the emulator dropped
+# off adb mid-run ("device 'emulator-5554' not found"), and the first call after that sat for the
+# rest of the job's fifty minutes with nothing in the log. A dead device has to end this pass, not
+# stall it.
+ADB_BIN="$(command -v adb)"
+adb() { timeout 90 "$ADB_BIN" "$@"; }
+if ! timeout 20 "$ADB_BIN" shell true > /dev/null 2>&1; then
+    say "no device on adb, so nothing was measured"
+    exit 0
+fi
 mkdir -p shots
 : > "$OUT"
 

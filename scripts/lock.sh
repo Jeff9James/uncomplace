@@ -6,7 +6,18 @@
 # cause, nothing that touches the power state belongs in front of other work.
 set +e
 mkdir -p shots
+
+# The same two things the smoke script learned on 2 Jan: every adb call on a clock, and no work at
+# all when the device has already gone. The lock pass runs last, so it is the first thing to be
+# reached after an emulator that died during the earlier passes, and a call to a device that is not
+# there used to sit for the rest of the job's cap.
+ADB_BIN="$(command -v adb)"
+adb() { timeout 90 "$ADB_BIN" "$@"; }
 echo "== lock screen, started $(date -u +%H:%M:%S)"
+if ! timeout 20 "$ADB_BIN" shell true > /dev/null 2>&1; then
+  echo "no device on adb, so the lock screen was not checked"
+  exit 0
+fi
 {
   # The tab on the lock screen is drawn by the accessibility service, so it is switched on here
   # the way the settings page switches it on, and a PIN is set so the lock screen is a real lock

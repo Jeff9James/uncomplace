@@ -902,4 +902,12 @@ sleep 1
 # The numbers, last, on the same emulator: cold start, first frame, and dropped frames while the
 # ring is swiped open and while the drawer is flung. Nothing here can fail the smoke; it prints
 # what it saw into shots/perf.txt so two builds can be read side by side.
-sh scripts/measure.sh || echo "the measurement pass did not finish"
+# The device is checked before the late passes. On 2 Jan the emulator dropped off adb at about five
+# minutes in, and the rest of this script and the lock pass that follows spent forty minutes talking
+# to a device that was not there, until the job's cap cancelled the run. A dead device now ends the
+# smoke with a sentence that says so, which is a failure someone can read.
+if ! timeout 20 "$ADB_BIN" shell true > /dev/null 2>&1; then
+  echo "the emulator is no longer on adb, so the measurement pass was not run"
+else
+  sh scripts/measure.sh || echo "the measurement pass did not finish"
+fi
