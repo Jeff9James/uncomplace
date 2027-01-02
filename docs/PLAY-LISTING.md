@@ -127,6 +127,13 @@ Permissions, and why each is asked for
 - Precise and approximate location, and activity recognition: only if a JSON app the person pasted
   asks for them, granted per app. Without that grant the app's location and step bindings draw
   empty rather than a value.
+- Microphone: the capsule's music visualiser reads the phone's own audio output so the bars move.
+  Nothing is recorded, saved or sent; without the grant the card draws flat bars.
+- Camera: the torch, and nothing else. No picture is taken by the app; the only images it sees are
+  the ones the person picks in the system photo picker.
+- Contacts: only the contact the person picks in the system picker, for the capsule's call action.
+- Bluetooth connection state, Wi-Fi state: so a rule can say which network or device the phone is
+  on, by name. The names are read and shown, never sent.
 
 Contact: (his developer email)
 ```
@@ -136,19 +143,21 @@ Contact: (his developer email)
 In `docs/play/`, taken from the renders of the build named at the bottom of this file, not from
 mockups:
 
-**The eight screenshots to upload, in this order** (Play takes 2 to 8; these are the eight, and the
-other renders in `docs/screenshots/` are not for upload):
+**The eight screenshots to upload, in this order** — `docs/play/screenshots-1080x1920/`, each
+1080x1920 (9:16, ratio 1.78) so it is inside Play's limit of 2:1 between the long and short side.
+The raw renders in `docs/screenshots/` are 720x1600 and 720x1800, which is 2.22:1 and 2.5:1: Play
+refuses those, so they are presented on a 9:16 canvas with the frame drawn around them. The app's own
+pixels are untouched inside the frame; the canvas, the bezel and the shadow are presentation only.
 
-1. `home-default.png` - the home screen in the default theme.
-2. `home-tui-retro.png` - the same screen in the TUI retro theme, which is the point: one app, whole looks.
-3. `pie-ring-0.png` - the one-handed ring open.
-4. `lock-panel-list.png` - the lock panel's notification list, with the withheld row.
-5. `capsule-music.png` - the capsule over the home screen.
-6. `theme-picker.png` - a themeset pasted as JSON, before it is applied.
-7. `rules-list.png` - the notification rules.
-8. `filter-on.png` - the screen filter on.
+1. `01-home-default.png` - the home screen in the default theme.
+2. `02-home-tui-retro.png` - the same screen in the TUI retro theme: one app, whole looks.
+3. `03-home-instrument.png` - the instrument theme, which is the panel look.
+4. `04-one-handed-ring.png` - the one-handed ring open.
+5. `05-notification-rules.png` - the notification rules.
+6. `06-screen-filter.png` - the screen filter on.
+7. `07-themes-as-json.png` - a themeset pasted as JSON, before it is applied.
+8. `08-widgets.png` - widgets on the home screen.
 
-The other renders are working frames for us, not listing art.
 - `feature-graphic.png`: 1024x500, the mark, the name and one line, no transparency.
 - `icon-512.png`: 512x512, the launcher's own mark.
 
@@ -236,6 +245,37 @@ service. Keep it one continuous take with no cuts around the disclosure text.
 Neither permission is declared by the 0.9.76 manifest, which is read back out of the shipped APK
 before every release is reported.
 
+## What the console checks against this build (0.9.252)
+
+Read from the manifest and the build file of the tagged commit, not from memory:
+
+- **Permissions the review team treats as restricted, and their state here:** no `SEND_SMS`, no
+  `CALL_PHONE`, no `MANAGE_EXTERNAL_STORAGE`, no `QUERY_ALL_PACKAGES`, no `READ_SMS`. The launcher
+  sees other apps through a `<queries>` block limited to `MAIN`/`LAUNCHER` activities, which is the
+  narrow form Play allows for launchers.
+- **Accessibility service:** declared with `android:isAccessibilityTool="false"`, so the prominent
+  disclosure and the declaration form are both required, and both are prepared (see below).
+- **Foreground service:** `FOREGROUND_SERVICE_SPECIAL_USE` is declared. The console asks for the
+  special-use declaration text; it is the filter, the capsule and the one-handed ring staying alive
+  while the phone is in another app, with the type declared per service in the manifest.
+- **Notification access** (`BIND_NOTIFICATION_LISTENER_SERVICE`): allowed, and the console asks what
+  it is for - the lock panel, the capsule and the notification rules.
+- **Microphone** (`RECORD_AUDIO`): the capsule's music visualiser reads the phone's own output mix.
+  It is requested on the capsule's settings page, never at install, and the card draws flat bars
+  without it. This is the permission most likely to draw a reviewer question; the answer is that it
+  reads the device's own audio output for a visualiser and nothing is recorded, stored or sent.
+- **Camera** (`CAMERA`): the torch. `CameraManager.setTorchMode` does not need this permission on
+  Android 6 and later, so declaring it invites a question the app does not have to answer. It is
+  listed here as a candidate to drop in the next release rather than changed at submission time.
+- **Contacts** (`READ_CONTACTS`): only the contact the person picks in the system picker, for the
+  capsule's call action.
+- **Location and activity recognition:** only if a JSON app the person pasted asks for them, granted
+  per app, read on the phone and never sent.
+- **Target API level:** `targetSdk = 36`, `minSdk = 26`, which meets the current requirement.
+- **Data safety:** no data collected, no data shared. The two outbound paths are the capsule's speed
+  test (a payload from `speed.cloudflare.com`, nothing about the user in it) and a JSON app's own
+  `post`, which sends what the person wrote to the URL the person typed.
+
 ## The one-time steps only he can do
 
 1. Create the Play Console developer account (one-time fee, ID check, his name and address).
@@ -294,4 +334,4 @@ RSA 4096, valid to 18 May 2054.
 
 ## Version in this kit
 
-Built from 0.9.251, versionCode 277. Update this line with every release.
+Built from 0.9.252, versionCode 278. Update this line with every release.

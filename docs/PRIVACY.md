@@ -61,9 +61,16 @@ missing instead of silently doing nothing.
 - Display over other apps: the filter, the veil and the ring.
 - Modify system settings: brightness, rotation and screen timeout from the ring.
 - Post notifications: the app's own status notifications.
+- Microphone: the capsule's music visualiser reads the phone's own audio output so its bars move.
+  Nothing is recorded, kept or sent, and without the grant the card draws flat bars.
+- Camera: the torch. The app never holds the camera open by itself; a picture is only taken by the
+  phone's own camera app, which the launcher hands off to and shows the result of.
+- Contacts: only the contact you pick in the system picker, for the capsule's call action.
+- Bluetooth and Wi-Fi state: so a rule can name the network or the device the phone is on. The names
+  are read and shown on the phone, never sent.
 
 ## Contact
 
 Open an issue at https://github.com/Jeff9James/uncomplace/issues.
 
-Last updated: 25 December 2026.
+Last updated: 2 January 2027.
