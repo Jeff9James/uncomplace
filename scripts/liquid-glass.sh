@@ -245,8 +245,19 @@ d.line([(472, 40), (40, 472)], fill=(255, 255, 255), width=48)
 im.save('/tmp/override-icon.png')
 print('made the override picture: a red square with a white cross, which is no app\'s icon')
 MK
-  PKG="$(adb shell pm list packages 2>/dev/null | sed 's/package://' | tr -d '\r' \
-    | grep -E 'gallery|deskclock|calendar' | head -n 1)"
+  # An app with a launcher icon, not merely a package whose name contains a word: the first run of
+  # this picked com.android.providers.calendar, a provider with no icon on the home screen, and the
+  # frame then showed nothing because there was no tile to change. resolve-activity is the test for
+  # "does this package have something the launcher draws".
+  PKG=""
+  for candidate in com.android.settings com.android.gallery3d com.android.deskclock \
+      com.android.contacts com.android.calendar; do
+    if adb shell cmd package resolve-activity --brief "$candidate" 2>/dev/null | tr -d '\r' \
+        | grep -q '/'; then
+      PKG="$candidate"
+      break
+    fi
+  done
   echo "the app whose icon is being replaced: ${PKG:-none}"
   if [ -n "$PKG" ]; then
     python3 - "$PKG" <<'MK2'
