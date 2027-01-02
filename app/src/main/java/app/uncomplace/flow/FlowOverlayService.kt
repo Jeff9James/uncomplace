@@ -68,7 +68,13 @@ class FlowOverlayService : Service() {
         val width = (store.handleWidthDp * density).toInt()
         val height = (store.handleHeightDp * density).toInt()
         val screenHeight = resources.displayMetrics.heightPixels
-        val view = FlowHandleView(this)
+        // The handle is drawn in the theme's own language when the theme is glass: the same fill
+        // its panes fall back to and the same rim, at the same radius. It cannot refract anything -
+        // an overlay over another app has no layer of ours to sample - so this is the theme's
+        // material as it reads on a surface with nothing behind it, not a fake bend. The view keeps
+        // its size, so the tap target he has is untouched.
+        val themeset = runCatching { app.uncomplace.data.ThemesetStore(this).current }.getOrNull()
+        val view = FlowHandleView(this, themeset?.glass?.takeIf { it.draws() })
         val layout = WindowManager.LayoutParams(
             width,
             height,
@@ -171,10 +177,26 @@ class FlowOverlayService : Service() {
  * The bar. It is drawn rather than inflated because it is three rounded corners and a press
  * state, and a layout file would be more code than the shape.
  */
-class FlowHandleView(context: Context) : View(context) {
+class FlowHandleView(
+    context: Context,
+    /** The theme's glass, when the theme in force is a glass one. Null keeps the plain bar. */
+    private val glass: app.uncomplace.data.GlassStyle? = null,
+) : View(context) {
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE8E8E8.toInt() }
-    private val pressedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = glass?.let { parseHex(it.fallback, 0xFFE8E8E8.toInt()) } ?: 0xFFE8E8E8.toInt()
+    }
+    private val pressedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = glass?.let { parseHex(it.tint, 0xFFFFFFFF.toInt()) } ?: 0xFFFFFFFF.toInt()
+    }
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.5f * resources.displayMetrics.density
+        color = glass?.let { parseHex(it.tint, 0x33FFFFFF) } ?: 0x00000000
+    }
+
+    private fun parseHex(value: String, fallback: Int): Int =
+        runCatching { android.graphics.Color.parseColor(value) }.getOrDefault(fallback)
     private val bounds = RectF()
     private val touchSlop = 12f * resources.displayMetrics.density
     private var downX = 0f
@@ -186,6 +208,7 @@ class FlowHandleView(context: Context) : View(context) {
         bounds.set(inset, height * 0.02f, width - inset, height * 0.98f)
         val radius = width / 2f
         canvas.drawRoundRect(bounds, radius, radius, if (isPressed) pressedPaint else paint)
+        if (glass != null) canvas.drawRoundRect(bounds, radius, radius, rim)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
