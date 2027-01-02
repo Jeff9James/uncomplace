@@ -23,7 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -55,6 +57,7 @@ fun GlassControlCenter(
     val glass = LocalThemeset.current.glass
     val backdrop = LocalLiquidBackdrop.current
     val controls = remember(context) { LockControls(context) }
+    val music = remember(context) { app.uncomplace.lock.LockMusic(context) }
     var brightness by remember { mutableStateOf(controls.brightness()) }
     var volume by remember { mutableStateOf(controls.volumeFraction()) }
     var torchOn by remember { mutableStateOf(controls.isTorchOn()) }
@@ -77,6 +80,15 @@ fun GlassControlCenter(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            // Their media card, with the phone's real session behind it: the track and artist as
+            // the player publishes them, its artwork when it has one, and a button that opens that
+            // player. With nothing playing the line says so and the button is dead, which is the
+            // truth at that moment rather than a placeholder.
+            MediaCard(
+                nowPlaying = music.nowPlaying(),
+                artwork = music.artwork(),
+                onOpen = { music.openPlayer() },
+            )
             SliderRow(
                 label = "Home brightness",
                 value = brightness,
@@ -132,6 +144,74 @@ fun GlassControlCenter(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MediaCard(
+    nowPlaying: Pair<Boolean, String>?,
+    artwork: android.graphics.Bitmap?,
+    onOpen: () -> Unit,
+) {
+    val glass = LocalThemeset.current.glass
+    val backdrop = LocalLiquidBackdrop.current
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlass(glass = glass, shape = shape, backdrop = backdrop, cornerRadius = 22.dp)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(44.dp).background(
+                MaterialTheme.colorScheme.surfaceVariant,
+                RoundedCornerShape(12.dp),
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (artwork != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = artwork.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (nowPlaying == null) "Not playing" else if (nowPlaying.first) "Playing" else "Paused",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = nowPlaying?.second ?: "Media preview",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = "Open music",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (nowPlaying == null) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+            modifier = Modifier
+                .clickable(enabled = nowPlaying != null, onClick = onOpen)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        )
     }
 }
 

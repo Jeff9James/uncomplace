@@ -173,6 +173,26 @@ class LockMusic(private val context: Context) {
         return playing to line
     }
 
+    /** The player's own artwork, when the app that is playing publishes one. */
+    fun artwork(): android.graphics.Bitmap? {
+        val metadata = controller()?.metadata ?: return null
+        val art = metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_ART)
+            ?: metadata.getBitmap(android.media.MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        return art
+    }
+
+    /** The app that is playing, so its own player can be opened rather than a guess at one. */
+    fun playerPackage(): String? = controller()?.packageName
+
+    /** Opens the app that is playing, at its own launch screen. */
+    fun openPlayer(): Boolean {
+        val packageName = playerPackage() ?: return false
+        val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent); true }.getOrDefault(false)
+    }
+
     fun togglePlayPause() {
         val controller = controller() ?: return
         runCatching { controller.transportControls.play() }
