@@ -217,15 +217,16 @@ CROP
 # The two screens their gallery shows beside the home: Search, and Control Center. Both are
 # reached the way a person reaches them - the search pill, and a swipe down from the top right -
 # so a frame of either is also the proof that the way in works.
-SIZE=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F'[: ]+' '{print $NF}')
-case "$SIZE" in
-  [0-9]*x[0-9]*) SW=${SIZE%x*}; SH=${SIZE#*x} ;;
-  *) SW=1080; SH=1920 ;;
-esac
-# An empty $SH made `$((SH * 86 / 100))` an arithmetic error, and in a POSIX shell that ends the
-# script: the frames after this point were never taken, which is why the search and control
-# captures were missing from the artifact while the home frame was there.
-echo "== screen ${SW}x${SH}"
+# The screen size comes from the frame that was just taken, not from `wm size`: on this image
+# `wm size` prints a Physical size and an Override size, and taking its last field gave
+# "Physical size: 1080x1920 / Override size: 320x640" as one value, which then failed as
+# `Illegal number: 320x640` in the first tap and ended the script before either of the two frames
+# below was captured. The screenshot is 1080x1920, so it is the size the taps have to use.
+SW=$(python3 -c "from PIL import Image; print(Image.open('shots/glass-home.png').size[0])" 2>/dev/null)
+SH=$(python3 -c "from PIL import Image; print(Image.open('shots/glass-home.png').size[1])" 2>/dev/null)
+case "$SW" in ''|*[!0-9]*) SW=1080 ;; esac
+case "$SH" in ''|*[!0-9]*) SH=1920 ;; esac
+echo "== screen ${SW}x${SH} (from the home frame)"
 
 # Search: the pill sits under the grid, centred, near the foot of the page.
 adb shell input tap $((SW / 2)) $((SH * 86 / 100)) 2>/dev/null || true
