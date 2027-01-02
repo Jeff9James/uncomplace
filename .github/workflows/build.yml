@@ -345,6 +345,57 @@ jobs:
           path: shots/
           if-no-files-found: warn
 
+  # The Liquid Glass home, on its own, because a question about the home's layout should not wait
+  # for the smoke job's fifty minutes. Same shape as the veil job: the release APK, a KVM emulator,
+  # the frames into an artifact, nothing here fails the build.
+  glass:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Is KVM available on this runner?
+        id: kvm
+        run: |
+          set -euo pipefail
+          if [ -e /dev/kvm ] && [ ! -w /dev/kvm ]; then sudo chmod 666 /dev/kvm || true; fi
+          if [ -w /dev/kvm ]; then echo "available=true" >> "$GITHUB_OUTPUT"; else echo "available=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: The release APK, exactly as the release page will serve it
+        uses: actions/download-artifact@v7
+        with:
+          name: uncomplace-release-apk
+          path: apk
+
+      - name: The frame tools
+        run: python3 -m pip install --quiet --disable-pip-version-check pillow numpy
+
+      - name: The Liquid Glass home
+        id: emulator
+        if: steps.kvm.outputs.available == 'true'
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 420
+          script: sh scripts/liquid-glass.sh
+
+      - name: The Liquid Glass frames
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: uncomplace-glass-shots
+          path: shots/
+          if-no-files-found: warn
+
   smoke:
     needs: build
     runs-on: ubuntu-latest

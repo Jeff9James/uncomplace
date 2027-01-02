@@ -1,0 +1,163 @@
+#!/bin/sh
+# The Liquid Glass home, photographed on the emulator.
+#
+# The smoke job takes these frames at the very end of a fifty minute run, so a question about the
+# home's layout waited an hour for its answer. This script does only this: install, apply the theme,
+# put a static wallpaper behind it, and capture the home at a panel size where a 60dp icon is worth
+# looking at, plus a crop of the icon grid.
+#
+# The theme in force is read from the app's own log line, not from the tap: every theme draws app
+# labels, so a frame cannot say which theme it is.
+set +e
+
+mkdir -p shots
+echo "== liquid glass, started $(date -u +%H:%M:%S)"
+
+APK="$(find apk -name '*.apk' -type f | head -n 1)"
+if [ -z "$APK" ]; then
+  echo "no apk to install; nothing here can be measured"
+  exit 1
+fi
+echo "installing $APK"
+adb install -r "$APK" | tee shots/glass-install.txt
+grep -q "Success" shots/glass-install.txt || { echo "the apk did not install"; exit 1; }
+adb shell appops set app.uncomplace SYSTEM_ALERT_WINDOW allow > /dev/null 2>&1 || true
+adb shell cmd package set-home-activity app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 4
+
+walk_dump() {
+  if ! timeout 30 adb shell uiautomator dump --compressed /sdcard/w.xml > shots/dump.log 2>&1; then
+    echo "the dump did not come back in thirty seconds; keeping the previous one" >> shots/dump.log
+    return 0
+  fi
+  timeout 20 adb pull /sdcard/w.xml shots/walk.xml >> shots/dump.log 2>&1 || true
+}
+
+# The biggest match below a y. The page title repeats the first row's name, so a search that ignores
+# the title bar taps the title instead of the row.
+walk_bounds() {
+  tr '<' '\n' < shots/walk.xml 2>/dev/null \
+    | grep "text=\"$1\"" \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+    | awk -v min="$2" '{ if ($2 < min + 0) next; area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { if (line != "") print line }'
+}
+
+walk_tap_text() {
+  walk_dump
+  B="$(walk_bounds "$1" 90)"
+  if [ -z "$B" ]; then
+    echo "no row on screen called $1"
+    return 1
+  fi
+  set -- $B
+  adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) || true
+  return 0
+}
+
+dismiss_disclosure() {
+  walk_dump
+  if grep -q 'NOT NOW' shots/walk.xml 2>/dev/null; then
+    B="$(walk_bounds "NOT NOW" 0)"
+    if [ -n "$B" ]; then
+      set -- $B
+      echo "dismissing the accessibility disclosure"
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+      sleep 3
+    fi
+  fi
+}
+
+dismiss_disclosure
+
+# The theme picker: Settings, Appearance, Theme, then the Liquid Glass row, which is below the fold
+# on this panel and has to be wholly clear of the nav bar before its middle means anything.
+open_settings() {
+  adb shell am start -W -n app.uncomplace/.MainActivity --es settings_page ROOT > /dev/null 2>&1 || true
+  sleep 3
+  walk_dump
+  adb shell input tap 290 40 > /dev/null 2>&1 || true
+  sleep 3
+}
+
+apply_glass() {
+  open_settings || return 1
+  walk_tap_text "Appearance" || return 1
+  sleep 2
+  walk_tap_text "Theme" || return 1
+  sleep 3
+  adb shell input swipe 160 300 160 560 400 > /dev/null 2>&1 || true
+  sleep 2
+  HEIGHT=$(adb shell wm size 2>/dev/null | sed -n 's/.*: [0-9]*x\([0-9]*\)/\1/p' | head -n 1)
+  HEIGHT=${HEIGHT:-640}
+  STEP=0
+  while [ $STEP -lt 8 ]; do
+    walk_dump
+    B="$(tr '<' '\n' < shots/walk.xml 2>/dev/null \
+      | grep 'text="Liquid Glass"' \
+      | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' \
+      | awk -v floor=60 -v bottom=$(( HEIGHT - 60 )) '$4 - $2 >= 12 && $2 >= floor && $4 <= bottom { area = ($3 - $1) * ($4 - $2); if (area > best) { best = area; line = $0 } } END { print line }')"
+    if [ -n "$B" ]; then
+      set -- $B
+      echo "tapping the Liquid Glass row at [$1,$2][$3,$4]"
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )) > /dev/null 2>&1 || true
+      sleep 3
+      return 0
+    fi
+    adb shell input swipe 160 470 160 300 400 > /dev/null 2>&1 || true
+    sleep 3
+    STEP=$(( STEP + 1 ))
+  done
+  echo "the Liquid Glass row never came fully on screen"
+  return 1
+}
+
+if ! apply_glass; then apply_glass; fi
+
+# A fresh start rather than BACK or HOME: BACK left the app on this image, and HOME opens the
+# system's "Select a Home app" dialog because two launchers are installed.
+adb shell am force-stop app.uncomplace > /dev/null 2>&1 || true
+sleep 1
+# A panel where a 60dp icon is 180 px across, so the icon grid crop is worth looking at.
+adb shell wm size 1080x1920 > /dev/null 2>&1 || true
+adb shell wm density 420 > /dev/null 2>&1 || true
+sleep 3
+# A wallpaper the app can read: the emulator's own is live, and the app's read of it comes back as
+# an exception, which leaves the glass with nothing inside it to bend.
+adb push design/detail-wallpaper.png /sdcard/lg-wallpaper.png > /dev/null 2>&1 || true
+{
+  echo "== setting a static wallpaper"
+  adb shell cmd wallpaper set /sdcard/lg-wallpaper.png 2>&1 || true
+} > shots/glass-wallpaper.txt 2>&1 || true
+sleep 3
+adb shell am start -W -n app.uncomplace/.MainActivity > /dev/null 2>&1 || true
+sleep 8
+
+{
+  echo "== the theme in force, from the app's own log"
+  adb logcat -d -s uncomplace 2>/dev/null | grep 'theme id=' | tail -n 2
+  echo "== the window in front"
+  adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 2
+  echo "== the ground and the panes"
+  adb logcat -d -s uncomplace 2>/dev/null | grep 'glass ground=' | tail -n 2
+  adb logcat -d -s uncomplace 2>/dev/null | grep 'glass pane:' | tail -n 4
+} > shots/glass-evidence.txt 2>&1 || true
+cat shots/glass-evidence.txt
+
+adb exec-out screencap -p > shots/glass-home.png 2>/dev/null || true
+
+# The grid crop, from the frame that was just taken rather than from a guessed rectangle: the rows
+# of icons are the darkest band of the page under the two tiles, so the crop is the middle of the
+# screen down to above the search pill.
+python3 - <<'CROP' 2>&1 || true
+from PIL import Image
+im = Image.open('shots/glass-home.png')
+w, h = im.size
+# The tiles take the top of the page; the grid runs under them. A fifth down to four fifths up
+# holds four columns of icons and their labels with the search pill below.
+im.crop((0, int(h * 0.22), w, int(h * 0.80))).save('shots/glass-grid.png')
+print('cropped the grid at %dx%d from %dx%d' % (w, int(h * 0.58), w, h))
+CROP
+
+echo "== liquid glass frames finished $(date -u +%H:%M:%S)"
+ls -l shots/glass-home.png shots/glass-grid.png 2>/dev/null || true
