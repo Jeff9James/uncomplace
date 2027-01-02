@@ -24,7 +24,8 @@ import androidx.compose.ui.unit.dp
 import app.uncomplace.ui.components.LocalLiquidBackdrop
 import app.uncomplace.ui.components.liquidGlass
 import app.uncomplace.ui.theme.LocalThemeset
-import java.util.Calendar
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -39,7 +40,7 @@ import java.util.Locale
  */
 @Composable
 fun GlassHomeTiles(
-    now: Long,
+    now: LocalDateTime,
     modifier: Modifier = Modifier,
 ) {
     val glass = LocalThemeset.current.glass
@@ -102,10 +103,9 @@ private fun GlassTile(
 
 /** Their dial: a rim, twelve ticks, an hour hand and a minute hand, and nothing else. */
 @Composable
-private fun ClockDial(now: Long, tint: Color) {
-    val calendar = remember(now) { Calendar.getInstance().apply { timeInMillis = now } }
-    val hour = calendar.get(Calendar.HOUR)
-    val minute = calendar.get(Calendar.MINUTE)
+private fun ClockDial(now: LocalDateTime, tint: Color) {
+    val hour = now.hour % 12
+    val minute = now.minute
     val minuteAngle = minute * 6f
     val hourAngle = (hour + minute / 60f) * 30f
     Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -158,19 +158,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHand(
 
 /** Their calendar tile: the month, the weekday letters, then the days with today picked out. */
 @Composable
-private fun MonthGrid(now: Long, tint: Color) {
-    val calendar = remember(now) {
-        Calendar.getInstance().apply {
-            timeInMillis = now
-            set(Calendar.DAY_OF_MONTH, 1)
-        }
+private fun MonthGrid(now: LocalDateTime, tint: Color) {
+    val monthName = remember(now) {
+        now.format(DateTimeFormatter.ofPattern("LLLL", Locale.getDefault()))
     }
-    val monthName = remember(calendar) {
-        calendar.getDisplayName(Calendar.MONTH, Calendar.LONG, Locale.getDefault()) ?: ""
-    }
-    val firstWeekday = (calendar.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Monday first
-    val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val today = remember(now) { Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.DAY_OF_MONTH) }
+    // Monday first, which is how their tile reads: dayOfWeek is 1 for Monday on java.time.
+    val firstWeekday = now.withDayOfMonth(1).dayOfWeek.value - 1
+    val daysInMonth = now.toLocalDate().lengthOfMonth()
+    val today = now.dayOfMonth
     val letters = listOf("M", "T", "W", "T", "F", "S", "S")
 
     Column(modifier = Modifier.fillMaxWidth()) {
