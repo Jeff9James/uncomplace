@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
@@ -86,6 +87,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -123,6 +125,7 @@ import app.uncomplace.ui.components.AppActionsSheet
 import app.uncomplace.ui.components.AppGlyph
 import app.uncomplace.ui.components.AppTile
 import app.uncomplace.ui.components.AppCard
+import app.uncomplace.ui.home.GlassControlCenter
 import app.uncomplace.ui.home.GlassHomeTiles
 import app.uncomplace.ui.components.GlassSearchField
 import app.uncomplace.ui.components.ThemeClock
@@ -382,6 +385,10 @@ fun HomeScreen(
     // grid is a list of apps that can be narrowed rather than a wall of squares.
     val glassHome = themeset.glass.draws()
     var appQuery by remember { mutableStateOf("") }
+    // Their Control Center, opened by the swipe down from the top right. It is also where this
+    // home's settings door lives now: their launcher carries Settings as one of its tiles.
+    var showControlCenter by remember { mutableStateOf(false) }
+    var openFilterFromPanel by remember { mutableStateOf(false) }
     val shownApps = remember(orderedApps, appQuery) {
         if (appQuery.isBlank()) {
             orderedApps
@@ -954,6 +961,37 @@ fun HomeScreen(
             }
         }
 
+        // Their gesture: a swipe down from the top right opens Control Center. The zone is small and
+        // sits over the corner of the page rather than over the grid, so it cannot eat a scroll.
+        if (glassHome && !showSettings) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(bars.only(WindowInsetsSides.Top))
+                    .size(width = 120.dp, height = 96.dp)
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = { },
+                        ) { _, dragAmount ->
+                            if (dragAmount > 6f) showControlCenter = true
+                        }
+                    },
+            )
+        }
+        if (glassHome && showControlCenter && !showSettings) {
+            GlassControlCenter(
+                onDismiss = { showControlCenter = false },
+                onOpenSettings = {
+                    openFilterFromPanel = false
+                    showSettings = true
+                },
+                onOpenFilter = {
+                    openFilterFromPanel = true
+                    showSettings = true
+                },
+            )
+        }
+
         // The instrument status line: pinned to the foot of the screen above the gesture bar, a left
         // cluster and a right cluster, dot separated. It has no ground of its own and nothing behind it,
         // so it is not the footer band he had removed.
@@ -1042,8 +1080,11 @@ fun HomeScreen(
                 SettingsScreen(
                     settings = settings,
                     frameStats = frameStats,
-                    startPage = startSettingsPage?.let {
-                        runCatching { SettingsPage.valueOf(it) }.getOrNull()
+                    startPage = when {
+                        openFilterFromPanel -> SettingsPage.FILTER
+                        else -> startSettingsPage?.let {
+                            runCatching { SettingsPage.valueOf(it) }.getOrNull()
+                        }
                     },
                     startFilterPage = startFilterPage,
                     initialPaste = startJsonDocument,
